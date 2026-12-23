@@ -4,7 +4,7 @@
  */
 import { DefaultScheduler, Rating } from "ts-fsrs";
 
-import type { Card, CardKind } from "@/shared/api.ts";
+import type { Card, CardKind, Correction } from "@/shared/api.ts";
 import { wordKey } from "@/shared/german/text.ts";
 
 export type GradeName = "again" | "hard" | "good" | "easy";
@@ -85,6 +85,126 @@ export interface NewCard {
   topic?: string;
   why?: string;
   source: string;
+}
+
+/** Longer than this, nobody says it from memory. */
+const MAX_WORDS = 14;
+
+/**
+ * A mistake is learned in the sentence it was made in. Two mistakes in one
+ * sentence make one card, or saying the first right would repeat the second.
+ */
+export function sentenceCards(
+  lines: string[],
+  corrections: Correction[],
+  source: string,
+): NewCard[] {
+  const sentences = new Intl.Segmenter("de", { granularity: "sentence" });
+  // A shorter quote inside a longer one often describes the same mistake
+  const remaining = new Set(corrections.toSorted((a, b) => b.wrong.length - a.wrong.length));
+  const cards: NewCard[] = [];
+  for (const line of lines) {
+    for (const { segment } of sentences.segment(line)) {
+      const sentence = segment.trim();
+      const edits: Edit[] = [];
+      for (const fix of remaining) {
+        const found = findWords(sentence, fix.wrong);
+        if (!found) continue;
+        remaining.delete(fix);
+        const around = edits.find((e) => found.start < e.end && found.end > e.start);
+        if (!around) edits.push({ ...found, fix });
+        else {
+          // Inside a longer one: its correction may still have this mistake in it
+          const inside = findWords(around.fix.right, fix.wrong);
+          if (inside) {
+            const right = replace(around.fix.right, inside, fix.right);
+            around.fix = { ...around.fix, right, why: `${around.fix.why} ${fix.why}` };
+          }
+        }
+      }
+      edits.sort((a, b) => a.start - b.start);
+      for (const { start, end, edits: inside } of stretches(sentence, edits)) {
+        cards.push({
+          kind: "mistake",
+          wrong: sentence.slice(start, end),
+          front: corrected(sentence, start, end, inside),
+          topic: inside[0]!.fix.topic,
+          why: inside.map(({ fix }) => fix.why).join(" "),
+          source,
+        });
+      }
+    }
+  }
+  // Not found word for word in one sentence: better a short card than none
+  return [
+    ...cards,
+    ...[...remaining].map(({ wrong, right, topic, why }) => ({
+      kind: "mistake" as const,
+      wrong,
+      front: right,
+      topic,
+      why,
+      source,
+    })),
+  ];
+}
+
+interface Edit {
+  start: number;
+  end: number;
+  fix: Correction;
+}
+
+const wordsIn = (text: string) => [...text.matchAll(/[\p{L}\p{M}\d-]+/gu)];
+
+function findWords(sentence: string, quote: string): { start: number; end: number } | null {
+  const tokens = wordsIn(sentence);
+  const wanted = wordKey(quote).split(" ");
+  const at = tokens.findIndex((_, i) =>
+    wanted.every((word, j) => word === wordKey(tokens[i + j]?.[0] ?? "")),
+  );
+  if (at < 0) return null;
+  const last = tokens[at + wanted.length - 1]!;
+  return { start: tokens[at]!.index, end: last.index + last[0].length };
+}
+
+/** The whole sentence, or in a long one the clause around each mistake. */
+function stretches(sentence: string, edits: Edit[]) {
+  if (!edits.length) return [];
+  if (wordsIn(sentence).length <= MAX_WORDS) {
+    return [{ start: 0, end: sentence.length, edits }];
+  }
+  const cut: { start: number; end: number; edits: Edit[] }[] = [];
+  for (const edit of edits) {
+    let start = sentence.lastIndexOf(",", edit.start) + 1;
+    while (sentence[start] === " ") start++;
+    const comma = sentence.indexOf(",", edit.end);
+    let end = comma < 0 ? sentence.length : comma;
+    if (wordsIn(sentence.slice(start, end)).length > MAX_WORDS) ({ start, end } = edit);
+    const before = cut.at(-1);
+    if (before && start < before.end) {
+      before.end = Math.max(before.end, end);
+      before.edits.push(edit);
+    } else cut.push({ start, end, edits: [edit] });
+  }
+  return cut;
+}
+
+const bare = (text: string) => text.replace(/[.,!?;:…]+$/, "");
+
+const replace = (text: string, at: { start: number; end: number }, right: string) =>
+  text.slice(0, at.start) + bare(right) + text.slice(at.end);
+
+function corrected(sentence: string, from: number, to: number, edits: Edit[]): string {
+  let text = "";
+  let at = from;
+  for (const { start, end, fix } of edits) {
+    const right = bare(fix.right);
+    text += sentence.slice(at, start);
+    text += start === 0 ? right.charAt(0).toUpperCase() + right.slice(1) : right;
+    at = end;
+  }
+  return text + sentence.slice(at, to);
 }
 
 type CardIdentity = { kind: CardKind; front: string; wrong?: string | null };
@@ -171,18 +291,26 @@ export async function addCards(
 const minutesUntil = (date: Date, now: Date) =>
   Math.max(1, Math.round((date.getTime() - now.getTime()) / 60_000));
 
+function schedule(fsrs: Scheduler, row: CardRow, grade: GradeName, now: Date) {
+  const { card } = fsrs.review({ card: reviveMemory(row.memory), grade: RATING[grade], now });
+  if (row.kind === "mistake" && row.reps < 2) {
+    const days = row.reps === 0 ? 1 : 3;
+    const latest = new Date(now.getTime() + days * 86_400_000);
+    if (card.dueAt > latest) return { ...card, dueAt: latest, scheduledDays: days };
+  }
+  return card;
+}
+
 /** Minutes until the card returns, for each answer. */
 export async function preview(row: CardRow, now: Date): Promise<Record<GradeName, number>> {
   const fsrs = await getScheduler();
-  const card = reviveMemory(row.memory);
-  const at = (grade: GradeName) =>
-    minutesUntil(fsrs.review({ card, grade: RATING[grade], now }).card.dueAt, now);
+  const at = (grade: GradeName) => minutesUntil(schedule(fsrs, row, grade, now).dueAt, now);
   return { again: at("again"), hard: at("hard"), good: at("good"), easy: at("easy") };
 }
 
 export async function gradeCard(row: CardRow, grade: GradeName, now: Date) {
   const fsrs = await getScheduler();
-  const { card } = fsrs.review({ card: reviveMemory(row.memory), grade: RATING[grade], now });
+  const card = schedule(fsrs, row, grade, now);
   return {
     memory: JSON.stringify(card),
     dueAt: card.dueAt.toISOString(),

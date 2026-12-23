@@ -80,8 +80,14 @@ export interface Today {
   /** Somebody who'd like to talk to you again. */
   next: Next | null;
   scene: SceneCard;
-  /** A finished conversation whose review is worth reading, or one still open. */
-  openTalk: { id: string; title: string } | null;
+  /** Left in the middle, in the last two days. */
+  openTalk: { id: string; title: string; motif: string } | null;
+  /** The part of their exam that's next: not tried yet, or the weakest. */
+  examPart: string | null;
+  /** A mistake from another day that's due. */
+  mistake: { id: string; wrong: string; front: string } | null;
+  /** Days with something practised, ever. */
+  activeDays: number;
   letters: { id: string; title: string; deadline: string }[];
   /** How their exam went is written down. */
   examRecorded: boolean;

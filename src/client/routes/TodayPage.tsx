@@ -1,12 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarClock, Check, Shuffle } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 
 import {
-  Alert,
-  AlertDescription,
   Button,
   Card,
   List,
@@ -23,18 +21,25 @@ import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
 
 import { DayStamp } from "../art/Poster.tsx";
+import { Morph } from "../art/Morph.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
+import { SpeakIt } from "../components/SpeakIt.tsx";
+import { api, messageOf } from "../lib/api.ts";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
 import { Return } from "../features/again.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
 import { daysBetween, germanDay, germanWeekday, inDays, shortDay } from "../lib/dates.ts";
-import { scenesQuery, todayQuery } from "../lib/queries.ts";
+import { practised, scenesQuery, todayQuery } from "../lib/queries.ts";
 
-/** One plan for the day: talk, then what the talking showed, then what's about to be forgotten. */
+/**
+ * One thing leads, and it's the learner's own: a conversation left open,
+ * somebody who's back, the exam part that's next. Only then a new scene.
+ */
 export function TodayPage() {
   const { data: today, error, refetch } = useQuery(todayQuery);
   if (error && !today) return <LoadError error={error} retry={() => void refetch()} />;
   if (!today) return <PageSkeleton />;
+  const lead = leadOf(today);
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
@@ -46,18 +51,126 @@ export function TodayPage() {
             Moin{today.name && !today.guest ? `, ${today.name.split(" ")[0]}` : ""}.
           </Text>
         </div>
-        <Week today={today} />
+        {/* Before that it's a row of empty boxes */}
+        {today.activeDays >= 3 && <Week today={today} />}
       </header>
-      <Reminders today={today} />
-      <Return today={today} />
-      <Conversation today={today} />
-      <div className="grid gap-4 md:grid-cols-2">
+      {lead === "open" && <OpenTalk talk={today.openTalk!} />}
+      {lead === "next" && <Return today={today} />}
+      {lead === "exam" && <ExamLead today={today} />}
+      {lead === "scene" && <Conversation today={today} />}
+      <SayItRight today={today} />
+      <div className="grid gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+        {lead !== "scene" && <SceneStep today={today} />}
         <DrillStep today={today} />
         <CardsStep today={today} />
+        {!today.letters.length && <LetterStep />}
       </div>
-      <ExamStep today={today} />
+      {lead !== "exam" && <ExamStep today={today} />}
       <Deadlines today={today} />
     </>
+  );
+}
+
+export function leadOf(today: Today): "open" | "next" | "exam" | "scene" {
+  if (today.openTalk) return "open";
+  if (today.next) return "next";
+  const { examId, examDate } = today.profile;
+  const days = examDate ? daysBetween(today.day, examDate) : 0;
+  const { used, limit } = today.allowance.exam;
+  const practised = today.week.at(-1)?.counts.exam;
+  if (examId && today.examPart && days >= 0 && days <= 60 && used < limit && !practised) {
+    return "exam";
+  }
+  return "scene";
+}
+
+/** The big card: a picture, what it is, and the one main button of the page. */
+function Lead({
+  label,
+  name,
+  picture,
+  children,
+}: {
+  label: string;
+  name: string;
+  picture: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={name}>
+      <Card className="gap-0 overflow-hidden p-0 md:grid md:grid-cols-[1.1fr_1fr]">
+        <div className="min-h-52 md:min-h-80">{picture}</div>
+        <div className="flex flex-col gap-4 p-6 md:p-8">
+          <Text as="p" variant="subhead" tone="secondary" className="font-medium">
+            {label}
+          </Text>
+          {children}
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function OpenTalk({ talk }: { talk: NonNullable<Today["openTalk"]> }) {
+  return (
+    <Lead
+      name="Your open conversation"
+      label="Still open"
+      picture={
+        <ScenePoster
+          motif={talk.motif}
+          seed={talk.id}
+          className="size-full max-h-64 md:max-h-none"
+        />
+      }
+    >
+      <div className="flex flex-col gap-2">
+        <Text variant="title-1" as="h2" lang="de">
+          {talk.title}
+        </Text>
+        <Text tone="secondary">You left in the middle. They'll pick up where you stopped.</Text>
+      </div>
+      <Button size="lg" className="mt-auto self-start" asChild>
+        <Link to={`/talk/${talk.id}`}>Carry on</Link>
+      </Button>
+    </Lead>
+  );
+}
+
+function ExamLead({ today }: { today: Today }) {
+  const { examId, examDate } = today.profile;
+  const exam = EXAM_BY_ID.get(examId!)!;
+  const part = exam.parts.find((p) => p.id === today.examPart) ?? exam.parts[0]!;
+  const days = examDate ? daysBetween(today.day, examDate) : null;
+  return (
+    <Lead
+      name="Your exam"
+      label={
+        days === null
+          ? exam.name
+          : days === 0
+            ? `${exam.name}, today`
+            : `${exam.name} in ${days} ${days === 1 ? "day" : "days"}`
+      }
+      picture={
+        <ScenePoster
+          motif={part.skill === "writing" ? "letter" : part.kind === "monologue" ? "book" : "chat"}
+          seed={`${exam.id}${part.id}`}
+          className="size-full max-h-64 md:max-h-none"
+        />
+      }
+    >
+      <div className="flex flex-col gap-2">
+        <Text variant="title-1" as="h2" lang="de">
+          {part.title}
+        </Text>
+        <Text tone="secondary">{part.en}</Text>
+      </div>
+      <Button size="lg" className="mt-auto self-start" asChild>
+        <Link to={`/app/exam/${exam.id}/${part.id}`}>Practise this part</Link>
+      </Button>
+      <AllowanceNote allowance={today.allowance.exam} one="exam task" many="exam tasks" />
+    </Lead>
   );
 }
 
@@ -91,22 +204,6 @@ function Week({ today }: { today: Today }) {
   );
 }
 
-function Reminders({ today }: { today: Today }) {
-  if (!today.openTalk) return null;
-  return (
-    <Alert tone="accent">
-      <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="flex-1">
-          You left in the middle of <span lang="de">“{today.openTalk.title}”</span>.
-        </span>
-        <Button size="sm" variant="tinted" asChild>
-          <Link to={`/talk/${today.openTalk.id}`}>Go back in</Link>
-        </Button>
-      </AlertDescription>
-    </Alert>
-  );
-}
-
 function Conversation({ today }: { today: Today }) {
   const [other, setOther] = useState<SceneCard>();
   const start = useStartTalk();
@@ -123,14 +220,16 @@ function Conversation({ today }: { today: Today }) {
   }
 
   return (
-    <section aria-label="Today's conversation">
-      <Card className="gap-0 overflow-hidden p-0 md:grid md:grid-cols-[1.1fr_1fr]">
+    <Lead
+      name="Today's conversation"
+      label={done > 0 ? "Talked today. Once more?" : "Talk"}
+      picture={
         <motion.div
           key={scene.id}
           initial={{ opacity: 0.4 }}
           animate={{ opacity: 1 }}
           transition={springs.default}
-          className="min-h-52 md:min-h-80"
+          className="size-full"
         >
           <ScenePoster
             motif={scene.motif}
@@ -138,47 +237,123 @@ function Conversation({ today }: { today: Today }) {
             className="size-full max-h-64 md:max-h-none"
           />
         </motion.div>
-        <div className="flex flex-col gap-4 p-6 md:p-8">
-          <Step done={done > 0}>{done > 0 ? "Talked today. Once more?" : "Talk"}</Step>
-          <div className="flex flex-col gap-2">
-            <Text variant="title-1" as="h2" lang="de">
-              {scene.title}
-            </Text>
-            <Text tone="secondary">{scene.summary}</Text>
-          </div>
-          <SceneFacts scene={scene} />
-          <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
-            {used < limit ? (
-              <>
-                <Button
-                  size="lg"
-                  loading={start.isPending}
-                  onClick={() =>
-                    start.mutate({ kind: "scene", sceneId: scene.id, pace: today.profile.pace })
-                  }
-                >
-                  Start talking
-                </Button>
-                <Button size="lg" variant="plain" tone="neutral" onClick={another} disabled={!data}>
-                  <Shuffle />
-                  Another scene
-                </Button>
-              </>
-            ) : (
-              <WaysOn />
-            )}
-          </div>
-          <StartError error={start.error} />
-          {used >= limit && per === "week" ? (
-            <Text variant="caption">
-              You've had your {limit} conversations this week. There are new ones on Monday.
-            </Text>
-          ) : (
-            <AllowanceNote
-              allowance={today.allowance.talk}
-              one="conversation"
-              many="conversations"
-            />
+      }
+    >
+      <div className="flex flex-col gap-2">
+        <Text variant="title-1" as="h2" lang="de">
+          {scene.title}
+        </Text>
+        <Text tone="secondary">{scene.summary}</Text>
+      </div>
+      <SceneFacts scene={scene} />
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+        {used < limit ? (
+          <>
+            <Button
+              size="lg"
+              loading={start.isPending}
+              onClick={() =>
+                start.mutate({ kind: "scene", sceneId: scene.id, pace: today.profile.pace })
+              }
+            >
+              Start talking
+            </Button>
+            <Button size="lg" variant="plain" tone="neutral" onClick={another} disabled={!data}>
+              <Shuffle />
+              Another scene
+            </Button>
+          </>
+        ) : (
+          <WaysOn />
+        )}
+      </div>
+      <StartError error={start.error} />
+      {used >= limit && per === "week" ? (
+        <Text variant="caption">
+          You've had your {limit} conversations this week. There are new ones on Monday.
+        </Text>
+      ) : (
+        <AllowanceNote allowance={today.allowance.talk} one="conversation" many="conversations" />
+      )}
+    </Lead>
+  );
+}
+
+/** The scene of the day, when something else leads. */
+function SceneStep({ today }: { today: Today }) {
+  const start = useStartTalk();
+  const { scene } = today;
+  return (
+    <StepCard
+      onClick={() => start.mutate({ kind: "scene", sceneId: scene.id, pace: today.profile.pace })}
+      busy={start.isPending}
+      done={(today.week.at(-1)?.counts.talk ?? 0) > 0}
+      label="Talk"
+      title={<span lang="de">{scene.title}</span>}
+      text={start.error ? messageOf(start.error) : scene.summary}
+      art={
+        <ScenePoster motif={scene.motif} seed={scene.id} className="size-16 shrink-0 rounded-xs" />
+      }
+    />
+  );
+}
+
+function LetterStep() {
+  return (
+    <StepCard
+      to="/app/letters"
+      done={false}
+      label="Understand"
+      title="Got a letter?"
+      text="Take a photo. You'll know what it wants, and by when."
+      art={
+        <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">
+          <rect width="64" height="64" className="fill-die-soft" />
+          <rect x="10" y="17" width="44" height="30" className="fill-die" />
+          <path d="M10 17 32 36 54 17" fill="none" strokeWidth="3" className="stroke-die-soft" />
+        </svg>
+      }
+    />
+  );
+}
+
+/** Yesterday's sentence, out loud. From memory it counts as a review. */
+function SayItRight({ today }: { today: Today }) {
+  const [said, setSaid] = useState<Today["mistake"]>(null);
+  const [tries, setTries] = useState(0);
+  const save = useMutation({
+    mutationFn: (id: string) => api.reviewCard(id, "good"),
+    onSuccess: () => practised("cards"),
+  });
+  const card = said ?? today.mistake;
+  if (!card) return null;
+  return (
+    <section aria-label="Say it right today">
+      <Card className="gap-4 p-6 md:p-8">
+        <Text variant="subhead" tone="secondary" className="font-medium">
+          {said ? "That's how it goes" : "You said this the other day"}
+        </Text>
+        <Text as="div" variant="title-1" className="font-medium">
+          <Morph wrong={card.wrong} right={card.front} corrected={said !== null} />
+        </Text>
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+          <SpeakIt
+            size="lg"
+            target={card.front}
+            label="Say it right"
+            onResult={(result) => {
+              // The first answer shows the sentence. After that it's reading, not remembering
+              if (result.correct && !said) {
+                setSaid(card);
+                if (!tries) save.mutate(card.id);
+              }
+              setTries(tries + 1);
+            }}
+          />
+          {!said && (
+            <Button size="lg" variant="plain" tone="neutral" asChild>
+              <Link to="/cards">Show me</Link>
+            </Button>
           )}
         </div>
       </Card>
@@ -189,7 +364,7 @@ function Conversation({ today }: { today: Today }) {
 function Step({ done, children }: { done: boolean; children: ReactNode }) {
   return (
     <Text
-      as="p"
+      as="span"
       variant="subhead"
       tone="secondary"
       className="flex items-center gap-1.5 font-medium"
@@ -203,32 +378,49 @@ function Step({ done, children }: { done: boolean; children: ReactNode }) {
 /** A big plain number or shape, a line, and the whole card is the button. */
 function StepCard({
   to,
+  onClick,
+  busy = false,
   done,
   label,
   title,
   text,
   art,
 }: {
-  to: string;
+  /** Where it leads, or what it does. */
+  to?: string;
+  onClick?: () => void;
+  busy?: boolean;
   done: boolean;
   label: string;
   title: ReactNode;
   text: ReactNode;
   art: ReactNode;
 }) {
+  const inside = (
+    <>
+      {art}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <Step done={done}>{label}</Step>
+        <span className={textVariants({ variant: "title-3" })}>{title}</span>
+        <Text as="span" variant="subhead" tone="secondary">
+          {text}
+        </Text>
+      </span>
+      <ArrowRight aria-hidden className="size-5 shrink-0 text-ink-secondary" />
+    </>
+  );
+  const look = cn("flex-row items-center gap-5 text-left", busy && "animate-pulse", focusRing);
   return (
     <Card interactive asChild className="gap-0">
-      <Link to={to} className={cn("flex-row items-center gap-5", focusRing)}>
-        {art}
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <Step done={done}>{label}</Step>
-          <span className={textVariants({ variant: "title-3" })}>{title}</span>
-          <Text as="span" variant="subhead" tone="secondary">
-            {text}
-          </Text>
-        </span>
-        <ArrowRight aria-hidden className="size-5 shrink-0 text-ink-secondary" />
-      </Link>
+      {to ? (
+        <Link to={to} className={look}>
+          {inside}
+        </Link>
+      ) : (
+        <button type="button" disabled={busy} aria-busy={busy} onClick={onClick} className={look}>
+          {inside}
+        </button>
+      )}
     </Card>
   );
 }
@@ -334,7 +526,11 @@ function ExamStep({ today }: { today: Today }) {
             {days === null ? exam.name : `${days === 1 ? "day" : "days"} until your ${exam.name}`}
           </Text>
           <Text as="span" variant="subhead" tone="secondary">
-            One speaking task a day is a good pace.
+            {today.allowance.exam.per === "day"
+              ? "One speaking task a day is a good pace."
+              : today.allowance.exam.used < today.allowance.exam.limit
+                ? `${today.allowance.exam.limit} tasks a month are free, scored like the exam.`
+                : "Your free tasks for this month are done. Drills and conversations carry on."}
           </Text>
         </span>
         <ArrowRight aria-hidden className="size-5 text-ink-secondary" />

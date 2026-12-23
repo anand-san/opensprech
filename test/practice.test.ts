@@ -3,7 +3,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { Card, Progress, Talk, Today } from "@/shared/api.ts";
 import { matchSpoken } from "@/shared/german/text.ts";
-import { addCards, type CardRow, gradeCards, type NewCard } from "@/worker/lib/cards.ts";
+import {
+  addCards,
+  type CardRow,
+  gradeCards,
+  type NewCard,
+  sentenceCards,
+} from "@/worker/lib/cards.ts";
 import { strengthAfter } from "@/worker/lib/learner.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
 
@@ -30,6 +36,121 @@ const mistake: NewCard = {
 const cardsOf = async (headers: Headers) =>
   (await (await api("/api/cards", { headers })).json<{ cards: Card[] }>()).cards;
 
+describe("cards from corrections", () => {
+  const fix = (wrong: string, right: string, topic = "verb-last") => ({
+    wrong,
+    right,
+    topic,
+    why: `why ${topic}`,
+    weight: "noticeable" as const,
+  });
+  const cut = (line: string, ...fixes: ReturnType<typeof fix>[]) =>
+    sentenceCards([line], fixes as Parameters<typeof sentenceCards>[1], "talk:1").map((c) => [
+      c.wrong,
+      c.front,
+    ]);
+
+  it("puts the correction back into its sentence", () => {
+    expect(
+      cut(
+        "Guten Tag. Ich rufe an, weil meine Heizung ist kaputt. Danke.",
+        fix("weil meine Heizung ist kaputt", "weil meine Heizung kaputt ist."),
+      ),
+    ).toEqual([
+      [
+        "Ich rufe an, weil meine Heizung ist kaputt.",
+        "Ich rufe an, weil meine Heizung kaputt ist.",
+      ],
+    ]);
+    expect(cut("wo wir treffen uns?", fix("wo wir treffen uns", "wo treffen wir uns"))).toEqual([
+      ["wo wir treffen uns?", "Wo treffen wir uns?"],
+    ]);
+  });
+
+  it("never asks for another mistake in the same sentence", () => {
+    const [card, ...more] = sentenceCards(
+      ["Die Heizung ist seit drei Tage kaputt und ich habe kein Schlüssel."],
+      [
+        fix("kein Schlüssel", "keinen Schlüssel", "akkusativ"),
+        fix("seit drei Tage", "seit drei Tagen", "dativ"),
+        fix("drei Tage", "drei Tagen", "dativ"),
+      ] as Parameters<typeof sentenceCards>[1],
+      "talk:1",
+    );
+    expect(more).toEqual([]);
+    expect(card).toMatchObject({
+      front: "Die Heizung ist seit drei Tagen kaputt und ich habe keinen Schlüssel.",
+      topic: "dativ",
+      why: "why dativ why akkusativ",
+    });
+  });
+
+  it("doesn't leave a mistake inside a longer correction", () => {
+    expect(
+      cut(
+        "Ich rufe an, weil die Heizung ist kaputt seit drei Tage.",
+        fix("drei Tage", "drei Tagen", "dativ"),
+        fix(
+          "weil die Heizung ist kaputt seit drei Tage",
+          "weil die Heizung seit drei Tage kaputt ist",
+        ),
+      ),
+    ).toEqual([
+      [
+        "Ich rufe an, weil die Heizung ist kaputt seit drei Tage.",
+        "Ich rufe an, weil die Heizung seit drei Tagen kaputt ist.",
+      ],
+    ]);
+  });
+
+  it("cuts long sentences at their commas, and falls back to the correction", () => {
+    const long =
+      "Also ich wollte fragen ob das geht, weil ich arbeite bis fünf, und dann komme ich mit der Bus nach Hause";
+    expect(
+      cut(
+        long,
+        fix("ich arbeite bis fünf", "ich bis fünf arbeite"),
+        fix("mit der Bus", "mit dem Bus", "dativ"),
+      ),
+    ).toEqual([
+      ["weil ich arbeite bis fünf", "weil ich bis fünf arbeite"],
+      ["und dann komme ich mit der Bus nach Hause", "und dann komme ich mit dem Bus nach Hause"],
+    ]);
+    const endless = Array(20).fill("und").join(" ");
+    expect(cut(`${endless} kein Schlüssel`, fix("kein Schlüssel", "keinen Schlüssel"))).toEqual([
+      ["kein Schlüssel", "keinen Schlüssel"],
+    ]);
+    // Heard differently in the end: the correction still gets its card
+    expect(cut("Etwas anderes.", fix("kein Schlüssel", "keinen Schlüssel"))).toEqual([
+      ["kein Schlüssel", "keinen Schlüssel"],
+    ]);
+  });
+
+  it("brings a new mistake back tomorrow and three days later, whatever was pressed", async () => {
+    const { user, headers } = await signedInUser();
+    const made = new Date(Date.now() - 86_400_000);
+    await env.DB.batch(await addCards(env.DB, user.id, [mistake], made));
+    const today = async () => (await (await api("/api/today", { headers })).json()) as Today;
+    const [card] = await cardsOf(headers);
+    expect((await today()).mistake).toEqual({
+      id: card!.id,
+      wrong: mistake.wrong,
+      front: mistake.front,
+    });
+    const days = [];
+    let now = new Date();
+    for (let i = 0; i < 3; i++) {
+      await api(`/api/cards/${card!.id}/review`, post({ grade: "easy" }, headers));
+      const [{ dueAt }] = (await cardsOf(headers)) as [Card];
+      days.push(Math.round((Date.parse(dueAt) - now.getTime()) / 86_400_000));
+      now = new Date();
+    }
+    expect(days.slice(0, 2)).toEqual([1, 3]);
+    expect(days[2]).toBeGreaterThan(3);
+    expect((await today()).mistake).toBeNull();
+  });
+});
+
 describe("learning from cards", () => {
   it("keeps two mistakes with the same correction separate, including after an edit", async () => {
     const { user, headers } = await signedInUser();
@@ -53,7 +174,7 @@ describe("learning from cards", () => {
     expect(await cardsOf(headers)).toHaveLength(2);
   });
 
-  it.each([3, 6])("reopens a learned mistake after %i successful reviews", async (reviews) => {
+  it.each([4, 7])("reopens a learned mistake after %i successful reviews", async (reviews) => {
     const { user, headers } = await signedInUser();
     let now = new Date("2025-01-01");
     await env.DB.batch(await addCards(env.DB, user.id, [mistake], now));

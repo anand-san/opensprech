@@ -124,15 +124,15 @@ describe("a conversation", () => {
     expect(done.metrics).toMatchObject({ turns: 3, thinking: 1.4, questions: 1 });
 
     const { cards } = await json<{ cards: Card[] }>(api("/api/cards", { headers }));
-    expect(cards.map((c) => c.kind)).toEqual(["mistake", "mistake", "mistake"]);
+    expect(cards.map((c) => c.kind)).toEqual(["mistake", "mistake"]);
     expect(cards.find((c) => c.topic === "verb-last")).toMatchObject({
-      wrong: "weil meine Heizung ist kaputt",
-      front: "weil meine Heizung kaputt ist",
+      wrong: HEATING,
+      front: "Guten Tag, ich rufe an, weil meine Heizung kaputt ist seit drei Tagen.",
     });
 
     const today = await json<Today>(api("/api/today", { headers }));
     expect(today.drill).toMatchObject({ reason: "mistakes", mistakes: 1 });
-    expect(today.cards).toEqual({ due: 3, total: 3 });
+    expect(today.cards).toEqual({ due: 2, total: 2 });
     expect(today.week).toHaveLength(7);
     expect(today.week.at(-1)?.counts).toEqual({ talk: 1 });
 
@@ -899,7 +899,7 @@ describe("the learner", () => {
     const saved = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
     expect(saved.turns).toEqual(done.turns);
     expect(saved.review).toEqual(done.review);
-    expect((await json<{ cards: Card[] }>(api("/api/cards", { headers }))).cards).toHaveLength(3);
+    expect((await json<{ cards: Card[] }>(api("/api/cards", { headers }))).cards).toHaveLength(2);
     await vi.waitFor(async () => {
       expect(
         await env.DB.prepare("SELECT seconds FROM live_call WHERE user_id = ? AND guest = 1")

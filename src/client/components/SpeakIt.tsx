@@ -16,11 +16,14 @@ export function SpeakIt({
   label = "Say it",
   onResult,
   size = "sm",
+  variant = "tinted",
 }: {
   target: string;
   label?: string;
   onResult?: (result: SpeechCheck) => void;
   size?: "sm" | "md" | "lg";
+  /** Filled where saying it is what the page is for. */
+  variant?: "tinted" | "filled";
 }) {
   const check = useMutation({
     mutationFn: (wav: Blob) => api.checkSpeech(target, wav),
@@ -36,7 +39,7 @@ export function SpeakIt({
     <div className="flex flex-col items-start gap-2">
       <Button
         size={size}
-        variant="tinted"
+        variant={variant}
         tone={recording ? "danger" : "accent"}
         loading={recorder.state === "opening" || check.isPending}
         onClick={() => {

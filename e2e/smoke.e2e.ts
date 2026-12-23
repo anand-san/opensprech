@@ -148,7 +148,7 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await screenshot(page, "sign-in");
   await signIn(page, request, newEmail());
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("link", { name: /3 cards due/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /2 cards due/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "What happened next" })).toBeVisible();
   await screenshot(page, "today-next");
   await page.getByRole("button", { name: "Take the call" }).click();
@@ -268,7 +268,8 @@ test("a learner's first day", async ({ page, request }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   await screenshot(page, "welcome");
   await page.getByRole("button", { name: "Let's talk" }).click();
-  await expect(page.getByRole("button", { name: "Start talking" })).toBeVisible();
+  // They're here for an exam, so its next part leads
+  await expect(page.getByRole("link", { name: "Practise this part" })).toBeVisible();
   await screenshot(page, "today");
 
   await page.goto("/app/speak");

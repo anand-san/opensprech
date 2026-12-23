@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 
 import type { Metrics, Progress, SceneCard, Today, TopicProgress } from "@/shared/api.ts";
+import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPICS, type TopicId, isTopicId } from "@/shared/content/topics.ts";
 import { hash } from "@/shared/random.ts";
 import { profileSchema } from "@/shared/schemas.ts";
@@ -107,31 +108,46 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
     const day = localDay(profile.timezone, now);
     const { plan } = await getBilling(env.DB, user.id);
-    const [cards, topics, played, open, letters, outcome, sequel] = await env.DB.batch<
-      Record<string, never>
-    >([
-      env.DB.prepare(
-        "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due FROM card WHERE user_id = ?1",
-      ).bind(user.id, now.toISOString()),
-      env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(user.id),
-      env.DB.prepare(
-        "SELECT scene_id, COUNT(*) AS n FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
-      ).bind(user.id),
-      // Left open today, with something said: worth finishing
-      env.DB.prepare(
-        `SELECT id, title FROM talk WHERE user_id = ? AND status = 'active' AND started_at > ?
-         AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner') ORDER BY started_at DESC LIMIT 1`,
-      ).bind(user.id, new Date(now.getTime() - 12 * 3600_000).toISOString()),
-      env.DB.prepare(
-        "SELECT id, title, deadline FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
-      ).bind(user.id, addDays(day, -7)),
-      env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
-        user.id,
-        profile.examId,
-      ),
-      openSequel(env.DB, user.id, new Date(now.getTime() - 30 * 86_400_000).toISOString()),
-    ]);
+    const [cards, topics, played, open, letters, outcome, sequel, attempts, activity, mistake] =
+      await env.DB.batch<Record<string, unknown>>([
+        env.DB.prepare(
+          "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due FROM card WHERE user_id = ?1",
+        ).bind(user.id, now.toISOString()),
+        env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(user.id),
+        env.DB.prepare(
+          "SELECT scene_id, COUNT(*) AS n FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
+        ).bind(user.id),
+        env.DB.prepare(
+          `SELECT id, title, json_extract(scene, '$.motif') AS motif
+         FROM talk WHERE user_id = ? AND status = 'active'
+         AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner' AND trim(text) != '')
+         AND started_at > ? ORDER BY started_at DESC LIMIT 1`,
+        ).bind(user.id, new Date(now.getTime() - 48 * 3600_000).toISOString()),
+        env.DB.prepare(
+          "SELECT id, title, deadline FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
+        ).bind(user.id, addDays(day, -7)),
+        env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
+          user.id,
+          profile.examId,
+        ),
+        openSequel(env.DB, user.id, new Date(now.getTime() - 30 * 86_400_000).toISOString()),
+        // SQLite takes percent from the row with the latest date in each group.
+        env.DB.prepare(
+          `SELECT part_id, percent, MAX(created_at) AS latest FROM exam_attempt
+         WHERE user_id = ? AND exam_id = ? GROUP BY part_id ORDER BY percent, latest`,
+        ).bind(user.id, profile.examId),
+        env.DB.prepare("SELECT COUNT(DISTINCT day) AS days FROM activity WHERE user_id = ?").bind(
+          user.id,
+        ),
+        // Slept on: saying it again right after the review proves nothing
+        env.DB.prepare(
+          `SELECT id, wrong, front FROM card WHERE user_id = ?1 AND kind = 'mistake' AND wrong IS NOT NULL
+         AND due_at <= ?2 AND created_at < ?3 ORDER BY created_at DESC LIMIT 1`,
+        ).bind(user.id, now.toISOString(), new Date(now.getTime() - 6 * 3600_000).toISOString()),
+      ]);
     const goesOn = sequel!.results[0] as unknown as TalkRow | undefined;
+    const parts = profile.examId ? EXAM_BY_ID.get(profile.examId)?.parts : undefined;
+    const tried = attempts!.results.map((a) => a.part_id as string);
     const counts = cards!.results[0] as unknown as Today["cards"];
     const progress = (topics!.results as unknown as TopicRow[]).map(toTopic);
     const seen = new Map(
@@ -155,6 +171,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
+      mistake: (mistake!.results[0] as Today["mistake"] | undefined) ?? null,
+      activeDays: activity!.results[0]!.days as number,
+      examPart: parts?.find((part) => !tried.includes(part.id))?.id ?? tried[0] ?? null,
       examRecorded: outcome!.results.length > 0,
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };

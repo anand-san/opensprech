@@ -46,7 +46,7 @@ import {
 } from "@/shared/schemas.ts";
 
 import { type Message, streamReply, structured, transcribe } from "../lib/ai.ts";
-import { addCards, gradeCards, type NewCard } from "../lib/cards.ts";
+import { addCards, gradeCards, sentenceCards } from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { emptyTalks, getProfile, localDay, recordMistake, useAllowance } from "../lib/learner.ts";
 import { makePerson } from "../lib/people.ts";
@@ -499,14 +499,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     ended_at: now.toISOString(),
   };
   const day = localDay(profile.timezone, now);
-  const mistakes: NewCard[] = review.corrections.map((correction) => ({
-    kind: "mistake",
-    front: correction.right,
-    wrong: correction.wrong,
-    topic: correction.topic,
-    why: correction.why,
-    source: `talk:${row.id}`,
-  }));
+  const mistakes = sentenceCards(said, review.corrections, `talk:${row.id}`);
   const results = [
     ...(await addCards(env.DB, userId, mistakes, now)),
     // Saying a word in a conversation is the best proof that it's known

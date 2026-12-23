@@ -54,8 +54,18 @@ export function SignInPage() {
     inputRef.current?.focus();
   }, [step]);
 
-  async function sendCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // A code can take a moment. Asking twice at once would only make the first one useless
+  const [mayResend, setMayResend] = useState(false);
+  const [sent, setSent] = useState(0);
+  useEffect(() => {
+    if (!sent) return;
+    setMayResend(false);
+    const timer = setTimeout(() => setMayResend(true), 30_000);
+    return () => clearTimeout(timer);
+  }, [sent]);
+
+  async function sendCode(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     const address = email.trim();
     if (!emailPattern.test(address)) {
       setFieldError("Enter an email address, like ada@example.com");
@@ -74,6 +84,7 @@ export function SignInPage() {
       return;
     }
     setEmail(address);
+    setSent((n) => n + 1);
     setStep("code");
   }
 
@@ -192,6 +203,21 @@ export function SignInPage() {
                 <Button type="submit" loading={loading} className="w-full">
                   Sign in
                 </Button>
+                {mayResend ? (
+                  <Text variant="subhead" tone="secondary" className="text-center" role="status">
+                    Nothing there? Look in spam, or{" "}
+                    <Button variant="link" disabled={loading} onClick={() => void sendCode()}>
+                      send it again
+                    </Button>
+                    .
+                  </Text>
+                ) : (
+                  sent > 1 && (
+                    <Text variant="subhead" tone="secondary" className="text-center" role="status">
+                      A new code is on its way.
+                    </Text>
+                  )
+                )}
                 <Button
                   variant="plain"
                   tone="neutral"

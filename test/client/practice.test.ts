@@ -10,7 +10,8 @@ import { nextReview } from "@/client/routes/CardsPage.tsx";
 import { ExamPage } from "@/client/routes/ExamPage.tsx";
 import { ExamResult } from "@/client/features/ExamResult.tsx";
 import { saveSprint } from "@/client/routes/SprintPage.tsx";
-import { TodayPage } from "@/client/routes/TodayPage.tsx";
+import type { Today } from "@/shared/api.ts";
+import { leadOf, TodayPage } from "@/client/routes/TodayPage.tsx";
 import { TrainPage } from "@/client/routes/TrainPage.tsx";
 import type { Card } from "@/shared/api.ts";
 import { EXAMS } from "@/shared/content/exams.ts";
@@ -41,7 +42,7 @@ it("doesn't call a writing mistake a speaking mistake or ask for a saved result"
     cards: { due: 0, total: 0 },
     drill: { topic: "negation", reason: "mistakes", mistakes: 1 },
     profile: { examId: "telc-b1", examDate: "2026-12-22" },
-    allowance: { talk: { limit: 3, used: 1 } },
+    allowance: { talk: { limit: 3, used: 1 }, exam: { limit: 2, used: 0, per: "month" } },
     scene: { id: "scene", mode: "in-person", level: "A2" },
   };
   client.setQueryData(["today"], today);
@@ -51,6 +52,30 @@ it("doesn't call a writing mistake a speaking mistake or ask for a saved result"
   expect(render(client, TrainPage)).toContain("From your mistakes");
   client.setQueryData(["today"], { ...today, examRecorded: true });
   expect(render(client, TodayPage)).not.toContain("Enter your result");
+});
+
+it("leads with what's the learner's own", () => {
+  const plain = {
+    day: "2026-12-23",
+    week: [{ day: "2026-12-23", counts: {} }],
+    openTalk: null,
+    next: null,
+    examPart: "planen",
+    profile: { examId: null, examDate: null },
+    allowance: { exam: { limit: 2, used: 0, per: "month" } },
+  };
+  const lead = (change: object) => leadOf({ ...plain, ...change } as unknown as Today);
+  const exam = { profile: { examId: "goethe-b1", examDate: "2027-02-03" } };
+  expect(lead({})).toBe("scene");
+  expect(lead(exam)).toBe("exam");
+  expect(lead({ profile: { examId: "goethe-b1", examDate: null } })).toBe("exam");
+  // Too far away, over, used up, or done for today
+  expect(lead({ profile: { examId: "goethe-b1", examDate: "2027-05-01" } })).toBe("scene");
+  expect(lead({ profile: { examId: "goethe-b1", examDate: "2026-12-20" } })).toBe("scene");
+  expect(lead({ ...exam, allowance: { exam: { limit: 2, used: 2 } } })).toBe("scene");
+  expect(lead({ ...exam, week: [{ day: "2026-12-23", counts: { exam: 1 } }] })).toBe("scene");
+  expect(lead({ ...exam, next: {} })).toBe("next");
+  expect(lead({ ...exam, next: {}, openTalk: {} })).toBe("open");
 });
 
 it("pairs every picture description with an existing motif", () => {

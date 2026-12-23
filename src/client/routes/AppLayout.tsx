@@ -44,7 +44,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; phone: boolean }[] = [
   { to: "/app/train", label: "Train", icon: Dumbbell, phone: true },
   { to: "/app/words", label: "Words", icon: WalletCards, phone: true },
   { to: "/app/exam", label: "Exam", icon: GraduationCap, phone: true },
-  { to: "/app/letters", label: "Letters", icon: MailOpen, phone: false },
+  { to: "/app/letters", label: "Letters", icon: MailOpen, phone: true },
 ];
 
 /** Everyone under /app is signed in and has said who they are. */

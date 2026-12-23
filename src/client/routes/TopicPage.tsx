@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Lightbulb } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 
@@ -6,6 +7,7 @@ import { type Block, TOPIC_BY_ID, type TopicId } from "@/shared/content/topics.t
 
 import { LevelBadge, Rich } from "../components/bits.tsx";
 import { SayButton } from "../components/SayButton.tsx";
+import { cardsQuery } from "../lib/queries.ts";
 
 /** The rule on one page, then ten sentences to feel it. */
 export function TopicPage() {
@@ -29,6 +31,7 @@ export function TopicPage() {
           <Link to={`/train/${topic.id}`}>Ten sentences</Link>
         </Button>
       </header>
+      <Mine topic={topic.id} />
       {topic.blocks.map((block, i) => (
         <BlockView key={i} block={block} />
       ))}
@@ -36,6 +39,33 @@ export function TopicPage() {
         <Link to={`/train/${topic.id}`}>Try it</Link>
       </Button>
     </article>
+  );
+}
+
+/** The rule in the learner's own sentences. */
+function Mine({ topic }: { topic: TopicId }) {
+  const { data } = useQuery(cardsQuery);
+  const mine = (data?.cards ?? [])
+    .filter((card) => card.kind === "mistake" && card.topic === topic && card.wrong)
+    .slice(0, 3);
+  if (!mine.length) return null;
+  return (
+    <section className="flex flex-col gap-3">
+      <Text variant="title-3">Where it caught you</Text>
+      <ul className="flex flex-col divide-y divide-separator border-y border-separator">
+        {mine.map((card) => (
+          <li key={card.id} className="flex items-center gap-3 py-3">
+            <div lang="de" className="flex flex-1 flex-col gap-0.5">
+              <Text variant="subhead" tone="secondary" className="line-through">
+                {card.wrong}
+              </Text>
+              <Text>{card.front}</Text>
+            </div>
+            <SayButton text={card.front} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

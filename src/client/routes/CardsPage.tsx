@@ -1,11 +1,11 @@
-/** Going through what's due. You say it, turn the card, and are honest about it. */
+/** Going through what's due. Sentences are said out loud; for words you turn the card and are honest. */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { Button, Text, cn, focusRing, pressable, springs } from "@/design-system";
-import type { Card, DueCards } from "@/shared/api.ts";
+import type { Card, DueCards, SpeechCheck } from "@/shared/api.ts";
 import { topicTitle } from "@/shared/content/topics.ts";
 import { genderOf } from "@/shared/german/text.ts";
 
@@ -14,6 +14,7 @@ import { Morph } from "../art/Morph.tsx";
 import { Explained, LoadError } from "../components/bits.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Key, Session, useKeys } from "../components/Session.tsx";
+import { SpeakIt } from "../components/SpeakIt.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, type Grade, messageOf } from "../lib/api.ts";
 import { interval } from "../lib/dates.ts";
@@ -55,11 +56,9 @@ function Loader() {
   return <Review key={batch} due={data} more={() => setBatch(batch + 1)} />;
 }
 
-const GRADES: { grade: Grade; name: string; className: string }[] = [
+const GRADES: { grade: "again" | "good"; name: string; className: string }[] = [
   { grade: "again", name: "Again", className: "bg-die-soft text-die-ink" },
-  { grade: "hard", name: "Hard", className: "bg-das-soft text-das-ink" },
   { grade: "good", name: "Good", className: "bg-der-soft text-der-ink" },
-  { grade: "easy", name: "Easy", className: "bg-fill text-ink" },
 ];
 
 interface ReviewItem {
@@ -80,12 +79,14 @@ export async function nextReview(queue: ReviewItem[], grade: Grade) {
 function Review({ due, more }: { due: DueCards; more: () => void }) {
   const [queue, setQueue] = useState(() => due.cards.map((card) => ({ card, practice: 0 })));
   const [turned, setTurned] = useState(false);
+  const [heard, setHeard] = useState<SpeechCheck>();
   const saving = useRef(false);
   const { card, practice } = queue[0] ?? {};
   const save = useMutation({
     mutationFn: (grade: Grade) => nextReview(queue, grade),
     onSuccess: (next) => {
       setTurned(false);
+      setHeard(undefined);
       setQueue(next);
     },
     onSettled: () => {
@@ -104,14 +105,21 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
     setTurned(true);
     void sayGerman(card.front);
   }
+  /** Said it out loud: the card turns by itself, and what came across suggests the grade. */
+  function answer(result: SpeechCheck) {
+    if (!result.heard || turned) return;
+    setHeard(result);
+    setTurned(true);
+  }
+  const suggested = heard ? (heard.correct ? "good" : "again") : undefined;
   function grade(value: Grade) {
     if (!turned || !card || saving.current) return;
     saving.current = true;
     save.mutate(save.isError ? save.variables : value);
   }
   useKeys({
-    " ": turned ? () => grade("good") : turn,
-    Enter: turned ? () => grade("good") : turn,
+    " ": turned ? () => grade(suggested ?? "good") : turn,
+    Enter: turned ? () => grade(suggested ?? "good") : turn,
     ...Object.fromEntries(
       GRADES.map(({ grade: g }, i) => [
         String(i + 1),
@@ -168,6 +176,7 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
           key={`${card.id}-${practice}`}
           card={card}
           turned={turned}
+          heard={heard}
           onTurn={turn}
           onGrade={grade}
           practice={practice}
@@ -200,7 +209,7 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
               </Button>
             </div>
           ) : turned ? (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {GRADES.map(({ grade: g, name, className }, i) => (
                 <button
                   key={g}
@@ -211,6 +220,7 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
                   className={cn(
                     "flex min-h-16 flex-col items-center justify-center rounded-control",
                     className,
+                    suggested && suggested !== g && "opacity-60",
                     focusRing,
                     pressable,
                   )}
@@ -227,11 +237,25 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
                 </button>
               ))}
             </div>
-          ) : (
+          ) : card.kind === "word" ? (
             <Button size="lg" className="h-16 w-full" onClick={turn}>
               Turn it over
               <Key>Space</Key>
             </Button>
+          ) : (
+            <div className="flex flex-col items-center gap-3">
+              <SpeakIt
+                key={card.id}
+                size="lg"
+                variant="filled"
+                target={card.front}
+                onResult={answer}
+              />
+              <Button variant="plain" tone="neutral" onClick={turn}>
+                Turn it over
+                <Key>Space</Key>
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -282,6 +306,7 @@ function Stack({ count }: { count: number }) {
 function Flashcard({
   card,
   turned,
+  heard,
   onTurn,
   onGrade,
   practice,
@@ -291,6 +316,7 @@ function Flashcard({
   disabled: boolean;
   card: Card;
   turned: boolean;
+  heard: SpeechCheck | undefined;
   onTurn: () => void;
   onGrade: (grade: Grade) => void;
 }) {
@@ -340,7 +366,28 @@ function Flashcard({
       ) : (
         <WordFace card={card} turned={turned} />
       )}
+      {turned && heard && <Heard result={heard} />}
     </motion.div>
+  );
+}
+
+/** Which words came across. The transcription errs too, so the learner has the last word. */
+function Heard({ result }: { result: SpeechCheck }) {
+  return result.correct ? (
+    <Text variant="subhead" tone="success" role="status">
+      Every word came across.
+    </Text>
+  ) : (
+    <div role="status" className="flex flex-col items-center gap-1">
+      <Text variant="caption">What came across</Text>
+      <p lang="de" className="flex flex-wrap justify-center gap-x-[0.3em] text-subhead">
+        {result.words.map(({ word, ok }, i) => (
+          <span key={i} className={ok ? "text-success" : "text-danger underline decoration-dotted"}>
+            {word}
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }
 
