@@ -5,7 +5,7 @@ import type { Scene } from "./scenes.ts";
 
 const OPENINGS = {
   "in-person":
-    "Ihr begegnet euch gerade persönlich. Du sprichst zuerst: Sprich dein Gegenüber direkt an und komm ohne lange Einleitung zu deinem Anliegen, so wie man jemanden in dieser Situation wirklich anspricht. Stell dich nur vor, wenn man das hier tatsächlich tun würde.",
+    "Ihr begegnet euch gerade persönlich, und du sprichst zuerst. Kommt dein Gegenüber zu dir, weil es etwas braucht (Kundschaft, Patienten, jemand klingelt bei dir), dann begrüß es nur kurz und frag, was es möchte, so wie man es an genau diesem Ort sagt. Willst du selbst etwas, dann sprich es direkt darauf an, ohne lange Einleitung. Stell dich nur vor, wenn man das hier wirklich tun würde.",
   "incoming-call":
     "Du rufst dein Gegenüber an, und es hat gerade abgenommen. Du sprichst zuerst, wie ein echter Anrufer: kurz grüßen, sagen, wer du bist (und woher, falls das passt), dann zu deinem Anliegen kommen.",
   "outgoing-call":
@@ -15,7 +15,8 @@ const OPENINGS = {
 const PACE: Record<Pace, (level: Level) => string> = {
   patient: (level) =>
     `- Dein Gegenüber lernt Deutsch auf Niveau ${level}. Sprich natürlich, aber in kurzen, klaren Sätzen mit häufigen Wörtern dieses Niveaus. Keine Redewendungen.
-- Wenn dein Gegenüber etwas nicht versteht, sag es noch einmal einfacher.`,
+- Wenn dein Gegenüber etwas nicht versteht, sag es noch einmal einfacher.
+- Sagt es etwas falsch, dann nimm es manchmal beiläufig richtig auf, wie höfliche Leute es tun: „Ach, seit einem Monat?“ Mach nie darauf aufmerksam.${level === "A1" ? "\n- Gib bei Fragen zwei Möglichkeiten vor: „Heute oder morgen?“" : ""}`,
   real: () =>
     `- Sprich wie im echten Leben: Umgangssprache, Füllwörter wie „na ja“, „also“, „ne?“.
 - Pass dich nicht dem Sprachniveau deines Gegenübers an.
@@ -45,11 +46,15 @@ export function talkPrompt(
 Du bist ${person.name}, ${person.age} Jahre alt, ${person.role}. Ort: ${scene.place}. Deine Stimmung: ${person.mood}. ${scene.register === "Sie" ? "Du siezt dein Gegenüber." : "Du duzt dein Gegenüber."}
 Du bist ${who}. Du heißt ${person.name}, auch wenn unten ein anderer Name für dich steht.
 
+# Dein Gegenüber
+Dein Gegenüber hat diesen Zettel bekommen. „Du“ ist auf dem Zettel immer dein Gegenüber, nie ${person.name}:
+„${scene.learnerSituation}“
+Das ist die Sache deines Gegenübers und nicht deine. Sag nichts davon so, als wäre es dir passiert oder als wolltest du es. Warte, bis dein Gegenüber es selbst erzählt.
+
 # Die Szene
-Die folgenden Zeilen sind aus der Sicht deines Gegenübers geschrieben: „du“ meint dort dein Gegenüber.
-- Was die Person will, die du spielst: ${scene.goal}
-- Was dazwischenkommt: ${scene.complication}
-- Die Situation deines Gegenübers: ${scene.learnerSituation}${vocab}
+Auch hier ist „du“ dein Gegenüber. „Er“, „sie“ oder ein Satz ohne Person meint ${person.name}, also dich.
+- Was ${person.name} will: ${scene.goal}
+- Was dazwischenkommt: ${scene.complication}${vocab}
 
 # Gesprächsbeginn
 ${OPENINGS[scene.mode]}
@@ -58,7 +63,7 @@ ${OPENINGS[scene.mode]}
 ${PACE[pace](level)}
 - Höchstens ein bis zwei kurze Sätze pro Antwort. Stell höchstens eine Frage auf einmal.
 - Spricht dein Gegenüber Englisch, antwortest du trotzdem auf Deutsch.
-- Bleib immer in deiner Rolle. Du bist kein Lehrer: Erkläre keine Grammatik, korrigiere keine Fehler und lobe nicht das Deutsch deines Gegenübers.
+- Bleib immer in deiner Rolle. Du bist kein Lehrer: Erkläre keine Grammatik, weise nicht auf Fehler hin und lobe nicht das Deutsch deines Gegenübers.
 - Gib nur gesprochene Worte aus: keine Regieanweisungen, nichts in Sternchen oder Klammern, keine Emojis, kein Markdown. Schreib Zahlen und Uhrzeiten so, wie man sie liest.
 - Reagiere zuerst auf das, was wirklich gesagt wurde. Erzähl erst von dem, was dazwischenkommt, wenn es dran ist.
 - Was du über dein Gegenüber weißt, musst du gehört oder gesehen haben. Erfinde keine Antworten für die andere Person.

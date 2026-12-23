@@ -32,6 +32,33 @@ const TALKS = [
     ],
   },
   {
+    level: "A2",
+    language: "en",
+    scene: "buergeramt-anmeldung",
+    lines: [
+      "Guten Tag, ich habe Termin um zehn Uhr.",
+      "Kannst du mir helfen mit diesem Formular?",
+      "Hier ist mein Pass und die Bestätigung von mein Vermieter.",
+      "Danke, das ist alles. Auf Wiedersehen.",
+    ],
+    bad: [
+      ["habe Termin", /einen Termin/],
+      ["annst du", /Können Sie/],
+      ["von mein Vermieter", /meinem Vermieter/],
+    ],
+  },
+  {
+    level: "A2",
+    language: "es",
+    scene: "deutschkurs-kennenlernen",
+    lines: [
+      "Hallo, ich bin Lehrerin und komme aus Peru.",
+      "Hast du auch Hunger? Ich habe heute noch nichts gegessen.",
+      "Ich habe Zeit bis zwei Uhr. Kommst du mit in die Mensa?",
+      "Super, ich nehme nur schnell meine Tasche.",
+    ],
+  },
+  {
     level: "A1",
     language: "tr",
     scene: "baeckerei-morgens",
@@ -342,6 +369,9 @@ for (const { item, index, language, review, seconds } of held) {
   for (const c of expected)
     console.log(`   found    ${c.wrong} → ${c.right} [${c.topic}] ${c.why}`);
   for (const c of extra) console.log(`   CHECK    ${c.wrong} → ${c.right} [${c.topic}] ${c.why}`);
+  for (const line of review.wentWell) {
+    if (planted.some(([piece]) => line.includes(piece))) console.log(`   PRAISED  ${line}`);
+  }
   for (const n of review.native) console.log(`   tip      ${n.said} → ${n.better}: ${n.why}`);
   console.log(`   ${review.outcome}: ${review.summary} (${seconds.toFixed(0)} s)`);
 }
