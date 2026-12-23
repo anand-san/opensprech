@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@sandilya/ui/tokens.css";
+@import "./theme.css";
+@import "@sandilya/ui/theme.css";
+@import "@sandilya/ui/base.css";
+@import "./art.css";
+
+/* Tailwind only scans what it can see; the design system is part of the app. */
+@source "../design-system";

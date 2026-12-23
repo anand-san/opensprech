@@ -1,0 +1,223 @@
+/**
+ * GET   /api/today      everything the home screen shows
+ * GET   /api/profile
+ * PATCH /api/profile
+ * GET   /api/progress
+ * GET   /api/export     all of the learner's data, as one file
+ */
+import { env } from "cloudflare:workers";
+import { Hono } from "hono";
+
+import type { Metrics, Progress, SceneCard, Today, TopicProgress } from "@/shared/api.ts";
+import { TOPICS, type TopicId, isTopicId } from "@/shared/content/topics.ts";
+import { hash } from "@/shared/random.ts";
+import { profileSchema } from "@/shared/schemas.ts";
+
+import { getBilling } from "../lib/billing.ts";
+import { parseJson } from "../lib/errors.ts";
+import {
+  activitySince,
+  addDays,
+  allowances,
+  getProfile,
+  localDay,
+  saveProfile,
+} from "../lib/learner.ts";
+import { capture } from "../lib/posthog.ts";
+import { SCENES } from "../lib/scenes.ts";
+import { liveAllowance } from "../lib/live.ts";
+import { asLearner } from "../lib/user.ts";
+import { rateLimit, requireUser } from "../middleware.ts";
+import type { AuthedEnv } from "../types.ts";
+import { sceneCard } from "./talks.ts";
+
+const LEVELS = ["A1", "A2", "B1", "B2"];
+
+interface TopicRow {
+  topic: string;
+  correct: number;
+  wrong: number;
+  mistakes: number;
+  strength: number;
+  practiced_at: string | null;
+}
+
+const toTopic = (row: TopicRow): TopicProgress => ({
+  topic: row.topic,
+  correct: row.correct,
+  wrong: row.wrong,
+  mistakes: row.mistakes,
+  strength: row.strength,
+  practicedAt: row.practiced_at,
+});
+
+/**
+ * What to drill: first the topic that keeps going wrong in real talk, then
+ * something shaky, then something new at the learner's level.
+ */
+export function chooseDrill(topics: TopicProgress[], level: string, day: string): Today["drill"] {
+  const known = new Map(topics.filter((t) => isTopicId(t.topic)).map((t) => [t.topic, t]));
+  const doneToday = (t: TopicProgress) => t.practicedAt?.startsWith(day) ?? false;
+  const needed = [...known.values()]
+    .filter((t) => t.mistakes > 0 && t.strength < 0.75 && !doneToday(t))
+    .sort((a, b) => b.mistakes * (1 - b.strength) - a.mistakes * (1 - a.strength))[0];
+  if (needed) {
+    return { topic: needed.topic as TopicId, reason: "mistakes", mistakes: needed.mistakes };
+  }
+  const weak = [...known.values()]
+    .filter((t) => t.practicedAt && t.strength < 0.75 && !doneToday(t))
+    .sort((a, b) => a.strength - b.strength)[0];
+  if (weak) return { topic: weak.topic as TopicId, reason: "weak", mistakes: 0 };
+  const reach = LEVELS.indexOf(level);
+  const fresh =
+    TOPICS.find((t) => !known.has(t.id) && LEVELS.indexOf(t.level) === reach) ??
+    TOPICS.find((t) => !known.has(t.id)) ??
+    TOPICS[hash(day) % TOPICS.length]!;
+  return { topic: fresh.id, reason: "new", mistakes: 0 };
+}
+
+/** The scene of the day: the learner's level, not played yet, the same all day. */
+export function chooseScene(
+  played: ReadonlyMap<string, number>,
+  level: string,
+  seed: string,
+): SceneCard {
+  const fits = SCENES.filter((s) => s.level === level);
+  const fresh = fits.filter((s) => !played.has(s.id));
+  const pool = fresh.length ? fresh : fits;
+  const scene = pool[hash(seed) % pool.length]!;
+  return sceneCard(scene, played.get(scene.id) ?? 0);
+}
+
+export const learnerRoutes = new Hono<AuthedEnv>()
+  .get("/today", requireUser, async (c) => {
+    const user = c.get("user");
+    const now = new Date();
+    const profile = await getProfile(env.DB, user.id);
+    const day = localDay(profile.timezone, now);
+    const { plan } = await getBilling(env.DB, user.id);
+    const [cards, topics, played, open, letters] = await env.DB.batch<Record<string, never>>([
+      env.DB.prepare(
+        "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due FROM card WHERE user_id = ?1",
+      ).bind(user.id, now.toISOString()),
+      env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(user.id),
+      env.DB.prepare(
+        "SELECT scene_id, COUNT(*) AS n FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
+      ).bind(user.id),
+      // Left open today, with something said: worth finishing
+      env.DB.prepare(
+        `SELECT id, title FROM talk WHERE user_id = ? AND status = 'active' AND started_at > ?
+         AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner') ORDER BY started_at DESC LIMIT 1`,
+      ).bind(user.id, new Date(now.getTime() - 12 * 3600_000).toISOString()),
+      env.DB.prepare(
+        "SELECT id, title, deadline FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
+      ).bind(user.id, addDays(day, -7)),
+    ]);
+    const counts = cards!.results[0] as unknown as Today["cards"];
+    const progress = (topics!.results as unknown as TopicRow[]).map(toTopic);
+    const seen = new Map(
+      (played!.results as unknown as { scene_id: string; n: number }[]).map((r) => [
+        r.scene_id,
+        r.n,
+      ]),
+    );
+    const learner = asLearner(user);
+    const today: Today = {
+      name: learner.guest ? "" : user.name,
+      guest: learner.guest,
+      profile,
+      plan,
+      allowance: await allowances(env.DB, learner, plan, day),
+      live: await liveAllowance(env.DB, learner, profile.timezone),
+      day,
+      cards: { due: counts.due, total: counts.total },
+      drill: chooseDrill(progress, profile.level, day),
+      scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
+      openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
+      letters: letters!.results as unknown as Today["letters"],
+      week: await activitySince(env.DB, user.id, addDays(day, -6), day),
+    };
+    return c.json(today);
+  })
+  .get("/profile", requireUser, async (c) => c.json(await getProfile(env.DB, c.get("user").id)))
+  .patch("/profile", requireUser, rateLimit, async (c) => {
+    const user = c.get("user");
+    const change = await parseJson(c.req.raw, profileSchema);
+    const profile = await saveProfile(env.DB, user.id, change);
+    if (change.onboarded) {
+      capture("onboarded", user.id, {
+        level: profile.level,
+        goal: profile.goal,
+        language: profile.language,
+        exam: profile.examId,
+      });
+    }
+    return c.json(profile);
+  })
+  .get("/progress", requireUser, async (c) => {
+    const userId = c.get("user").id;
+    const day = localDay((await getProfile(env.DB, userId)).timezone);
+    const [talks, topics, cards] = await env.DB.batch<Record<string, never>>([
+      env.DB.prepare(
+        "SELECT id, title, started_at, metrics FROM talk WHERE user_id = ? AND status = 'done' AND metrics IS NOT NULL ORDER BY started_at",
+      ).bind(userId),
+      env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(userId),
+      env.DB.prepare(
+        `SELECT COALESCE(SUM(stability < 21 AND reps > 0), 0) AS learning,
+                COALESCE(SUM(stability >= 21), 0) AS known,
+                COALESCE(SUM(kind = 'mistake'), 0) AS mistakes,
+                COALESCE(SUM(kind = 'mistake' AND stability >= 21), 0) AS fixed
+         FROM card WHERE user_id = ?`,
+      ).bind(userId),
+    ]);
+    const done = (
+      talks!.results as unknown as {
+        id: string;
+        title: string;
+        started_at: string;
+        metrics: string;
+      }[]
+    ).map((t) => ({
+      id: t.id,
+      title: t.title,
+      startedAt: t.started_at,
+      metrics: JSON.parse(t.metrics) as Metrics,
+    }));
+    const progress: Progress = {
+      days: await activitySince(env.DB, userId, addDays(day, -83), day),
+      talks: done,
+      topics: (topics!.results as unknown as TopicRow[]).map(toTopic),
+      cards: cards!.results[0] as unknown as Progress["cards"],
+      spokenWords: done.reduce((sum, t) => sum + t.metrics.words, 0),
+    };
+    return c.json(progress);
+  })
+  .get("/export", requireUser, rateLimit, async (c) => {
+    const user = c.get("user");
+    const own = async (sql: string) => (await env.DB.prepare(sql).bind(user.id).all()).results;
+    const data = {
+      exportedAt: new Date().toISOString(),
+      account: { name: user.name, email: user.email, createdAt: user.createdAt },
+      profile: await getProfile(env.DB, user.id),
+      cards: await own(
+        "SELECT kind, front, back, example, wrong, topic, why, source, due_at, reps, lapses, created_at FROM card WHERE user_id = ?",
+      ),
+      conversations: await own(
+        "SELECT id, kind, title, scene, person, review, metrics, words, started_at, ended_at FROM talk WHERE user_id = ?",
+      ),
+      turns: await own(
+        "SELECT turn.talk_id, turn.position, turn.role, turn.text FROM turn JOIN talk ON talk.id = turn.talk_id WHERE talk.user_id = ? ORDER BY turn.talk_id, turn.position",
+      ),
+      examAttempts: await own(
+        "SELECT exam_id, part_id, prompt_id, text, percent, feedback, created_at FROM exam_attempt WHERE user_id = ?",
+      ),
+      examResults: await own("SELECT * FROM exam_outcome WHERE user_id = ?"),
+      letters: await own(
+        "SELECT title, sender, text, analysis, deadline, done_at, created_at FROM letter WHERE user_id = ?",
+      ),
+      topics: await own("SELECT * FROM topic_progress WHERE user_id = ?"),
+      activity: await own("SELECT day, kind, count FROM activity WHERE user_id = ?"),
+    };
+    c.header("Content-Disposition", 'attachment; filename="moin-export.json"');
+    return c.json(data);
+  });

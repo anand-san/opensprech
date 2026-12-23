@@ -1,0 +1,393 @@
+/** Shared API contracts. Keep runtime validation out of browser bundles. */
+import type { Bands, Criterion, ExamId, SkillReadiness } from "./content/exams.ts";
+import type { TopicId } from "./content/topics.ts";
+import type { LanguageCode } from "./languages.ts";
+import type { Metered, PlanSlug } from "./plans.ts";
+
+export type {
+  AddCardsInput,
+  DrillResultInput,
+  GoLiveInput,
+  LiveTurnsInput,
+  OutcomeInput,
+  ProfileInput,
+  StartTalkInput,
+} from "./schemas.ts";
+
+export type Level = "A1" | "A2" | "B1" | "B2";
+
+/** GET /api/config: what this deployment has switched on. */
+export interface AppConfig {
+  environment: string;
+  auth: { emailOtp: boolean; google: boolean };
+  payments: { enabled: boolean; plans: PlanSlug[] };
+  analytics: { token: string; host: string } | null;
+}
+
+/** GET /api/billing */
+export interface Billing {
+  plan: PlanSlug;
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface Allowance {
+  used: number;
+  limit: number;
+  /** guest: once and for all, without an account. */
+  per: "day" | "week" | "month" | "guest";
+}
+
+/* ── profile and today ─────────────────────────────────────────────────── */
+
+export type Goal = "life" | "exam" | "work" | "fun";
+/** patient: slower and simpler. real: like people really talk. */
+export type Pace = "patient" | "real";
+
+export interface Profile {
+  level: Level;
+  goal: Goal;
+  language: LanguageCode;
+  pace: Pace;
+  timezone: string;
+  examId: ExamId | null;
+  examDate: string | null;
+  onboarded: boolean;
+}
+
+export type ActivityKind = "talk" | "cards" | "drill" | "exam" | "letter";
+export interface ActivityDay {
+  /** YYYY-MM-DD in the learner's time zone. */
+  day: string;
+  counts: Partial<Record<ActivityKind, number>>;
+}
+
+/** GET /api/today */
+export interface Today {
+  name: string;
+  guest: boolean;
+  profile: Profile;
+  plan: PlanSlug;
+  allowance: Record<Metered, Allowance>;
+  /** Minutes of live calls. null when there are none here. */
+  live: Allowance | null;
+  /** Today's date for the learner. */
+  day: string;
+  cards: { due: number; total: number };
+  /** The topic worth drilling next, and why. */
+  drill: { topic: TopicId; reason: "mistakes" | "weak" | "new"; mistakes: number };
+  scene: SceneCard;
+  /** A finished conversation whose review is worth reading, or one still open. */
+  openTalk: { id: string; title: string } | null;
+  letters: { id: string; title: string; deadline: string }[];
+  /** The last seven days, oldest first. */
+  week: ActivityDay[];
+}
+
+/* ── talking ───────────────────────────────────────────────────────────── */
+
+export type SceneMode = "in-person" | "incoming-call" | "outgoing-call";
+
+/** A scene as the library shows it. What goes wrong in it stays a surprise. */
+export interface SceneCard {
+  id: string;
+  title: string;
+  summary: string;
+  category: string;
+  level: Level;
+  mode: SceneMode;
+  motif: string;
+  place: string;
+  register: "du" | "Sie";
+  /** How often this learner has played it. */
+  played: number;
+}
+
+export interface Person {
+  name: string;
+  role: string;
+  gender: "male" | "female";
+  age: number;
+  mood: string;
+  seed: number;
+}
+
+/** `words`: a scene written around words from the learner's cards. */
+export type TalkKind = "scene" | "rehearsal" | "words" | "exam";
+export type TalkStatus = "active" | "done" | "empty";
+
+export interface Turn {
+  position: number;
+  role: "learner" | "partner";
+  text: string;
+}
+
+/** What the learner may see before and during a talk. */
+export interface Briefing {
+  title: string;
+  place: string;
+  mode: SceneMode;
+  motif: string;
+  level: Level;
+  register: "du" | "Sie";
+  /** The situation, in German. */
+  situation: string;
+  /** What to get done, in English. null when the scene is open-ended. */
+  mission: string | null;
+  keyVocab: string[];
+  exam?: {
+    examId: ExamId;
+    partId: string;
+    promptId: string;
+    task: string;
+    points: string[];
+    minutes: number;
+    kind: "dialogue" | "monologue";
+  };
+}
+
+/** A word from the learner's cards that they try to use in a conversation. */
+export interface TalkWord {
+  /** The card. */
+  id: string;
+  de: string;
+  meaning: string;
+  /** null until the conversation is over. */
+  used: boolean | null;
+}
+
+export interface Talk {
+  id: string;
+  kind: TalkKind;
+  status: TalkStatus;
+  sceneId: string | null;
+  briefing: Briefing;
+  person: Person;
+  pace: Pace;
+  startedAt: string;
+  endedAt: string | null;
+  turns: Turn[];
+  review: Review | null;
+  metrics: Metrics | null;
+  exam: ExamFeedback | null;
+  /** Only in a conversation built around the learner's words. */
+  words: TalkWord[];
+  /** Whole minutes the next live call may last. null: this one doesn't run as a call. */
+  live: number | null;
+}
+
+/** The way into a live call, or why there isn't one. The device's voice takes over then. */
+export type LiveAnswer =
+  | {
+      url: string;
+      /** The call ends by itself after this. */
+      seconds: number;
+      /** Said to the character, not by the learner: they've left, say it slower, time is nearly up. */
+      asides: { leaving: string; slower: string; closing: string };
+    }
+  | { url: null; reason: "off" | "used" | "busy" };
+
+export interface TalkSummary {
+  id: string;
+  kind: TalkKind;
+  title: string;
+  motif: string;
+  status: TalkStatus;
+  startedAt: string;
+  outcome: Review["outcome"] | null;
+  corrections: number;
+}
+
+/** Events on the stream that POST /api/talks/:id/turn answers with. */
+export type TurnEvent =
+  | { type: "heard"; text: string }
+  | { type: "delta"; text: string }
+  | { type: "done"; ended: boolean }
+  | { type: "error"; message: string };
+
+export interface Correction {
+  wrong: string;
+  right: string;
+  topic: TopicId | "word-choice";
+  why: string;
+  /** blocks: people may not understand you. noticeable: they will notice. small: a detail. */
+  weight: "blocks" | "noticeable" | "small";
+}
+
+export interface Review {
+  outcome: "reached" | "partly" | "missed";
+  /** What happened, in two sentences, in the learner's language. */
+  summary: string;
+  wentWell: string[];
+  corrections: Correction[];
+  /** Right already, but a native speaker would say it differently. */
+  native: { said: string; better: string; why: string }[];
+  words: { de: string; meaning: string; example: string }[];
+  /** One thing to try next time. */
+  tip: string;
+}
+
+/** Measured, not judged. */
+export interface Metrics {
+  /** Words the learner said. */
+  words: number;
+  /** Different words, as a share of all of them. */
+  variety: number;
+  turns: number;
+  /** Words a minute while speaking. null for typed talks. */
+  pace: number | null;
+  /** Average seconds before answering. null for typed talks. */
+  thinking: number | null;
+  longest: number;
+  questions: number;
+}
+
+/** POST /api/talks/:id/help */
+export interface Help {
+  ideas: { de: string; meaning: string }[];
+}
+
+/** POST /api/talks/:id/translate */
+export interface Translation {
+  meaning: string;
+}
+
+/* ── cards ─────────────────────────────────────────────────────────────── */
+
+export type CardKind = "word" | "phrase" | "mistake";
+
+export interface Card {
+  id: string;
+  kind: CardKind;
+  front: string;
+  back: string;
+  example: string;
+  wrong: string | null;
+  topic: string | null;
+  why: string | null;
+  source: string;
+  dueAt: string;
+  reps: number;
+  lapses: number;
+  /** Days until it's likely forgotten: under 21 counts as learning. */
+  stability: number;
+  createdAt: string;
+}
+
+export interface DueCards {
+  cards: Card[];
+  due: number;
+  /** What each button would do, by card id: minutes until it comes back. */
+  next: Record<string, Record<"again" | "hard" | "good" | "easy", number>>;
+}
+
+export interface WordEntry {
+  de: string;
+  meaning: string;
+  example: string;
+  exampleMeaning: string;
+  note: string;
+}
+
+/* ── training ──────────────────────────────────────────────────────────── */
+
+export interface TopicProgress {
+  topic: string;
+  correct: number;
+  wrong: number;
+  mistakes: number;
+  strength: number;
+  practicedAt: string | null;
+}
+
+/* ── exams ─────────────────────────────────────────────────────────────── */
+
+export interface ExamFeedback {
+  examId: ExamId;
+  partId: string;
+  promptId: string;
+  bands: Bands;
+  percent: number;
+  low: number;
+  high: number;
+  notes: Record<Criterion, string>;
+  /** The one change worth the most points. */
+  priority: string;
+  /** Writing only. */
+  corrections?: Correction[];
+  model?: string;
+}
+
+export interface ExamAttempt {
+  id: string;
+  examId: ExamId;
+  partId: string;
+  promptId: string;
+  talkId: string | null;
+  text: string | null;
+  createdAt: string;
+  feedback: ExamFeedback;
+}
+
+/** GET /api/exams */
+export interface ExamsResponse {
+  readiness: Partial<Record<ExamId, SkillReadiness[]>>;
+  attempts: Omit<ExamAttempt, "text">[];
+  outcomes: Partial<Record<ExamId, { passed: boolean }>>;
+}
+
+/* ── letters ───────────────────────────────────────────────────────────── */
+
+export interface LetterAnalysis {
+  title: string;
+  sender: string;
+  /** In the learner's language. */
+  gist: string;
+  urgency: "none" | "soon" | "now";
+  actions: { what: string; by: string | null }[];
+  /** Sentences that matter, in plain words. */
+  passages: { german: string; meaning: string }[];
+  words: { de: string; meaning: string; example: string }[];
+  /** Amounts, reference numbers and such, as printed. */
+  facts: { label: string; value: string }[];
+}
+
+export interface Letter {
+  id: string;
+  title: string;
+  sender: string;
+  text: string;
+  analysis: LetterAnalysis;
+  deadline: string | null;
+  done: boolean;
+  createdAt: string;
+}
+
+export interface LetterReply {
+  subject: string;
+  body: string;
+  meaning: string;
+}
+
+/* ── progress ──────────────────────────────────────────────────────────── */
+
+export interface Progress {
+  days: ActivityDay[];
+  talks: { id: string; title: string; startedAt: string; metrics: Metrics }[];
+  topics: TopicProgress[];
+  cards: { learning: number; known: number; fixed: number; mistakes: number };
+  spokenWords: number;
+}
+
+/** POST /api/speech/check */
+export interface SpeechCheck {
+  heard: string;
+  words: { word: string; ok: boolean }[];
+  correct: boolean;
+}
+
+/** Every error the API returns has this shape. */
+export interface ApiError {
+  error: { code: string; message: string };
+}

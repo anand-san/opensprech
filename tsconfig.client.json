@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.client.tsbuildinfo",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    // san-ui's source (src/design-system) isn't written for this check.
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src/client", "src/design-system", "src/shared", "test/client"]
+}

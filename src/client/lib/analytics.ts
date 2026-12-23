@@ -1,0 +1,73 @@
+/**
+ * PostHog in the browser: pageviews, autocapture, exceptions and, with
+ * consent, session replay. posthog-js loads only when the deployment has a
+ * PostHog token, so it costs nothing until then.
+ *
+ * GDPR/ePrivacy: until someone accepts the banner (ConsentBanner), PostHog
+ * stores nothing in the browser and counts visits with an anonymous
+ * server-side hash. Accepting turns on cookies, replay and `identify`.
+ * Server-side events (src/worker/lib/posthog.ts) use the user's ID and need
+ * no banner.
+ */
+import type { PostHog } from "posthog-js";
+
+import type { AppConfig } from "@/shared/api.ts";
+
+type AnalyticsUser = { id: string; email: string; name: string };
+
+let client: PostHog | undefined;
+let starting: Promise<boolean> | undefined;
+let signedIn: AnalyticsUser | undefined;
+
+/** Resolves to true once PostHog is running, false when it isn't configured. */
+export function startAnalytics(config: AppConfig): Promise<boolean> {
+  starting ??= (async () => {
+    if (!config.analytics) return false;
+    const { default: posthog } = await import("posthog-js");
+    posthog.init(config.analytics.token, {
+      api_host: config.analytics.host,
+      ui_host: "https://eu.posthog.com",
+      defaults: "2026-08-30",
+      cookieless_mode: "on_reject",
+      opt_out_capturing_by_default: true,
+      person_profiles: "identified_only",
+      capture_exceptions: true,
+    });
+    posthog.register({ environment: config.environment });
+    client = posthog;
+    return true;
+  })();
+  return starting;
+}
+
+export type Consent = "granted" | "denied" | "pending";
+
+export function consentStatus(): Consent {
+  return client?.get_explicit_consent_status() ?? "denied";
+}
+
+export function setConsent(granted: boolean) {
+  if (granted) {
+    client?.opt_in_capturing();
+    if (signedIn) identify(signedIn);
+  } else {
+    client?.opt_out_capturing();
+  }
+}
+
+/** Link events to the signed-in user. Only sent with consent. */
+export function identify(user: AnalyticsUser) {
+  signedIn = user;
+  if (consentStatus() === "granted") {
+    client?.identify(user.id, { email: user.email, name: user.name });
+  }
+}
+
+export function resetAnalytics() {
+  signedIn = undefined;
+  client?.reset();
+}
+
+export function track(event: string, properties?: Record<string, unknown>) {
+  client?.capture(event, properties);
+}

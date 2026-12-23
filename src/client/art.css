@@ -1,0 +1,60 @@
+/* Moin's own colors. Loaded after san-ui's theme, which clears Tailwind's palette. */
+
+/*
+ * The three genders. A shape always carries the meaning together with the
+ * color: der is a circle, die is a square, das is a triangle. `-ink` is the
+ * same color dark (or light) enough to read as text.
+ */
+:root,
+.light,
+.dark .light {
+  --der: oklch(0.52 0.2 262);
+  --die: oklch(0.58 0.215 29);
+  --das: oklch(0.83 0.165 86);
+  --der-ink: oklch(0.47 0.19 262);
+  --die-ink: oklch(0.51 0.19 29);
+  --das-ink: oklch(0.5 0.105 75);
+  --der-soft: oklch(0.95 0.03 262);
+  --die-soft: oklch(0.955 0.025 25);
+  --das-soft: oklch(0.96 0.045 92);
+  /* Pictures: paper, coal and what lies between */
+  --art-paper: oklch(0.955 0.018 88);
+  --art-coal: oklch(0.25 0.018 70);
+  --art-stone: oklch(0.8 0.018 85);
+  --art-shade: oklch(0.2 0.02 60 / 0.14);
+}
+
+.dark,
+.light .dark {
+  --der: oklch(0.58 0.19 262);
+  --die: oklch(0.62 0.205 29);
+  --das: oklch(0.82 0.155 86);
+  --der-ink: oklch(0.78 0.12 262);
+  --die-ink: oklch(0.78 0.13 29);
+  --das-ink: oklch(0.85 0.13 88);
+  --der-soft: oklch(0.29 0.06 262);
+  --die-soft: oklch(0.29 0.06 27);
+  --das-soft: oklch(0.31 0.05 85);
+  --art-paper: oklch(0.91 0.022 88);
+  --art-coal: oklch(0.29 0.016 70);
+  --art-stone: oklch(0.7 0.018 85);
+}
+
+@theme inline {
+  --color-der: var(--der);
+  --color-die: var(--die);
+  --color-das: var(--das);
+  --color-der-ink: var(--der-ink);
+  --color-die-ink: var(--die-ink);
+  --color-das-ink: var(--das-ink);
+  --color-der-soft: var(--der-soft);
+  --color-die-soft: var(--die-soft);
+  --color-das-soft: var(--das-soft);
+  --color-art-paper: var(--art-paper);
+  --color-art-coal: var(--art-coal);
+}
+
+/* German set apart from English around it, without quotes */
+[lang="de"] {
+  hyphens: auto;
+}

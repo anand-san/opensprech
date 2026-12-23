@@ -1,0 +1,318 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import type { Turn } from "@/shared/api.ts";
+import { isBroken, isHangUp, type LineEvent, readMessage } from "@/client/voice/line.ts";
+import {
+  joinSpeech,
+  LiveCall,
+  type LiveCallOptions,
+  type LiveTurn,
+} from "@/client/voice/live-call.ts";
+
+const ANSWER = {
+  url: "https://call",
+  seconds: 300,
+  asides: { leaving: "(geht)", slower: "(langsamer)", closing: "(Schluss)" },
+};
+
+/** A call whose other side is this test. */
+async function stage(options: Partial<LiveCallOptions> = {}) {
+  let on: (event: LineEvent) => void = () => {};
+  const told: string[] = [];
+  const line = {
+    muted: false,
+    up: true,
+    mute: (muted: boolean) => void (line.muted = muted),
+    tell: (text: string, as: string, answer: boolean) =>
+      void told.push(`${as}: ${text}${answer ? "!" : ""}`),
+    hangUp: () => void (line.up = false),
+  };
+  const server = new Map<number, LiveTurn>();
+  const dropped = vi.fn();
+  const save = vi.fn(async (turns: LiveTurn[]) => {
+    for (const turn of turns) server.set(turn.position, turn);
+  });
+  const call = new LiveCall({
+    answer: ANSWER,
+    turns: [],
+    dial: async (_url, listener) => {
+      on = listener;
+      return line;
+    },
+    save,
+    dropped,
+    turnsEnd: "auto",
+    ...options,
+  });
+  await call.begin();
+  let turn = 0;
+  const partner = async (text: string, seconds = 2) => {
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "says", text, turn: turn++ });
+    await vi.advanceTimersByTimeAsync(seconds * 1000);
+    on({ type: "speech", role: "partner", on: false });
+  };
+  const learner = async (text: string, seconds = 2) => {
+    on({ type: "speech", role: "learner", on: true });
+    await vi.advanceTimersByTimeAsync(seconds * 1000);
+    on({ type: "speech", role: "learner", on: false });
+    await vi.advanceTimersByTimeAsync(500);
+    on({ type: "heard", role: "learner", text, final: true });
+  };
+  const said = () => call.getState().turns.map((t) => `${t.role[0]}: ${t.text}`);
+  return {
+    call,
+    line,
+    told,
+    server,
+    save,
+    dropped,
+    partner,
+    learner,
+    said,
+    on: (e: LineEvent) => on(e),
+  };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("a live call", () => {
+  it("follows who's speaking and writes everything down", async () => {
+    const { call, server, partner, learner, said, line } = await stage();
+    expect(call.getState()).toMatchObject({ phase: "thinking", sound: "call" });
+    await partner("Berger, guten Tag.");
+    expect(call.getState().phase).toBe("listening");
+    await vi.advanceTimersByTimeAsync(3000);
+    await learner("Guten Tag, ich rufe an.", 4);
+    expect(call.getState().phase).toBe("thinking");
+    await partner("Worum geht es?");
+    await call.saved();
+    expect(said()).toEqual([
+      "p: Berger, guten Tag.",
+      "l: Guten Tag, ich rufe an.",
+      "p: Worum geht es?",
+    ]);
+    expect(server.get(1)).toMatchObject({ role: "learner", seconds: 4, thinking: 3 });
+    call.end();
+    expect(call.getState().phase).toBe("over");
+    expect(line.up).toBe(false);
+  });
+
+  it("makes one turn of an answer with a pause in it", async () => {
+    const { call, server, partner, learner, said } = await stage();
+    await partner("Seit wann?");
+    await vi.advanceTimersByTimeAsync(1000);
+    await learner("Sie ist kalt seit drei Tage.", 2);
+    await learner("Und am Montag ich habe nicht Zeit.", 3);
+    await call.saved();
+    expect(said()[1]).toBe("l: Sie ist kalt seit drei Tage. Und am Montag ich habe nicht Zeit.");
+    expect(server.get(1)).toMatchObject({ seconds: 5, thinking: 1 });
+  });
+
+  it("shows words while they're being said", async () => {
+    const { call, on, partner } = await stage();
+    await partner("Ja?");
+    on({ type: "speech", role: "learner", on: true });
+    on({ type: "heard", role: "learner", text: "ich rufe", final: false });
+    expect(call.getState()).toMatchObject({ phase: "hearing", saying: "ich rufe" });
+    on({ type: "heard", role: "learner", text: "Ich rufe an.", final: true });
+    expect(call.getState()).toMatchObject({ saying: "", turns: [{}, { text: "Ich rufe an." }] });
+  });
+
+  it("puts late words before the answer to them", async () => {
+    const { on, partner, learner, said } = await stage();
+    await partner("Wann?");
+    await learner("Am Montag.");
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "says", text: "Gut.", turn: 9 });
+    on({ type: "heard", role: "learner", text: "Oder am Dienstag.", final: true });
+    expect(said()).toEqual(["p: Wann?", "l: Am Montag. Oder am Dienstag.", "p: Gut."]);
+  });
+
+  it("only keeps what was heard of a sentence that was cut off", async () => {
+    const { on, said, learner } = await stage();
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "says", text: "Der Techniker kommt morgen zwischen acht und zwölf.", turn: 0 });
+    on({ type: "interrupted" });
+    on({ type: "speech", role: "partner", on: false });
+    on({ type: "heard", role: "partner", text: "Der Techniker kommt", final: true });
+    await learner("Moment!");
+    expect(said()).toEqual(["p: Der Techniker kommt", "l: Moment!"]);
+  });
+
+  it("hangs up after a goodbye, unless there's more to say", async () => {
+    const { call, partner, learner, told, on } = await stage();
+    await partner("Berger. Auf Wiederhören?");
+    await learner("Danke, das war alles. Tschüss!");
+    expect(told).toEqual(["aside: (geht)"]);
+    await partner("Schönen Tag noch!");
+    on({ type: "speech", role: "learner", on: true });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(call.getState().phase).toBe("hearing");
+    on({ type: "speech", role: "learner", on: false });
+    on({ type: "heard", role: "learner", text: "Ihnen auch.", final: true });
+    await partner("Danke, bis bald!");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(call.getState().phase).toBe("over");
+  });
+
+  it("tells the character to wrap up before the time runs out", async () => {
+    const { call, told, partner } = await stage();
+    await partner("Hallo!");
+    await vi.advanceTimersByTimeAsync(262_000);
+    expect(told).toEqual(["aside: (Schluss)"]);
+    expect(call.getState().notice).toContain("half a minute");
+  });
+
+  it("goes back to listening when nobody answers a cough", async () => {
+    const { call, on, partner } = await stage();
+    await partner("Hallo!");
+    on({ type: "speech", role: "learner", on: true });
+    on({ type: "speech", role: "learner", on: false });
+    expect(call.getState().phase).toBe("thinking");
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(call.getState().phase).toBe("listening");
+  });
+});
+
+describe("a live call that goes wrong", () => {
+  it("hands over when the line breaks or nobody speaks, but not when they hang up", async () => {
+    const broken = await stage();
+    await broken.partner("Hallo!");
+    broken.on({ type: "over", dropped: true });
+    expect(broken.dropped).toHaveBeenCalledTimes(1);
+    expect(broken.line.up).toBe(false);
+    expect(broken.call.getState().phase).not.toBe("over");
+
+    const silent = await stage();
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(silent.dropped).toHaveBeenCalledTimes(1);
+
+    const done = await stage();
+    await done.partner("Hallo!");
+    done.on({ type: "over", dropped: false });
+    expect(done.dropped).not.toHaveBeenCalled();
+    expect(done.call.getState().phase).toBe("over");
+  });
+
+  it("tries again until everything is saved", async () => {
+    const { call, save, server, partner } = await stage();
+    save.mockRejectedValueOnce(new Error("offline"));
+    await partner("Hallo!");
+    const saved = call.saved();
+    await vi.advanceTimersByTimeAsync(2000);
+    await saved;
+    expect(server.get(0)?.text).toBe("Hallo!");
+    save.mockRejectedValue(new Error("offline"));
+    await partner("Noch da?");
+    const failed = expect(call.saved()).rejects.toThrow("offline");
+    await vi.advanceTimersByTimeAsync(5000);
+    await failed;
+  });
+
+  it("rejects when the call can't be joined, so somebody else can take over", async () => {
+    await expect(stage({ dial: () => Promise.reject(new Error("blocked")) })).rejects.toThrow(
+      "blocked",
+    );
+  });
+
+  it("carries on after what was said before", async () => {
+    const turns: Turn[] = [
+      { position: 0, role: "partner", text: "Wann?" },
+      { position: 1, role: "learner", text: "Am Montag." },
+    ];
+    const { call, server, partner, learner } = await stage({ turns });
+    await learner("Hallo?");
+    await partner("Ja, am Montag.");
+    await call.saved();
+    expect([...server.keys()].sort((a, b) => a - b)).toEqual([2, 3]);
+  });
+});
+
+describe("the learner's side of a live call", () => {
+  it("opens the microphone only on request, for those who want that", async () => {
+    const { call, line, partner, learner } = await stage({ turnsEnd: "button" });
+    expect(line.muted).toBe(true);
+    await partner("Ja?");
+    call.toggleTalking();
+    expect(line.muted).toBe(false);
+    await learner("Ich möchte …");
+    expect(call.getState().phase).toBe("hearing");
+    call.toggleTalking();
+    expect(line.muted).toBe(true);
+    expect(call.getState().phase).toBe("thinking");
+  });
+
+  it("can be muted, typed into and asked to repeat", async () => {
+    const { call, line, told, partner, said } = await stage();
+    await partner("Wie bitte?");
+    call.toggleTalking();
+    expect(line.muted).toBe(true);
+    call.toggleTalking();
+    await call.setInput("text");
+    expect(line.muted).toBe(true);
+    await call.say("Ich brauche einen Termin.");
+    expect(told).toEqual(["learner: Ich brauche einen Termin.!"]);
+    expect(said()).toEqual(["p: Wie bitte?", "l: Ich brauche einen Termin."]);
+    await partner("Gern. Montag?");
+    await call.repeat();
+    expect(told[1]).toBe("aside: (langsamer)!");
+  });
+});
+
+describe("what comes down the line", () => {
+  it("reads Vapi's messages", () => {
+    expect(readMessage({ type: "speech-update", status: "started", role: "user" })).toEqual({
+      type: "speech",
+      role: "learner",
+      on: true,
+    });
+    expect(
+      readMessage({
+        type: "transcript",
+        role: "assistant",
+        transcriptType: "final",
+        transcript: " Ja. ",
+      }),
+    ).toEqual({ type: "heard", role: "partner", text: "Ja.", final: true });
+    expect(readMessage({ type: "assistant.speechStarted", text: "Hallo", turn: 2 })).toEqual({
+      type: "says",
+      text: "Hallo",
+      turn: 2,
+    });
+    expect(readMessage({ type: "assistant.speechStarted" })).toBeNull();
+  });
+
+  it("tells a broken call from a finished one", () => {
+    expect(isBroken("call.in-progress.error-assistant-did-not-receive-customer-audio")).toBe(true);
+    expect(isBroken("pipeline-error-microsoft-voice-failed")).toBe(true);
+    for (const fine of [
+      "assistant-said-end-call-phrase",
+      "customer-ended-call",
+      "silence-timed-out",
+      "exceeded-max-duration",
+    ]) {
+      expect(isBroken(fine), fine).toBe(false);
+    }
+  });
+
+  it("doesn't take a closed room for a broken line", () => {
+    const daily = (type: string) => ({
+      type: "daily-error",
+      error: { action: "error", errorMsg: "", error: { type } },
+    });
+    expect(isHangUp(daily("ejected"))).toBe(true);
+    expect(isHangUp(daily("connection-error"))).toBe(false);
+    expect(isHangUp(null)).toBe(false);
+  });
+
+  it("joins pieces that overlap", () => {
+    expect(joinSpeech("", "Ja.")).toBe("Ja.");
+    expect(joinSpeech("Ich rufe an, weil", "weil meine Heizung")).toBe(
+      "Ich rufe an, weil meine Heizung",
+    );
+    expect(joinSpeech("Das passt.", "Passt Ihnen das?")).toBe("Das passt. Passt Ihnen das?");
+    expect(joinSpeech("Ja, gut.", "Ja, gut.")).toBe("Ja, gut.");
+  });
+});

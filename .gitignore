@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.cloudflare/
+.wrangler/
+# Your own copy's names and IDs: scripts/lib/deployment.mjs
+deployment.json
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+*.log
+.DS_Store
+test-results/
+playwright-report/

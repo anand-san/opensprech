@@ -1,0 +1,20 @@
+# Secrets for `npm run dev`, which copies this to .dev.vars (git-ignored) the
+# first time, with a random BETTER_AUTH_SECRET. To resync Polar on Previews,
+# use `npm run provision -- --refresh-preview-secrets` (signs Preview users out).
+
+# Signs sessions. Any random string of 32+ characters: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+
+# Optional: Google sign-in (docs/setup.md, "Google sign-in").
+# Empty hides the Google button.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Optional: Polar payments in the sandbox (docs/setup.md, "Payments").
+# Both empty turns payments off; the app still works on the Free plan.
+POLAR_ACCESS_TOKEN=
+POLAR_WEBHOOK_SECRET=
+
+# Optional: live calls (docs/setup.md, "Live calls"). They cost real money,
+# about 9 cents a minute, locally too. Empty: conversations use the device's voice.
+VAPI_PRIVATE_KEY=

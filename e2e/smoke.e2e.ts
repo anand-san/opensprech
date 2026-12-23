@@ -1,0 +1,279 @@
+/**
+ * The main path through the app, with a screenshot of each screen. Extend it
+ * as the product grows: one test per workflow that matters.
+ */
+import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
+
+const deployed = Boolean(process.env.E2E_URL);
+/** A session for a deployed environment: E2E_COOKIE="$(npm run -s sign-in -- <url>)". */
+const cookie = process.env.E2E_COOKIE;
+
+/** Saves a full-page screenshot to test-results/e2e/screens/<project>/<name>.png. */
+async function screenshot(page: Page, name: string) {
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  // Entrances and corrections finish moving first
+  await page.waitForTimeout(700);
+  await page.screenshot({
+    animations: "disabled",
+    path: `test-results/e2e/screens/${test.info().project.name}/${name}.png`,
+    fullPage: true,
+  });
+}
+
+/** Collects uncaught exceptions and console errors, so a test can assert there were none. */
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}
+
+/** The code just sent to `email`, from the dev-only endpoint. */
+async function signInCode(request: APIRequestContext, email: string) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const response = await request.get(`/api/dev/sign-in-code?email=${encodeURIComponent(email)}`);
+    if (response.ok()) return ((await response.json()) as { code: string }).code;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`No sign-in code arrived for ${email}`);
+}
+
+/** Signs in through the form, as a person would. */
+async function signIn(page: Page, request: APIRequestContext, email: string) {
+  await page.getByLabel("Email").fill(email);
+  const sent = page.waitForResponse("**/api/auth/email-otp/send-verification-otp");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  const response = await sent;
+  expect(response.ok(), `Emailing the code failed (HTTP ${response.status()})`).toBe(true);
+  await page.getByLabel("Code").fill(await signInCode(request, email));
+  const verified = page.waitForResponse("**/api/auth/sign-in/email-otp");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const result = await verified;
+  expect(result.ok(), `Verifying the code failed (HTTP ${result.status()})`).toBe(true);
+}
+
+const newEmail = () =>
+  `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}-${test.info().project.name}@example.com`;
+
+/** Types through the scripted conversation until its review opens. */
+async function talkToTheEnd(page: Page) {
+  await page.getByRole("button", { name: "Type instead" }).click();
+  const answer = page.getByLabel("Your answer in German");
+  const send = page.getByRole("button", { name: "Send" });
+  await expect(answer).toBeVisible({ timeout: 20_000 });
+  await screenshot(page, "talk");
+  for (const text of [
+    "Guten Tag, ich rufe an, weil meine Heizung ist kaputt seit drei Tage.",
+    "Ich habe nicht Zeit am Montag. Geht es heute?",
+    "Ja, das passt. Vielen Dank! Tschüss!",
+  ]) {
+    await answer.fill(text);
+    // The other person finishes speaking first
+    await expect(send).toBeEnabled({ timeout: 20_000 });
+    await send.click();
+  }
+  await expect(page).toHaveURL(/\/app\/talk\//, { timeout: 40_000 });
+  await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
+}
+
+test("public pages", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Say it wrong here/);
+  await expect(page.getByRole("button", { name: /Start talking/ })).toHaveCount(3);
+  await screenshot(page, "landing");
+
+  await page.goto("/check");
+  for (let question = 0; question < 12; question++) {
+    await page.getByRole("button", { name: "I don't know" }).click();
+    // The next question slides in; the last answer opens the result
+    await page.waitForTimeout(350);
+  }
+  await expect(page.getByRole("heading", { name: /^A1/ })).toBeVisible();
+  await screenshot(page, "check");
+
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  // No imprint before there is something to put in it (src/shared/app.ts)
+  await expect(page.getByRole("link", { name: "Imprint" })).toHaveCount(0);
+  await page.goto("/nowhere");
+  await expect(page.getByRole("link", { name: "Go home" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a guest talks first and signs up later", async ({ page, request }) => {
+  test.skip(deployed, "Uses the scripted AI, which only the local server has.");
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  await expect(page).toHaveURL(/\/talk\//);
+  await screenshot(page, "briefing");
+  await talkToTheEnd(page);
+  await screenshot(page, "review");
+  const review = page.url();
+
+  await page.getByRole("link", { name: "Keep my progress" }).first().click();
+  await expect(page.getByRole("heading", { name: "Keep what you've done" })).toBeVisible();
+  await screenshot(page, "sign-in");
+  await signIn(page, request, newEmail());
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("link", { name: /3 cards due/ })).toBeVisible();
+
+  // The conversation moved along
+  await page.goto(review);
+  await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+test("a live call", async ({ page }) => {
+  test.skip(deployed, "Uses the scripted line. A real call costs money.");
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  await expect(page.getByText(/This is a live call/)).toBeVisible();
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+  await expect(page.getByText(/Was kann ich für Sie tun/)).toBeVisible({ timeout: 20_000 });
+  const off = page.getByRole("button", { name: "Turn the microphone off" });
+  await off.click();
+  await expect(page.getByText("Your microphone is off. Tap to turn it on.")).toBeVisible();
+  await page.getByRole("button", { name: "Turn the microphone on" }).click();
+  await expect(off).toBeVisible();
+  await expect(page.getByText(/natürlich nicht schön/)).toBeVisible();
+  await screenshot(page, "live-call");
+  // They say goodbye, and the review is about what was said on the call
+  await expect(page).toHaveURL(/\/app\/talk\//, { timeout: 40_000 });
+  await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+test("a learner's first day", async ({ page, request }) => {
+  test.skip(deployed, "Uses the scripted AI and the local sign-in code.");
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await page.goto("/sign-in");
+  await signIn(page, request, newEmail());
+
+  await expect(page).toHaveURL(/\/welcome$/);
+  await page.getByRole("button", { name: /Getting by/ }).click();
+  await page.getByRole("button", { name: /An exam/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await screenshot(page, "welcome");
+  await page.getByRole("button", { name: "Let's talk" }).click();
+  await expect(page.getByRole("button", { name: "Start talking" })).toBeVisible();
+  await screenshot(page, "today");
+
+  await page.goto("/app/speak");
+  await expect(page.getByText("Der Pfandautomat ist voll")).toBeVisible();
+  await screenshot(page, "speak");
+
+  await page.goto("/app/train");
+  await expect(page.getByRole("link", { name: /weil, dass, wenn/ }).first()).toBeVisible();
+  await screenshot(page, "train");
+  await page.goto("/train/verb-last");
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  await screenshot(page, "drill");
+
+  await page.goto("/app/words");
+  await page.getByRole("tab", { name: "Starter sets" }).click();
+  await page
+    .getByRole("button", { name: /^Add 12 cards$/ })
+    .first()
+    .click();
+  await expect(page.getByText("12 cards added")).toBeVisible();
+  await page.getByRole("button", { name: "Import" }).click();
+  await page
+    .getByLabel("Your list")
+    .fill("der Mietvertrag; rental contract\nBescheid geben; let know");
+  await page.getByRole("button", { name: "Add 2 cards" }).click();
+  await page.getByRole("tab", { name: "My cards" }).click();
+  await expect(page.getByText("Bescheid geben")).toBeVisible();
+  await screenshot(page, "words");
+
+  await page.getByRole("button", { name: "Start one" }).click();
+  await expect(page.getByText("Try to say these")).toBeVisible();
+  await screenshot(page, "words-talk");
+
+  await page.goto("/cards");
+  await page.getByRole("button", { name: /Turn it over/ }).click();
+  await screenshot(page, "cards");
+  const graded = page.waitForResponse(/\/api\/cards\/.+\/review/);
+  await page.getByRole("button", { name: /^Good/ }).click();
+  expect((await graded).ok()).toBe(true);
+
+  await page.goto("/app/exam");
+  await screenshot(page, "exam");
+  await page.getByRole("link", { name: /Aufgabe 1/ }).click();
+  await page.getByRole("button", { name: "Write this" }).first().click();
+  await page
+    .getByLabel("Your text")
+    .fill("Liebe Anna, danke für deine Einladung. Ich komme gern und bringe einen Kuchen mit.");
+  await page.getByRole("button", { name: "Hand it in" }).click();
+  await expect(page).toHaveURL(/\/app\/exam\/try\//);
+  await expect(page.getByText("What you wrote")).toBeVisible();
+  await screenshot(page, "exam-result");
+
+  await page.goto("/app/letters");
+  await page.getByRole("button", { name: "Paste the text" }).click();
+  await page
+    .getByLabel("The letter, as text")
+    .fill(
+      "Sehr geehrte Damen und Herren, bitte überweisen Sie den offenen Betrag bis zum 15.01.2027.",
+    );
+  await page.getByRole("button", { name: "Explain it" }).click();
+  await expect(page.getByRole("button", { name: "Mark as done" })).toBeVisible();
+  await screenshot(page, "letter");
+
+  await page.goto("/app/progress");
+  await expect(page.getByRole("heading", { level: 1, name: "Progress" })).toBeVisible();
+  await screenshot(page, "progress");
+  await page.goto("/app/billing");
+  await expect(page.getByText("Your plan", { exact: true }).last()).toBeVisible();
+  await screenshot(page, "billing");
+
+  // Everything goes with the account
+  await page.goto("/app/settings");
+  await screenshot(page, "settings");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(errors).toEqual([]);
+});
+
+/**
+ * Deployed, with a session from `npm run sign-in`: every screen opens. It
+ * starts nothing, so it uses up neither the AI allowance nor the plan's limits.
+ */
+test("signed-in screens open", async ({ page, baseURL }) => {
+  test.skip(!cookie, 'Needs a session: E2E_COOKIE="$(npm run -s sign-in -- <url>)".');
+  const errors = watchErrors(page);
+  await page.context().addCookies(
+    cookie!.split("; ").map((pair) => {
+      const at = pair.indexOf("=");
+      return { name: pair.slice(0, at), value: pair.slice(at + 1), url: baseURL! };
+    }),
+  );
+  const saved = await page.request.patch("/api/profile", {
+    data: { level: "A2", onboarded: true },
+    headers: { origin: new URL(baseURL!).origin },
+  });
+  expect(saved.ok(), "E2E_COOKIE is not a valid session; run npm run sign-in again").toBe(true);
+  for (const path of [
+    "",
+    "/speak",
+    "/train",
+    "/words",
+    "/exam",
+    "/letters",
+    "/progress",
+    "/settings",
+  ]) {
+    await page.goto(`/app${path}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await screenshot(page, `app${path.replace("/", "-")}`);
+  }
+  expect(errors).toEqual([]);
+});

@@ -1,0 +1,15 @@
+name: Idea or scene
+description: A conversation Moin should have, or something it should do
+labels: [idea]
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: What situation is this about?
+      description: What went wrong, or what couldn't you say?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would have helped?

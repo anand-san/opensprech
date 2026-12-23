@@ -1,0 +1,21 @@
+name: German mistake
+description: Moin corrected something that was right, missed a mistake, or says something no German would say
+labels: [german]
+body:
+  - type: textarea
+    id: said
+    attributes:
+      label: What was said or written
+      description: Only the sentence. Please leave out names and anything personal.
+    validations:
+      required: true
+  - type: textarea
+    id: moin
+    attributes:
+      label: What Moin made of it
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What would be right, and why

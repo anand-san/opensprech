@@ -1,0 +1,25 @@
+{
+  "APP_NAME": "moin",
+  "DOMAIN": "moin.example.com",
+  "PRODUCTION_DOMAINS": [],
+  "ACCOUNT_ID": "",
+  "RATE_LIMIT_NAMESPACE": "1001",
+  "AI_GATEWAY": "default",
+  "AI_MODEL": "",
+  "VAPI_ORG_ID": "",
+  "EMAIL_FROM": "",
+  "POSTHOG_TOKEN": "",
+  "POLAR_LIVE": "sandbox",
+  "POLAR_PRODUCTS": {
+    "sandbox": {
+      "plus": "",
+      "year": ""
+    },
+    "production": {
+      "plus": "",
+      "year": ""
+    }
+  },
+  "SECRETS_STORE_ID": "",
+  "PREVIEW_DATABASE_ID": ""
+}

@@ -1,0 +1,36 @@
+# What Moin is
+
+Most people learning German in Germany can read the sentence but can't say it when it counts. The clerk asks something, the head goes empty, the other person switches to English. Courses teach the language. Nothing trains that moment.
+
+Moin does. You talk to somebody, out loud, in a situation that doesn't go to plan. Then you see what to fix. Then it makes sure you don't make the mistake again.
+
+## The loop
+
+1. **Speak.** 76 scenes, your own upcoming appointment, an exam task, or a scene written around your words. Or "Surprise me": somebody starts talking, and you work out who and why. People are patient or real, as you choose. It's a live call with a natural voice: they hear you while you talk, wait while you look for a word, and you can interrupt them.
+2. **Fix.** The review leads with a few corrections. Each shows your own sentence turning into the right one, with the reason in your language, and you can say it again on the spot.
+3. **Keep.** Mistakes and words become cards that return just before you'd forget them. What keeps going wrong moves to the front of the drills. Your words come back in a conversation, and saying one counts as remembering it.
+
+## Around it
+
+- **Exam:** speaking and writing parts in the format of Goethe A1 to B2 and telc B1. It answers "am I ready?" with a range, the reasons, and the one change worth most.
+- **Letters:** a photo of an official letter becomes what they want, by when, and a reply. Then rehearse the call with somebody who has read it.
+- **Drills:** 26 topics, ten sentences at a time, and a one-minute der, die, das sprint.
+- **Level check:** twelve questions at most, without an account.
+- **Progress:** a poster that grows by a tile for every day you practise, and whether you hesitate less and say more.
+
+## What we hold on to
+
+- The first conversation needs no account.
+- Nobody corrects you while you're talking.
+- Three corrections you remember beat fifteen you scroll past.
+- Honest numbers. A range, not a flattering score. We say when we don't know yet.
+- No streaks, no hearts, no guilt.
+- Your voice is never recorded, and what a call service knew about a conversation is deleted when it ends. You can export or delete everything.
+
+## Plans
+
+Without an account: 1 conversation, 5 minutes of it as a live call. Free: 3 conversations a week, 30 minutes of live calls, 2 letters and 2 exam tasks a month, all drills and cards. Plus: €9.90 a month or €69 a year, with 200 minutes of live calls a month, for the months before the exam, the move or the new job. When the minutes run out, conversations go on in turns with the device's voice.
+
+## Not yet
+
+Pronunciation scoring (what we could measure today wouldn't be honest), listening and reading parts of the exams, C1, groups and schools.

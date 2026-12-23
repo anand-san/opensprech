@@ -1,0 +1,40 @@
+# Working in this repo
+
+Moin helps people practise spoken German. [PRODUCT.md](PRODUCT.md) says what it is and why, [setup](docs/setup.md) how to launch and run it.
+
+## Local development
+
+Use a Node version supported by `package.json` (e.g. 24.22). Run `npm ci` in a fresh checkout and `npx playwright install chromium` once per machine. Keep install scripts disabled.
+
+Check Cloudflare login with `npx cf whoami`. Leave `CLOUDFLARE_API_TOKEN` unset. Dev uses local D1 and remote Workers AI. Run `npm run dev` and use the printed URL. Request an email code, then read it locally at `GET /api/dev/sign-in-code?email=…`.
+
+## Changing features
+
+- Mount Hono routers from `src/worker/routes/` in `src/worker/index.ts`. Preserve `sameOrigin`. Use `requireUser` for private routes and `rateLimit` for writes and expensive calls. Filter all user data by `user_id`, including updates and deletes.
+- Validate JSON with `parseJson` and Zod in `src/shared/schemas.ts`. Use `HttpError` for user-facing errors. Import contracts from `src/shared/api.ts` with `import type`. Keep shared code independent of browser and Worker globals.
+- Enforce `src/shared/plans.ts` limits on the server with `limitsFor(plan)` and atomic writes. Rate limits are approximate.
+- Append `migrations/NNNN_name.sql`. The Worker applies migrations automatically. Keep them compatible with the previous release. After Better Auth changes, run `npm run db:auth-migration` and commit any generated SQL.
+- Read [secrets](docs/setup.md#secrets) with `secret()` from `src/worker/lib/secrets.ts`. Never commit or print credentials. Across Worker requests, cache completed values only. Sharing pending promises can break later requests.
+- Route AI through `structured()`, `streamReply()` and `transcribe()` in `src/worker/lib/ai.ts`. Set `careful` where being right matters more than being quick: the model then thinks first. Conversations and letters are private, so the gateway keeps no log of them and events never contain their text. Keep it so.
+- Use `capture` on the server and `track` in the browser. Exclude email and user content from event properties. Require consent for browser identification and replay.
+- Read the [san-ui rules](https://ui.sandilya.dev/llms.txt) before UI work. Import from `@/design-system`, use semantic colors, `Text` and labeled `Field` controls. Keep vendored components unchanged. Signed-in pages go in `PAGES` (`src/client/pages.ts`), which loads them separately and ahead of the first click.
+
+## Verification
+
+1. Use `test/helpers.ts` to cover success, signed-out access, invalid input, ownership and applicable plan limits. Extend `e2e/smoke.e2e.ts` for new screens and workflows.
+2. Run `npm run check && npm test && npm run build && npm run e2e`. Repeat E2E immediately after auth or test infrastructure changes.
+3. For bindings, secrets, domains, payments or email, [test a deployed preview](docs/setup.md#operations).
+4. Inspect light, dark and phone screenshots in `test-results/e2e/screens/`. Report results, screenshot paths and any gaps.
+
+## This product
+
+For adults who live in Germany or are about to, A1 to B2, who know more German than they dare to speak. The loop is **speak, fix, keep**, and it closes: words you kept come back in a conversation written around them.
+
+- **Conversations** are live calls through Vapi (`src/worker/lib/live.ts`, `src/client/voice/live-call.ts`). When minutes, key or connection are missing, and for typing, they run in turns instead: microphone to WAV, Whisper, the chat model, the device's own German voice (`conversation.ts`). Both save the same turns, so the review doesn't know the difference. Recordings and letter photos are never stored, and Vapi's copy is deleted when a conversation ends. The privacy page promises that, so keep it true.
+- **Live calls cost real money**, about 9 cents a minute, also in development. `liveMinutes` in `plans.ts` limits a person, `LIVE_MINUTES_A_DAY` everybody together. Tests use a scripted line (`line-fake.ts`), so they're free.
+- **Prompts** live in `src/worker/lib/talk-prompt.ts` and `review.ts`. After changing one, hold a real conversation with `npm run dev`. The tests use scripted answers (`PW_TEST=1`, `ai-fake.ts`) and can't tell you whether a prompt got worse. `npm run quality` can: it counts how many planted mistakes the review finds and how much good German it wrongly corrects.
+- **Corrections** must quote what was said and never be invented. Exam scores are always a range and never sound like an official result. Moin has no connection to Goethe or telc, and all tasks are our own.
+- **Drills** come from code (`src/shared/german`, `training`), not from a model: free, instant and always right. New forms need a test.
+- **Models:** `AI_MODEL` in `deployment.json` ([settings](docs/setup.md#settings)) does everything except live calls and turning speech into text. It runs on a provider key stored on the AI Gateway, so it uses that provider's credits. If it fails, a model on Workers AI takes over, within 10,000 free neurons a day. `CALLS_A_DAY` and `GUEST_BUDGET` stop one account, or all guests, from using everything up. The privacy page doesn't name AI providers.
+- **Look:** der is a blue circle, die a red square, das a yellow triangle, always shape and color together. Portraits and posters are drawn from a seed in `src/client/art`. Its colors are in `src/client/art.css`, which has to load after san-ui's theme.
+- **Words in the UI:** English with German where it's part of the practice. Explanations come in the learner's language, so give them `dir="auto"` (the `Explained` component does). No streaks, no guilt.

@@ -1,0 +1,121 @@
+/** Generalprobe: the conversation you're dreading, before it counts. */
+import { useQuery } from "@tanstack/react-query";
+import { Phone, UserRound } from "lucide-react";
+import { useState } from "react";
+
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from "@/design-system";
+import type { Pace } from "@/shared/api.ts";
+
+import { AllowanceNote } from "../components/bits.tsx";
+import { todayQuery } from "../lib/queries.ts";
+import { PaceChoice, StartError, useStartTalk } from "./scenes.tsx";
+
+const IDEAS = [
+  "I have to call my landlord because there's mould in the bathroom and he hasn't answered my emails.",
+  "On Tuesday I have a parent-teacher talk at my son's school. He's good at maths but doesn't speak much in class.",
+  "I want to ask my boss for a raise. I've been there for two years and took over the training of new people.",
+];
+
+export function RehearseDialog({
+  open,
+  onClose,
+  letterId,
+  initial = "",
+}: {
+  open: boolean;
+  onClose: () => void;
+  letterId?: string;
+  initial?: string;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent>
+        <Rehearse letterId={letterId} initial={initial} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Rehearse({ letterId, initial }: { letterId: string | undefined; initial: string }) {
+  const { data: today } = useQuery(todayQuery);
+  const [situation, setSituation] = useState(initial);
+  const [mode, setMode] = useState<"in-person" | "outgoing-call">(
+    letterId ? "outgoing-call" : "in-person",
+  );
+  const [chosen, setChosen] = useState<Pace>();
+  const pace = chosen ?? today?.profile.pace ?? "patient";
+  const start = useStartTalk();
+  const tooShort = situation.trim().length < 15;
+  return (
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (tooShort) return;
+        start.mutate({
+          kind: "rehearsal",
+          situation: situation.trim(),
+          mode,
+          pace,
+          ...(letterId && { letterId }),
+        });
+      }}
+    >
+      <DialogHeader>
+        <DialogTitle>Rehearse a real conversation</DialogTitle>
+        <DialogDescription>
+          Say who you'll talk to, what you want, and what worries you. In any language.
+        </DialogDescription>
+      </DialogHeader>
+      <Field label="What's coming up?" id="rehearse-situation">
+        <Textarea
+          rows={5}
+          maxLength={1200}
+          placeholder={IDEAS[new Date().getDate() % IDEAS.length]}
+          value={situation}
+          onChange={(event) => setSituation(event.target.value)}
+        />
+      </Field>
+      <Tabs value={mode} onValueChange={(value) => setMode(value as typeof mode)}>
+        <TabsList aria-label="How you'll talk" className="w-full">
+          <TabsTrigger value="in-person">
+            <UserRound />
+            Face to face
+          </TabsTrigger>
+          <TabsTrigger value="outgoing-call">
+            <Phone />
+            On the phone
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <PaceChoice value={pace} onChange={setChosen} />
+      <StartError error={start.error} />
+      <DialogFooter className="sm:items-center">
+        {today && (
+          <AllowanceNote
+            allowance={today.allowance.talk}
+            one="conversation"
+            many="conversations"
+            className="mr-auto"
+          />
+        )}
+        <Button type="submit" size="lg" disabled={tooShort} loading={start.isPending}>
+          {start.isPending ? "Setting the scene" : "Set the scene"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

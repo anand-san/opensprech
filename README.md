@@ -1,0 +1,51 @@
+# Moin
+
+**Say it wrong here. Get it right out there.**
+
+Moin is for people who live in Germany, or are about to, and know more German than they dare to speak. You call the landlord, the doctor or the Bürgeramt, out loud, and something goes wrong, as it does. Afterwards you see what to fix, and you keep practising it until it's fixed.
+
+![A live call about a cold heating: what the property manager says is on the screen, and what you said above it](docs/images/call.png)
+
+- **Live calls with natural voices.** 76 scenes, your own upcoming appointment, or a surprise. People wait while you look for a word, and you can interrupt them.
+- **A few corrections worth remembering.** Each one quotes what you said, gives the reason in your language and lets you say it again. A second check throws out corrections of German that was fine.
+- **Mistakes become practice.** They turn into cards that come back just before you'd forget them, and they decide what you drill next.
+- **Exam tasks** in the format of Goethe A1 to B2 and telc B1, answered with an honest range instead of a flattering score.
+- **Letters from the authorities:** take a photo and get what they want, by when, and how to answer. Then rehearse the call.
+
+| Your review                                                 | Words that come back                                  | On a phone                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------- |
+| ![Corrections after a conversation](docs/images/review.png) | ![Words and mistakes as cards](docs/images/words.png) | ![Today, on a phone](docs/images/phone.png) |
+
+[PRODUCT.md](PRODUCT.md) says what it is for and what it will never do: no streaks, no guilt.
+
+## Run it
+
+You need Node 24 and a free Cloudflare account, because the AI models run there, also in development. Nothing has to be configured.
+
+```bash
+npm ci
+npx cf login
+npm run dev
+```
+
+Sign in with any email address and read the code at `/api/dev/sign-in-code?email=…`. That's enough for conversations in turns with your device's voice, reviews, cards, drills, exams and letters. Live calls need a [Vapi](https://vapi.ai) account and cost about 9 cents a minute: see [Live calls](docs/setup.md#live-calls).
+
+To see it without any account, with scripted answers instead of AI:
+
+```bash
+PW_TEST=1 npm run dev
+```
+
+## How it's built
+
+One Cloudflare Worker serves a React app and a Hono API, with D1 as the database. Live calls run on Vapi. For everything else you pick a model on Cloudflare's AI Gateway, or leave it to Workers AI, which is free up to a daily limit. Drills are plain code, not AI, so they're instant and always right.
+
+- [AGENTS.md](AGENTS.md): how the code is organised and how to change it, for people and for coding agents
+- [docs/setup.md](docs/setup.md): how to put your own copy online
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help, including without writing code
+
+## Licence
+
+[AGPL-3.0](LICENSE). You can use, change and host Moin. If you offer a changed version to others, share its source too. Please give your version a name of its own.
+
+Moin isn't connected to the Goethe-Institut or telc. All exam tasks are our own.

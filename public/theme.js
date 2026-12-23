@@ -1,0 +1,9 @@
+// Dark mode follows the device: san-ui reads the `dark` class on <html>.
+(function () {
+  var query = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply() {
+    document.documentElement.classList.toggle("dark", query.matches);
+  }
+  apply();
+  query.addEventListener("change", apply);
+})();

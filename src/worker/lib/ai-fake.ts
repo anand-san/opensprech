@@ -1,0 +1,180 @@
+/**
+ * Scripted answers for every kind of model call, so unit and e2e tests run
+ * offline and always see the same thing. Only used when AI_MODE is "fake".
+ */
+import type { Message, Transcript } from "./ai.ts";
+
+const REPLIES = [
+  "Hausverwaltung Berger, guten Tag. Was kann ich für Sie tun?",
+  "Oh, das ist natürlich nicht schön. Seit wann ist die Heizung denn kalt?",
+  "Gut, das nehme ich auf. Der Techniker könnte morgen zwischen acht und zwölf kommen. Passt das?",
+  "Alles klar, dann ist das notiert. Auf Wiederhören!",
+];
+
+export function fakeReply(messages: Message[]): ReadableStream<string> {
+  const said = messages.filter((m) => m.role === "assistant").length;
+  const text = REPLIES[Math.min(said, REPLIES.length - 1)]!;
+  return new ReadableStream({
+    start(controller) {
+      for (const word of text.split(/(?<= )/)) controller.enqueue(word);
+      controller.close();
+    },
+  });
+}
+
+/** Tests send text in place of sound: whatever follows "TEXT:" was "said". */
+export function fakeTranscript(audio: ArrayBuffer): Transcript {
+  const text = /TEXT:(.*)$/s.exec(new TextDecoder().decode(audio))?.[1]?.trim();
+  return { text: text ?? "Ich rufe an, weil meine Heizung ist kaputt.", seconds: 3.2 };
+}
+
+const CORRECTIONS = [
+  {
+    wrong: "weil meine Heizung ist kaputt",
+    right: "weil meine Heizung kaputt ist",
+    topic: "verb-last",
+    why: "After weil, the verb goes to the end.",
+    weight: "noticeable",
+  },
+  {
+    wrong: "seit drei Tage",
+    right: "seit drei Tagen",
+    topic: "dativ",
+    why: "seit takes the dative, and the dative plural adds -n.",
+    weight: "small",
+  },
+  {
+    wrong: "Ich habe nicht Zeit",
+    right: "Ich habe keine Zeit",
+    topic: "negation",
+    why: "A noun without an article is negated with kein.",
+    weight: "noticeable",
+  },
+];
+
+const NOTES = {
+  task: "You covered most points, but not who brings the food.",
+  interaction: "You reacted to suggestions and asked back twice.",
+  vocabulary: "Solid everyday words. Little variety when you give an opinion.",
+  grammar: "Main clauses are safe. The verb slips after weil.",
+};
+
+const ANSWERS: Record<string, unknown> = {
+  review: {
+    outcome: "reached",
+    summary:
+      "You reported the broken heating and got an appointment for tomorrow morning. The only thing left open was a contact number for the technician.",
+    wentWell: [
+      "You said what the problem was in your first sentence.",
+      "You asked again when you didn't catch the time.",
+    ],
+    words: [
+      {
+        de: "die Hausverwaltung",
+        meaning: "property management",
+        example: "Die Hausverwaltung schickt einen Techniker.",
+      },
+      { de: "Bescheid sagen", meaning: "to let someone know", example: "Ich sage Ihnen Bescheid." },
+    ],
+    tip: "Next time, repeat the appointment at the end to make sure you got it right.",
+  },
+  "review language": {
+    corrections: CORRECTIONS,
+    native: [
+      {
+        said: "Können Sie schicken jemand?",
+        better: "Könnten Sie jemanden vorbeischicken?",
+        why: "vorbeischicken is what people say for sending someone round.",
+      },
+    ],
+  },
+  // Agrees with everything
+  "review check": {
+    corrections: [0, 1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, reason: "Rule", verdict: "mistake" })),
+    tips: [0, 1, 2].map((id) => ({ id, reason: "Idiom", verdict: "better" })),
+  },
+  exam: {
+    notes: NOTES,
+    bands: { task: "B", interaction: "B", vocabulary: "C", grammar: "C" },
+    priority: "Put the verb at the end after weil and dass. It came up three times.",
+  },
+  writing: {
+    notes: NOTES,
+    bands: { task: "A", interaction: "B", vocabulary: "B", grammar: "C" },
+    priority: "Give one reason with weil for each point.",
+    corrections: CORRECTIONS,
+    model:
+      "Liebe Anna,\n\nich bin endlich umgezogen! Der Umzug war anstrengend, aber alles hat gut geklappt.\n\nLiebe Grüße",
+  },
+  help: {
+    ideas: [
+      {
+        de: "Meine Heizung funktioniert seit gestern nicht.",
+        meaning: "My heating hasn't worked since yesterday.",
+      },
+      { de: "Wann kann jemand kommen?", meaning: "When can someone come?" },
+      { de: "Können Sie das bitte wiederholen?", meaning: "Could you repeat that, please?" },
+    ],
+  },
+  translate: { meaning: "Oh, that's not nice. Since when has the heating been cold?" },
+  word: {
+    known: true,
+    de: "die Heizung",
+    meaning: "heating",
+    example: "Die Heizung wird nicht warm.",
+    exampleMeaning: "The heating doesn't get warm.",
+    note: "Plural: die Heizungen",
+  },
+  scene: {
+    title: "Anruf bei der Versicherung",
+    place: "Am Telefon – Servicecenter der Versicherung",
+    register: "Sie",
+    role: "Kundenberater der Versicherung",
+    goal: "Will deine Vertragsnummer wissen und den Schaden aufnehmen.",
+    complication: "Es fehlt ein Foto vom Schaden.",
+    situation: "Du rufst wegen eines Wasserschadens an.",
+    mission: "Report the water damage and find out what they need from you.",
+    keyVocab: ["der Schaden", "die Vertragsnummer", "melden"],
+  },
+  letter: {
+    isLetter: true,
+    title: "Reminder about your electricity bill",
+    sender: "Stadtwerke Musterstadt",
+    gist: "You haven't paid the electricity bill from November. They want 84.20 euros, including a 5 euro fee.",
+    urgency: "soon",
+    deadline: "2027-01-15",
+    actions: [{ what: "Transfer 84.20 euros", by: "2027-01-15" }],
+    passages: [
+      {
+        german: "Bitte überweisen Sie den offenen Betrag bis zum 15.01.2027.",
+        meaning: "Please transfer the outstanding amount by 15 January 2027.",
+      },
+    ],
+    words: [
+      {
+        de: "die Mahnung",
+        meaning: "payment reminder",
+        example: "Ich habe eine Mahnung bekommen.",
+      },
+      { de: "überweisen", meaning: "to transfer", example: "Ich überweise das Geld heute." },
+    ],
+    facts: [
+      { label: "Amount", value: "84,20 €" },
+      { label: "Customer number", value: "4711-0815" },
+    ],
+  },
+  "read letter": {
+    text: "Sehr geehrte Damen und Herren,\nbitte überweisen Sie den offenen Betrag bis zum 15.01.2027.\nMit freundlichen Grüßen\nStadtwerke Musterstadt",
+  },
+  reply: {
+    subject: "Ihre Mahnung, Kundennummer 4711-0815",
+    body: "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihr Schreiben. Ich habe den Betrag heute überwiesen.\n\nMit freundlichen Grüßen",
+    meaning: "You thank them and say that you transferred the money today.",
+  },
+};
+
+export function fakeStructured(purpose: string, _messages: Message[]): unknown {
+  const answer = ANSWERS[purpose];
+  if (!answer) throw new Error(`No scripted answer for "${purpose}"`);
+  return structuredClone(answer);
+}

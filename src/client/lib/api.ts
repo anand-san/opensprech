@@ -1,0 +1,188 @@
+/**
+ * Calls to the Worker's /api. Every call goes through `request`, which turns
+ * the API's error shape into an `ApiRequestError` with a message fit to show.
+ */
+import type {
+  AddCardsInput,
+  ApiError,
+  AppConfig,
+  Billing,
+  Card,
+  DrillResultInput,
+  DueCards,
+  ExamAttempt,
+  ExamsResponse,
+  Help,
+  GoLiveInput,
+  Letter,
+  LetterReply,
+  LiveAnswer,
+  LiveTurnsInput,
+  OutcomeInput,
+  Profile,
+  ProfileInput,
+  Progress,
+  SceneCard,
+  SpeechCheck,
+  StartTalkInput,
+  Talk,
+  TalkSummary,
+  Today,
+  Translation,
+  TurnEvent,
+  WordEntry,
+} from "@/shared/api.ts";
+
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** The plan is used up: the way on is an account or Plus, not trying again. */
+export function isLimit(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    (error.code === "plan_limit" || error.code === "guest_limit")
+  );
+}
+
+/** Something to show, whatever went wrong. */
+export function messageOf(error: unknown): string {
+  if (error instanceof ApiRequestError) return error.message;
+  return "That didn't work. Check your connection and try again.";
+}
+
+const json = (method: "POST" | "PATCH" | "PUT", input: unknown): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(input),
+});
+const post = (input: unknown = {}) => json("POST", input);
+const patch = (input: unknown) => json("PATCH", input);
+const blob = (body: Blob): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": body.type },
+  body,
+});
+const remove: RequestInit = { method: "DELETE" };
+
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(`/api${path}`, init);
+  if (!response.ok) {
+    const error = ((await response.json().catch(() => null)) as ApiError | null)?.error;
+    throw new ApiRequestError(
+      response.status,
+      error?.code ?? "http_error",
+      error?.message ?? "Something went wrong. Please try again.",
+    );
+  }
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** What a learner's turn is made of. */
+export type TurnInput =
+  | { kind: "start" }
+  | { kind: "silence" }
+  | { kind: "text"; text: string }
+  | { kind: "sound"; wav: Blob; thinking: number | null; more: boolean };
+
+/** Sends a turn and hands over the answer as it's being written. */
+export async function* sendTurn(
+  talkId: string,
+  input: TurnInput,
+  signal?: AbortSignal,
+): AsyncGenerator<TurnEvent> {
+  const query = new URLSearchParams();
+  let init = post();
+  if (input.kind === "start" || input.kind === "silence") query.set(input.kind, "1");
+  if (input.kind === "text") init = post({ text: input.text });
+  if (input.kind === "sound") {
+    init = blob(input.wav);
+    if (input.thinking !== null) query.set("thinking", input.thinking.toFixed(1));
+    if (input.more) query.set("more", "1");
+  }
+  const response = await send(`/talks/${talkId}/turn?${query}`, {
+    ...init,
+    signal: signal ?? null,
+  });
+  if (!response.body) return;
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    buffer += value;
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.startsWith("data: ")) yield JSON.parse(line.slice(6)) as TurnEvent;
+    }
+  }
+}
+
+export type Grade = "again" | "hard" | "good" | "easy";
+
+export const api = {
+  config: () => request<AppConfig>("/config"),
+  billing: () => request<Billing>("/billing"),
+  refreshBilling: () => request<Billing>("/billing/refresh", { method: "POST" }),
+
+  today: () => request<Today>("/today"),
+  profile: () => request<Profile>("/profile"),
+  saveProfile: (input: ProfileInput) => request<Profile>("/profile", patch(input)),
+  progress: () => request<Progress>("/progress"),
+  exportAll: () => request<unknown>("/export"),
+
+  scenes: () => request<{ scenes: SceneCard[] }>("/scenes"),
+  talks: () => request<{ talks: TalkSummary[] }>("/talks"),
+  talk: (id: string) => request<Talk>(`/talks/${id}`),
+  startTalk: (input: StartTalkInput) => request<Talk>("/talks", post(input)),
+  help: (id: string) => request<Help>(`/talks/${id}/help`, post()),
+  translateTalk: (id: string) => request<Translation>(`/talks/${id}/translate`, post()),
+  goLive: (id: string, input: GoLiveInput) => request<LiveAnswer>(`/talks/${id}/live`, post(input)),
+  saveTurns: (id: string, turns: LiveTurnsInput["turns"]) =>
+    request<void>(`/talks/${id}/turns`, json("PUT", { turns })),
+  finishTalk: (id: string) => request<Talk>(`/talks/${id}/finish`, post()),
+  deleteTalk: (id: string) => request<void>(`/talks/${id}`, remove),
+
+  cards: () => request<{ cards: Card[] }>("/cards"),
+  dueCards: () => request<DueCards>("/cards/due"),
+  addCards: (input: AddCardsInput) =>
+    request<{ added: number; skipped: number }>("/cards", post(input)),
+  reviewCard: (id: string, grade: Grade) =>
+    request<{ card: Card }>(`/cards/${id}/review`, post({ grade })),
+  editCard: (id: string, input: { front?: string; back?: string; example?: string }) =>
+    request<{ card: Card }>(`/cards/${id}`, patch(input)),
+  deleteCard: (id: string) => request<void>(`/cards/${id}`, remove),
+
+  lookup: (word: string, sentence?: string) =>
+    request<WordEntry>("/words/lookup", post({ word, sentence })),
+  checkSpeech: (target: string, wav: Blob) =>
+    request<SpeechCheck>(`/speech/check?${new URLSearchParams({ target })}`, blob(wav)),
+  saveDrill: (input: DrillResultInput) => request<void>("/training", post(input)),
+
+  exams: () => request<ExamsResponse>("/exams"),
+  attempt: (id: string) => request<ExamAttempt>(`/exams/attempts/${id}`),
+  submitWriting: (input: { examId: string; partId: string; promptId: string; text: string }) =>
+    request<ExamAttempt>("/exams/writing", post(input)),
+  saveOutcome: (input: OutcomeInput) => request<void>("/exams/outcome", post(input)),
+
+  letters: () => request<{ letters: Letter[] }>("/letters"),
+  letter: (id: string) => request<Letter>(`/letters/${id}`),
+  explainLetter: (input: string | Blob) =>
+    request<Letter>("/letters", typeof input === "string" ? post({ text: input }) : blob(input)),
+  setLetterDone: (id: string, done: boolean) => request<Letter>(`/letters/${id}`, patch({ done })),
+  draftReply: (id: string, intent: string) =>
+    request<LetterReply>(`/letters/${id}/reply`, post({ intent })),
+  deleteLetter: (id: string) => request<void>(`/letters/${id}`, remove),
+};

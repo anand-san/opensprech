@@ -1,0 +1,86 @@
+import type { Briefing, Level, SceneMode } from "@/shared/api.ts";
+import type { Exam, ExamPart, ExamPrompt } from "@/shared/content/exams.ts";
+
+import list from "../content/scenes.json";
+
+export interface Scene {
+  id: string;
+  level: Level;
+  motif: string;
+  category: string;
+  mode: SceneMode;
+  title: string;
+  summary: string;
+  place: string;
+  register: "du" | "Sie";
+  character: {
+    role: string;
+    gender: "male" | "female" | "any";
+    ageRange: [number, number];
+    moods: string[];
+  };
+  /** Written from the learner's side: "du" is the learner. */
+  goal: string;
+  complication: string;
+  learnerSituation: string;
+  mission: string | null;
+  keyVocab: string[];
+  /** Exam parts only. */
+  exam?: Briefing["exam"];
+  partner?: string;
+}
+
+export const SCENES = list as unknown as Scene[];
+export const SCENE_BY_ID = new Map(SCENES.map((scene) => [scene.id, scene]));
+
+export function briefingOf(scene: Scene): Briefing {
+  return {
+    title: scene.title,
+    place: scene.place,
+    mode: scene.mode,
+    motif: scene.motif,
+    level: scene.level,
+    register: scene.register,
+    situation: scene.learnerSituation,
+    mission: scene.mission,
+    keyVocab: scene.keyVocab,
+    ...(scene.exam && { exam: scene.exam }),
+  };
+}
+
+/** An exam part played as a conversation. */
+export function examScene(exam: Exam, part: ExamPart, prompt: ExamPrompt): Scene {
+  const formal = /siez/i.test(part.partner ?? "");
+  return {
+    id: `${exam.id}:${part.id}:${prompt.id}`,
+    level: exam.level,
+    motif: part.kind === "monologue" ? "book" : "chat",
+    category: "Prüfung",
+    mode: "in-person",
+    title: prompt.title,
+    summary: part.en,
+    place: `Prüfungsraum, ${exam.name}`,
+    register: formal ? "Sie" : "du",
+    character: {
+      role: part.kind === "monologue" ? "Prüfer" : "Prüfungspartner",
+      gender: "any",
+      ageRange: part.kind === "monologue" ? [38, 62] : [22, 45],
+      moods: ["freundlich"],
+    },
+    goal: prompt.task,
+    complication: "",
+    learnerSituation: prompt.task,
+    mission: null,
+    keyVocab: [],
+    partner: part.partner ?? "",
+    exam: {
+      examId: exam.id,
+      partId: part.id,
+      promptId: prompt.id,
+      task: prompt.task,
+      points: prompt.points,
+      minutes: part.minutes,
+      kind: part.kind === "monologue" ? "monologue" : "dialogue",
+    },
+  };
+}

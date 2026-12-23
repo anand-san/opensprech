@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.worker.tsbuildinfo",
+    "lib": ["esnext"],
+    "types": ["@cloudflare/vitest-plugin/types", "vite/client"]
+  },
+  "include": ["src/worker", "src/shared", "test", "cloudflare.config.ts", ".cloudflare/types"],
+  "exclude": ["test/client"]
+}

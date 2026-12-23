@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.e2e.tsbuildinfo",
+    "lib": ["es2024", "dom"],
+    "types": ["node"]
+  },
+  "include": ["e2e", "playwright.config.ts"]
+}

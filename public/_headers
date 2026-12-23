@@ -1,0 +1,21 @@
+# Security headers for the pages and files Cloudflare serves from public/ and
+# the built app. API responses set their own (src/worker/index.ts).
+#
+# The CSP only allows this origin: PostHog goes through /ingest, Polar checkout
+# and Google sign-in are full-page redirects. Images may come from https:
+# (Google profile pictures). Inline styles are allowed for Motion's animations.
+# The microphone is for speaking practice, the camera for photos of letters.
+# Live calls run over Daily, which Vapi uses: its call engine is a script from
+# c.daily.co, and the sound goes to servers whose names it hands out per call.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://c.daily.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.daily.co wss://*.daily.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
+
+# Built files have a hash in their name: a new version is a new file. Without
+# this the browser asks about every one of them again on every visit.
+/assets/*
+  Cache-Control: public, max-age=2592000, immutable

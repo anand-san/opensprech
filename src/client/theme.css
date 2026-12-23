@@ -1,0 +1,15 @@
+/*
+ * Moin's look: Bauhaus. Cobalt accent, warm paper, tighter corners, a
+ * geometric display face. san-ui derives every UI color from these inputs at
+ * contrast that stays readable in light and dark mode.
+ */
+@import "@fontsource-variable/jost/wght.css";
+
+:root {
+  --accent-hue: 262;
+  --accent-chroma: 0.2;
+  --neutral-hue: 88;
+  --neutral-chroma: 0.009;
+  --radius-scale: 0.75;
+  --font-display: "Jost Variable", "Futura", "Century Gothic", system-ui, sans-serif;
+}

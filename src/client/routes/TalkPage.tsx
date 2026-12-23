@@ -1,0 +1,1274 @@
+/**
+ * The conversation itself: somebody on a stage, and you. Everything else stays
+ * out of the way until it's needed.
+ */
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  Captions,
+  CaptionsOff,
+  Check,
+  Hand,
+  Keyboard,
+  Languages,
+  LifeBuoy,
+  Mic,
+  MicOff,
+  Phone,
+  PhoneOff,
+  Rabbit,
+  SendHorizontal,
+  SlidersHorizontal,
+  Snail,
+  X,
+} from "lucide-react";
+import {
+  AnimatePresence,
+  motion,
+  type MotionValue,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from "motion/react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { toast } from "sonner";
+
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Field,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  Switch,
+  Text,
+  Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  cn,
+  focusRing,
+  pressable,
+  springs,
+} from "@/design-system";
+import type { Talk, TalkWord, Turn } from "@/shared/api.ts";
+import { usesEntry } from "@/shared/german/used.ts";
+
+import { Portrait, stageOf } from "../art/Portrait.tsx";
+import { German } from "../art/gender.tsx";
+import { Explained, LevelBadge, LoadError, MODE_NAMES } from "../components/bits.tsx";
+import { SayButton } from "../components/SayButton.tsx";
+import { Words } from "../components/Words.tsx";
+import { track } from "../lib/analytics.ts";
+import { api, messageOf, sendTurn } from "../lib/api.ts";
+import { practised, queryClient, talkQuery } from "../lib/queries.ts";
+import { settings, useSettings } from "../lib/settings.ts";
+import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
+import { type Dial, dialVapi } from "../voice/line.ts";
+import { LiveCall } from "../voice/live-call.ts";
+import { Mic as Microphone, type MicProblem, openMicrophone, watchLevel } from "../voice/mic.ts";
+import { dial, hangUp, ring } from "../voice/sounds.ts";
+import { Speaker } from "../voice/speaker.ts";
+import { RequireLearner } from "./AppLayout.tsx";
+
+export function TalkPage() {
+  return (
+    <RequireLearner>
+      <TalkLoader />
+    </RequireLearner>
+  );
+}
+
+function TalkLoader() {
+  const { id = "" } = useParams();
+  // The conversation runs from here on; a refetch in the middle would only confuse it
+  const { data: talk, error } = useQuery({ ...talkQuery(id), staleTime: Number.POSITIVE_INFINITY });
+  if (error) {
+    return (
+      <div className="mx-auto flex max-w-lg flex-col gap-4 p-8">
+        <LoadError error={error} />
+        <Button variant="tinted" asChild className="self-start">
+          <Link to="/app/speak">Back to the scenes</Link>
+        </Button>
+      </div>
+    );
+  }
+  if (!talk) return <Skeleton className="h-dvh w-full rounded-none" />;
+  if (talk.status === "done") return <Navigate to={`/app/talk/${talk.id}`} replace />;
+  if (talk.status === "empty") return <Navigate to="/app/speak" replace />;
+  return <TalkStage key={talk.id} talk={talk} />;
+}
+
+/** The scripted line of the dev server's fake mode (e2e). Not part of the built app. */
+const dialler = async (url: string, stream: MediaStream): Promise<Dial> =>
+  import.meta.env.DEV && url === "fake:"
+    ? (await import("../voice/line-fake.ts")).dialNobody
+    : dialVapi(stream.getAudioTracks()[0]!);
+
+const NO_CALL = {
+  off: null,
+  used: "Your minutes of live calls are used up",
+  busy: "No live call right now",
+};
+
+function TalkStage({ talk }: { talk: Talk }) {
+  const mouth = useMotionValue(0);
+  const level = useMotionValue(0);
+  const [conversation, setConversation] = useState<Talking>();
+  const current = useRef<Talking>(undefined);
+  const monologue = talk.briefing.exam?.kind === "monologue";
+
+  const take = useCallback((next: Talking) => {
+    current.current?.close();
+    current.current = next;
+    setConversation(next);
+    return next;
+  }, []);
+
+  /** Turn by turn, with this device's voice: always possible. */
+  const byTurns = useCallback(
+    (turns: Turn[]) => {
+      const { patience, turns: turnsEnd, rate } = settings.get();
+      const speaker = new Speaker(mouth);
+      speaker.rate = rate * (talk.pace === "patient" ? 0.9 : 1);
+      return new Conversation({
+        person: talk.person,
+        turns,
+        send: (input, signal) => sendTurn(talk.id, input, signal),
+        openMic: (handlers, seconds) => Microphone.open(handlers, seconds),
+        speaker,
+        onLevel: (value) => level.set(value),
+        turnsEnd: monologue ? "button" : turnsEnd,
+        patience: patience + (talk.pace === "patient" ? 0.4 : 0),
+        nudgeAfter: monologue ? null : talk.pace === "patient" ? 30 : 16,
+        failed: messageOf,
+      });
+    },
+    [talk, monologue, mouth, level],
+  );
+
+  useEffect(() => {
+    take(byTurns(talk.turns));
+    return () => {
+      current.current?.close();
+      current.current = undefined;
+    };
+  }, [talk, byTurns, take]);
+
+  /** As a call with a natural voice. false: not possible right now. */
+  const byCall = useCallback(async (): Promise<boolean> => {
+    let stream: MediaStream;
+    try {
+      stream = await openMicrophone();
+    } catch {
+      // The other way asks again, and says what to do about it
+      return false;
+    }
+    const before = current.current;
+    const { patience, turns: turnsEnd, rate } = settings.get();
+    const release = () => {
+      for (const track of stream.getTracks()) track.stop();
+    };
+    try {
+      const answer = await api.goLive(talk.id, {
+        patience: turnsEnd === "button" ? 4 : patience + (talk.pace === "patient" ? 0.4 : 0),
+        rate,
+      });
+      if (answer.url === null || current.current !== before) {
+        release();
+        const title = answer.url === null && NO_CALL[answer.reason];
+        if (title)
+          toast(title, { description: "You're talking with your device's voice instead." });
+        return false;
+      }
+      const dial = await dialler(answer.url, stream);
+      const call = new LiveCall({
+        answer,
+        turns: talk.turns,
+        dial: async (url, on) => {
+          const line = await dial(url, on);
+          const unwatch = watchLevel(stream, (value) => level.set(value));
+          return {
+            ...line,
+            hangUp: () => {
+              line.hangUp();
+              unwatch();
+              release();
+            },
+          };
+        },
+        save: (turns) => api.saveTurns(talk.id, turns),
+        onLoudness: (value) => mouth.set(value),
+        turnsEnd,
+        dropped: () => {
+          track("live call dropped");
+          toast("The line dropped", { description: "Carrying on with your device's voice." });
+          void call
+            .saved()
+            .catch(() => {})
+            .then(() => {
+              if (current.current !== call) return;
+              return take(byTurns(call.getState().turns)).begin("voice");
+            });
+        },
+      });
+      take(call);
+      await call.begin();
+      return true;
+    } catch (error) {
+      console.warn("No live call", error);
+      release();
+      // Gone meanwhile: nothing to carry on with
+      if (!current.current) return true;
+      toast("No live call right now", {
+        description: "You're talking with your device's voice instead.",
+      });
+      take(byTurns(talk.turns));
+      return false;
+    }
+  }, [talk, byTurns, take, mouth, level]);
+
+  const start = useCallback(
+    async (input: "voice" | "text") => {
+      if (input === "voice" && talk.live && (await byCall())) return;
+      await current.current?.begin(input);
+    },
+    [talk.live, byCall],
+  );
+
+  if (!conversation) return null;
+  return <Live talk={talk} conversation={conversation} start={start} mouth={mouth} level={level} />;
+}
+
+function Live({
+  talk,
+  conversation,
+  start,
+  mouth,
+  level,
+}: {
+  talk: Talk;
+  conversation: Talking;
+  start: (input: "voice" | "text") => Promise<void>;
+  mouth: MotionValue<number>;
+  level: MotionValue<number>;
+}) {
+  const state = useSyncExternalStore(conversation.subscribe, conversation.getState);
+  const navigate = useNavigate();
+  const finish = useMutation({
+    mutationFn: async () => {
+      await conversation.saved();
+      return api.finishTalk(talk.id);
+    },
+    onSuccess: (done) => {
+      queryClient.setQueryData(talkQuery(talk.id).queryKey, done);
+      practised("talks", "scenes", "cards", "exams");
+      if (done.status === "empty") {
+        toast("Nothing said, nothing counted", {
+          description: "It doesn't use up a conversation.",
+        });
+        void navigate("/app/speak", { replace: true });
+      } else void navigate(`/app/talk/${talk.id}`, { replace: true });
+    },
+  });
+  const { mutate: finishNow } = finish;
+
+  const call = talk.briefing.mode !== "in-person";
+  const leave = useCallback(() => {
+    if (call && settings.get().sounds) hangUp();
+    conversation.end();
+  }, [call, conversation]);
+
+  // However it ended, the review comes next
+  const over = state.phase === "over";
+  useEffect(() => {
+    if (over) finishNow();
+  }, [over, finishNow]);
+
+  // Somebody starts talking to you, and you find out what it's about
+  const [params] = useSearchParams();
+  const blind = params.has("blind");
+  const { background, ink } = stageOf(talk.person);
+  return (
+    <div className="flex min-h-dvh flex-col md:grid md:h-dvh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div
+        className="relative flex h-[34dvh] shrink-0 flex-col justify-end overflow-hidden md:h-auto"
+        style={{ backgroundColor: background, color: ink }}
+      >
+        {!blind && <NameTag talk={talk} state={state} />}
+        {state.phase === "ready" && call && <Rings />}
+        <motion.div
+          initial={{ y: 60, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ ...springs.momentum, visualDuration: 0.6 }}
+          className="mx-auto aspect-square h-[88%] max-h-[40rem] max-w-full md:h-[72%]"
+        >
+          <Portrait
+            person={talk.person}
+            bare
+            mouth={mouth}
+            attentive={state.phase === "hearing"}
+            className="size-full"
+          />
+        </motion.div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col bg-canvas md:overflow-y-auto">
+        {over ? (
+          <Reviewing turns={state.turns} error={finish.error} retry={() => finishNow()} />
+        ) : state.phase === "ready" ? (
+          <Briefing talk={talk} begin={start} blind={blind} />
+        ) : (
+          <Panel
+            talk={talk}
+            state={state}
+            conversation={conversation}
+            level={level}
+            leave={leave}
+            blind={blind}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NameTag({ talk, state }: { talk: Talk; state: ConversationState }) {
+  const status = {
+    ready: "",
+    thinking: "…",
+    speaking: "",
+    listening: "",
+    hearing: "hört zu",
+    over: "",
+  }[state.phase];
+  return (
+    <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 p-5 md:p-8">
+      <div lang="de" className="flex flex-col">
+        <Text as="p" variant="title-2">
+          {talk.person.name}
+        </Text>
+        <Text as="p" variant="subhead" className="max-w-64 text-balance">
+          {talk.person.role}
+        </Text>
+      </div>
+      {status && (
+        <Text as="p" variant="subhead" lang="de" aria-hidden>
+          {status}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+/** A phone ringing, as circles. */
+function Rings() {
+  return (
+    <div aria-hidden className="absolute inset-0 flex items-center justify-center">
+      {[0, 0.7, 1.4].map((delay) => (
+        <motion.span
+          key={delay}
+          className="absolute size-72 rounded-full border-2 border-current"
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 2, opacity: [0, 0.35, 0] }}
+          transition={{ duration: 2.1, delay, repeat: Infinity, ease: "easeOut" }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ── before ─────────────────────────────────────────────────────────────── */
+
+function Briefing({
+  talk,
+  begin,
+  blind,
+}: {
+  talk: Talk;
+  begin: (input: "voice" | "text") => Promise<void>;
+  blind: boolean;
+}) {
+  const { briefing } = talk;
+  const { sounds } = useSettings();
+  const [starting, setStarting] = useState(false);
+  const incoming = briefing.mode === "incoming-call";
+  const resuming = talk.turns.length > 0;
+
+  useEffect(() => {
+    if (!incoming || !sounds || starting) return;
+    return ring();
+  }, [incoming, sounds, starting]);
+
+  async function start(input: "voice" | "text") {
+    setStarting(true);
+    track("talk opened", { kind: talk.kind, input });
+    if (briefing.mode === "outgoing-call" && sounds) await dial();
+    await begin(input);
+    setStarting(false);
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-7 p-6 md:p-10">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <LevelBadge level={briefing.level} />
+          <Text as="span" variant="subhead" tone="secondary">
+            {briefing.exam
+              ? `${briefing.exam.minutes} minutes in the real exam`
+              : MODE_NAMES[briefing.mode]}
+          </Text>
+        </div>
+        <Text variant="title-1" lang={blind ? undefined : "de"}>
+          {blind ? (incoming ? "Your phone is ringing" : "Somebody turns to you") : briefing.title}
+        </Text>
+        {blind ? (
+          <Text tone="secondary">
+            Who is it, where are you, what do they want? Listen, and work it out.
+          </Text>
+        ) : briefing.exam ? (
+          <ExamTask exam={briefing.exam} />
+        ) : (
+          <>
+            <Text>
+              <Words text={briefing.situation} source={`talk:${talk.id}`} />
+            </Text>
+            {briefing.mission && <Text tone="secondary">{briefing.mission}</Text>}
+          </>
+        )}
+      </div>
+      {talk.words.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <Text variant="headline">Try to say these</Text>
+          <ul className="flex flex-col divide-y divide-separator border-y border-separator">
+            {talk.words.map((word) => (
+              <li key={word.id} className="flex items-center gap-3 py-2">
+                <Text as="span" variant="headline" className="flex-1">
+                  <German text={word.de} />
+                </Text>
+                <Explained as="span" variant="subhead" tone="secondary">
+                  {word.meaning}
+                </Explained>
+                <SayButton text={word.de} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!blind && briefing.keyVocab.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <Text variant="headline">You might need</Text>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+            {briefing.keyVocab.map((word) => (
+              <li key={word} className="flex items-center gap-1">
+                <Text as="span">
+                  <German text={word} />
+                </Text>
+                <SayButton text={word} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {briefing.exam?.kind === "monologue" && (
+        <Field
+          label="Notes"
+          id="talk-notes"
+          hint="Only for you, as in the exam. They stay visible while you talk."
+        >
+          <Textarea
+            rows={4}
+            defaultValue={sessionStorage.getItem(`notes:${talk.id}`) ?? ""}
+            onChange={(event) => sessionStorage.setItem(`notes:${talk.id}`, event.target.value)}
+          />
+        </Field>
+      )}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="lg" loading={starting} onClick={() => void start("voice")}>
+            {briefing.mode === "in-person" ? <Mic /> : <Phone />}
+            {resuming
+              ? "Carry on"
+              : incoming
+                ? "Pick up"
+                : briefing.mode === "outgoing-call"
+                  ? "Call"
+                  : "Start talking"}
+          </Button>
+          <Button
+            size="lg"
+            variant="plain"
+            tone="neutral"
+            disabled={starting}
+            onClick={() => void start("text")}
+          >
+            <Keyboard />
+            Type instead
+          </Button>
+        </div>
+        <Text variant="caption">
+          {blind ? "The person" : talk.person.name} is played by an AI.{" "}
+          {talk.live
+            ? "This is a live call: your voice goes to our call service while you talk, and nothing is recorded."
+            : "What you say is turned into text and the recording is deleted right away."}
+        </Text>
+        {talk.live === 0 && (
+          <Text variant="caption">
+            Your minutes of live calls are used up, so your device's voice takes over.
+          </Text>
+        )}
+        {talk.live !== null && talk.live > 0 && talk.live < 5 && (
+          <Text variant="caption">
+            You have {talk.live} {talk.live === 1 ? "minute" : "minutes"} of live calls left.
+          </Text>
+        )}
+      </div>
+      <Button variant="link" tone="neutral" className="self-start text-ink-secondary" asChild>
+        <Link to={talk.kind === "exam" ? "/app/exam" : "/app/speak"}>Not now</Link>
+      </Button>
+    </div>
+  );
+}
+
+function ExamTask({ exam }: { exam: NonNullable<Talk["briefing"]["exam"]> }) {
+  return (
+    <div className="flex flex-col gap-3" lang="de">
+      <Text>{exam.task}</Text>
+      <ul className="flex flex-col gap-1.5">
+        {exam.points.map((point) => (
+          <li key={point} className="flex gap-2.5">
+            <span aria-hidden className="mt-[0.45em] size-2 shrink-0 bg-die" />
+            <Text as="span">{point}</Text>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Your own words, ticked off the moment you say them. */
+function WordTicks({ words, state }: { words: TalkWord[]; state: ConversationState }) {
+  const said = state.turns.filter((t) => t.role === "learner").map((t) => t.text);
+  return (
+    <ul aria-label="Words to use" className="flex flex-wrap gap-2">
+      {words.map((word) => {
+        const used = said.some((text) => usesEntry(word.de, text));
+        return (
+          <motion.li
+            key={word.id}
+            animate={{ scale: used ? [1, 1.12, 1] : 1 }}
+            transition={{ duration: 0.35 }}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1 text-subhead transition-colors",
+              used ? "bg-das text-art-coal" : "bg-fill text-ink",
+            )}
+          >
+            {used && <Check aria-label="Said" className="size-3.5" />}
+            <span lang="de">{word.de}</span>
+          </motion.li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* ── during ─────────────────────────────────────────────────────────────── */
+
+function Panel({
+  talk,
+  state,
+  conversation,
+  level,
+  leave,
+  blind,
+}: {
+  talk: Talk;
+  state: ConversationState;
+  conversation: Talking;
+  level: MotionValue<number>;
+  leave: () => void;
+  blind: boolean;
+}) {
+  const { briefing } = talk;
+  const { captions } = useSettings();
+  // Both read the conversation on the server, so it has to be there
+  const help = useMutation({
+    mutationFn: () => conversation.saved().then(() => api.help(talk.id)),
+  });
+  const meaning = useMutation({
+    mutationFn: () => conversation.saved().then(() => api.translateTalk(talk.id)),
+  });
+  const { reset: resetHelp } = help;
+  const { reset: resetMeaning } = meaning;
+
+  const partner = state.live || state.turns.findLast((t) => t.role === "partner")?.text || "";
+  const mine = state.saying || state.turns.findLast((t) => t.role === "learner")?.text;
+  const partnerLines = state.turns.filter((t) => t.role === "partner").length;
+  // What was asked about one line is no use for the next
+  const [revealed, setRevealed] = useState(-1);
+  useEffect(() => {
+    resetHelp();
+    resetMeaning();
+  }, [state.turns.length, resetHelp, resetMeaning]);
+
+  const speaking = state.phase === "speaking" || (state.phase === "thinking" && state.live !== "");
+  const visible = captions === "on" || !state.audible || revealed === partnerLines;
+  const yours = state.phase === "listening" || state.phase === "hearing";
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-5 md:p-10">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-0.5">
+          <Text variant="headline" as="h1" lang={blind ? undefined : "de"}>
+            {blind ? "Where are you?" : briefing.title}
+          </Text>
+          {!blind && briefing.mission && (
+            <Text variant="subhead" tone="secondary">
+              {briefing.mission}
+            </Text>
+          )}
+        </div>
+        <Button size="sm" variant="tinted" tone="danger" onClick={leave}>
+          {briefing.mode === "in-person" ? <Hand /> : <PhoneOff />}
+          {briefing.mode === "in-person" ? "Leave" : "Hang up"}
+        </Button>
+      </div>
+      {briefing.exam && (
+        <div className="rounded-card bg-surface p-4">
+          <ExamTask exam={briefing.exam} />
+          <Notes talkId={talk.id} />
+        </div>
+      )}
+
+      {talk.words.length > 0 && <WordTicks words={talk.words} state={state} />}
+
+      <div className="flex min-h-40 flex-1 flex-col justify-center gap-4">
+        {mine && (
+          <Text variant="subhead" tone="secondary" lang="de">
+            <span className="sr-only">You said: </span>
+            {mine}
+          </Text>
+        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {visible ? (
+            <motion.div
+              key={speaking ? "live" : partnerLines}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            >
+              <Text
+                as="div"
+                variant="title-1"
+                className="text-pretty font-medium"
+                aria-live="polite"
+              >
+                {speaking ? (
+                  <span lang="de">{partner}</span>
+                ) : (
+                  <Words
+                    text={partner}
+                    source={`talk:${talk.id}`}
+                    onLookup={() => conversation.waitAgain()}
+                  />
+                )}
+              </Text>
+            </motion.div>
+          ) : (
+            <motion.div key="hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <Button
+                variant="tinted"
+                tone="neutral"
+                disabled={speaking || state.phase === "thinking"}
+                onClick={() => setRevealed(partnerLines)}
+              >
+                <Captions />
+                Show what they said
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {meaning.data && (
+          <Explained tone="secondary" lang="">
+            {meaning.data.meaning}
+          </Explained>
+        )}
+        {yours && partner && (
+          <div className="-ml-3 flex flex-wrap items-center">
+            <Button
+              size="sm"
+              variant="plain"
+              tone="neutral"
+              disabled={!state.audible || state.phase !== "listening"}
+              onClick={() => void conversation.repeat()}
+            >
+              <Snail />
+              Again, slower
+            </Button>
+            {!meaning.data && (
+              <Button
+                size="sm"
+                variant="plain"
+                tone="neutral"
+                loading={meaning.isPending}
+                onClick={() => {
+                  conversation.waitAgain();
+                  meaning.mutate();
+                }}
+              >
+                <Languages />
+                What does that mean?
+              </Button>
+            )}
+          </div>
+        )}
+        {state.notice && (
+          <Alert tone="warning">
+            <AlertDescription>{state.notice}</AlertDescription>
+          </Alert>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {(help.isPending || help.data || help.error) && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12, transition: { duration: 0.12 } }}
+            transition={springs.default}
+          >
+            <Ideas
+              ideas={help.data?.ideas}
+              error={help.error}
+              onSay={state.input === "text" ? (text) => void conversation.say(text) : undefined}
+              onClose={() => help.reset()}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Controls
+        state={state}
+        conversation={conversation}
+        level={level}
+        helping={help.isPending}
+        monologue={briefing.exam?.kind === "monologue"}
+        onHelp={() => {
+          conversation.waitAgain();
+          help.mutate();
+        }}
+      />
+    </div>
+  );
+}
+
+function Notes({ talkId }: { talkId: string }) {
+  const notes = sessionStorage.getItem(`notes:${talkId}`);
+  if (!notes) return null;
+  return (
+    <Text
+      variant="subhead"
+      tone="secondary"
+      className="mt-3 whitespace-pre-line border-t border-separator pt-3"
+    >
+      {notes}
+    </Text>
+  );
+}
+
+/** Three ways on, for when nothing comes to mind. */
+function Ideas({
+  ideas,
+  error,
+  onSay,
+  onClose,
+}: {
+  ideas: { de: string; meaning: string }[] | undefined;
+  error: Error | null;
+  onSay: ((text: string) => void) | undefined;
+  onClose: () => void;
+}) {
+  return (
+    <div className="rounded-card bg-surface p-4 pt-3">
+      <div className="flex items-center justify-between">
+        <Text variant="headline">You could say</Text>
+        <Button size="sm" variant="plain" tone="neutral" icon aria-label="Close" onClick={onClose}>
+          <X />
+        </Button>
+      </div>
+      {error && <Text variant="subhead">{messageOf(error)}</Text>}
+      {!ideas && !error && (
+        <div className="flex flex-col gap-3 py-2" aria-busy>
+          <Skeleton className="h-5 w-4/5" />
+          <Skeleton className="h-5 w-3/5" />
+          <Skeleton className="h-5 w-2/3" />
+        </div>
+      )}
+      <ul className="flex flex-col divide-y divide-separator">
+        {ideas?.map((idea) => (
+          <li key={idea.de} className="flex items-center gap-2 py-2.5">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Text lang="de">{idea.de}</Text>
+              <Explained variant="caption">{idea.meaning}</Explained>
+            </div>
+            <SayButton text={idea.de} />
+            {onSay && (
+              <Button size="sm" variant="tinted" onClick={() => onSay(idea.de)}>
+                Say it
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const MIC_TEXT: Record<MicProblem, string> = {
+  denied:
+    "The microphone is blocked. Allow it in the browser's address bar, or carry on by typing.",
+  missing: "No microphone found. You can carry on by typing.",
+  unsupported: "This browser can't record. You can carry on by typing.",
+};
+
+function Controls({
+  state,
+  conversation,
+  level,
+  helping,
+  monologue,
+  onHelp,
+}: {
+  state: ConversationState;
+  conversation: Talking;
+  level: MotionValue<number>;
+  helping: boolean;
+  monologue: boolean;
+  onHelp: () => void;
+}) {
+  const { turns } = useSettings();
+  const byHand = monologue || turns === "button";
+  const { phase, input } = state;
+  return (
+    <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 bg-canvas px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 md:static md:mx-0 md:p-0">
+      {state.micProblem && (
+        <Alert tone="warning">
+          <AlertDescription>{MIC_TEXT[state.micProblem]}</AlertDescription>
+        </Alert>
+      )}
+      {!state.audible && (
+        <Text variant="caption" className="text-center">
+          This device has no German voice, so they answer in writing.
+        </Text>
+      )}
+      {input === "text" && (
+        <TypeBar disabled={phase !== "listening"} onSend={(t) => conversation.say(t)} />
+      )}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="flex justify-end gap-1">
+          <Tool
+            label="Give me an idea"
+            onClick={onHelp}
+            disabled={phase !== "listening" || helping}
+          >
+            <LifeBuoy />
+          </Tool>
+        </div>
+        <MicButton state={state} conversation={conversation} level={level} byHand={byHand} />
+        <div className="flex gap-1">
+          <Tool
+            label={input === "voice" ? "Type instead" : "Speak instead"}
+            onClick={() => void conversation.setInput(input === "voice" ? "text" : "voice")}
+            disabled={phase === "hearing"}
+          >
+            {input === "voice" ? <Keyboard /> : <Mic />}
+          </Tool>
+          <TalkSettings
+            conversation={conversation}
+            monologue={monologue}
+            onCall={state.sound === "call"}
+          />
+        </div>
+      </div>
+      <Text variant="subhead" tone="secondary" className="min-h-[1lh] text-center" role="status">
+        {hint(state, byHand)}
+      </Text>
+    </div>
+  );
+}
+
+function hint(state: ConversationState, byHand: boolean): string {
+  const onCall = state.sound === "call" && !byHand;
+  if (onCall && state.muted && state.input === "voice") {
+    return "Your microphone is off. Tap to turn it on.";
+  }
+  switch (state.phase) {
+    case "speaking":
+      return onCall ? "Just start talking to cut in" : "Tap to cut in";
+    case "thinking":
+      if (state.sound === "call") return state.turns.length === 0 ? "Connecting" : "One moment";
+      return state.input === "voice" ? "One moment" : "Writing back";
+    case "listening":
+      if (state.input === "text") return "Your turn";
+      return byHand
+        ? "Your turn. Tap to start, tap when you're done."
+        : "Your turn. Take your time.";
+    case "hearing":
+      return byHand ? "Tap when you're done" : "Listening";
+    default:
+      return "";
+  }
+}
+
+function Tool({
+  label,
+  children,
+  ...props
+}: {
+  label: string;
+  children: ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button size="lg" variant="plain" tone="neutral" icon aria-label={label} {...props}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** The one big button. It shows whose turn it is, and grows with your voice. */
+function MicButton({
+  state,
+  conversation,
+  level,
+  byHand,
+}: {
+  state: ConversationState;
+  conversation: Talking;
+  level: MotionValue<number>;
+  byHand: boolean;
+}) {
+  const { phase, input } = state;
+  const loud = useSpring(level, { stiffness: 380, damping: 26 });
+  // Not bigger, or it covers the words below
+  const scale = useTransform(loud, [0, 1], [1, 1.35], { clamp: true });
+  // On a live call both can talk at any time. The button only switches the microphone
+  const open = state.sound === "call" && !byHand;
+  const yours =
+    input === "voice" && (phase === "listening" || phase === "hearing") && !(open && state.muted);
+  const label = open
+    ? state.muted
+      ? "Turn the microphone on"
+      : "Turn the microphone off"
+    : phase === "speaking"
+      ? "Cut in"
+      : byHand && phase === "listening"
+        ? "Start speaking"
+        : byHand && phase === "hearing"
+          ? "Done speaking"
+          : "Microphone";
+  return (
+    <div className="relative flex size-20 items-center justify-center">
+      <motion.span
+        aria-hidden
+        style={{ scale }}
+        className={cn("absolute inset-0 rounded-full bg-accent-soft", !yours && "opacity-0")}
+      />
+      {phase === "thinking" && (
+        <motion.span
+          aria-hidden
+          className="absolute -inset-1 rounded-full border-3 border-separator border-t-accent"
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+        />
+      )}
+      <button
+        type="button"
+        aria-label={label}
+        disabled={
+          open
+            ? input === "text"
+            : phase === "thinking" || (input === "text" && phase !== "speaking")
+        }
+        onClick={() => {
+          if (open) conversation.toggleTalking();
+          else if (phase === "speaking") conversation.interrupt();
+          else if (byHand) conversation.toggleTalking();
+        }}
+        className={cn(
+          "relative flex size-18 items-center justify-center rounded-full [&_svg]:size-7",
+          yours
+            ? "bg-accent text-accent-foreground"
+            : "bg-surface text-ink-secondary disabled:text-ink-tertiary",
+          focusRing,
+          pressable,
+        )}
+      >
+        {open ? (
+          state.muted ? (
+            <MicOff />
+          ) : (
+            <Mic />
+          )
+        ) : phase === "speaking" ? (
+          <Hand />
+        ) : byHand && phase === "hearing" ? (
+          <Check />
+        ) : (
+          <Mic />
+        )}
+      </button>
+    </div>
+  );
+}
+
+function TypeBar({ disabled, onSend }: { disabled: boolean; onSend: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!disabled) ref.current?.focus();
+  }, [disabled]);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!text.trim() || disabled) return;
+    onSend(text.trim());
+    setText("");
+  }
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <Field id="talk-text" className="flex-1" size="lg">
+        <Input
+          ref={ref}
+          lang="de"
+          aria-label="Your answer in German"
+          placeholder="Auf Deutsch …"
+          autoComplete="off"
+          enterKeyHint="send"
+          maxLength={1500}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </Field>
+      <Button type="submit" size="lg" icon aria-label="Send" disabled={disabled || !text.trim()}>
+        <SendHorizontal />
+      </Button>
+    </form>
+  );
+}
+
+const PATIENCE = [
+  { value: "1", label: "Short pauses" },
+  { value: "1.6", label: "Normal pauses" },
+  { value: "2.6", label: "Long pauses" },
+  { value: "4", label: "Very long pauses" },
+];
+
+function TalkSettings({
+  conversation,
+  monologue,
+  onCall,
+}: {
+  conversation: Talking;
+  monologue: boolean;
+  onCall: boolean;
+}) {
+  const { captions, turns, patience } = useSettings();
+  return (
+    <Popover onOpenChange={(open) => open && conversation.waitAgain()}>
+      <PopoverTrigger asChild>
+        <Button size="lg" variant="plain" tone="neutral" icon aria-label="Conversation settings">
+          <SlidersHorizontal />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="flex w-80 flex-col gap-4 p-4">
+        <SwitchRow
+          id="talk-captions"
+          label="Captions"
+          hint="Off: listen first, tap to read."
+          icon={captions === "on" ? <Captions /> : <CaptionsOff />}
+          checked={captions === "on"}
+          onChange={(on) => settings.set({ captions: on ? "on" : "tap" })}
+        />
+        {!monologue && (
+          <SwitchRow
+            id="talk-hands-free"
+            label="Hands-free"
+            hint="Off: tap when you start and when you're done."
+            icon={<Rabbit />}
+            checked={turns === "auto"}
+            onChange={(on) => {
+              settings.set({ turns: on ? "auto" : "button" });
+              conversation.turnsEnd = on ? "auto" : "button";
+            }}
+          />
+        )}
+        {!monologue && turns === "auto" && (
+          <Field
+            label="Wait for me through"
+            id="talk-patience"
+            {...(onCall && { hint: "From your next call on." })}
+          >
+            <Select
+              value={String(patience)}
+              onValueChange={(value) => {
+                settings.set({ patience: Number(value) });
+                conversation.patience = Number(value);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PATIENCE.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SwitchRow({
+  id,
+  label,
+  hint: text,
+  icon,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  icon: ReactNode;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label htmlFor={id} className="flex items-center gap-3 [&_svg]:size-5">
+      <span aria-hidden className="text-ink-secondary">
+        {icon}
+      </span>
+      <span className="flex flex-1 flex-col">
+        <Text as="span" variant="headline">
+          {label}
+        </Text>
+        <Text as="span" variant="caption">
+          {text}
+        </Text>
+      </span>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </label>
+  );
+}
+
+/* ── after ──────────────────────────────────────────────────────────────── */
+
+/** The review takes about a quarter of a minute. Your own sentences pass by while it's written. */
+function Reviewing({
+  turns,
+  error,
+  retry,
+}: {
+  turns: ConversationState["turns"];
+  error: Error | null;
+  retry: () => void;
+}) {
+  const mine = turns.filter((t) => t.role === "learner");
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (mine.length < 2) return;
+    const timer = setInterval(() => setAt((i) => (i + 1) % mine.length), 2600);
+    return () => clearInterval(timer);
+  }, [mine.length]);
+  if (error) {
+    return (
+      <div className="m-auto flex max-w-md flex-col gap-4 p-8">
+        <Text variant="title-2">Your conversation is safe, the review isn't ready</Text>
+        <LoadError error={error} retry={retry} />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 p-6 md:p-10"
+      aria-busy
+    >
+      <Shapes />
+      <div className="flex flex-col gap-1">
+        <Text variant="title-2" role="status">
+          Going through what you said
+        </Text>
+        <Text tone="secondary">Every correction gets checked against your own words.</Text>
+      </div>
+      <div className="relative min-h-24">
+        <AnimatePresence mode="wait">
+          {mine[at] && (
+            <motion.p
+              key={at}
+              lang="de"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.3 }}
+              className="line-clamp-3 border-l-4 border-das pl-4 text-body"
+            >
+              {mine[at].text}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/** The three shapes, sorting themselves. */
+export function Shapes({ className }: { className?: string }) {
+  const [order, setOrder] = useState(["m", "f", "n"]);
+  useEffect(() => {
+    const timer = setInterval(() => setOrder(([a, b, c]) => [b!, c!, a!]), 900);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div aria-hidden className={cn("flex gap-3", className)}>
+      {order.map((shape) => (
+        <motion.svg
+          key={shape}
+          layout
+          transition={springs.momentum}
+          viewBox="0 0 24 24"
+          className="size-10"
+        >
+          {shape === "m" && <circle cx="12" cy="12" r="12" className="fill-der" />}
+          {shape === "f" && <rect x="1" y="1" width="22" height="22" className="fill-die" />}
+          {shape === "n" && <path d="M12 0.8 24 23H0Z" className="fill-das" />}
+        </motion.svg>
+      ))}
+    </div>
+  );
+}

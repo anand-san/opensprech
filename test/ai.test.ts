@@ -1,0 +1,157 @@
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
+
+import {
+  onlyJson,
+  parseEvents,
+  readTranscript,
+  repaired,
+  streamReply,
+  structured,
+  withQuoteRule,
+} from "@/worker/lib/ai.ts";
+
+import { signedInUser } from "./helpers.ts";
+
+const segment = (text: string, silence = 0.01, confidence = -0.2) => ({
+  text,
+  no_speech_prob: silence,
+  avg_logprob: confidence,
+  words: [{ start: 0.4, end: 2.9 }],
+});
+
+describe("quotes in explanations", () => {
+  it("asks for single quotes, once, in the instructions", () => {
+    const [system, user] = withQuoteRule([
+      { role: "system", content: "Explain." },
+      { role: "user", content: "Hallo" },
+    ]);
+    expect(system!.content).toContain("Never use double quotes");
+    expect(user!.content).toBe("Hallo");
+  });
+});
+
+describe("what Whisper hears", () => {
+  it("keeps the learner's mistakes and measures the speaking time", () => {
+    expect(readTranscript({ segments: [segment(" weil ich habe  keine Zeit. ")] })).toEqual({
+      text: "weil ich habe keine Zeit.",
+      seconds: 2.5,
+    });
+  });
+
+  it("hears nothing in silence, noise and phantom subtitles", () => {
+    expect(readTranscript({ segments: [segment("Vielen Dank.", 0.9, -1.1)] }).text).toBe("");
+    expect(
+      readTranscript({ segments: [segment("Untertitel der Amara.org-Community", 0.4)] }).text,
+    ).toBe("");
+    expect(readTranscript({ segments: [segment("...")] }).text).toBe("");
+    expect(readTranscript({}).text).toBe("");
+  });
+
+  it("believes a clear thank you", () => {
+    expect(readTranscript({ segments: [segment("Vielen Dank.")] }).text).toBe("Vielen Dank.");
+  });
+});
+
+describe("what the model sends", () => {
+  it("reads a stream that is cut in the middle of an event", async () => {
+    const chunks = [
+      'data: {"choices":[{"delta":{"content":"Guten"}}]}\n\nda',
+      'ta: {"choices":[{"delta":{"con',
+      'tent":" Tag"}}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":3}}\n\ndata: [DONE]',
+    ];
+    const usage: unknown[] = [];
+    const stream = new ReadableStream<string>({
+      start(c) {
+        for (const chunk of chunks) c.enqueue(chunk);
+        c.close();
+      },
+    }).pipeThrough(parseEvents((event) => event.usage && usage.push(event.usage)));
+    expect((await Array.fromAsync(stream)).join("")).toBe("Guten Tag");
+    expect(usage).toEqual([{ prompt_tokens: 3 }]);
+  });
+
+  it("drops a stray n after a line break and nothing else", () => {
+    const read = (text: string) => (JSON.parse(repaired(text)) as { m: string }).m;
+    expect(read('{"m":"Liebe Anna,\\n\\nn wie geht es dir?"}')).toBe(
+      "Liebe Anna,\n\nwie geht es dir?",
+    );
+    expect(read('{"m":"Hallo,\\n\\nnein, danke.\\nnur so"}')).toBe(
+      "Hallo,\n\nnein, danke.\nnur so",
+    );
+  });
+});
+
+describe("which model answers", () => {
+  const before = { ai: env.AI, mode: env.AI_MODE, model: env.AI_MODEL };
+  const call = {
+    userId: "",
+    purpose: "review",
+    messages: [{ role: "system" as const, content: "Say hello." }],
+    maxTokens: 100,
+  };
+  const answer = (content: string) => ({ choices: [{ message: { content } }] });
+  /** Stands in for the gateway and Workers AI, and notes who was asked. */
+  function models(provider: () => Response, backup: unknown = answer('{"word":"backup"}')) {
+    const asked: string[] = [];
+    const bodies: Record<string, unknown>[] = [];
+    Object.assign(env, {
+      AI_MODE: "live",
+      AI_MODEL: "some-provider/some-model",
+      AI: {
+        fetch: (_url: string, init: RequestInit) => {
+          asked.push("provider");
+          bodies.push(JSON.parse(init.body as string) as Record<string, unknown>);
+          return Promise.resolve(provider());
+        },
+        run: () => {
+          asked.push("backup");
+          return Promise.resolve(backup);
+        },
+      },
+    });
+    return { asked, bodies };
+  }
+  // Every call is counted against somebody's day
+  beforeEach(async () => {
+    call.userId = (await signedInUser()).user.id;
+  });
+  afterEach(() => {
+    Object.assign(env, { AI: before.ai, AI_MODE: before.mode, AI_MODEL: before.model });
+  });
+  const word = z.object({ word: z.string() });
+
+  it("takes the JSON out of whatever is around it", () => {
+    expect(onlyJson('```json\n{"a":{"b":1}}\n```')).toBe('{"a":{"b":1}}');
+    expect(onlyJson('<think>{"no":1}</think>{"a":1}')).toBe('{"a":1}');
+    expect(onlyJson("sorry")).toBe("sorry");
+  });
+
+  it("asks the provider, and lets it think only when told to", async () => {
+    const { asked, bodies } = models(() => Response.json(answer('{"word":"provider"}')));
+    expect(await structured({ ...call, schema: word })).toEqual({ word: "provider" });
+    await structured({ ...call, schema: word, careful: true });
+    expect(asked).toEqual(["provider", "provider"]);
+    expect(bodies.map((body) => body.thinking)).toEqual([
+      { type: "disabled" },
+      { type: "adaptive" },
+    ]);
+    expect(bodies[0]?.model).toBe("some-model");
+  });
+
+  it("falls back to the backup when the provider is down", async () => {
+    const { asked } = models(() => new Response("no credits", { status: 402 }));
+    expect(await structured({ ...call, schema: word })).toEqual({ word: "backup" });
+    expect(asked).toEqual(["provider", "provider", "backup"]);
+  });
+
+  it("falls back in the middle of a conversation too", async () => {
+    const reply = new Response('data: {"response":"Guten Tag."}\n\n').body;
+    const { asked } = models(() => new Response("down", { status: 500 }), reply);
+    let text = "";
+    for await (const part of await streamReply(call)) text += part;
+    expect(text).toBe("Guten Tag.");
+    expect(asked).toEqual(["provider", "backup"]);
+  });
+});

@@ -1,0 +1,257 @@
+/** The learner's profile, their days, what they've used of their plan, and topic strength. */
+import type { ActivityKind, Allowance, Profile } from "@/shared/api.ts";
+import type { ExamId } from "@/shared/content/exams.ts";
+import { GUEST_LIMITS } from "@/shared/plans.ts";
+import type { Metered, PlanSlug } from "@/shared/plans.ts";
+import type { ProfileInput } from "@/shared/schemas.ts";
+
+import { waitUntil } from "cloudflare:workers";
+
+import { getBilling, limitsFor } from "./billing.ts";
+import { HttpError } from "./errors.ts";
+import { checkGuestBudget, forgetOldGuests } from "./guests.ts";
+
+interface ProfileRow {
+  level: Profile["level"];
+  goal: Profile["goal"];
+  language: Profile["language"];
+  pace: Profile["pace"];
+  timezone: string;
+  exam_id: ExamId | null;
+  exam_date: string | null;
+  onboarded_at: string | null;
+}
+
+const DEFAULTS: Profile = {
+  level: "A2",
+  goal: "life",
+  language: "en",
+  pace: "patient",
+  timezone: "Europe/Berlin",
+  examId: null,
+  examDate: null,
+  onboarded: false,
+};
+
+export async function getProfile(db: D1Database, userId: string): Promise<Profile> {
+  const row = await db
+    .prepare("SELECT * FROM profile WHERE user_id = ?")
+    .bind(userId)
+    .first<ProfileRow>();
+  if (!row) return DEFAULTS;
+  return {
+    level: row.level,
+    goal: row.goal,
+    language: row.language,
+    pace: row.pace,
+    timezone: row.timezone,
+    examId: row.exam_id,
+    examDate: row.exam_date,
+    onboarded: row.onboarded_at !== null,
+  };
+}
+
+export async function saveProfile(
+  db: D1Database,
+  userId: string,
+  change: ProfileInput,
+): Promise<Profile> {
+  const now = new Date().toISOString();
+  const next = { ...(await getProfile(db, userId)), ...change } as Profile;
+  await db
+    .prepare(
+      `INSERT INTO profile (user_id, level, goal, language, pace, timezone, exam_id, exam_date, onboarded_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+       ON CONFLICT (user_id) DO UPDATE SET
+         level = excluded.level, goal = excluded.goal, language = excluded.language, pace = excluded.pace,
+         timezone = excluded.timezone, exam_id = excluded.exam_id, exam_date = excluded.exam_date,
+         onboarded_at = COALESCE(profile.onboarded_at, excluded.onboarded_at), updated_at = excluded.updated_at`,
+    )
+    .bind(
+      userId,
+      next.level,
+      next.goal,
+      next.language,
+      next.pace,
+      next.timezone,
+      next.examId,
+      next.examDate,
+      next.onboarded ? now : null,
+      now,
+    )
+    .run();
+  return next;
+}
+
+/* ── days ──────────────────────────────────────────────────────────────── */
+
+/** YYYY-MM-DD where the learner is. */
+export function localDay(timezone: string, at = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+}
+
+export function addDays(day: string, days: number): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** The Monday of that week. */
+export function weekOf(day: string): string {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+export function recordActivity(
+  db: D1Database,
+  userId: string,
+  day: string,
+  kind: ActivityKind,
+  count = 1,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO activity (user_id, day, kind, count) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (user_id, day, kind) DO UPDATE SET count = count + excluded.count`,
+    )
+    .bind(userId, day, kind, count);
+}
+
+export async function activitySince(db: D1Database, userId: string, from: string, to: string) {
+  const { results } = await db
+    .prepare("SELECT day, kind, count FROM activity WHERE user_id = ? AND day >= ? ORDER BY day")
+    .bind(userId, from)
+    .all<{ day: string; kind: ActivityKind; count: number }>();
+  const days = new Map<string, Partial<Record<ActivityKind, number>>>();
+  for (let day = from; day <= to; day = addDays(day, 1)) days.set(day, {});
+  for (const row of results) {
+    const counts = days.get(row.day);
+    if (counts) counts[row.kind] = row.count;
+  }
+  return [...days].map(([day, counts]) => ({ day, counts }));
+}
+
+/* ── plan limits ───────────────────────────────────────────────────────── */
+
+const periodKey = (per: Allowance["per"], day: string) =>
+  ({ day, week: `w${weekOf(day)}`, month: day.slice(0, 7), guest: "guest" })[per];
+
+const LIMIT_TEXT: Record<Metered, string> = {
+  talk: "conversations",
+  letter: "letters",
+  exam: "exam tasks",
+};
+
+const guestLimit = (kind: Metered) => ({ count: GUEST_LIMITS[kind], per: "guest" as const });
+
+/** Counts one use against the plan, or refuses. One statement, so two requests can't share the last one. */
+export async function useAllowance(
+  db: D1Database,
+  user: { id: string; guest: boolean },
+  kind: Metered,
+  day: string,
+): Promise<() => Promise<void>> {
+  const { plan } = await getBilling(db, user.id);
+  if (user.guest) {
+    await checkGuestBudget(db);
+    waitUntil(forgetOldGuests(db));
+  }
+  const limit = user.guest ? guestLimit(kind) : limitsFor(plan)[kind];
+  const period = periodKey(limit.per, day);
+  const row = await db
+    .prepare(
+      `INSERT INTO usage (user_id, kind, period, count) VALUES (?1, ?2, ?3, 1)
+       ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?4
+       RETURNING count`,
+    )
+    .bind(user.id, kind, period, limit.count)
+    .first();
+  if (!row) {
+    if (user.guest) {
+      throw new HttpError(
+        403,
+        "guest_limit",
+        "That was your free try. Create a free account to keep going. Everything you've done moves with you.",
+      );
+    }
+    throw new HttpError(
+      403,
+      "plan_limit",
+      `You've used your ${limit.count} ${LIMIT_TEXT[kind]} for this ${limit.per}.`,
+    );
+  }
+  /** Gives it back when what it paid for didn't happen. */
+  return async () => {
+    await db
+      .prepare(
+        "UPDATE usage SET count = MAX(0, count - 1) WHERE user_id = ? AND kind = ? AND period = ?",
+      )
+      .bind(user.id, kind, period)
+      .run();
+  };
+}
+
+export async function allowances(
+  db: D1Database,
+  user: { id: string; guest: boolean },
+  plan: PlanSlug,
+  day: string,
+): Promise<Record<Metered, Allowance>> {
+  const { results } = await db
+    .prepare("SELECT kind, period, count FROM usage WHERE user_id = ?")
+    .bind(user.id)
+    .all<{ kind: Metered; period: string; count: number }>();
+  const read = (kind: Metered): Allowance => {
+    const limit = user.guest ? guestLimit(kind) : limitsFor(plan)[kind];
+    const period = periodKey(limit.per, day);
+    const used = results.find((r) => r.kind === kind && r.period === period)?.count ?? 0;
+    return { used, limit: limit.count, per: limit.per };
+  };
+  return { talk: read("talk"), letter: read("letter"), exam: read("exam") };
+}
+
+/* ── topics ────────────────────────────────────────────────────────────── */
+
+/** Each answer moves strength a fifth of the way towards right or wrong, so old sessions fade. */
+export function strengthAfter(before: number, answers: boolean[]): number {
+  return answers.reduce((s, right) => s + ((right ? 1 : 0) - s) * 0.2, before);
+}
+
+export async function recordDrill(
+  db: D1Database,
+  userId: string,
+  topic: string,
+  answers: boolean[],
+): Promise<D1PreparedStatement> {
+  const before = await db
+    .prepare("SELECT strength FROM topic_progress WHERE user_id = ? AND topic = ?")
+    .bind(userId, topic)
+    .first<{ strength: number }>();
+  const right = answers.filter(Boolean).length;
+  return db
+    .prepare(
+      `INSERT INTO topic_progress (user_id, topic, correct, wrong, strength, practiced_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+       ON CONFLICT (user_id, topic) DO UPDATE SET
+         correct = correct + excluded.correct, wrong = wrong + excluded.wrong,
+         strength = excluded.strength, practiced_at = excluded.practiced_at`,
+    )
+    .bind(
+      userId,
+      topic,
+      right,
+      answers.length - right,
+      strengthAfter(before?.strength ?? 0, answers),
+      new Date().toISOString(),
+    );
+}
+
+/** A mistake made while speaking weighs more than one in a drill. */
+export function recordMistake(db: D1Database, userId: string, topic: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO topic_progress (user_id, topic, mistakes, strength) VALUES (?1, ?2, 1, 0)
+       ON CONFLICT (user_id, topic) DO UPDATE SET mistakes = mistakes + 1, strength = strength * 0.7`,
+    )
+    .bind(userId, topic);
+}

@@ -1,0 +1,396 @@
+/**
+ * A conversation as a live call. Both sides hear each other all the time, so
+ * unlike in Conversation nobody hands over the word: this follows what happens on
+ * the line, keeps the turns in order, and has them written down as they're said.
+ */
+import type { LiveAnswer, Turn } from "@/shared/api.ts";
+import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import type { LiveTurnsInput } from "@/shared/schemas.ts";
+
+import type { ConversationState, Talking } from "./conversation.ts";
+import type { Dial, Line, LineEvent } from "./line.ts";
+
+export type LiveTurn = LiveTurnsInput["turns"][number];
+
+export interface LiveCallOptions {
+  answer: Extract<LiveAnswer, { url: string }>;
+  turns: Turn[];
+  dial: Dial;
+  save: (turns: LiveTurn[]) => Promise<unknown>;
+  /** The line broke. What was said is saved; somebody else has to carry on. */
+  dropped: () => void;
+  onLoudness?: (level: number) => void;
+  /** auto: the microphone is open throughout. button: only while the learner says so. */
+  turnsEnd: "auto" | "button";
+}
+
+/** They picked up, but nothing comes: after this the call counts as broken. */
+const FIRST_WORDS = 15;
+/** After the learner stops. Usually they answer in three. */
+const ANSWER_WITHIN = 10;
+/** Before the end, the character is told to wrap up. */
+const WRAP_UP = 40;
+/** Between a goodbye and hanging up. */
+const AFTER_GOODBYE = 1.6;
+/** Longer than this wasn't thinking, it was the doorbell. */
+const LONGEST_THOUGHT = 60;
+
+/** Adds what comes next. Some transcripts repeat the end of the one before. */
+export function joinSpeech(before: string, next: string): string {
+  if (!before) return next;
+  const plain = (word: string) => word.toLowerCase().replace(/[.,!?;:…]+$/u, "");
+  const [had, comes] = [before.split(/\s+/), next.split(/\s+/)];
+  let same = Math.min(had.length, comes.length);
+  while (same && !had.slice(-same).every((word, i) => plain(word) === plain(comes[i]!))) same--;
+  // One word in common after a full stop is a new sentence: "Das passt. Passt …"
+  if (same === 1 && comes.length > 1 && /[.!?]$/.test(before)) same = 0;
+  return [before, ...comes.slice(same)].join(" ");
+}
+
+export class LiveCall implements Talking {
+  private state: ConversationState;
+  private listeners = new Set<() => void>();
+  private line: Line | null = null;
+  private log: LiveTurn[];
+  private unsaved = new Set<number>();
+  private saving: Promise<void> = Promise.resolve();
+  private closed = false;
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /** Who's speaking right now, and since or until when. */
+  private speaking = { partner: false, learner: false };
+  private learnerSince = 0;
+  private partnerSince = 0;
+  private partnerUntil = 0;
+  /** What they're saying: which answer it is, and where it's written down. */
+  private answer: { turn: number; at: number; heard: string; cut: boolean } | null = null;
+  private byHand: boolean;
+  private leaving = false;
+
+  constructor(private options: LiveCallOptions) {
+    this.byHand = options.turnsEnd === "button";
+    this.log = options.turns.map((turn) => ({ ...turn, seconds: null, thinking: null }));
+    this.state = {
+      phase: "ready",
+      turns: options.turns,
+      live: "",
+      saying: "",
+      input: "voice",
+      notice: null,
+      micProblem: null,
+      audible: true,
+      sound: "call",
+      muted: this.byHand,
+    };
+  }
+
+  getState = (): ConversationState => this.state;
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  private set(change: Partial<ConversationState>) {
+    if (this.closed) return;
+    this.state = { ...this.state, ...change };
+    for (const listener of this.listeners) listener();
+  }
+  private after(name: string, seconds: number, run: () => void) {
+    clearTimeout(this.timers.get(name));
+    this.timers.set(name, setTimeout(run, seconds * 1000));
+  }
+  private cancel(...names: string[]) {
+    for (const name of names) clearTimeout(this.timers.get(name));
+  }
+
+  /** Rejects when the call doesn't come about. */
+  async begin(): Promise<void> {
+    this.set({ phase: "thinking" });
+    const line = await this.options.dial(this.options.answer.url, (event) => this.on(event));
+    if (this.closed || this.state.phase === "over") {
+      line.hangUp();
+      return;
+    }
+    this.line = line;
+    if (this.state.muted) line.mute(true);
+    this.after("silence", FIRST_WORDS, () => this.drop());
+    this.after("wrap up", this.options.answer.seconds - WRAP_UP, () => {
+      this.set({ notice: "This call ends in about half a minute." });
+      line.tell(this.options.answer.asides.closing, "aside", false);
+    });
+  }
+
+  /* ── what happens on the line ────────────────────────────────────────── */
+
+  private on(event: LineEvent) {
+    if (this.closed || this.state.phase === "over") return;
+    switch (event.type) {
+      case "loudness":
+        this.options.onLoudness?.(event.level);
+        return;
+      case "speech":
+        if (event.role === "partner") this.partnerSpeaks(event.on);
+        else this.learnerSpeaks(event.on);
+        return;
+      case "says":
+        this.partnerSays(event.text, event.turn);
+        return;
+      case "heard":
+        if (event.role === "partner") this.partnerWasHeard(event.text, event.final);
+        else this.learnerWasHeard(event.text, event.final);
+        return;
+      case "interrupted":
+        if (this.answer) this.answer.cut = true;
+        return;
+      case "over":
+        if (event.dropped) this.drop();
+        else this.end();
+    }
+  }
+
+  private partnerSpeaks(on: boolean) {
+    this.speaking.partner = on;
+    if (on) {
+      this.cancel("silence", "answer", "goodbye");
+      this.partnerSince = Date.now();
+      this.answer = null;
+      this.set({ phase: "speaking", live: "", saying: "" });
+      return;
+    }
+    this.partnerUntil = Date.now();
+    const said = this.answer ? this.log[this.answer.at]!.text : "";
+    this.set({ live: "" });
+    if (!this.speaking.learner) this.yourTurn();
+    // Usually Vapi hangs up at "Auf Wiederhören". Not at every way of saying goodbye
+    if (saysGoodbye(said) && this.log.some((turn) => turn.role === "learner")) {
+      this.after("goodbye", AFTER_GOODBYE, () => this.end());
+    }
+  }
+
+  private partnerSays(text: string, turn: number) {
+    if (this.answer && this.answer.turn === turn) {
+      const before = this.log[this.answer.at]!.text;
+      this.write(this.answer.at, {
+        text: text.startsWith(before) ? text : joinSpeech(before, text),
+      });
+    } else {
+      this.answer = { turn, at: this.add("partner", text), heard: "", cut: false };
+    }
+    this.set({ live: this.log[this.answer.at]!.text });
+  }
+
+  private partnerWasHeard(text: string, final: boolean) {
+    if (!final) return;
+    if (!this.answer) {
+      // The stand-in voice doesn't announce what it says
+      this.answer = { turn: -1, at: this.add("partner", text), heard: text, cut: false };
+      if (this.speaking.partner) this.set({ live: text });
+      return;
+    }
+    this.answer.heard = joinSpeech(this.answer.heard, text);
+    // Cut off: only what could be heard was said
+    if (this.answer.cut || this.answer.turn === -1) {
+      this.write(this.answer.at, { text: this.answer.heard });
+    }
+  }
+
+  private learnerSpeaks(on: boolean) {
+    this.speaking.learner = on;
+    if (on) {
+      this.cancel("answer", "goodbye");
+      this.learnerSince = Date.now();
+      if (!this.speaking.partner) this.set({ phase: "hearing", notice: null });
+      return;
+    }
+    const at = this.learnerTurn();
+    const spoken = (Date.now() - this.learnerSince) / 1000;
+    if (at === null) this.early += spoken;
+    else this.write(at, { seconds: (this.log[at]!.seconds ?? 0) + spoken });
+    if (!this.speaking.partner && !this.byHand) this.theirTurn();
+  }
+  /** Seconds spoken before the words to them arrived. */
+  private early = 0;
+
+  private learnerWasHeard(text: string, final: boolean) {
+    const at = this.learnerTurn();
+    const before = at === null ? "" : this.log[at]!.text;
+    if (!final) {
+      this.set({ saying: joinSpeech(before, text) });
+      return;
+    }
+    this.set({ saying: "" });
+    let said = text;
+    if (at === null) {
+      const waited = (this.learnerSince - this.partnerUntil) / 1000;
+      this.add("learner", text, {
+        seconds: this.early || null,
+        thinking: this.partnerUntil && waited >= 0 && waited < LONGEST_THOUGHT ? waited : null,
+      });
+      this.early = 0;
+    } else {
+      said = joinSpeech(before, text);
+      this.write(at, { text: said });
+    }
+    if (saysGoodbye(said) && !this.leaving) {
+      this.leaving = true;
+      this.line?.tell(this.options.answer.asides.leaving, "aside", false);
+    }
+  }
+
+  /** Where the learner's words belong: the turn they're in the middle of, or none yet. */
+  private learnerTurn(): number | null {
+    const last = this.log.at(-1);
+    if (last?.role === "learner")
+      return last.position < this.options.turns.length ? null : last.position;
+    // The answer has begun, but these words came before it
+    const earlier = this.log.at(-2);
+    const late = this.speaking.partner && this.learnerSince < this.partnerSince;
+    return late && earlier?.role === "learner" && this.learnerSince > 0 ? earlier.position : null;
+  }
+
+  private yourTurn() {
+    this.cancel("answer");
+    this.set({ phase: "listening", ...(this.byHand && { muted: true }) });
+    if (this.byHand) this.line?.mute(true);
+  }
+
+  private theirTurn() {
+    this.set({ phase: "thinking" });
+    // No answer to a cough
+    this.after("answer", ANSWER_WITHIN, () => this.yourTurn());
+  }
+
+  /* ── writing it down ─────────────────────────────────────────────────── */
+
+  private add(
+    role: Turn["role"],
+    text: string,
+    times: Pick<LiveTurn, "seconds" | "thinking"> = { seconds: null, thinking: null },
+  ): number {
+    const position = this.log.length;
+    this.log.push({ position, role, text, ...times });
+    this.changed(position);
+    return position;
+  }
+
+  private write(position: number, change: Partial<LiveTurn>) {
+    this.log[position] = { ...this.log[position]!, ...change };
+    this.changed(position);
+  }
+
+  private changed(position: number) {
+    this.unsaved.add(position);
+    this.set({
+      turns: this.log.map(({ position: at, role, text }) => ({ position: at, role, text })),
+    });
+    this.after("save", 0.8, () => void this.saved().catch(() => {}));
+  }
+
+  /** Resolves when the server has everything that was said so far. */
+  saved(): Promise<void> {
+    this.saving = this.saving
+      .catch(() => {})
+      .then(async () => {
+        for (let attempt = 0; this.unsaved.size > 0; attempt++) {
+          const positions = [...this.unsaved];
+          this.unsaved.clear();
+          try {
+            await this.options.save(positions.map((position) => this.log[position]!));
+          } catch (error) {
+            for (const position of positions) this.unsaved.add(position);
+            if (attempt === 2) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+          }
+        }
+      });
+    return this.saving;
+  }
+
+  /* ── what the learner does ───────────────────────────────────────────── */
+
+  /** How long they wait is settled when the call starts, so this one is for the next. */
+  patience = 0;
+
+  get turnsEnd() {
+    return this.byHand ? "button" : "auto";
+  }
+  set turnsEnd(value: "auto" | "button") {
+    this.byHand = value === "button";
+    if (this.state.input === "text") return;
+    if (!this.byHand) this.mute(false);
+    else if (this.state.phase !== "hearing") this.mute(true);
+  }
+
+  private mute(muted: boolean) {
+    this.line?.mute(muted);
+    this.set({ muted });
+  }
+
+  /** By hand: press to talk, press when done. Otherwise: microphone off and on. */
+  toggleTalking() {
+    if (!this.byHand) {
+      this.mute(!this.state.muted);
+      return;
+    }
+    if (this.state.phase === "hearing") {
+      this.mute(true);
+      this.theirTurn();
+    } else {
+      this.mute(false);
+      this.cancel("answer", "goodbye");
+      this.set({ phase: "hearing", notice: null });
+    }
+  }
+
+  /** On a call you just talk. By hand, that takes opening the microphone. */
+  interrupt() {
+    if (this.byHand && this.state.muted) this.toggleTalking();
+  }
+
+  async say(text: string): Promise<void> {
+    if (this.state.phase === "over") return;
+    this.cancel("goodbye");
+    this.add("learner", text);
+    this.line?.tell(text, "learner", true);
+    this.theirTurn();
+  }
+
+  async setInput(input: "voice" | "text"): Promise<void> {
+    if (input === this.state.input) return;
+    this.set({ input });
+    this.mute(input === "text" || this.byHand);
+  }
+
+  async repeat(): Promise<void> {
+    if (this.state.phase !== "listening") return;
+    this.line?.tell(this.options.answer.asides.slower, "aside", true);
+    this.theirTurn();
+  }
+
+  /** They wait by themselves: silence is counted at the other end. */
+  waitAgain() {}
+
+  private hangUp() {
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.options.onLoudness?.(0);
+    this.line?.hangUp();
+    this.line = null;
+  }
+
+  private drop() {
+    if (this.closed || this.state.phase === "over") return;
+    this.hangUp();
+    this.options.dropped();
+  }
+
+  end() {
+    if (this.closed || this.state.phase === "over") return;
+    this.hangUp();
+    this.set({ phase: "over", live: "", saying: "" });
+  }
+
+  close() {
+    this.hangUp();
+    this.closed = true;
+    this.listeners.clear();
+  }
+}

@@ -1,0 +1,12 @@
+{
+  // The browser app and the Worker run in different runtimes with clashing
+  // global types (DOM vs workerd), so each gets its own project; e2e/ runs in Node.
+  // `paths` here is only for tools that read the root config (the shadcn CLI).
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } },
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.worker.json" },
+    { "path": "./tsconfig.client.json" },
+    { "path": "./tsconfig.e2e.json" }
+  ]
+}

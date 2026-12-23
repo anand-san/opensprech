@@ -1,0 +1,739 @@
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vite-plus/test";
+
+import type {
+  Card,
+  DueCards,
+  ExamAttempt,
+  ExamsResponse,
+  Letter,
+  Profile,
+  Progress,
+  SpeechCheck,
+  Talk,
+  TalkSummary,
+  Today,
+  TurnEvent,
+} from "@/shared/api.ts";
+import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import { addDays, strengthAfter, weekOf } from "@/worker/lib/learner.ts";
+import { feminineRole } from "@/worker/lib/people.ts";
+import { chooseDrill } from "@/worker/routes/learner.ts";
+
+import { api, BASE, post, setPlan, signedInUser } from "./helpers.ts";
+
+const json = async <T>(response: Response | Promise<Response>) =>
+  (await (await response).json()) as T;
+const SCENE = { kind: "scene", sceneId: "hausverwaltung-heizung-kalt", pace: "patient" };
+
+const startTalk = (headers: Headers, body: unknown = SCENE) =>
+  json<Talk>(api("/api/talks", post(body, headers)));
+
+async function events(response: Response): Promise<TurnEvent[]> {
+  return (await response.text())
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)) as TurnEvent);
+}
+const say = async (headers: Headers, id: string, text: string) =>
+  events(await api(`/api/talks/${id}/turn`, post({ text }, headers)));
+
+/** A "recording": the scripted speech-to-text reads the text after TEXT:. */
+function sound(headers: Headers, text: string): RequestInit {
+  const merged = new Headers(headers);
+  merged.set("content-type", "audio/wav");
+  return { method: "POST", headers: merged, body: `${"\0".repeat(100)}TEXT:${text}` };
+}
+
+const HEATING = "Guten Tag, ich rufe an, weil meine Heizung ist kaputt seit drei Tage.";
+
+describe("signed out", () => {
+  it.each([
+    "/api/today",
+    "/api/profile",
+    "/api/progress",
+    "/api/export",
+    "/api/scenes",
+    "/api/talks",
+    "/api/cards",
+    "/api/cards/due",
+    "/api/exams",
+    "/api/letters",
+  ])("%s asks for a sign-in", async (path) => {
+    expect((await api(path)).status).toBe(401);
+  });
+  it.each([
+    "/api/talks",
+    "/api/cards",
+    "/api/words/lookup",
+    "/api/speech/check",
+    "/api/training",
+    "/api/exams/writing",
+    "/api/letters",
+  ])("POST %s asks for a sign-in", async (path) => {
+    expect((await api(path, post({}))).status).toBe(401);
+  });
+});
+
+describe("a conversation", () => {
+  it("runs from hello to review, and its mistakes come back as cards", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    expect(talk).toMatchObject({ kind: "scene", status: "active", turns: [], review: null });
+    expect(talk.person.name).toBeTruthy();
+    // The surprise stays one
+    expect(JSON.stringify(talk)).not.toContain("complication");
+
+    const opening = await events(await api(`/api/talks/${talk.id}/turn?start`, post({}, headers)));
+    expect(opening.at(-1)).toEqual({ type: "done", ended: false });
+    expect(opening.filter((e) => e.type === "delta").length).toBeGreaterThan(3);
+
+    const answer = await events(
+      await api(`/api/talks/${talk.id}/turn?thinking=1.4`, sound(headers, HEATING)),
+    );
+    expect(answer[0]).toEqual({ type: "heard", text: HEATING });
+    await say(headers, talk.id, "Ich habe nicht Zeit am Montag. Geht es heute?");
+    const last = await say(headers, talk.id, "Ja, das passt. Vielen Dank!");
+    expect(last.at(-1)).toEqual({ type: "done", ended: true });
+
+    const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    expect(done.status).toBe("done");
+    expect(done.turns.map((t) => t.role)).toEqual([
+      "partner",
+      "learner",
+      "partner",
+      "learner",
+      "partner",
+      "learner",
+      "partner",
+    ]);
+    // The script's three corrections were all really said
+    expect(done.review?.corrections.map((c) => c.topic)).toEqual([
+      "verb-last",
+      "dativ",
+      "negation",
+    ]);
+    // One thing the script claims was never said, so it's gone
+    expect(done.review?.native).toEqual([]);
+    expect(done.metrics).toMatchObject({ turns: 3, thinking: 1.4, questions: 1 });
+
+    const { cards } = await json<{ cards: Card[] }>(api("/api/cards", { headers }));
+    expect(cards.map((c) => c.kind)).toEqual(["mistake", "mistake", "mistake"]);
+    expect(cards.find((c) => c.topic === "verb-last")).toMatchObject({
+      wrong: "weil meine Heizung ist kaputt",
+      front: "weil meine Heizung kaputt ist",
+    });
+
+    const today = await json<Today>(api("/api/today", { headers }));
+    expect(today.drill).toMatchObject({ reason: "mistakes", mistakes: 1 });
+    expect(today.cards).toEqual({ due: 3, total: 3 });
+    expect(today.week).toHaveLength(7);
+    expect(today.week.at(-1)?.counts).toEqual({ talk: 1 });
+
+    const { talks } = await json<{ talks: TalkSummary[] }>(api("/api/talks", { headers }));
+    expect(talks).toHaveLength(1);
+    expect(talks[0]).toMatchObject({ outcome: "reached", corrections: 3, motif: "radiator" });
+  });
+
+  it("lets the learner leave with a goodbye, and doesn't mistake a deadline for one", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const deadline = await say(headers, talk.id, "Ich brauche die Heizung bis morgen.");
+    expect(deadline.at(-1)).toEqual({ type: "done", ended: false });
+    const bye = await say(headers, talk.id, "Gut, danke. Auf Wiederhören!");
+    expect(bye.at(-1)).toEqual({ type: "done", ended: true });
+
+    expect(saysGoodbye("Okay, dann bis morgen!")).toBe(true);
+    expect(saysGoodbye("Tschüss, Frau Klein.")).toBe(true);
+    expect(saysGoodbye("Können Sie das bis später fertig machen?")).toBe(false);
+  });
+
+  it("says what was just said, once somebody has said something", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const ask = () => api(`/api/talks/${talk.id}/translate`, post({}, headers));
+    expect((await ask()).status).toBe(404);
+    await say(headers, talk.id, "Hallo");
+    expect(await json(ask())).toEqual({ meaning: expect.stringContaining("heating") });
+    const other = await signedInUser();
+    expect((await api(`/api/talks/${talk.id}/translate`, post({}, other.headers))).status).toBe(
+      404,
+    );
+  });
+
+  it("builds a conversation around the learner's words and counts the ones they say", async () => {
+    const { headers } = await signedInUser();
+    const few = await api("/api/talks", post({ kind: "words", pace: "patient" }, headers));
+    expect(few.status).toBe(409);
+    await api(
+      "/api/cards",
+      post(
+        {
+          cards: [
+            { front: "der Schaden", back: "damage" },
+            { front: "melden", back: "to report" },
+            { front: "die Versicherung", back: "insurance" },
+          ],
+          source: "deck:test",
+        },
+        headers,
+      ),
+    );
+    const talk = await startTalk(headers, { kind: "words", pace: "patient" });
+    expect(talk.kind).toBe("words");
+    expect(talk.words.map((w) => w.de).sort((a, b) => a.localeCompare(b))).toEqual([
+      "der Schaden",
+      "die Versicherung",
+      "melden",
+    ]);
+    expect(talk.words.every((w) => w.used === null)).toBe(true);
+    // The scene doesn't give them away as "you might need"
+    expect(talk.briefing.keyVocab).toEqual(["die Vertragsnummer"]);
+
+    await say(headers, talk.id, "Guten Tag, ich möchte zwei Schäden an meinem Auto melden.");
+    const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    expect(Object.fromEntries(done.words.map((w) => [w.de, w.used]))).toEqual({
+      "der Schaden": true,
+      melden: true,
+      "die Versicherung": false,
+    });
+    const { cards } = await json<{ cards: Card[] }>(api("/api/cards", { headers }));
+    const reps = Object.fromEntries(cards.map((card) => [card.front, card.reps]));
+    expect(reps).toMatchObject({ "der Schaden": 1, melden: 1, "die Versicherung": 0 });
+  });
+
+  it("finishes once, even when asked twice", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await say(headers, talk.id, HEATING);
+    await Promise.all([
+      api(`/api/talks/${talk.id}/finish`, post({}, headers)),
+      api(`/api/talks/${talk.id}/finish`, post({}, headers)),
+    ]);
+    const today = await json<Today>(api("/api/today", { headers }));
+    expect(today.week.at(-1)?.counts.talk).toBe(1);
+    const after = await api(`/api/talks/${talk.id}/turn`, post({ text: "Hallo?" }, headers));
+    expect(after.status).toBe(409);
+  });
+
+  it("doesn't charge for hanging up without a word", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    expect((await json<Today>(api("/api/today", { headers }))).allowance.talk.used).toBe(1);
+    const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    expect(done.status).toBe("empty");
+    expect((await json<Today>(api("/api/today", { headers }))).allowance.talk.used).toBe(0);
+    expect((await json<{ talks: unknown[] }>(api("/api/talks", { headers }))).talks).toEqual([]);
+  });
+
+  it("collects a long answer without interrupting", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers, {
+      kind: "exam",
+      examId: "goethe-b1",
+      partId: "praesentieren",
+      promptId: "auto",
+    });
+    expect(talk.briefing.exam).toMatchObject({ kind: "monologue", minutes: 5 });
+    await api(`/api/talks/${talk.id}/turn?start`, post({}, headers)).then((r) => r.text());
+    const first = await events(
+      await api(
+        `/api/talks/${talk.id}/turn?more`,
+        sound(headers, "Mein Thema ist Leben ohne Auto."),
+      ),
+    );
+    expect(first.map((e) => e.type)).toEqual(["heard", "done"]);
+    const nothing = await events(await api(`/api/talks/${talk.id}/turn`, sound(headers, "")));
+    expect(nothing.map((e) => e.type)).toEqual(["heard", "done"]);
+    const { turns } = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(turns.map((t) => t.role)).toEqual(["partner", "learner"]);
+  });
+
+  it("checks input and keeps other people out", async () => {
+    const ada = await signedInUser();
+    const bob = await signedInUser();
+    expect(
+      (await api("/api/talks", post({ kind: "scene", sceneId: "nope", pace: "real" }, ada.headers)))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await api(
+          "/api/talks",
+          post(
+            { kind: "rehearsal", situation: "kurz", mode: "in-person", pace: "real" },
+            ada.headers,
+          ),
+        )
+      ).status,
+    ).toBe(400);
+    const talk = await startTalk(ada.headers);
+    expect((await api(`/api/talks/${talk.id}/turn`, post({ text: " " }, ada.headers))).status).toBe(
+      400,
+    );
+    expect(
+      (await api(`/api/talks/${talk.id}/turn`, sound(ada.headers, "x".repeat(6 * 1024 * 1024))))
+        .status,
+    ).toBe(413);
+    for (const [path, init] of [
+      [`/api/talks/${talk.id}`, { headers: bob.headers }],
+      [`/api/talks/${talk.id}`, { method: "DELETE", headers: bob.headers }],
+      [`/api/talks/${talk.id}/turn`, post({ text: "Hallo" }, bob.headers)],
+      [`/api/talks/${talk.id}/help`, post({}, bob.headers)],
+      [`/api/talks/${talk.id}/finish`, post({}, bob.headers)],
+    ] as const) {
+      expect((await api(path, init)).status, path).toBe(404);
+    }
+    const help = await json<{ ideas: unknown[] }>(
+      api(`/api/talks/${talk.id}/help`, post({}, ada.headers)),
+    );
+    expect(help.ideas).toHaveLength(3);
+    expect(
+      (await api(`/api/talks/${talk.id}`, { method: "DELETE", headers: ada.headers })).status,
+    ).toBe(204);
+  });
+
+  it("enforces the plan, also for requests at the same moment", async () => {
+    const { user, headers } = await signedInUser();
+    const statuses = await Promise.all(
+      Array.from({ length: 5 }, async () => (await api("/api/talks", post(SCENE, headers))).status),
+    );
+    expect(statuses.sort((a, b) => a - b)).toEqual([201, 201, 201, 403, 403]);
+    const refused = await json<{ error: { code: string } }>(
+      api("/api/talks", post(SCENE, headers)),
+    );
+    expect(refused.error.code).toBe("plan_limit");
+    await setPlan(user.id, "plus");
+    expect((await api("/api/talks", post(SCENE, headers))).status).toBe(201);
+  });
+
+  it("turns a description into a rehearsal", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers, {
+      kind: "rehearsal",
+      situation: "I need to call my insurance about water damage in the kitchen",
+      mode: "outgoing-call",
+      pace: "patient",
+    });
+    expect(talk).toMatchObject({ kind: "rehearsal", sceneId: null });
+    expect(talk.briefing).toMatchObject({ mode: "outgoing-call", register: "Sie" });
+  });
+});
+
+describe("cards", () => {
+  it("adds once, reviews, reschedules, edits and deletes", async () => {
+    const { headers } = await signedInUser();
+    const cards = [
+      { front: "der Termin", back: "appointment" },
+      { front: "Der Termin.", back: "again" },
+      { front: "die Frist", back: "deadline" },
+    ];
+    const added = await json<{ added: number; skipped: number }>(
+      api("/api/cards", post({ cards }, headers)),
+    );
+    expect(added).toEqual({ added: 2, skipped: 1 });
+    expect(await json(api("/api/cards", post({ cards }, headers)))).toEqual({
+      added: 0,
+      skipped: 3,
+    });
+
+    const due = await json<DueCards>(api("/api/cards/due", { headers }));
+    expect(due.due).toBe(2);
+    const [card, other] = due.cards;
+    const next = due.next[card!.id]!;
+    expect(next.again).toBeLessThan(next.good);
+    expect(next.good).toBeLessThan(next.easy);
+
+    const { card: reviewed } = await json<{ card: Card }>(
+      api(`/api/cards/${card!.id}/review`, post({ grade: "good" }, headers)),
+    );
+    expect(reviewed.reps).toBe(1);
+    const minutes = (Date.parse(reviewed.dueAt) - Date.now()) / 60_000;
+    expect(Math.abs(minutes - next.good) / next.good).toBeLessThan(0.1);
+    expect((await json<DueCards>(api("/api/cards/due", { headers }))).due).toBe(1);
+
+    const patch = { ...post({ back: "time limit" }, headers), method: "PATCH" };
+    expect((await json<{ card: Card }>(api(`/api/cards/${other!.id}`, patch))).card.back).toBe(
+      "time limit",
+    );
+    const clash = { ...post({ front: card!.front }, headers), method: "PATCH" };
+    expect((await api(`/api/cards/${other!.id}`, clash)).status).toBe(409);
+
+    const bob = await signedInUser();
+    expect(
+      (await api(`/api/cards/${card!.id}/review`, post({ grade: "good" }, bob.headers))).status,
+    ).toBe(404);
+    expect(
+      (await api(`/api/cards/${card!.id}`, { method: "DELETE", headers: bob.headers })).status,
+    ).toBe(404);
+    expect((await api(`/api/cards/${card!.id}`, { method: "DELETE", headers })).status).toBe(204);
+    expect(
+      (await api(`/api/cards/${other!.id}/review`, post({ grade: "perfect" }, headers))).status,
+    ).toBe(400);
+  });
+
+  it("takes a big import", async () => {
+    const { headers } = await signedInUser();
+    const cards = Array.from({ length: 300 }, (_, i) => ({ front: `Wort ${i}`, back: `${i}` }));
+    expect(await json(api("/api/cards", post({ cards, source: "import" }, headers)))).toEqual({
+      added: 300,
+      skipped: 0,
+    });
+    expect((await json<{ cards: Card[] }>(api("/api/cards", { headers }))).cards).toHaveLength(300);
+  });
+});
+
+describe("exams", () => {
+  const WRITING = { examId: "goethe-b1", partId: "email-privat", promptId: "neue-wohnung" };
+
+  it("scores writing, caps what's too short, and shows readiness", async () => {
+    const { user, headers } = await signedInUser();
+    await setPlan(user.id, "plus");
+    const long = Array.from({ length: 90 }, () => "Wohnung").join(" ");
+    const good = await json<ExamAttempt>(
+      api("/api/exams/writing", post({ ...WRITING, text: long }, headers)),
+    );
+    expect(good.feedback).toMatchObject({ bands: { task: "A" }, percent: 75, low: 67, high: 83 });
+    const short = await json<ExamAttempt>(
+      api(
+        "/api/exams/writing",
+        post({ ...WRITING, text: "Liebe Anna, ich habe nicht Zeit. Bis bald!" }, headers),
+      ),
+    );
+    // Eight words of eighty: the model's A for the task doesn't count
+    expect(short.feedback.bands.task).toBe("E");
+    expect(short.feedback.percent).toBe(0);
+    expect(short.feedback.corrections?.map((c) => c.topic)).toEqual(["negation"]);
+
+    const exams = await json<ExamsResponse>(api("/api/exams", { headers }));
+    expect(exams.attempts).toHaveLength(2);
+    expect(exams.readiness["goethe-b1"]?.[1]).toMatchObject({
+      skill: "writing",
+      verdict: "unknown",
+      tried: 1,
+      parts: 3,
+    });
+
+    const bob = await signedInUser();
+    expect((await api(`/api/exams/attempts/${good.id}`, { headers: bob.headers })).status).toBe(
+      404,
+    );
+    expect((await json<ExamAttempt>(api(`/api/exams/attempts/${good.id}`, { headers }))).text).toBe(
+      long,
+    );
+  });
+
+  it("scores a speaking part when it ends", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers, {
+      kind: "exam",
+      examId: "goethe-b1",
+      partId: "planen",
+      promptId: "abschied",
+    });
+    await say(
+      headers,
+      talk.id,
+      Array.from({ length: 12 }, () => "Wir könnten am Samstag ein Fest machen.").join(" "),
+    );
+    const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    expect(done.exam).toMatchObject({ partId: "planen", percent: 63 });
+    const exams = await json<ExamsResponse>(api("/api/exams", { headers }));
+    expect(exams.attempts[0]?.talkId).toBe(talk.id);
+  });
+
+  it("rejects unknown tasks and keeps the real result", async () => {
+    const { headers } = await signedInUser();
+    const text = "Ein Text, der lang genug ist.";
+    expect(
+      (await api("/api/exams/writing", post({ ...WRITING, promptId: "x", text }, headers))).status,
+    ).toBe(404);
+    expect(
+      (
+        await api(
+          "/api/exams/writing",
+          post({ ...WRITING, partId: "planen", promptId: "abschied", text }, headers),
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (await api("/api/exams/outcome", post({ examId: "goethe-b1", passed: true }, headers)))
+        .status,
+    ).toBe(204);
+    expect((await json<ExamsResponse>(api("/api/exams", { headers }))).outcomes).toEqual({
+      "goethe-b1": { passed: true },
+    });
+  });
+});
+
+describe("letters", () => {
+  const TEXT =
+    "Sehr geehrte Damen und Herren, bitte überweisen Sie den offenen Betrag bis zum 15.01.2027. Kundennummer 4711-0815.";
+
+  it("explains, and drops numbers that aren't in the letter", async () => {
+    const { headers } = await signedInUser();
+    const letter = await json<Letter>(api("/api/letters", post({ text: TEXT }, headers)));
+    expect(letter).toMatchObject({ deadline: "2027-01-15", done: false });
+    expect(letter.analysis.passages).toHaveLength(1);
+    // The script also claims "84,20 €", which this letter doesn't say
+    expect(letter.analysis.facts).toEqual([{ label: "Customer number", value: "4711-0815" }]);
+
+    const reply = await json<{ body: string }>(
+      api(`/api/letters/${letter.id}/reply`, post({ intent: "I paid today" }, headers)),
+    );
+    expect(reply.body).toContain("Mit freundlichen Grüßen");
+    const done = { ...post({ done: true }, headers), method: "PATCH" };
+    expect((await json<Letter>(api(`/api/letters/${letter.id}`, done))).done).toBe(true);
+
+    const bob = await signedInUser();
+    expect((await api(`/api/letters/${letter.id}`, { headers: bob.headers })).status).toBe(404);
+    expect(
+      (await api(`/api/letters/${letter.id}/reply`, post({ intent: "Read it to me" }, bob.headers)))
+        .status,
+    ).toBe(404);
+    expect((await api(`/api/letters/${letter.id}`, { method: "DELETE", headers })).status).toBe(
+      204,
+    );
+  });
+
+  it("reads photos, refuses other files, and limits free accounts", async () => {
+    const { headers } = await signedInUser();
+    const photo = (type: string) => {
+      const merged = new Headers(headers);
+      merged.set("content-type", type);
+      return { method: "POST", headers: merged, body: new Uint8Array(500) };
+    };
+    expect((await api("/api/letters", photo("image/heic"))).status).toBe(415);
+    expect((await api("/api/letters", photo("image/jpeg"))).status).toBe(201);
+    expect((await api("/api/letters", post({ text: TEXT }, headers))).status).toBe(201);
+    // The refused file didn't count
+    expect((await api("/api/letters", post({ text: TEXT }, headers))).status).toBe(403);
+  });
+});
+
+describe("practice", () => {
+  it("looks up words, checks speech and records drills", async () => {
+    const { headers } = await signedInUser();
+    expect(await json(api("/api/words/lookup", post({ word: "Heizung" }, headers)))).toMatchObject({
+      de: "die Heizung",
+    });
+    const target = encodeURIComponent("weil meine Heizung kaputt ist");
+    const right = await json<SpeechCheck>(
+      api(`/api/speech/check?target=${target}`, sound(headers, "Weil meine Heizung kaputt ist.")),
+    );
+    expect(right.correct).toBe(true);
+    const wrong = await json<SpeechCheck>(
+      api(`/api/speech/check?target=${target}`, sound(headers, "weil meine Heizung ist kaputt")),
+    );
+    expect(wrong.correct).toBe(false);
+    expect((await api("/api/speech/check", sound(headers, "x"))).status).toBe(400);
+
+    expect(
+      (await api("/api/training", post({ topic: "dativ", answers: [true, true, false] }, headers)))
+        .status,
+    ).toBe(204);
+    expect(
+      (await api("/api/training", post({ topic: "x", answers: [true] }, headers))).status,
+    ).toBe(400);
+    const progress = await json<Progress>(api("/api/progress", { headers }));
+    expect(progress.topics[0]).toMatchObject({ topic: "dativ", correct: 2, wrong: 1 });
+    expect(progress.days).toHaveLength(84);
+  });
+
+  it("picks the drill that matters most", () => {
+    const topic = (
+      name: string,
+      mistakes: number,
+      strength: number,
+      practicedAt: string | null = null,
+    ) => ({ topic: name, correct: 0, wrong: 0, mistakes, strength, practicedAt });
+    expect(chooseDrill([], "B1", "2026-12-23")).toMatchObject({
+      topic: "adjectives",
+      reason: "new",
+    });
+    expect(
+      chooseDrill([topic("dativ", 4, 0.1), topic("verb-last", 1, 0)], "A2", "2026-12-23"),
+    ).toMatchObject({ topic: "dativ", reason: "mistakes" });
+    // Done today already: something else
+    expect(
+      chooseDrill(
+        [
+          topic("dativ", 4, 0.1, "2026-12-23T08:00:00Z"),
+          topic("plural", 0, 0.4, "2026-12-01T08:00:00Z"),
+        ],
+        "A2",
+        "2026-12-23",
+      ),
+    ).toMatchObject({ topic: "plural", reason: "weak" });
+    expect(
+      strengthAfter(
+        0,
+        Array.from({ length: 10 }, () => true),
+      ),
+    ).toBeGreaterThan(0.85);
+  });
+
+  it("counts weeks from Monday", () => {
+    expect(weekOf("2026-12-23")).toBe("2026-12-21");
+    expect(weekOf("2026-12-27")).toBe("2026-12-21");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("the learner", () => {
+  it("keeps a profile and exports everything", async () => {
+    const { headers } = await signedInUser();
+    const patch = (body: unknown) =>
+      api("/api/profile", { ...post(body, headers), method: "PATCH" });
+    expect((await patch({ timezone: "Mars/Base" })).status).toBe(400);
+    expect((await patch({ language: "xx" })).status).toBe(400);
+    const profile = await json<Profile>(
+      patch({
+        level: "B1",
+        language: "hi",
+        examId: "goethe-b1",
+        examDate: "2027-03-14",
+        onboarded: true,
+      }),
+    );
+    expect(profile).toMatchObject({
+      level: "B1",
+      language: "hi",
+      pace: "patient",
+      onboarded: true,
+    });
+    expect((await json<Profile>(patch({ pace: "real" }))).onboarded).toBe(true);
+    await api("/api/cards", post({ cards: [{ front: "der Zug" }] }, headers));
+    const file = await json<{ cards: unknown[]; profile: Profile }>(
+      api("/api/export", { headers }),
+    );
+    expect(file.cards).toHaveLength(1);
+    expect(file.profile.examDate).toBe("2027-03-14");
+  });
+
+  it("lets a guest talk once and hands everything over at sign-up", async () => {
+    const started = await api(
+      "/api/auth/sign-in/anonymous",
+      post({}, { "cf-connecting-ip": "198.51.100.9" }),
+    );
+    expect(started.status).toBe(200);
+    const cookieOf = (r: Response) =>
+      r.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ");
+    const guest = new Headers({ cookie: cookieOf(started) });
+    const talk = await startTalk(guest);
+    await say(guest, talk.id, HEATING);
+    await api(`/api/talks/${talk.id}/finish`, post({}, guest));
+    const second = await json<{ error: { code: string } }>(api("/api/talks", post(SCENE, guest)));
+    expect(second.error.code).toBe("guest_limit");
+    const today = await json<Today>(api("/api/today", { headers: guest }));
+    expect(today).toMatchObject({
+      guest: true,
+      name: "",
+      allowance: { talk: { used: 1, limit: 1, per: "guest" } },
+    });
+
+    const { moveLearner } = await import("@/worker/lib/guests.ts");
+    const { user, headers } = await signedInUser();
+    await api("/api/cards", post({ cards: [{ front: "der Zug" }] }, headers));
+    const me = await json<{ user: { id: string } }>(api("/api/me", { headers: guest }));
+    await moveLearner(env.DB, me.user.id, user.id);
+    expect((await json<{ talks: unknown[] }>(api("/api/talks", { headers }))).talks).toHaveLength(
+      1,
+    );
+    expect((await json<{ cards: unknown[] }>(api("/api/cards", { headers }))).cards).toHaveLength(
+      3,
+    );
+  });
+
+  it("gives all guests together a daily budget, and forgets the old ones", async () => {
+    const { checkGuestBudget, forgetOldGuests, GUEST_BUDGET } =
+      await import("@/worker/lib/guests.ts");
+    const guest = async (id: string, age: string, used: number) => {
+      const day = new Date(Date.now() - Number(age) * 86_400_000).toISOString();
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, isAnonymous) VALUES (?1, '', ?1 || '@guest.invalid', 0, ?2, ?2, 1)`,
+        ).bind(id, day),
+        env.DB.prepare("INSERT INTO usage VALUES (?, 'talk', 'guest', ?)").bind(id, used),
+      ]);
+    };
+    await guest("guest-old", "31", GUEST_BUDGET);
+    await guest("guest-week", "7", GUEST_BUDGET);
+    await expect(checkGuestBudget(env.DB)).resolves.toBeUndefined();
+    await guest("guest-today", "0", GUEST_BUDGET);
+    await expect(checkGuestBudget(env.DB)).rejects.toMatchObject({ code: "guest_limit" });
+
+    await forgetOldGuests(env.DB);
+    const { results } = await env.DB.prepare(
+      `SELECT id FROM "user" WHERE id LIKE 'guest-%' ORDER BY id`,
+    ).all<{ id: string }>();
+    expect(results.map((r) => r.id)).toEqual(["guest-today", "guest-week"]);
+    await env.DB.prepare(`DELETE FROM "user" WHERE id LIKE 'guest-%'`).run();
+  });
+
+  it("stops one account from using up everybody's model calls", async () => {
+    const { CALLS_A_DAY, countCall } = await import("@/worker/lib/ai.ts");
+    const { user } = await signedInUser();
+    await countCall(env.DB, user.id);
+    await env.DB.prepare("UPDATE usage SET count = ? WHERE user_id = ? AND kind = 'call'")
+      .bind(CALLS_A_DAY.account - 1, user.id)
+      .run();
+    await countCall(env.DB, user.id);
+    await expect(countCall(env.DB, user.id)).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("deletes the account and everything in it", async () => {
+    const { user, headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await say(headers, talk.id, HEATING);
+    await api(`/api/talks/${talk.id}/finish`, post({}, headers));
+    const gone = await api("/api/auth/delete-user", post({}, headers));
+    expect(gone.status).toBe(200);
+    for (const table of ["talk", "card", "topic_progress", "activity", "usage"]) {
+      const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE user_id = ?`)
+        .bind(user.id)
+        .first<{ n: number }>();
+      expect(row?.n, table).toBe(0);
+    }
+    expect(
+      (
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM turn WHERE talk_id = ?")
+          .bind(talk.id)
+          .first<{ n: number }>()
+      )?.n,
+    ).toBe(0);
+    expect(BASE).toBeTruthy();
+  });
+});
+
+describe("the people", () => {
+  it("gives women the feminine role", () => {
+    expect(feminineRole("Mitarbeiter im IT-Support")).toBe("Mitarbeiterin im IT-Support");
+    expect(feminineRole("Bankangestellter am Serviceschalter")).toBe(
+      "Bankangestellte am Serviceschalter",
+    );
+    expect(feminineRole("Vorgesetzter im Büro")).toBe("Vorgesetzte im Büro");
+    expect(feminineRole("Vorsitzender im Verein")).toBe("Vorsitzende im Verein");
+    expect(feminineRole("Übersetzer")).toBe("Übersetzerin");
+    expect(feminineRole("Hausarzt")).toBe("Hausärztin");
+    expect(feminineRole("Kollege aus deinem Team")).toBe("Kollegin aus deinem Team");
+    expect(feminineRole("Führungskraft und Abteilungsleiter")).toBe(
+      "Führungskraft und Abteilungsleiterin",
+    );
+    expect(feminineRole("Tandempartner, der Englisch lernen will")).toBe(
+      "Tandempartnerin, die Englisch lernen will",
+    );
+    expect(feminineRole("Pendler, der dir gegenübersitzt")).toBe(
+      "Pendlerin, die dir gegenübersitzt",
+    );
+    expect(feminineRole("Gast auf der Party, alter Freund des Gastgebers")).toBe(
+      "Gast auf der Party, alte Freundin des Gastgebers",
+    );
+    expect(feminineRole("Anwohner, der mit seinem Hund spazieren geht")).toBe(
+      "Anwohnerin, die mit ihrem Hund spazieren geht",
+    );
+  });
+});
