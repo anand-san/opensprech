@@ -70,7 +70,6 @@ export async function reviewTalk(input: {
     structured({
       userId,
       purpose: "review",
-      careful: true,
       schema: reviewModelSchema,
       maxTokens: 1300,
       messages: [
@@ -88,7 +87,9 @@ export async function reviewTalk(input: {
           role: "user",
           content: `The situation: ${scene.learnerSituation}${scene.mission ? `\nThe mission: ${scene.mission}` : ""}
 
-${talk}`,
+${talk}
+
+${inLanguage(language)} That goes for "summary", "wentWell", "tip" and every "meaning". Only "de", "example" and quotes are in German.`,
         },
       ],
     }),
