@@ -6,12 +6,13 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { Alert, AlertDescription, Button, Card, Field, Text, Textarea, cn } from "@/design-system";
 import { type Exam, type ExamPart, type ExamPrompt, findPart } from "@/shared/content/exams.ts";
 
+import { ScenePoster } from "../art/ScenePoster.tsx";
 import { LevelBadge, LoadError, PageSkeleton, SectionTitle } from "../components/bits.tsx";
 import { CorrectionCard } from "../components/CorrectionCard.tsx";
-import { ExamResult } from "../features/exam.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api } from "../lib/api.ts";
 import { attemptQuery, practised, queryClient } from "../lib/queries.ts";
+import { ExamResult } from "./ExamResult.tsx";
 
 function Back({ to, children }: { to: string; children: string }) {
   return (
@@ -53,6 +54,9 @@ export function ExamPartPage() {
         {part.prompts.map((p) => (
           <Card key={p.id} asChild className="gap-3 p-6">
             <li>
+              {p.motif && (
+                <ScenePoster motif={p.motif} seed={p.id} className="w-32 rounded-control" />
+              )}
               <Text variant="title-3" lang="de">
                 {p.title}
               </Text>
@@ -122,7 +126,11 @@ function Writing({ exam, part, prompt }: { exam: Exam; part: ExamPart; prompt: E
       <div className="grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-start">
         <Card className="gap-4 p-6 lg:sticky lg:top-24">
           <div className="flex items-center gap-2">
-            <LevelBadge level={exam.level} />
+            {exam.id === "dtz" ? (
+              <Text variant="subhead">A2–B1</Text>
+            ) : (
+              <LevelBadge level={exam.level} />
+            )}
             <Text as="span" variant="subhead" tone="secondary" numeric>
               {left > 0 ? `${left} min left` : "Time's up. Finish your sentence."}
             </Text>
@@ -201,7 +209,7 @@ export function AttemptPage() {
     <>
       <Back to="/app/exam">{found?.exam.name ?? "Exam"}</Back>
       <Text variant="title-1" lang="de">
-        {prompt?.title}
+        {prompt?.title ?? found?.part.title}
       </Text>
       <ExamResult feedback={attempt.feedback} />
       {corrections.length > 0 && (

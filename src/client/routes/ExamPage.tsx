@@ -30,6 +30,7 @@ import {
   type Readiness,
   readiness,
   type SkillReadiness,
+  skillTarget,
 } from "@/shared/content/exams.ts";
 
 import { AllowanceNote, PageSkeleton, SectionTitle } from "../components/bits.tsx";
@@ -63,7 +64,7 @@ export function ExamPage() {
     <>
       <PageHeader
         title="Exam"
-        description="The speaking and writing parts, the two you can't practise with a book."
+        description={exam.rule}
         actions={
           <Select
             value={examId}
@@ -90,13 +91,14 @@ export function ExamPage() {
       <Attempts exam={exam} data={data} />
       <Text variant="caption" className="max-w-prose">
         {exam.about} Moin's tasks are our own, in the format of the exam. Moin has no connection to
-        the Goethe-Institut or telc, and its scores are estimates.
+        the Goethe-Institut, telc, BAMF or the DTZ. All scores are estimates.
       </Text>
     </>
   );
 }
 
 const VERDICTS: Record<Readiness, { tone: BadgeTone; text: string }> = {
+  estimate: { tone: "neutral", text: "Estimate" },
   unknown: { tone: "neutral", text: "Not known yet" },
   "not-yet": { tone: "danger", text: "Not yet" },
   close: { tone: "warning", text: "Close" },
@@ -112,13 +114,13 @@ function Ready({ exam, data }: { exam: Exam; data: ExamsResponse | undefined }) 
       {skills
         .filter((s) => s.parts > 0)
         .map((skill) => (
-          <Skill key={skill.skill} skill={skill} pass={exam.pass} />
+          <Skill key={skill.skill} skill={skill} target={skillTarget(exam, skill.skill)} />
         ))}
     </section>
   );
 }
 
-function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
+function Skill({ skill, target }: { skill: SkillReadiness; target: number | undefined }) {
   const { score, tried, parts, verdict } = skill;
   return (
     <Card className="gap-5 p-6">
@@ -153,11 +155,17 @@ function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
           <Text as="p" variant="display" numeric>
             {score.low}–{score.high}%
           </Text>
-          <RangeBar low={score.low} high={score.high} pass={pass} />
+          {target !== undefined && <RangeBar low={score.low} high={score.high} pass={target} />}
           <Text variant="subhead" tone="secondary">
-            From your latest try at each part. You need {pass}%.
+            From your latest try at each part.{" "}
+            {target !== undefined && `The minimum for this skill is ${target}%.`}
           </Text>
         </>
+      )}
+      {skill.skill === "speaking" && (
+        <Text variant="caption">
+          Pronunciation counts in the real exam. This estimate doesn't include it.
+        </Text>
       )}
     </Card>
   );
@@ -256,6 +264,7 @@ function Outcome({
   today: Today;
 }) {
   const known = data?.outcomes[exam.id];
+  const dtz = exam.id === "dtz";
   const past = today.profile.examDate !== null && today.profile.examDate < today.day;
   const [open, setOpen] = useState(false);
   const save = useMutation({
@@ -264,7 +273,9 @@ function Outcome({
       void queryClient.invalidateQueries({ queryKey: ["exams"] });
       void queryClient.invalidateQueries(todayQuery);
       setOpen(false);
-      toast.success(passed ? "Herzlichen Glückwunsch!" : "Saved. Next time it's yours.");
+      toast.success(
+        dtz ? "Result saved." : passed ? "Herzlichen Glückwunsch!" : "Saved. Next time it's yours.",
+      );
     },
     onError: (error) => toast.error(messageOf(error)),
   });
@@ -273,9 +284,13 @@ function Outcome({
       <Card variant={known.passed ? "accent" : "inset"} className="flex-row items-center gap-4 p-6">
         {known.passed && <Check aria-hidden className="size-8" />}
         <Text variant="title-3" className="flex-1">
-          {known.passed
-            ? `You passed your ${exam.name}.`
-            : "Not passed this time. The next one counts."}
+          {dtz
+            ? known.passed
+              ? "You reached B1 in the DTZ."
+              : "Your DTZ result was below B1."
+            : known.passed
+              ? `You passed your ${exam.name}.`
+              : "Not passed this time. The next one counts."}
         </Text>
         <Button size="sm" variant="plain" tone="neutral" onClick={() => setOpen(true)}>
           Change
@@ -287,7 +302,7 @@ function Outcome({
   return (
     <Card className="gap-4 p-6 md:flex-row md:items-center">
       <div className="flex flex-1 flex-col gap-1">
-        <Text variant="title-3">Did you pass?</Text>
+        <Text variant="title-3">{dtz ? "Did you reach B1 overall?" : "Did you pass?"}</Text>
         <Text variant="subhead" tone="secondary">
           Real results are how the estimates here get better.
         </Text>
@@ -297,7 +312,7 @@ function Outcome({
           Yes
         </Button>
         <Button variant="tinted" tone="neutral" onClick={() => save.mutate(false)}>
-          Not yet
+          {dtz ? "No" : "Not yet"}
         </Button>
       </div>
     </Card>
@@ -312,16 +327,16 @@ function Attempts({ exam, data }: { exam: Exam; data: ExamsResponse | undefined 
       <List>
         {attempts.slice(0, 12).map((attempt) => {
           const part = exam.parts.find((p) => p.id === attempt.partId);
+          const prompt = part?.prompts.find((p) => p.id === attempt.promptId);
           return (
             <ListItem
               key={attempt.id}
               asChild
-              title={
-                <span lang="de">{part?.prompts.find((p) => p.id === attempt.promptId)?.title}</span>
-              }
+              title={<span lang="de">{prompt?.title ?? part?.title}</span>}
               description={
                 <>
-                  <span lang="de">{part?.title}</span>, {shortDay(attempt.createdAt)}
+                  {prompt && <span lang="de">{part?.title}, </span>}
+                  {shortDay(attempt.createdAt)}
                 </>
               }
               trailing={

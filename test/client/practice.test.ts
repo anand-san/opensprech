@@ -4,13 +4,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
 
+import { MOTIF_NAMES } from "@/client/art/ScenePoster.tsx";
 import { api } from "@/client/lib/api.ts";
 import { nextReview } from "@/client/routes/CardsPage.tsx";
 import { ExamPage } from "@/client/routes/ExamPage.tsx";
+import { ExamResult } from "@/client/routes/ExamResult.tsx";
 import { saveSprint } from "@/client/routes/SprintPage.tsx";
 import { TodayPage } from "@/client/routes/TodayPage.tsx";
 import { TrainPage } from "@/client/routes/TrainPage.tsx";
 import type { Card } from "@/shared/api.ts";
+import { EXAMS } from "@/shared/content/exams.ts";
 import { NOUNS } from "@/shared/german/nouns.ts";
 
 vi.mock("@/client/routes/AppLayout.tsx", () => ({}));
@@ -48,6 +51,63 @@ it("doesn't call a writing mistake a speaking mistake or ask for a saved result"
   expect(render(client, TrainPage)).toContain("From your mistakes");
   client.setQueryData(["today"], { ...today, examRecorded: true });
   expect(render(client, TodayPage)).not.toContain("Enter your result");
+});
+
+it("pairs every picture description with an existing motif", () => {
+  for (const exam of EXAMS) {
+    for (const part of exam.parts) {
+      for (const prompt of part.prompts) {
+        if (part.id === "bild" || prompt.motif) {
+          expect(prompt.task).toMatch(/^Auf dem Bild /);
+          expect(MOTIF_NAMES).toContain(prompt.motif);
+        }
+      }
+    }
+  }
+});
+
+it("shows the rule and range for each task without predicting a pass", () => {
+  for (const exam of EXAMS) {
+    for (const part of exam.parts) {
+      const html = renderToStaticMarkup(
+        createElement(ExamResult, {
+          feedback: {
+            examId: exam.id,
+            partId: part.id,
+            promptId: part.prompts[0]!.id,
+            low: 67,
+            high: 83,
+            percent: 75,
+            bands: { task: "B", interaction: "B", vocabulary: "B", grammar: "B" },
+            notes: { task: "", interaction: "", vocabulary: "", grammar: "" },
+            priority: "Give an example.",
+          },
+        }),
+      );
+      expect(html).toContain("67–83%");
+      expect(html).toContain(exam.rule);
+      expect(html).not.toContain("would pass");
+      expect(html.includes("Pronunciation counts")).toBe(part.skill === "speaking");
+    }
+  }
+});
+
+it("asks about the DTZ level instead of a pass", () => {
+  const client = new QueryClient();
+  client.setQueryData(["today"], {
+    day: "2026-12-23",
+    profile: { examId: "dtz", examDate: "2026-12-22" },
+    allowance: { exam: { limit: 2, used: 0 } },
+  });
+  const html = render(client, ExamPage);
+  expect(html).toContain("Did you reach B1 overall?");
+  expect(html).not.toContain("Did you pass?");
+  client.setQueryData(["exams"], {
+    readiness: {},
+    attempts: [],
+    outcomes: { dtz: { passed: false } },
+  });
+  expect(render(client, ExamPage)).toContain("Your DTZ result was below B1.");
 });
 
 it("shows the latest score range on each exam part", () => {

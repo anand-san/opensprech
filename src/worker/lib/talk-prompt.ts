@@ -96,7 +96,7 @@ Stichpunkte: ${exam.points.join("; ")}
 # Beginn
 ${
   exam.kind === "monologue"
-    ? "Du sprichst zuerst: Begrüße die Person in einem Satz und bitte sie, mit dem Vortrag anzufangen."
+    ? "Du sprichst zuerst. Begrüße die Person und bitte sie, mit der Aufgabe zu beginnen. Nimm die Antwort nicht vorweg."
     : "Du sprichst zuerst: Begrüße die andere Person und fang mit einem Satz zur Aufgabe an."
 }`;
 }

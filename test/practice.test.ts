@@ -180,10 +180,10 @@ describe("exam results", () => {
     await setPlan(user.id, "plus");
     const full = "Wohnung ".repeat(90);
     for (const [partId, promptId, text] of [
-      ["email-privat", "neue-wohnung", full],
+      ["email-privat", "neuer-job", full],
       ["forum", "bargeld", full],
-      ["email-formell", "kurs-absagen", full],
-      ["email-privat", "neue-wohnung", "Ich habe heute keine Zeit."],
+      ["email-formell", "verein", full],
+      ["email-privat", "neuer-job", "Ich habe heute keine Zeit."],
     ]) {
       const task = { examId: "goethe-b1", partId, promptId, text };
       expect((await api("/api/exams/writing", post(task, headers))).status).toBe(201);

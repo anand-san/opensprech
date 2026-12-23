@@ -1,12 +1,12 @@
 /**
  * Practice for the speaking and writing parts of the common German exams. The
  * tasks are our own, in the format of each exam; Moin has nothing to do with
- * the Goethe-Institut or telc.
+ * the Goethe-Institut, telc, BAMF or the DTZ.
  *
  * Scores: each criterion gets a band from A to E, turned into points here in
  * code. A part's result is a range, because a practice estimate isn't exact.
  */
-export type ExamId = "goethe-a1" | "goethe-a2" | "goethe-b1" | "goethe-b2" | "telc-b1";
+export type ExamId = "goethe-a1" | "goethe-a2" | "goethe-b1" | "goethe-b2" | "telc-b1" | "dtz";
 export type Band = "A" | "B" | "C" | "D" | "E";
 export type Criterion = "task" | "interaction" | "vocabulary" | "grammar";
 
@@ -26,6 +26,7 @@ export interface ExamPrompt {
   task: string;
   /** Points to cover. */
   points: string[];
+  motif?: string;
 }
 
 export interface ExamPart {
@@ -49,17 +50,26 @@ export interface Exam {
   id: ExamId;
   name: string;
   level: "A1" | "A2" | "B1" | "B2";
-  /** Percent needed in each skill. */
-  pass: number;
+  rule: string;
+  /** A minimum for each skill, or for speaking alone. */
+  pass?: number;
+  speakingPass?: number;
   about: string;
   parts: ExamPart[];
 }
 
-const prompt = (id: string, title: string, task: string, points: string[]): ExamPrompt => ({
+const prompt = (
+  id: string,
+  title: string,
+  task: string,
+  points: string[],
+  motif?: string,
+): ExamPrompt => ({
   id,
   title,
   task,
   points,
+  motif,
 });
 
 const PLAN_PARTNER =
@@ -72,6 +82,7 @@ export const EXAMS: Exam[] = [
     id: "goethe-b1",
     name: "Goethe-Zertifikat B1",
     level: "B1",
+    rule: "You need 60% in each skill.",
     pass: 60,
     about:
       "Speaking: plan something together, give a short talk, answer questions. Writing: two emails and a forum post.",
@@ -83,7 +94,7 @@ export const EXAMS: Exam[] = [
         title: "Teil 1: Gemeinsam etwas planen",
         en: "Plan something with a partner. Suggest, react, agree.",
         minutes: 3,
-        weight: 40,
+        weight: 33,
         partner: PLAN_PARTNER,
         prompts: [
           prompt(
@@ -99,15 +110,15 @@ export const EXAMS: Exam[] = [
             ],
           ),
           prompt(
-            "krankenbesuch",
-            "Besuch im Krankenhaus",
-            "Ein Freund liegt seit einer Woche im Krankenhaus. Sie möchten ihn zusammen besuchen und ihm eine Freude machen.",
+            "hofflohmarkt",
+            "Flohmarkt im Hof",
+            "Im Mai soll im Hof Ihres Hauses ein Flohmarkt stattfinden. Sie beide organisieren ihn.",
             [
-              "Wann besuchen?",
-              "Wie hinkommen?",
-              "Was mitbringen?",
-              "Wie lange bleiben?",
-              "Was danach?",
+              "Welcher Tag?",
+              "Wer darf mitmachen?",
+              "Wie machen Sie auf den Flohmarkt aufmerksam?",
+              "Kaffee und Kuchen?",
+              "Was tun bei Regen?",
             ],
           ),
           prompt(
@@ -137,13 +148,13 @@ export const EXAMS: Exam[] = [
         title: "Teil 2 und 3: Ein Thema präsentieren",
         en: "Talk for about three minutes, then answer two questions.",
         minutes: 5,
-        weight: 60,
+        weight: 67,
         partner: PRESENT_EXAMINER,
         prompts: [
           prompt(
-            "handy-kinder",
-            "Brauchen Kinder ein eigenes Handy?",
-            "Präsentieren Sie das Thema „Brauchen Kinder ein eigenes Handy?“.",
+            "reparieren",
+            "Reparieren oder neu kaufen?",
+            "Halten Sie einen kurzen Vortrag zum Thema „Reparieren oder neu kaufen?“.",
             [
               "Thema vorstellen und Inhalt erklären",
               "Eigene Erfahrungen",
@@ -153,7 +164,7 @@ export const EXAMS: Exam[] = [
             ],
           ),
           prompt(
-            "homeoffice",
+            "zu-hause-arbeiten",
             "Arbeiten von zu Hause",
             "Präsentieren Sie das Thema „Arbeiten von zu Hause“.",
             [
@@ -165,9 +176,9 @@ export const EXAMS: Exam[] = [
             ],
           ),
           prompt(
-            "auto",
-            "Leben ohne Auto",
-            "Präsentieren Sie das Thema „Ist ein Leben ohne Auto möglich?“.",
+            "nachbarn",
+            "Muss man seine Nachbarn kennen?",
+            "Halten Sie einen kurzen Vortrag zum Thema „Muss man seine Nachbarn kennen?“.",
             [
               "Thema vorstellen und Inhalt erklären",
               "Eigene Erfahrungen",
@@ -201,23 +212,23 @@ export const EXAMS: Exam[] = [
         words: 80,
         prompts: [
           prompt(
-            "neue-wohnung",
-            "Die neue Wohnung",
-            "Sie sind letzte Woche umgezogen. Eine Freundin konnte nicht helfen, weil sie krank war. Schreiben Sie ihr eine E-Mail.",
+            "neuer-job",
+            "Die erste Woche",
+            "Sie haben seit einer Woche einen neuen Job. Ihr Freund Samir sucht gerade eine Stelle. Schreiben Sie ihm eine E-Mail.",
             [
-              "Beschreiben Sie: Wie war der Umzug?",
-              "Begründen Sie: Was gefällt Ihnen in der Wohnung besonders gut?",
-              "Machen Sie einen Vorschlag für ein Treffen.",
+              "Erzählen Sie: Was machen Sie bei der Arbeit?",
+              "Erklären Sie: Was ist noch schwierig für Sie?",
+              "Geben Sie Samir einen Tipp für die Suche.",
             ],
           ),
           prompt(
-            "konzert",
-            "Das Konzert",
-            "Sie waren am Wochenende auf einem Konzert. Ihr Freund wollte mitkommen, musste aber arbeiten. Schreiben Sie ihm.",
+            "kochkurs",
+            "Zusammen in den Kochkurs",
+            "Sie möchten einen Kochkurs machen, aber nicht allein. Schreiben Sie einer Freundin.",
             [
-              "Beschreiben Sie: Wie war das Konzert?",
-              "Begründen Sie: Was war für Sie der schönste Moment?",
-              "Schlagen Sie vor, was Sie bald zusammen machen können.",
+              "Erzählen Sie: Was ist das für ein Kurs?",
+              "Erklären Sie: Warum möchten Sie den Kurs zusammen machen?",
+              "Fragen Sie Ihre Freundin, welcher Tag ihr passt.",
             ],
           ),
         ],
@@ -257,13 +268,13 @@ export const EXAMS: Exam[] = [
         words: 40,
         prompts: [
           prompt(
-            "kurs-absagen",
-            "Nicht zum Kurs",
-            "Ihre Kursleiterin, Frau Berger, hat Sie zu einem Beratungsgespräch eingeladen. Sie können zu diesem Termin nicht kommen. Schreiben Sie an Frau Berger.",
+            "verein",
+            "Austritt aus dem Verein",
+            "Sie sind Mitglied in einem Sportverein und ziehen bald in eine andere Stadt. Schreiben Sie an den Vereinsleiter, Herrn Arslan.",
             [
-              "Entschuldigen Sie sich höflich",
-              "Nennen Sie den Grund",
-              "Bitten Sie um einen neuen Termin",
+              "Sagen Sie, warum Sie austreten möchten",
+              "Fragen Sie, bis wann Sie kündigen müssen",
+              "Bedanken Sie sich für die Zeit im Verein",
             ],
           ),
           prompt(
@@ -284,15 +295,16 @@ export const EXAMS: Exam[] = [
     id: "telc-b1",
     name: "telc Deutsch B1",
     level: "B1",
-    pass: 60,
+    rule: "You need 135 of 225 points in the written exam and 45 of 75 in speaking. Writing is only part of the written exam.",
+    speakingPass: 60,
     about:
-      "Speaking in pairs: get to know each other, talk about a topic, plan together. Writing: one letter.",
+      "Speaking in pairs: get to know each other, talk about a topic, plan together. Writing: one email.",
     parts: [
       {
         id: "kontakt",
         skill: "speaking",
         kind: "dialogue",
-        title: "Teil 1: Kontaktaufnahme",
+        title: "Teil 1: Einander kennenlernen",
         en: "Get to know your partner. Ask and answer.",
         minutes: 3,
         weight: 20,
@@ -318,7 +330,7 @@ export const EXAMS: Exam[] = [
         id: "thema",
         skill: "speaking",
         kind: "dialogue",
-        title: "Teil 2: Gespräch über ein Thema",
+        title: "Teil 2: Über ein Thema sprechen",
         en: "Say what you think about a topic and react to another view.",
         minutes: 4,
         weight: 40,
@@ -403,6 +415,7 @@ export const EXAMS: Exam[] = [
     id: "goethe-b2",
     name: "Goethe-Zertifikat B2",
     level: "B2",
+    rule: "You need 60% in each skill.",
     pass: 60,
     about:
       "Speaking: a four-minute talk and a discussion. Writing: a forum post and a formal message.",
@@ -463,21 +476,21 @@ export const EXAMS: Exam[] = [
           prompt(
             "vier-tage",
             "Vier-Tage-Woche",
-            "Sie sind in einem Debattierclub und diskutieren über die Frage: Sollte die Vier-Tage-Woche für alle eingeführt werden?",
+            "In einer Gesprächsrunde geht es um die Frage: Sollte die Vier-Tage-Woche für alle eingeführt werden?",
             [
-              "Tauschen Sie Standpunkte und Argumente aus",
-              "Reagieren Sie auf Ihr Gegenüber",
-              "Fassen Sie zusammen: Sind Sie dafür oder dagegen?",
+              "Sagen Sie, was Sie davon halten, und nennen Sie Gründe",
+              "Gehen Sie auf die Argumente der anderen Person ein",
+              "Ziehen Sie am Ende ein Fazit",
             ],
           ),
           prompt(
             "hausaufgaben",
             "Schule ohne Hausaufgaben",
-            "Sie sind in einem Debattierclub und diskutieren über die Frage: Sollte man Hausaufgaben abschaffen?",
+            "In einer Gesprächsrunde geht es um die Frage: Sollte man Hausaufgaben abschaffen?",
             [
-              "Tauschen Sie Standpunkte und Argumente aus",
-              "Reagieren Sie auf Ihr Gegenüber",
-              "Fassen Sie zusammen: Sind Sie dafür oder dagegen?",
+              "Sagen Sie, was Sie davon halten, und nennen Sie Gründe",
+              "Gehen Sie auf die Argumente der anderen Person ein",
+              "Ziehen Sie am Ende ein Fazit",
             ],
           ),
         ],
@@ -493,14 +506,14 @@ export const EXAMS: Exam[] = [
         words: 150,
         prompts: [
           prompt(
-            "verpackung",
-            "Plastikverpackungen",
-            "Sie schreiben einen Forumsbeitrag zum Thema „Verbot von Plastikverpackungen im Supermarkt“.",
+            "scooter",
+            "E-Scooter zum Ausleihen",
+            "Sie schreiben einen Forumsbeitrag zum Thema „E-Scooter zum Ausleihen in der Innenstadt“.",
             [
-              "Äußern Sie Ihre Meinung",
-              "Begründen Sie, warum Verpackungen ein Problem sind",
-              "Nennen Sie andere Möglichkeiten",
-              "Nennen Sie Vorteile dieser Möglichkeiten",
+              "Sagen Sie, was Sie von diesen E-Scootern halten",
+              "Erklären Sie, welche Probleme es damit gibt",
+              "Schlagen Sie Regeln vor, die helfen könnten",
+              "Erklären Sie, wer von diesen Regeln profitiert",
             ],
           ),
           prompt(
@@ -508,10 +521,10 @@ export const EXAMS: Exam[] = [
             "Recht auf Homeoffice",
             "Sie schreiben einen Forumsbeitrag zum Thema „Recht auf Homeoffice“.",
             [
-              "Äußern Sie Ihre Meinung",
-              "Begründen Sie, warum viele zu Hause arbeiten möchten",
-              "Nennen Sie andere flexible Lösungen",
-              "Nennen Sie Vorteile dieser Lösungen",
+              "Nehmen Sie Stellung: Soll es ein Recht auf Homeoffice geben?",
+              "Erklären Sie, warum viele zu Hause arbeiten möchten",
+              "Beschreiben Sie, was aus Sicht der Betriebe dagegen spricht",
+              "Schlagen Sie einen Kompromiss vor und begründen Sie ihn",
             ],
           ),
         ],
@@ -527,14 +540,14 @@ export const EXAMS: Exam[] = [
         words: 100,
         prompts: [
           prompt(
-            "praktikum",
-            "Verspätetes Projekt",
-            "Sie machen ein Praktikum. Ihr Projektbericht wird nicht rechtzeitig fertig. Schreiben Sie Ihrer Vorgesetzten, Frau Seidel.",
+            "dienstplan",
+            "Fehler im Dienstplan",
+            "Sie arbeiten in einem Hotel. Laut Dienstplan sollen Sie an drei Wochenenden hintereinander arbeiten. Das war anders vereinbart. Schreiben Sie Ihrer Teamleiterin, Frau Seidel.",
             [
-              "Bitten Sie um Verständnis",
-              "Erklären Sie, warum es länger dauert",
-              "Machen Sie einen Vorschlag für das weitere Vorgehen",
-              "Zeigen Sie Verständnis für ihre Situation",
+              "Beschreiben Sie, was vereinbart war und was im Plan steht",
+              "Erklären Sie, warum das für Sie schwierig ist",
+              "Schlagen Sie vor, wie man die Dienste tauschen kann",
+              "Zeigen Sie, dass Sie die Lage im Team verstehen",
             ],
           ),
         ],
@@ -545,10 +558,30 @@ export const EXAMS: Exam[] = [
     id: "goethe-a2",
     name: "Goethe-Zertifikat A2",
     level: "A2",
-    pass: 60,
+    rule: "You need 60 of 100 points overall, with at least 45 of 75 in the written parts and 15 of 25 in speaking. Writing alone has no minimum.",
+    speakingPass: 60,
     about:
-      "Speaking: questions about you, tell something about your life, plan together. Writing: a text message and an email.",
+      "Speaking: ask and answer questions, talk about your life and plan together. Writing: a text message and an email.",
     parts: [
+      {
+        id: "fragen",
+        skill: "speaking",
+        kind: "dialogue",
+        title: "Teil 1: Fragen zur Person",
+        en: "Ask four questions and answer four.",
+        minutes: 3,
+        weight: 20,
+        partner:
+          "Du bist ebenfalls Prüfungskandidat. Bitte dein Gegenüber, die erste Frage zu stellen. Antworte jeweils in ein bis zwei einfachen Sätzen und stell dann selbst eine einfache Frage zur Person. Ihr stellt und beantwortet jeweils vier Fragen. Ihr duzt euch.",
+        prompts: [
+          prompt(
+            "person",
+            "Fragen zur Person",
+            "Stellen Sie zu jedem Wort eine Frage und antworten Sie auf die Fragen Ihrer Partnerin oder Ihres Partners.",
+            ["Frühstück?", "Nachbarn?", "Weg zur Arbeit?", "Urlaub?"],
+          ),
+        ],
+      },
       {
         id: "erzaehlen",
         skill: "speaking",
@@ -556,20 +589,20 @@ export const EXAMS: Exam[] = [
         title: "Teil 2: Von sich erzählen",
         en: "Tell the examiner about your life, then answer two questions.",
         minutes: 3,
-        weight: 50,
+        weight: 40,
         partner: PRESENT_EXAMINER,
         prompts: [
           prompt(
-            "wochenende",
-            "Was machen Sie am Wochenende?",
-            "Erzählen Sie: Was machen Sie am Wochenende?",
-            ["Freunde treffen?", "Sport?", "Einkaufen und kochen?", "Ausruhen?"],
+            "morgen",
+            "Ihr Morgen",
+            "Erzählen Sie: Wie sieht Ihr Morgen an einem Arbeitstag aus?",
+            ["Aufstehen?", "Frühstück?", "Weg zur Arbeit?", "Allein oder mit der Familie?"],
           ),
           prompt(
-            "geld",
-            "Was machen Sie mit Ihrem Geld?",
-            "Erzählen Sie: Was machen Sie mit Ihrem Geld?",
-            ["Miete und Essen?", "Kleidung?", "Reisen?", "Sparen?"],
+            "regen",
+            "Schlechtes Wetter",
+            "Erzählen Sie: Was machen Sie bei schlechtem Wetter?",
+            ["Zu Hause?", "Mit Freunden?", "Etwas kochen?", "Trotzdem rausgehen?"],
           ),
         ],
       },
@@ -580,19 +613,19 @@ export const EXAMS: Exam[] = [
         title: "Teil 3: Gemeinsam planen",
         en: "Find a time that works for both of you.",
         minutes: 3,
-        weight: 50,
+        weight: 40,
         partner:
           "Du bist ebenfalls Prüfungskandidat. Ihr sucht einen gemeinsamen Termin. Du hast am Vormittag Arbeit, um 14 Uhr einen Arzttermin und ab 19 Uhr keine Zeit. Lehne einen Vorschlag mit Grund ab und mach einen Gegenvorschlag. Sprich in kurzen, einfachen Sätzen. Ihr duzt euch.",
         prompts: [
           prompt(
-            "geschenk",
-            "Ein Geschenk kaufen",
-            "Sie möchten am Samstag zusammen ein Geschenk für einen Freund kaufen. Finden Sie einen Termin.",
+            "fahrrad",
+            "Ein gebrauchtes Fahrrad",
+            "Sie möchten am Samstag zusammen ein gebrauchtes Fahrrad ansehen. Wann haben Sie beide Zeit?",
             [
-              "9–11 Uhr: Deutschkurs",
-              "12 Uhr: Mittagessen mit der Familie",
-              "16 Uhr: frei",
-              "18 Uhr: Sport",
+              "10–11 Uhr: Friseur",
+              "13 Uhr: mit der Mutter telefonieren",
+              "15–17 Uhr: frei",
+              "18 Uhr: Kino",
             ],
           ),
         ],
@@ -608,13 +641,13 @@ export const EXAMS: Exam[] = [
         words: 25,
         prompts: [
           prompt(
-            "verspaetung",
-            "Zu spät",
-            "Sie sind unterwegs zu Ihrer Freundin Lena, aber der Bus fährt nicht. Schreiben Sie ihr eine SMS.",
+            "schluessel",
+            "Schlüssel vergessen",
+            "Sie stehen vor Ihrer Haustür, aber Ihr Schlüssel liegt im Büro. Ihre Nachbarin Lena hat einen Ersatzschlüssel. Schreiben Sie ihr eine SMS.",
             [
-              "Entschuldigen Sie sich, dass Sie zu spät kommen",
-              "Schreiben Sie, warum",
-              "Nennen Sie eine neue Uhrzeit",
+              "Erklären Sie, was passiert ist",
+              "Fragen Sie, wann Lena nach Hause kommt",
+              "Schreiben Sie, wo Sie warten",
             ],
           ),
         ],
@@ -630,13 +663,13 @@ export const EXAMS: Exam[] = [
         words: 35,
         prompts: [
           prompt(
-            "einladung-chef",
-            "Einladung zur Feier",
-            "Ihre Chefin, Frau Vogt, hat Sie zu ihrer Geburtstagsfeier eingeladen. Schreiben Sie ihr eine E-Mail.",
+            "fenster",
+            "Neue Fenster",
+            "Ihr Vermieter, Herr Brandt, schreibt: Sie bekommen nächste Woche neue Fenster. Die Handwerker können am Dienstag oder am Donnerstag kommen. Antworten Sie ihm.",
             [
-              "Bedanken Sie sich und sagen Sie, dass Sie kommen",
-              "Fragen Sie, ob Sie jemanden mitbringen dürfen",
-              "Fragen Sie nach dem Weg",
+              "Danken Sie für die Nachricht",
+              "Sagen Sie, welcher Tag Ihnen passt und warum",
+              "Fragen Sie, wie lange die Arbeit dauert",
             ],
           ),
         ],
@@ -647,7 +680,7 @@ export const EXAMS: Exam[] = [
     id: "goethe-a1",
     name: "Goethe-Zertifikat A1",
     level: "A1",
-    pass: 60,
+    rule: "You need 60 of 100 points across all four skills. No single skill has a minimum.",
     about:
       "Speaking: introduce yourself, ask for information, make requests. Writing: a short message.",
     parts: [
@@ -658,7 +691,7 @@ export const EXAMS: Exam[] = [
         title: "Teil 1: Sich vorstellen",
         en: "Introduce yourself. Then spell something.",
         minutes: 2,
-        weight: 40,
+        weight: 20,
         partner:
           "Du bist Prüferin oder Prüfer. Bitte die Person, sich vorzustellen. Danach bittest du sie, ihren Nachnamen zu buchstabieren, und fragst nach einer Telefonnummer (sie darf eine erfinden). Sprich sehr einfach und langsam. Du siezt.",
         prompts: [
@@ -680,27 +713,21 @@ export const EXAMS: Exam[] = [
         title: "Teil 2 und 3: Fragen und Bitten",
         en: "Ask questions and make polite requests.",
         minutes: 3,
-        weight: 60,
+        weight: 80,
         partner:
           "Du bist ebenfalls Prüfungskandidat. Die andere Person stellt dir Fragen zum Thema und bittet dich um etwas. Antworte in einem kurzen, einfachen Satz und stell danach selbst eine einfache Frage oder Bitte zum Thema. Ihr siezt euch.",
         prompts: [
           prompt(
-            "essen",
-            "Thema: Essen und Trinken",
+            "einkaufen",
+            "Thema: Einkaufen",
             "Fragen Sie und antworten Sie. Bitten Sie auch um etwas.",
-            [
-              "Frühstück",
-              "Fleisch",
-              "Lieblingsessen",
-              "Bitte: das Wasser",
-              "Bitte: die Speisekarte",
-            ],
+            ["Markt", "Brot", "Preis", "Bitte: eine Tüte", "Bitte: den Kassenbon"],
           ),
           prompt(
-            "wochenende",
-            "Thema: Wochenende",
+            "wohnen",
+            "Thema: Wohnen",
             "Fragen Sie und antworten Sie. Bitten Sie auch um etwas.",
-            ["Samstag", "Sport", "Familie", "Bitte: helfen", "Bitte: anrufen"],
+            ["Zimmer", "Nachbarn", "Balkon", "Bitte: Fenster öffnen", "Bitte: leise sein"],
           ),
         ],
       },
@@ -709,16 +736,240 @@ export const EXAMS: Exam[] = [
         skill: "writing",
         kind: "writing",
         title: "Schreiben: Mitteilung",
-        en: "A short message, about 30 words.",
+        en: "Write a short message. The real exam also has a form to fill in.",
         minutes: 15,
         weight: 100,
         words: 30,
         prompts: [
           prompt(
-            "tourismus",
-            "An die Touristeninformation",
-            "Sie möchten im August nach Dresden fahren. Schreiben Sie an die Touristeninformation.",
-            ["Warum schreiben Sie?", "Informationen über Kultur und Museen", "Hoteladressen"],
+            "schwimmkurs",
+            "An das Schwimmbad",
+            "Sie möchten schwimmen lernen. Schreiben Sie an das Schwimmbad.",
+            [
+              "Welchen Kurs suchen Sie?",
+              "Wann haben Sie Zeit?",
+              "Fragen Sie: Was kostet der Kurs?",
+            ],
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: "dtz",
+    name: "DTZ (A2–B1)",
+    level: "B1",
+    rule: "The Deutsch-Test für Zuwanderer gives a level for each skill, such as A2 or B1. Our range estimates how closely your work meets B1 criteria. There’s no pass mark here.",
+    about:
+      "The DTZ comes at the end of the integration course. You speak about yourself and a picture, plan together and write a letter or email.",
+    parts: [
+      {
+        id: "vorstellen",
+        skill: "speaking",
+        kind: "monologue",
+        title: "Teil 1: Über sich sprechen",
+        en: "Introduce yourself and answer a follow-up question.",
+        minutes: 2,
+        // For practice, weight the three speaking parts roughly by time.
+        weight: 20,
+        partner:
+          "Du bist Prüferin oder Prüfer. Lass die Person in Ruhe erzählen. Stelle danach eine kurze Frage zu dem, was sie erzählt hat. Bedanke dich nach der Antwort und verabschiede dich. Du siezt die Person.",
+        prompts: [
+          prompt(
+            "ueber-mich",
+            "Das bin ich",
+            "Stellen Sie sich vor. Erzählen Sie etwas über sich.",
+            [
+              "Name und Herkunft",
+              "Wohnort",
+              "Familie oder Freunde",
+              "Arbeit oder Ausbildung",
+              "Sprachen",
+            ],
+          ),
+        ],
+      },
+      {
+        id: "bild",
+        skill: "speaking",
+        kind: "monologue",
+        title: "Teil 2: Über Erfahrungen sprechen",
+        en: "Describe the scene in your own words. Then talk about your experience.",
+        minutes: 3,
+        weight: 30,
+        partner:
+          "Du bist Prüferin oder Prüfer. Lass die Person zuerst das Bild beschreiben. Frage dann nach ihren eigenen Erfahrungen mit dem Thema, falls sie noch nichts dazu gesagt hat. Stelle eine kurze Nachfrage und verabschiede dich nach der Antwort. Du siezt die Person.",
+        prompts: [
+          prompt(
+            "kita-fruehstueck",
+            "Frühstück in der Kita",
+            "Auf dem Bild sitzen vier Kinder mit einer Erzieherin am Frühstückstisch. Ein Vater bringt einen Korb mit Äpfeln und Birnen.",
+            [
+              "Was sehen Sie auf dem Bild?",
+              "Wie frühstücken Sie oder Ihre Kinder an einem normalen Tag?",
+            ],
+            "basket",
+          ),
+          prompt(
+            "mittagspause",
+            "Pause bei der Arbeit",
+            "Auf dem Bild sind zwei Kollegen in der Teeküche. Einer trinkt Kaffee, der andere wärmt sein Essen in der Mikrowelle auf. Auf dem Tisch liegt ein Handy.",
+            [
+              "Was sehen Sie auf dem Bild?",
+              "Wie verbringen Sie Ihre Pausen bei der Arbeit oder im Kurs?",
+            ],
+            "cup",
+          ),
+          prompt(
+            "paket",
+            "Ein Paket für die Nachbarin",
+            "Auf dem Bild steht eine Frau mit einem großen Paket im Treppenhaus. Ihre Nachbarin öffnet die Tür und nimmt das Paket entgegen.",
+            [
+              "Was sehen Sie auf dem Bild?",
+              "Wie helfen Sie sich in Ihrer Nachbarschaft gegenseitig?",
+            ],
+            "parcel",
+          ),
+          prompt(
+            "wartebereich",
+            "Im Bürgerbüro",
+            "Auf dem Bild warten mehrere Menschen im Bürgerbüro. Ein Mann hält einen Zettel mit einer Nummer in der Hand und schaut auf die Anzeige an der Wand.",
+            ["Was sehen Sie auf dem Bild?", "Wie war Ihr letzter Termin bei einer Behörde?"],
+            "ticket",
+          ),
+        ],
+      },
+      {
+        id: "planen",
+        skill: "speaking",
+        kind: "dialogue",
+        title: "Teil 3: Gemeinsam etwas planen",
+        en: "Make suggestions, listen to your partner and agree on a plan.",
+        minutes: 6,
+        weight: 50,
+        partner: PLAN_PARTNER,
+        prompts: [
+          prompt(
+            "kita-garten",
+            "Ein Beet für die Kita",
+            "Sie möchten mit anderen Eltern im Garten der Kita ein Gemüsebeet anlegen. Planen Sie die Aktion zusammen.",
+            [
+              "Wann treffen Sie sich?",
+              "Was pflanzen Sie?",
+              "Wer besorgt Pflanzen und Werkzeug?",
+              "Wer gießt in den Ferien?",
+            ],
+          ),
+          prompt(
+            "einarbeitung",
+            "Der erste Arbeitstag",
+            "Am Montag fängt eine neue Kollegin in Ihrem Team an. Sie beide sollen ihr am ersten Tag alles zeigen.",
+            [
+              "Wer empfängt die Kollegin?",
+              "Was muss sie zuerst wissen?",
+              "Wen soll sie kennenlernen?",
+              "Was machen Sie in der Mittagspause?",
+            ],
+          ),
+          prompt(
+            "fahrradkeller",
+            "Platz im Fahrradkeller",
+            "In Ihrem Haus ist der Fahrradkeller voll. Sie möchten mit den anderen Mietern aufräumen. Besprechen Sie, wie Sie das machen.",
+            [
+              "Wann aufräumen?",
+              "Wie informieren Sie die anderen?",
+              "Wie finden Sie heraus, wem die Fahrräder gehören?",
+              "Was klären Sie mit der Hausverwaltung?",
+            ],
+          ),
+          prompt(
+            "lerngruppe",
+            "Zusammen Deutsch üben",
+            "Sie besuchen denselben Deutschkurs und möchten auch nach dem Unterricht gemeinsam üben. Planen Sie Ihr erstes Treffen.",
+            [
+              "Wann und wo?",
+              "Wen laden Sie noch ein?",
+              "Was möchten Sie üben?",
+              "Wer bringt was mit?",
+            ],
+          ),
+          prompt(
+            "einkaufshilfe",
+            "Hilfe nach einer Operation",
+            "Ihr Nachbar darf nach einer Operation vier Wochen lang nichts Schweres tragen. Sie möchten ihm gemeinsam beim Einkaufen helfen.",
+            [
+              "Was braucht er?",
+              "Wie oft einkaufen?",
+              "Wie teilen Sie die Einkäufe auf?",
+              "Wie regeln Sie die Bezahlung?",
+            ],
+          ),
+        ],
+      },
+      {
+        id: "brief",
+        skill: "writing",
+        kind: "writing",
+        title: "Schreiben: Brief oder E-Mail",
+        en: "Write a letter or email covering all four points.",
+        minutes: 30,
+        weight: 100,
+        words: 80,
+        prompts: [
+          prompt(
+            "abholen",
+            "Abholung aus der Kita",
+            "Nächste Woche arbeiten Sie länger als sonst. Ihre Schwester soll Ihr Kind aus der Kita abholen. Schreiben Sie der Kita-Leiterin, Frau Yilmaz.",
+            [
+              "Warum schreiben Sie?",
+              "An welchen Tagen und um wie viel Uhr kommt Ihre Schwester?",
+              "Wie heißt Ihre Schwester?",
+              "Fragen Sie, ob Sie eine Vollmacht mitgeben müssen.",
+            ],
+          ),
+          prompt(
+            "wasserschaden",
+            "Ein Wasserfleck an der Decke",
+            "An der Decke in Ihrer Küche ist seit gestern ein feuchter Fleck. Er wird immer größer. Schreiben Sie Ihrem Vermieter, Herrn Weber.",
+            [
+              "Beschreiben Sie das Problem.",
+              "Was haben Sie schon unternommen?",
+              "Bitten Sie um schnelle Hilfe.",
+              "Wann kann jemand in die Wohnung kommen?",
+            ],
+          ),
+          prompt(
+            "fundbuero",
+            "Tasche im Bus vergessen",
+            "Sie haben Ihre Tasche im Bus liegen lassen. Schreiben Sie an das Fundbüro der Stadtwerke.",
+            [
+              "Wann und mit welcher Linie sind Sie gefahren?",
+              "Wie sieht die Tasche aus?",
+              "Was ist in der Tasche?",
+              "Wie kann man Sie erreichen?",
+            ],
+          ),
+          prompt(
+            "kurswechsel",
+            "Vom Vormittagskurs in den Abendkurs",
+            "Sie haben eine neue Stelle und können bald nicht mehr vormittags zum Deutschkurs kommen. Schreiben Sie an das Büro Ihrer Sprachschule.",
+            [
+              "Welchen Kurs besuchen Sie gerade?",
+              "Warum möchten Sie wechseln?",
+              "Ab wann haben Sie abends Zeit?",
+              "Fragen Sie nach einem freien Platz.",
+            ],
+          ),
+          prompt(
+            "schichttausch",
+            "Ein Termin am Freitag",
+            "Am Freitag haben Sie einen wichtigen Termin. Sie möchten Ihre Schicht mit Ihrem Kollegen Ben tauschen. Schreiben Sie ihm.",
+            [
+              "Erklären Sie, warum Sie den Termin nicht verschieben können.",
+              "Welche Schicht soll Ben übernehmen?",
+              "Wann können Sie für ihn arbeiten?",
+              "Bitten Sie um eine Antwort bis morgen.",
+            ],
           ),
         ],
       },
@@ -752,7 +1003,7 @@ export function scoreBands(bands: Bands): Score {
   return { percent, low: Math.max(0, percent - 8), high: Math.min(100, percent + 8) };
 }
 
-export type Readiness = "unknown" | "not-yet" | "close" | "ready";
+export type Readiness = "estimate" | "unknown" | "not-yet" | "close" | "ready";
 
 export interface SkillReadiness {
   skill: "speaking" | "writing";
@@ -761,6 +1012,10 @@ export interface SkillReadiness {
   tried: number;
   parts: number;
   verdict: Readiness;
+}
+
+export function skillTarget(exam: Exam, skill: ExamPart["skill"]) {
+  return skill === "speaking" ? (exam.speakingPass ?? exam.pass) : exam.pass;
 }
 
 /** A skill's result from the latest scores per part. */
@@ -778,12 +1033,14 @@ export function readiness(
   const of = (key: keyof Score) =>
     Math.round(parts.reduce((sum, p) => sum + latest.get(p.id)![key] * p.weight, 0) / total);
   const score = { percent: of("percent"), low: of("low"), high: of("high") };
-  // "ready" keeps a margin: an estimate just over the line isn't a pass yet
+  const target = skillTarget(exam, skill);
   const verdict =
-    score.percent >= exam.pass + 10
-      ? "ready"
-      : score.percent >= exam.pass - 5
-        ? "close"
-        : "not-yet";
+    target === undefined
+      ? "estimate"
+      : score.percent >= target + 10
+        ? "ready"
+        : score.percent >= target - 5
+          ? "close"
+          : "not-yet";
   return { skill, score, tried: tried.length, parts: parts.length, verdict };
 }
