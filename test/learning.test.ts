@@ -913,23 +913,20 @@ describe("the learner", () => {
     });
   });
 
-  it("gives all guests together a daily budget, and forgets the old ones", async () => {
-    const { checkGuestBudget, forgetOldGuests, GUEST_BUDGET } =
-      await import("@/worker/lib/guests.ts");
-    const guest = async (id: string, age: string, used: number) => {
+  it("forgets guests who never came back", async () => {
+    const { forgetOldGuests } = await import("@/worker/lib/guests.ts");
+    const guest = async (id: string, age: string) => {
       const day = new Date(Date.now() - Number(age) * 86_400_000).toISOString();
       await env.DB.batch([
         env.DB.prepare(
           `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt, isAnonymous) VALUES (?1, '', ?1 || '@guest.invalid', 0, ?2, ?2, 1)`,
         ).bind(id, day),
-        env.DB.prepare("INSERT INTO usage VALUES (?, 'talk', 'guest', ?)").bind(id, used),
+        env.DB.prepare("INSERT INTO usage VALUES (?, 'talk', 'guest', 1)").bind(id),
       ]);
     };
-    await guest("guest-old", "31", GUEST_BUDGET);
-    await guest("guest-week", "7", GUEST_BUDGET);
-    await expect(checkGuestBudget(env.DB)).resolves.toBeUndefined();
-    await guest("guest-today", "0", GUEST_BUDGET);
-    await expect(checkGuestBudget(env.DB)).rejects.toMatchObject({ code: "guest_limit" });
+    await guest("guest-old", "31");
+    await guest("guest-week", "7");
+    await guest("guest-today", "0");
 
     await forgetOldGuests(env.DB);
     const { results } = await env.DB.prepare(

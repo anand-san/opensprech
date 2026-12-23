@@ -1,34 +1,5 @@
-/** People who try Moin without an account. */
-import { env } from "cloudflare:workers";
-
-import { HttpError } from "./errors.ts";
-
-/**
- * What all guests together may start in 24 hours. A conversation takes about
- * 120 of the 10,000 neurons a day that are free, and those have to last for
- * the people with an account too.
- */
-export const GUEST_BUDGET = 25;
 /** A guest who never signed up is forgotten after this. The privacy page says so. */
 const KEPT_DAYS = 30;
-
-export async function checkGuestBudget(db: D1Database): Promise<void> {
-  const used = await db
-    .prepare(
-      `SELECT COALESCE(SUM(usage.count), 0) AS used FROM usage JOIN "user" ON "user".id = usage.user_id
-       WHERE usage.period = 'guest' AND julianday("user".createdAt) > julianday('now', '-1 day')`,
-    )
-    .first<number>("used");
-  // Every e2e run makes a few guests, and they'd use it up by the afternoon
-  const budget = env.APP_ENV === "development" ? GUEST_BUDGET * 100 : GUEST_BUDGET;
-  if ((used ?? 0) >= budget) {
-    throw new HttpError(
-      403,
-      "guest_limit",
-      "Many people are trying Moin today. Create a free account and you can talk right away.",
-    );
-  }
-}
 
 /** Deletes old guests with everything they did. Runs whenever a new one starts. */
 export async function forgetOldGuests(db: D1Database): Promise<void> {

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { toWav } from "@/client/voice/wav.ts";
 import type { Card, Talk } from "@/shared/api.ts";
 import { useAllowance } from "@/worker/lib/learner.ts";
+import { GUEST_BUDGET } from "@/worker/lib/plans.ts";
 import { fakeVapi } from "@/worker/lib/vapi.ts";
 import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
@@ -20,7 +21,7 @@ const cards = async (headers: Headers) =>
 describe("guest starts", () => {
   it("counts starts per address even after a guest leaves, across different activities", async () => {
     const ip = "198.51.100.15";
-    for (let n = 0; n < 24; n++) {
+    for (let n = 0; n < GUEST_BUDGET.address; n++) {
       const guest = await guestSession(ip);
       const talk = (await (await start(guest)).json()) as Talk;
       await (await api(`/api/talks/${talk.id}/turn`, post({ text: "Hallo!" }, guest))).text();
@@ -37,14 +38,14 @@ describe("guest starts", () => {
     expect((await start(blocked)).status).toBe(201);
   });
 
-  it("gives the last of 600 starts to only one guest", async () => {
+  it("gives the last start of the day to only one guest", async () => {
     const first = await guestSession("198.51.100.21");
     const second = await guestSession("198.51.100.22");
     await env.DB.prepare("DELETE FROM starts WHERE kind = 'guest'").run();
     await env.DB.prepare(
       "INSERT INTO starts (kind, address) SELECT 'guest', 'used' FROM json_each(?)",
     )
-      .bind(JSON.stringify(Array(599).fill(0)))
+      .bind(JSON.stringify(Array(GUEST_BUDGET.all - 1).fill(0)))
       .run();
     const results = await Promise.all([start(first), start(second)]);
     expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 403]);

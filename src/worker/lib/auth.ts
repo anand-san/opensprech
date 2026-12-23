@@ -73,7 +73,10 @@ export function authOptions(): BetterAuthOptions {
       storage: "database",
       customRules: {
         "/get-session": false,
-        "/sign-in/anonymous": { window: 60 * 60, max: local ? 100 : 12 },
+        // Counts until nobody has come for a whole window, so a long one locks out
+        // schools and mobile networks, where many people share an address. What a
+        // guest may use has its own budget (plans.ts).
+        "/sign-in/anonymous": { window: 10 * 60, max: local ? 10_000 : 30 },
       },
     },
     hooks: {

@@ -13,7 +13,7 @@ export async function addressKey(address: string) {
  * Starts a day, also those where nothing was said. What costs money has its own
  * limit (LIVE_MINUTES_A_DAY), so this leaves room for a German class on one network.
  */
-const GUEST_BUDGET = { all: 600, address: 24 };
+export const GUEST_BUDGET = { all: 600, address: 30 };
 
 /** A guest has one session. Count starts against the address that opened it. */
 export async function useGuestAllowance(
