@@ -25,6 +25,7 @@ import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
 import { DayStamp } from "../art/Poster.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
+import { Return } from "../features/again.tsx";
 import { SceneDialog, SceneFacts } from "../features/scenes.tsx";
 import { daysBetween, germanDay, germanWeekday, inDays, shortDay } from "../lib/dates.ts";
 import { scenesQuery, todayQuery } from "../lib/queries.ts";
@@ -48,6 +49,7 @@ export function TodayPage() {
         <Week today={today} />
       </header>
       <Reminders today={today} />
+      <Return today={today} />
       <Conversation today={today} />
       <div className="grid gap-4 md:grid-cols-2">
         <DrillStep today={today} />

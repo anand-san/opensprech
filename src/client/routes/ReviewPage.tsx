@@ -21,7 +21,15 @@ import {
   cn,
   focusRing,
 } from "@/design-system";
-import type { Correction, Metrics, Review, Talk, TalkWord, Turn } from "@/shared/api.ts";
+import type {
+  Correction,
+  Metrics,
+  Review,
+  StartTalkInput,
+  Talk,
+  TalkWord,
+  Turn,
+} from "@/shared/api.ts";
 import { isTopicId, topicTitle } from "@/shared/content/topics.ts";
 import { plain } from "@/shared/german/text.ts";
 
@@ -31,6 +39,7 @@ import { Explained, LoadError, PageSkeleton, SectionTitle } from "../components/
 import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
+import { Onward } from "../features/again.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
@@ -94,6 +103,8 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
           </Text>
         )}
       </section>
+
+      <Onward talk={talk} guest={today?.guest ?? false} />
 
       {talk.words.length > 0 && <YourWords words={talk.words} />}
 
@@ -266,6 +277,15 @@ function Measured({ metrics }: { metrics: Metrics }) {
 function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: boolean }) {
   const start = useStartTalk();
   const topic = review.corrections.map((c) => c.topic).find(isTopicId);
+  const again: StartTalkInput | null = talk.after
+    ? { kind: "next", talkId: talk.after }
+    : talk.sceneId
+      ? {
+          kind: "scene",
+          sceneId: talk.sceneId,
+          pace: review.outcome === "reached" ? "real" : talk.pace,
+        }
+      : null;
   if (guest) {
     return (
       <Card variant="accent" className="gap-4">
@@ -291,26 +311,20 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
             </Link>
           </Button>
         )}
-        {talk.sceneId && (
+        {again && (
           <Button
             size="lg"
             variant={topic ? "tinted" : "filled"}
             loading={start.isPending}
-            onClick={() =>
-              start.mutate({
-                kind: "scene",
-                sceneId: talk.sceneId!,
-                pace: review.outcome === "reached" ? "real" : talk.pace,
-              })
-            }
+            onClick={() => start.mutate(again)}
           >
             <RotateCcw />
-            {review.outcome === "reached" && talk.pace === "patient"
+            {again.kind === "scene" && again.pace !== talk.pace
               ? "Again, at real speed"
               : "Play it again"}
           </Button>
         )}
-        {!topic && !talk.sceneId && (
+        {!topic && !again && (
           <Button size="lg" asChild>
             <Link to={talk.kind === "exam" ? "/app/exam" : "/app/speak"}>
               Next one

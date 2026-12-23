@@ -138,6 +138,8 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
     "href",
     "/sign-in",
   );
+  // The story goes on, with an account
+  await expect(page.getByRole("link", { name: "Go on with a free account" })).toBeVisible();
   await screenshot(page, "review");
   const review = page.url();
 
@@ -147,6 +149,11 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await signIn(page, request, newEmail());
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("link", { name: /3 cards due/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "What happened next" })).toBeVisible();
+  await screenshot(page, "today-next");
+  await page.getByRole("button", { name: "Take the call" }).click();
+  await expect(page.getByText("Der Termin hat sich geändert")).toBeVisible();
+  await screenshot(page, "briefing-next");
 
   // The conversation moved along
   await page.goto(review);
