@@ -46,6 +46,8 @@ export interface CallOptions {
   pace: Pace;
   level: Level;
   words: string[];
+  /** What was said the last time these two talked. */
+  before: string;
   turns: { role: "learner" | "partner"; text: string }[];
   /** Seconds of silence before it's the character's turn. */
   patience: number;
@@ -60,7 +62,7 @@ export function recentTurns(turns: CallOptions["turns"]) {
 
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
-  const { scene, person, pace, level, words, turns, patience, rate, seconds } = options;
+  const { scene, person, pace, level, words, before, turns, patience, rate, seconds } = options;
   const voice = VOICES[person.gender];
   const speed = between(0.7, rate * (pace === "patient" ? 0.92 : 1), 1.3);
   const quietAfter = pace === "patient" ? 25 : 15;
@@ -77,7 +79,10 @@ export function assistantFor(options: CallOptions): Assistant {
       messages: [
         {
           role: "system",
-          content: livePrompt(talkPrompt(scene, person, pace, level, words), turns.length > 0),
+          content: livePrompt(
+            talkPrompt(scene, person, pace, level, words, before),
+            turns.length > 0,
+          ),
         },
         ...recentTurns(turns).map((turn) => ({
           role: turn.role === "learner" ? ("user" as const) : ("assistant" as const),

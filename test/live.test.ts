@@ -317,6 +317,7 @@ describe("what Vapi is asked for", () => {
     pace: "real" as const,
     level: "B1" as const,
     words: [],
+    before: "",
     turns: [],
     patience: 1.6,
     rate: 1,

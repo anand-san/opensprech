@@ -77,6 +77,8 @@ export interface Today {
   cards: { due: number; total: number };
   /** The topic worth drilling next, and why. */
   drill: { topic: TopicId; reason: "mistakes" | "weak" | "new"; mistakes: number };
+  /** Somebody who'd like to talk to you again. */
+  next: Next | null;
   scene: SceneCard;
   /** A finished conversation whose review is worth reading, or one still open. */
   openTalk: { id: string; title: string } | null;
@@ -138,6 +140,8 @@ export interface Briefing {
   /** What to get done, in English. null when the scene is open-ended. */
   mission: string | null;
   keyVocab: string[];
+  /** What those words mean, in English. */
+  glosses?: Record<string, string>;
   exam?: {
     examId: ExamId;
     partId: string;
@@ -159,6 +163,18 @@ export interface TalkWord {
   used: boolean | null;
 }
 
+/** The same person, a few days later. How it goes on depends on how the first conversation went. */
+export interface Next {
+  /** The conversation it goes on from. */
+  talkId: string;
+  title: string;
+  /** In English, why they're back. */
+  teaser: string;
+  mode: SceneMode;
+  motif: string;
+  person: Person;
+}
+
 export interface Talk {
   id: string;
   kind: TalkKind;
@@ -177,6 +193,10 @@ export interface Talk {
   words: TalkWord[];
   /** Whole minutes the next live call may last. null: this one doesn't run as a call. */
   live: number | null;
+  /** Set after a conversation that goes on. */
+  next: Next | null;
+  /** The conversation this one went on from. */
+  after: string | null;
 }
 
 /** The way into a live call, or why there isn't one. The device's voice takes over then. */

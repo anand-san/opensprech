@@ -82,7 +82,7 @@ export async function reviewTalk(input: {
           role: "system",
           content: `${teacher}
 
-- "outcome": did they get done what the situation asked for? reached, partly or missed. Another way to the same goal counts.
+- "outcome": did they get done what the situation asked for? reached, partly or missed. Another way to the same goal counts. So does a conversation where the learner did their part and only the other person's last step wasn't said aloud.
 - "summary": two sentences on what they got done and what stayed open. Concrete, no praise phrases and no blame: "The address is still open", not "You failed to give your address". Nothing about grammar: that's covered elsewhere.
 - "wentWell": up to 3 specific things that worked, such as "You asked for another day when Friday didn't suit you". Describe what they did in your own words. Never quote their German: it's checked elsewhere and may be wrong.
 - "words": up to 5 German words or phrases worth keeping: ones the partner used that are new at ${level}, or ones the learner was missing. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". Nouns with article (der, die, das), verbs in the infinitive. Fewer is fine. "meaning" is a short translation, "example" one short German sentence.

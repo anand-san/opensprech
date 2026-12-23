@@ -51,6 +51,7 @@ import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts
 import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
 import { briefingOf, examScene, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
+import { saidBefore, sequelScene } from "../lib/sequels.ts";
 import { LEAVING, SILENCE, spokenOnly, START, talkPrompt } from "../lib/talk-prompt.ts";
 import {
   loadTalk,
@@ -125,8 +126,13 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
 
     let scene: Scene | undefined;
+    // Only when it goes on from an earlier one
+    let before: TalkRow | undefined;
     if (input.kind === "scene") {
       scene = SCENE_BY_ID.get(input.sceneId);
+    } else if (input.kind === "next") {
+      before = await loadTalk(env.DB, user.id, input.talkId);
+      scene = sequelScene(before) ?? undefined;
     } else if (input.kind === "exam") {
       const found = findPart(input.examId, input.partId);
       const prompt = found?.part.prompts.find((p) => p.id === input.promptId);
@@ -166,12 +172,12 @@ export const talkRoutes = new Hono<AuthedEnv>()
       const row: TalkRow = {
         id: crypto.randomUUID(),
         user_id: user.id,
-        kind: input.kind,
-        scene_id: input.kind === "scene" ? played.id : null,
+        kind: input.kind === "next" ? "scene" : input.kind,
+        scene_id: input.kind === "scene" || input.kind === "next" ? played.id : null,
         title: played.title,
         scene: JSON.stringify(played),
-        person: JSON.stringify(makePerson(played, random)),
-        pace: input.kind === "exam" ? "real" : input.pace,
+        person: before?.person ?? JSON.stringify(makePerson(played, random)),
+        pace: before?.pace ?? ("pace" in input ? input.pace : "real"),
         status: "active",
         review: null,
         metrics: null,
@@ -236,14 +242,16 @@ export const talkRoutes = new Hono<AuthedEnv>()
       getProfile(env.DB, user.id),
     ]);
     checkRoom(turns);
+    const scene = JSON.parse(row.scene) as Scene;
     return c.json(
       await goLive(env.DB, asLearner(user), row.id, profile.timezone, {
-        scene: JSON.parse(row.scene) as Scene,
+        scene,
         person: JSON.parse(row.person) as Talk["person"],
         pace: row.pace,
         level: profile.level,
         words: (JSON.parse(row.words) as TalkWord[]).map((w) => w.de),
         turns,
+        before: await saidBefore(env.DB, user.id, scene),
         patience,
         rate,
       }),
@@ -270,6 +278,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const said = await readTurn(user.id, c.req.raw);
     const profile = await getProfile(env.DB, user.id);
     const scene = JSON.parse(row.scene) as Scene;
+    const before = await saidBefore(env.DB, user.id, scene);
 
     // A reply can fail after we saved the question. A retry should only ask once.
     const previous = turns.at(-1);
@@ -314,6 +323,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
               row.pace,
               profile.level,
               (JSON.parse(row.words) as TalkWord[]).map((w) => w.de),
+              before,
             ),
             turns,
             leaving ? LEAVING : said.kind === "silence" ? SILENCE : null,

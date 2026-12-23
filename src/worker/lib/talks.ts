@@ -14,7 +14,8 @@ import type {
 
 import { HttpError } from "./errors.ts";
 import type { TimedTurn } from "./review.ts";
-import { briefingOf, type Scene } from "./scenes.ts";
+import { briefingOf, type Scene, SCENE_BY_ID } from "./scenes.ts";
+import { nextOf } from "./sequels.ts";
 
 export interface TalkRow {
   id: string;
@@ -111,12 +112,14 @@ export async function toTalk(
           .bind(row.id, row.user_id)
           .first<{ feedback: string }>()
       : null;
+  const scene = JSON.parse(row.scene) as Scene;
   return {
     id: row.id,
     kind: row.kind,
     status: row.status,
-    sceneId: row.scene_id,
-    briefing: briefingOf(JSON.parse(row.scene) as Scene),
+    // The second part of a story isn't in the list of scenes
+    sceneId: row.scene_id !== null && SCENE_BY_ID.has(row.scene_id) ? row.scene_id : null,
+    briefing: briefingOf(scene),
     person: JSON.parse(row.person) as Person,
     pace: row.pace,
     startedAt: row.started_at,
@@ -127,5 +130,7 @@ export async function toTalk(
     exam: attempt ? (JSON.parse(attempt.feedback) as ExamFeedback) : null,
     words: JSON.parse(row.words) as TalkWord[],
     live,
+    next: nextOf(row),
+    after: scene.after ?? null,
   };
 }

@@ -27,6 +27,8 @@ import {
 import { capture } from "../lib/posthog.ts";
 import { SCENES } from "../lib/scenes.ts";
 import { liveAllowance } from "../lib/live.ts";
+import { nextOf, openSequel } from "../lib/sequels.ts";
+import type { TalkRow } from "../lib/talks.ts";
 import { asLearner } from "../lib/user.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
@@ -105,7 +107,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
     const day = localDay(profile.timezone, now);
     const { plan } = await getBilling(env.DB, user.id);
-    const [cards, topics, played, open, letters, outcome] = await env.DB.batch<
+    const [cards, topics, played, open, letters, outcome, sequel] = await env.DB.batch<
       Record<string, never>
     >([
       env.DB.prepare(
@@ -127,7 +129,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         user.id,
         profile.examId,
       ),
+      openSequel(env.DB, user.id, new Date(now.getTime() - 30 * 86_400_000).toISOString()),
     ]);
+    const goesOn = sequel!.results[0] as unknown as TalkRow | undefined;
     const counts = cards!.results[0] as unknown as Today["cards"];
     const progress = (topics!.results as unknown as TopicRow[]).map(toTopic);
     const seen = new Map(
@@ -147,6 +151,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       day,
       cards: { due: counts.due, total: counts.total },
       drill: chooseDrill(progress, profile.level, day, profile.timezone),
+      next: goesOn ? nextOf(goesOn) : null,
       scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],

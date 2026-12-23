@@ -25,6 +25,10 @@ export interface Scene {
   learnerSituation: string;
   mission: string | null;
   keyVocab: string[];
+  /** What the words above mean, in English. */
+  glosses?: Record<string, string>;
+  /** The conversation this one goes on from (lib/sequels.ts). */
+  after?: string;
   /** Exam parts only. */
   exam?: Briefing["exam"];
   partner?: string;
@@ -44,6 +48,7 @@ export function briefingOf(scene: Scene): Briefing {
     situation: scene.learnerSituation,
     mission: scene.mission,
     keyVocab: scene.keyVocab,
+    ...(scene.glosses && { glosses: scene.glosses }),
     ...(scene.exam && { exam: scene.exam }),
   };
 }
