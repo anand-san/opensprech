@@ -15,6 +15,7 @@ export type Theme =
 
 export interface LexNoun extends Noun {
   theme: Theme;
+  otherPlurals: string[];
   level: "A1" | "A2" | "B1" | "B2";
 }
 
@@ -59,7 +60,7 @@ Käse|m|-|cheese|A1
 Suppe|f|Suppen|soup|A1
 Salat|m|Salate|salad|A1
 Kuchen|m|Kuchen|cake|A1
-Pizza|f|Pizzen|pizza|A1
+Pizza|f|Pizzen/Pizzas|pizza|A1
 Ei|n|Eier|egg|A1
 Kartoffel|f|Kartoffeln|potato|A1
 Banane|f|Bananen|banana|A1
@@ -214,7 +215,7 @@ export const NOUNS: LexNoun[] = (Object.entries(LEXICON) as [Theme, string][]).f
       .trim()
       .split("\n")
       .map((line): LexNoun => {
-        const [de, g, pl, en, level, weak] = line.split("|") as [
+        const [de, g, plurals, en, level, weak] = line.split("|") as [
           string,
           Gender,
           string,
@@ -222,7 +223,17 @@ export const NOUNS: LexNoun[] = (Object.entries(LEXICON) as [Theme, string][]).f
           LexNoun["level"],
           ("n" | "en")?,
         ];
-        return { de, g, pl: pl === "-" ? null : pl, en, level, theme, ...(weak && { weak }) };
+        const [pl, ...otherPlurals] = plurals.split("/");
+        return {
+          de,
+          g,
+          pl: pl === "-" ? null : pl!,
+          otherPlurals,
+          en,
+          level,
+          theme,
+          ...(weak && { weak }),
+        };
       }),
 );
 

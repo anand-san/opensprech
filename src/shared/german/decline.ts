@@ -120,6 +120,15 @@ export function genitives(noun: Noun): string[] {
   if (/(^B|b)us$/.test(de)) return [`${de}ses`]; // des Busses
   if (de.endsWith("nis")) return [`${de}ses`];
   if (/(s|ß|x|z)$/.test(de)) return [`${de}es`];
+  if (de === "Chef" || de === "Schal") return [`${de}s`];
+  if (de.endsWith("sch")) return [`${de}es`, `${de}s`];
+  if (
+    /(hof|markt|bad|trag|schrank|schirm|rad|schlag|druck|schied|spräch|schenk|urlaub|monat|sack|park|rezept|paket)$/i.test(
+      de,
+    )
+  ) {
+    return [`${de}s`, `${de}es`];
+  }
   const syllables = (de.toLowerCase().match(/[aeiouyäöü]+/g) ?? []).length;
   const vowelEnd = /[aeiouäöü]$/i.test(de);
   if (syllables === 1 && !vowelEnd && !de.includes("-")) return [`${de}es`, `${de}s`];

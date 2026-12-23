@@ -117,7 +117,7 @@ export const VERBS: Verb[] = [
     pp: "mitgekommen",
     aux: "sein",
     sep: "mit",
-    with: "ins Kino",
+    with: "nicht",
   },
   {
     inf: "einkaufen",
