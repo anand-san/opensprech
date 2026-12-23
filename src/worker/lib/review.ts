@@ -41,6 +41,7 @@ const RULES = `Rules for corrections:
 - Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words.
 - "right" is the same stretch, corrected, with nothing else changed.
 - Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
+- The machine puts full stops at pauses and often leaves out question marks and commas. If a stretch is right when it's read as two sentences ("Für das Geschenk? Ich weiß nicht."), it isn't a mistake. A sentence that breaks off ("weil ich bin") isn't one either: never guess how it would have gone on.
 - Colloquial German that natives use is right: "ich hab", "nee", "wegen dem". So are short answers without a verb. But a verb that isn't at the end after weil, dass, wenn or ob is a mistake, even if you've heard natives say it: learners have to get that right first.
 - Only the language counts here, not what they decided to say.
 - If you aren't sure that something is wrong, leave it out. A false correction does more harm than a missed one. An empty list is fine.
@@ -80,7 +81,7 @@ export async function reviewTalk(input: {
 
 - "outcome": did they get done what the situation asked for? reached, partly or missed. Another way to the same goal counts.
 - "summary": two sentences on what they got done and what stayed open. Concrete, no praise phrases and no blame: "The address is still open", not "You failed to give your address". Nothing about grammar: that's covered elsewhere.
-- "wentWell": up to 3 specific things that worked, each with what they said or did.
+- "wentWell": up to 3 specific things that worked, each with what they said or did. Quote word for word, never a corrected version.
 - "words": up to 5 German words or phrases worth keeping: ones the partner used that are new at ${level}, or ones the learner was missing. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". Nouns with article (der, die, das), verbs in the infinitive. Fewer is fine. "meaning" is a short translation, "example" one short German sentence.
 - "tip": one concrete thing to try next time, one sentence.`,
         },
