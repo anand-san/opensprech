@@ -4,7 +4,7 @@
  */
 import { DefaultScheduler, Rating } from "ts-fsrs";
 
-import type { Card, CardKind } from "@/shared/api.ts";
+import type { Card, CardKind, Correction } from "@/shared/api.ts";
 import { wordKey } from "@/shared/german/text.ts";
 
 export type GradeName = "again" | "hard" | "good" | "easy";
@@ -85,6 +85,45 @@ export interface NewCard {
   topic?: string;
   why?: string;
   source: string;
+}
+
+/** Keep the context, and never ask someone to repeat another mistake in the same sentence. */
+export function sentenceCards(lines: string[], corrections: Correction[], source: string): NewCard[] {
+  const sentences = new Intl.Segmenter("de", { granularity: "sentence" });
+  const remaining = corrections.toSorted((a, b) => b.wrong.length - a.wrong.length);
+  const cards: NewCard[] = [];
+  for (const line of lines) {
+    for (const { segment } of sentences.segment(line)) {
+      if (!remaining.length) return cards;
+      const wrong = segment.trim();
+      const tokens = [...wrong.matchAll(/[\p{L}\p{M}\d-]+/gu)];
+      const edits: { start: number; end: number; fix: Correction }[] = [];
+      for (const fix of [...remaining]) {
+        const quote = wordKey(fix.wrong).split(" ");
+        const at = tokens.findIndex((_, i) =>
+          quote.every((word, j) => word === wordKey(tokens[i + j]?.[0] ?? "")),
+        );
+        if (at < 0) continue;
+        remaining.splice(remaining.indexOf(fix), 1);
+        const start = tokens[at]!.index;
+        const last = tokens[at + quote.length - 1]!;
+        const end = last.index + last[0].length;
+        // A shorter quote inside a longer one often describes the same fix.
+        if (!edits.some((e) => start < e.end && end > e.start)) edits.push({ start, end, fix });
+      }
+      if (!edits.length) continue;
+      const topic = edits[0]!.fix.topic;
+      let front = wrong;
+      for (const { start, end, fix } of edits.sort((a, b) => b.start - a.start)) {
+        let right = fix.right.replace(/[.,!?;:…]+$/, "");
+        if (!start) right = right.charAt(0).toUpperCase() + right.slice(1);
+        front = front.slice(0, start) + right + front.slice(end);
+      }
+      const why = edits.reverse().map(({ fix }) => fix.why).join(" ");
+      cards.push({ kind: "mistake", wrong, front, topic, why, source });
+    }
+  }
+  return cards;
 }
 
 type CardIdentity = { kind: CardKind; front: string; wrong?: string | null };
@@ -171,18 +210,26 @@ export async function addCards(
 const minutesUntil = (date: Date, now: Date) =>
   Math.max(1, Math.round((date.getTime() - now.getTime()) / 60_000));
 
+function schedule(fsrs: Scheduler, row: CardRow, grade: GradeName, now: Date) {
+  const { card } = fsrs.review({ card: reviveMemory(row.memory), grade: RATING[grade], now });
+  if (row.kind === "mistake" && row.reps < 2) {
+    const days = row.reps === 0 ? 1 : 3;
+    const latest = new Date(now.getTime() + days * 86_400_000);
+    if (card.dueAt > latest) return { ...card, dueAt: latest, scheduledDays: days };
+  }
+  return card;
+}
+
 /** Minutes until the card returns, for each answer. */
 export async function preview(row: CardRow, now: Date): Promise<Record<GradeName, number>> {
   const fsrs = await getScheduler();
-  const card = reviveMemory(row.memory);
-  const at = (grade: GradeName) =>
-    minutesUntil(fsrs.review({ card, grade: RATING[grade], now }).card.dueAt, now);
+  const at = (grade: GradeName) => minutesUntil(schedule(fsrs, row, grade, now).dueAt, now);
   return { again: at("again"), hard: at("hard"), good: at("good"), easy: at("easy") };
 }
 
 export async function gradeCard(row: CardRow, grade: GradeName, now: Date) {
   const fsrs = await getScheduler();
-  const { card } = fsrs.review({ card: reviveMemory(row.memory), grade: RATING[grade], now });
+  const card = schedule(fsrs, row, grade, now);
   return {
     memory: JSON.stringify(card),
     dueAt: card.dueAt.toISOString(),

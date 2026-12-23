@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 
 import type { Metrics, Progress, SceneCard, Today, TopicProgress } from "@/shared/api.ts";
+import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPICS, type TopicId, isTopicId } from "@/shared/content/topics.ts";
 import { hash } from "@/shared/random.ts";
 import { profileSchema } from "@/shared/schemas.ts";
@@ -105,7 +106,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
     const day = localDay(profile.timezone, now);
     const { plan } = await getBilling(env.DB, user.id);
-    const [cards, topics, played, open, letters, outcome] = await env.DB.batch<
+    const [cards, topics, played, open, letters, outcome, attempts, activity] = await env.DB.batch<
       Record<string, never>
     >([
       env.DB.prepare(
@@ -115,11 +116,12 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       env.DB.prepare(
         "SELECT scene_id, COUNT(*) AS n FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
       ).bind(user.id),
-      // Left open today, with something said: worth finishing
       env.DB.prepare(
-        `SELECT id, title FROM talk WHERE user_id = ? AND status = 'active' AND started_at > ?
-         AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner') ORDER BY started_at DESC LIMIT 1`,
-      ).bind(user.id, new Date(now.getTime() - 12 * 3600_000).toISOString()),
+        `SELECT id, title, json_extract(scene, '$.motif') AS motif
+         FROM talk WHERE user_id = ? AND status = 'active'
+         AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner' AND trim(text) != '')
+         ORDER BY started_at DESC LIMIT 1`,
+      ).bind(user.id),
       env.DB.prepare(
         "SELECT id, title, deadline FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
       ).bind(user.id, addDays(day, -7)),
@@ -127,7 +129,15 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         user.id,
         profile.examId,
       ),
+      // SQLite takes percent from the row with the latest date in each group.
+      env.DB.prepare(
+        `SELECT part_id, percent, MAX(created_at) AS latest FROM exam_attempt
+         WHERE user_id = ? AND exam_id = ? GROUP BY part_id ORDER BY percent, latest`,
+      ).bind(user.id, profile.examId),
+      env.DB.prepare("SELECT COUNT(DISTINCT day) AS days FROM activity WHERE user_id = ?").bind(user.id),
     ]);
+    const parts = profile.examId ? EXAM_BY_ID.get(profile.examId)?.parts : undefined;
+    const tried = attempts!.results.map((a): string => a.part_id);
     const counts = cards!.results[0] as unknown as Today["cards"];
     const progress = (topics!.results as unknown as TopicRow[]).map(toTopic);
     const seen = new Map(
@@ -150,6 +160,8 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
+      activeDays: activity!.results[0]!.days,
+      examPart: parts?.find((part) => !tried.includes(part.id))?.id ?? tried[0] ?? null,
       examRecorded: outcome!.results.length > 0,
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };

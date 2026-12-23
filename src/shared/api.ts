@@ -78,8 +78,9 @@ export interface Today {
   /** The topic worth drilling next, and why. */
   drill: { topic: TopicId; reason: "mistakes" | "weak" | "new"; mistakes: number };
   scene: SceneCard;
-  /** A finished conversation whose review is worth reading, or one still open. */
-  openTalk: { id: string; title: string } | null;
+  openTalk: { id: string; title: string; motif: string } | null;
+  examPart: string | null;
+  activeDays: number;
   letters: { id: string; title: string; deadline: string }[];
   /** How their exam went is written down. */
   examRecorded: boolean;

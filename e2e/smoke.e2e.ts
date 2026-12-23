@@ -120,7 +120,7 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await screenshot(page, "sign-in");
   await signIn(page, request, newEmail());
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("link", { name: /3 cards due/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /2 cards due/ })).toBeVisible();
 
   // The conversation moved along
   await page.goto(review);
