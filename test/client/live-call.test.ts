@@ -181,6 +181,7 @@ describe("a live call that goes wrong", () => {
     const broken = await stage();
     await broken.partner("Hallo!");
     broken.on({ type: "over", dropped: true });
+    await vi.advanceTimersByTimeAsync(0);
     expect(broken.dropped).toHaveBeenCalledTimes(1);
     expect(broken.line.up).toBe(false);
     expect(broken.call.getState().phase).not.toBe("over");
@@ -194,6 +195,23 @@ describe("a live call that goes wrong", () => {
     done.on({ type: "over", dropped: false });
     expect(done.dropped).not.toHaveBeenCalled();
     expect(done.call.getState().phase).toBe("over");
+  });
+
+  it("waits for unsaved words before handing over a dropped call", async () => {
+    const { call, on, learner, save, server, dropped } = await stage();
+    save.mockRejectedValue(new Error("offline"));
+    await learner("Ich brauche Hilfe.");
+    on({ type: "over", dropped: true });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(dropped).not.toHaveBeenCalled();
+    expect(call.getState().notice).toBeTruthy();
+    save.mockImplementation(async (turns) => {
+      for (const turn of turns) server.set(turn.position, turn);
+    });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(server.get(0)?.text).toBe("Ich brauche Hilfe.");
+    expect(dropped).toHaveBeenCalledTimes(1);
   });
 
   it("tries again until everything is saved", async () => {
@@ -241,6 +259,17 @@ describe("the learner's side of a live call", () => {
     expect(call.getState().phase).toBe("hearing");
     call.toggleTalking();
     expect(line.muted).toBe(true);
+    expect(call.getState().phase).toBe("thinking");
+  });
+
+  it("keeps the Done button when the learner talks over the partner", async () => {
+    const { call, on } = await stage({ turnsEnd: "button" });
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "speech", role: "learner", on: true });
+    on({ type: "speech", role: "partner", on: false });
+    on({ type: "speech", role: "learner", on: false });
+    expect(call.getState().phase).toBe("hearing");
+    call.toggleTalking();
     expect(call.getState().phase).toBe("thinking");
   });
 

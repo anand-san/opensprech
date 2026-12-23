@@ -95,10 +95,16 @@ export function TalkPage() {
   );
 }
 
+// New turns start at the end of the saved transcript. Refresh it once, before resuming.
+export const activeTalkQuery = (id: string) => ({
+  ...talkQuery(id),
+  staleTime: Number.POSITIVE_INFINITY,
+  refetchOnMount: "always" as const,
+});
+
 function TalkLoader() {
   const { id = "" } = useParams();
-  // The conversation runs from here on; a refetch in the middle would only confuse it
-  const { data: talk, error } = useQuery({ ...talkQuery(id), staleTime: Number.POSITIVE_INFINITY });
+  const { data: talk, error, isFetchedAfterMount } = useQuery(activeTalkQuery(id));
   if (error) {
     return (
       <div className="mx-auto flex max-w-lg flex-col gap-4 p-8">
@@ -109,7 +115,7 @@ function TalkLoader() {
       </div>
     );
   }
-  if (!talk) return <Skeleton className="h-dvh w-full rounded-none" />;
+  if (!talk || !isFetchedAfterMount) return <Skeleton className="h-dvh w-full rounded-none" />;
   if (talk.status === "done") return <Navigate to={`/app/talk/${talk.id}`} replace />;
   if (talk.status === "empty") return <Navigate to="/app/speak" replace />;
   return <TalkStage key={talk.id} talk={talk} />;
@@ -219,13 +225,8 @@ function TalkStage({ talk }: { talk: Talk }) {
         dropped: () => {
           track("live call dropped");
           toast("The line dropped", { description: "Carrying on with your device's voice." });
-          void call
-            .saved()
-            .catch(() => {})
-            .then(() => {
-              if (current.current !== call) return;
-              return take(byTurns(call.getState().turns)).begin("voice");
-            });
+          if (current.current !== call) return;
+          void take(byTurns(call.getState().turns)).begin("voice");
         },
       });
       take(call);

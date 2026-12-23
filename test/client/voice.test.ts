@@ -219,6 +219,48 @@ describe("a conversation", () => {
     expect(mic.closed).toBe(true);
   });
 
+  it("waits for the last submission on hang-up and stays quiet", async () => {
+    const upload = Promise.withResolvers<void>();
+    let saved = false;
+    const { talk, hear, said, start } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Hallo?" }],
+      send: async function* () {
+        await upload.promise;
+        saved = true;
+        yield { type: "heard", text: "Ich brauche Hilfe." };
+        yield* reply("Ja. Was ist los?");
+      },
+    });
+    await talk.begin("voice");
+    hear();
+    talk.end();
+    const finished = talk.saved().then(() => saved);
+    await settle();
+    upload.resolve();
+    expect(await finished).toBe(true);
+    start();
+    expect(said).toEqual(["Hallo?"]);
+    expect(talk.getState().phase).toBe("over");
+  });
+
+  it("waits for a long answer even if only the first part was sent", async () => {
+    let saved = false;
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* () {
+        await settle();
+        saved = true;
+        yield { type: "heard", text: "Am Montag." };
+      },
+    });
+    await talk.begin("voice");
+    hear(true);
+    talk.end();
+    await talk.saved();
+    expect(saved).toBe(true);
+    expect(talk.getState().phase).toBe("over");
+  });
+
   it("asks again when nothing was understood", async () => {
     const { talk, hear } = stage([
       reply("Hallo?"),
@@ -232,6 +274,24 @@ describe("a conversation", () => {
     await settle();
     expect(talk.getState()).toMatchObject({ phase: "listening", turns: [{ role: "partner" }] });
     expect(talk.getState().notice).toContain("didn't catch");
+  });
+
+  it("accepts a reply when the last part of a long answer was silent", async () => {
+    const { talk, hear } = stage([
+      reply("Bitte."),
+      [{ type: "heard", text: "Ich brauche Hilfe." }],
+      [{ type: "heard", text: "" }, ...reply("Gern.")],
+    ]);
+    await talk.begin("voice");
+    hear(true);
+    hear();
+    await settle();
+    expect(talk.getState().turns.map((t) => t.text)).toEqual([
+      "Bitte.",
+      "Ich brauche Hilfe.",
+      "Gern.",
+    ]);
+    expect(talk.getState().notice).toBeNull();
   });
 
   it("keeps the parts of a long answer in order", async () => {
@@ -277,6 +337,18 @@ describe("a conversation", () => {
     talk.toggleTalking();
     await settle();
     expect(sent).toHaveLength(2);
+  });
+
+  it("finishes a held turn when switching to hands-free", async () => {
+    const { talk, sent, mic } = stage([reply("Hallo?"), reply("Ja.")], { turnsEnd: "button" });
+    await talk.begin("voice");
+    talk.toggleTalking();
+    expect(mic.mode).toBe("held");
+    talk.turnsEnd = "auto";
+    await settle();
+    expect(sent).toHaveLength(2);
+    expect(mic.mode).toBe("auto");
+    expect(talk.getState().phase).toBe("listening");
   });
 
   it("asks twice into the silence, then lets you think", async () => {
