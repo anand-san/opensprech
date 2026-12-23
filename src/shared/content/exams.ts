@@ -736,8 +736,15 @@ export function findPart(examId: string, partId: string) {
 
 export type Bands = Record<Criterion, Band>;
 
-/** One task's score in percent, with the range a practice estimate deserves. */
-export function scoreBands(bands: Bands): { percent: number; low: number; high: number } {
+/** A score in percent, with the range a practice estimate deserves. */
+export interface Score {
+  percent: number;
+  low: number;
+  high: number;
+}
+
+/** One task's score. */
+export function scoreBands(bands: Bands): Score {
   // A task that wasn't done scores nothing at all, as in the real exams
   if (bands.task === "E") return { percent: 0, low: 0, high: 0 };
   const values = Object.values(bands).map((band) => BAND_POINTS[band]);
@@ -750,7 +757,7 @@ export type Readiness = "unknown" | "not-yet" | "close" | "ready";
 export interface SkillReadiness {
   skill: "speaking" | "writing";
   /** null until every part has been tried once. */
-  percent: number | null;
+  score: Score | null;
   tried: number;
   parts: number;
   verdict: Readiness;
@@ -760,19 +767,23 @@ export interface SkillReadiness {
 export function readiness(
   exam: Exam,
   skill: "speaking" | "writing",
-  latest: ReadonlyMap<string, number>,
+  latest: ReadonlyMap<string, Score>,
 ): SkillReadiness {
   const parts = exam.parts.filter((p) => p.skill === skill);
   const tried = parts.filter((p) => latest.has(p.id));
   if (tried.length < parts.length) {
-    return { skill, percent: null, tried: tried.length, parts: parts.length, verdict: "unknown" };
+    return { skill, score: null, tried: tried.length, parts: parts.length, verdict: "unknown" };
   }
   const total = parts.reduce((sum, p) => sum + p.weight, 0);
-  const percent = Math.round(
-    parts.reduce((sum, p) => sum + (latest.get(p.id) ?? 0) * p.weight, 0) / total,
-  );
+  const of = (key: keyof Score) =>
+    Math.round(parts.reduce((sum, p) => sum + latest.get(p.id)![key] * p.weight, 0) / total);
+  const score = { percent: of("percent"), low: of("low"), high: of("high") };
   // "ready" keeps a margin: an estimate just over the line isn't a pass yet
   const verdict =
-    percent >= exam.pass + 10 ? "ready" : percent >= exam.pass - 5 ? "close" : "not-yet";
-  return { skill, percent, tried: tried.length, parts: parts.length, verdict };
+    score.percent >= exam.pass + 10
+      ? "ready"
+      : score.percent >= exam.pass - 5
+        ? "close"
+        : "not-yet";
+  return { skill, score, tried: tried.length, parts: parts.length, verdict };
 }

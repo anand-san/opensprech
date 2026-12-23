@@ -145,8 +145,9 @@ describe("what to practise today", () => {
   it("saves a fast sprint in order as one drill", async () => {
     const { headers } = await signedInUser();
     const answers = Array.from({ length: 65 }, (_, i) => i < 60);
-    const save = (topic: string) => api("/api/training", post({ topic, answers }, headers));
-    expect((await save("gender")).status).toBe(204);
+    const save = (list: boolean[]) =>
+      api("/api/training", post({ topic: "gender", answers: list }, headers));
+    expect((await save(answers)).status).toBe(204);
     const progress = await (await api("/api/progress", { headers })).json<Progress>();
     expect(progress.topics[0]).toMatchObject({
       correct: 60,
@@ -154,7 +155,7 @@ describe("what to practise today", () => {
       strength: strengthAfter(0, answers),
     });
     expect(progress.days.at(-1)?.counts.drill).toBe(1);
-    expect((await save("dativ")).status).toBe(400);
+    expect((await save(Array.from({ length: 601 }, () => true))).status).toBe(400);
   });
 });
 
@@ -170,7 +171,7 @@ describe("exam results", () => {
     expect((await api("/api/exams/writing", post(task, headers))).status).toBe(201);
     const exams = await api("/api/exams", { headers });
     expect(await exams.json()).toMatchObject({
-      readiness: { "telc-b1": [{}, { skill: "writing", low: 0, high: 0 }] },
+      readiness: { "telc-b1": [{}, { skill: "writing", score: { low: 0, high: 0 } }] },
     });
   });
 
@@ -189,7 +190,9 @@ describe("exam results", () => {
     }
     // 40% of the score is now 0–0. The remaining 60% is 67–83.
     expect(await (await api("/api/exams", { headers })).json()).toMatchObject({
-      readiness: { "goethe-b1": [{}, { skill: "writing", percent: 45, low: 40, high: 50 }] },
+      readiness: {
+        "goethe-b1": [{}, { skill: "writing", score: { percent: 45, low: 40, high: 50 } }],
+      },
     });
   });
 

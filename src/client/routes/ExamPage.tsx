@@ -118,14 +118,8 @@ function Ready({ exam, data }: { exam: Exam; data: ExamsResponse | undefined }) 
   );
 }
 
-function Skill({
-  skill,
-  pass,
-}: {
-  skill: SkillReadiness & { low?: number | null; high?: number | null };
-  pass: number;
-}) {
-  const { low, high, tried, parts, verdict } = skill;
+function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
+  const { score, tried, parts, verdict } = skill;
   return (
     <Card className="gap-5 p-6">
       <div className="flex items-start justify-between gap-3">
@@ -137,7 +131,7 @@ function Skill({
         </div>
         <Badge tone={VERDICTS[verdict].tone}>{VERDICTS[verdict].text}</Badge>
       </div>
-      {low == null || high == null ? (
+      {score === null ? (
         <>
           <div
             aria-hidden
@@ -157,9 +151,9 @@ function Skill({
       ) : (
         <>
           <Text as="p" variant="display" numeric>
-            {low}–{high}%
+            {score.low}–{score.high}%
           </Text>
-          <RangeBar low={low} high={high} pass={pass} />
+          <RangeBar low={score.low} high={score.high} pass={pass} />
           <Text variant="subhead" tone="secondary">
             From your latest try at each part. You need {pass}%.
           </Text>

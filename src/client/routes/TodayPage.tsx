@@ -276,7 +276,7 @@ function CardsStep({ today }: { today: Today }) {
   );
 }
 
-function ExamStep({ today }: { today: Today & { examRecorded?: boolean } }) {
+function ExamStep({ today }: { today: Today }) {
   const { examId, examDate } = today.profile;
   const exam = examId && EXAM_BY_ID.get(examId);
   if (!exam) return null;

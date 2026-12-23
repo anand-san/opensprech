@@ -110,14 +110,15 @@ describe("exam scoring", () => {
 
   it("only gives a verdict once every part was tried, and keeps a margin", () => {
     const exam = EXAMS[0]!;
-    expect(readiness(exam, "speaking", new Map([["planen", 90]])).verdict).toBe("unknown");
+    const score = (percent: number) => ({ percent, low: percent - 8, high: percent + 8 });
+    expect(readiness(exam, "speaking", new Map([["planen", score(90)]])).verdict).toBe("unknown");
     const at = (n: number) =>
       readiness(
         exam,
         "speaking",
         new Map([
-          ["planen", n],
-          ["praesentieren", n],
+          ["planen", score(n)],
+          ["praesentieren", score(n)],
         ]),
       ).verdict;
     expect([at(40), at(60), at(72)]).toEqual(["not-yet", "close", "ready"]);

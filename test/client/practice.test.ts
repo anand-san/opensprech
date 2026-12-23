@@ -60,7 +60,13 @@ it("shows the latest score range on each exam part", () => {
   client.setQueryData(["exams"], {
     readiness: {
       "telc-b1": [
-        { skill: "speaking", percent: 0, low: 0, high: 0, tried: 3, parts: 3, verdict: "not-yet" },
+        {
+          skill: "speaking",
+          score: { percent: 0, low: 0, high: 0 },
+          tried: 3,
+          parts: 3,
+          verdict: "not-yet",
+        },
       ],
     },
     outcomes: {},

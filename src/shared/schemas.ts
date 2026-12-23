@@ -46,7 +46,12 @@ export const startTalkSchema = z.discriminatedUnion("kind", [
     letterId: z.string().max(60).optional(),
     pace: paceSchema,
   }),
-  z.object({ kind: z.literal("words"), pace: paceSchema }),
+  z.object({
+    kind: z.literal("words"),
+    pace: paceSchema,
+    /** The cards just reviewed. Without them, the server picks. */
+    cardIds: z.array(z.string().min(1).max(64)).min(3).max(20).optional(),
+  }),
   z.object({
     kind: z.literal("exam"),
     examId: z.enum(EXAM_IDS),
@@ -115,7 +120,8 @@ export const lookupSchema = z.object({
 
 export const drillResultSchema = z.object({
   topic: z.enum(TOPIC_IDS),
-  answers: z.array(z.boolean()).min(1).max(60),
+  // A round is ten. A fast sprint can run far past that
+  answers: z.array(z.boolean()).min(1).max(600),
 });
 export type DrillResultInput = z.input<typeof drillResultSchema>;
 

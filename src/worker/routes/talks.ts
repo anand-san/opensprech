@@ -15,7 +15,6 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { z } from "zod";
 
 import type {
   Help,
@@ -83,10 +82,6 @@ export function sceneCard(scene: Scene, played: number): SceneCard {
   return { id, title, summary, category, level, mode, motif, place, register, played };
 }
 
-const talkWithCardsSchema = startTalkSchema.and(
-  z.object({ cardIds: z.array(z.string().min(1).max(64)).min(3).max(20).optional() }),
-);
-
 export const talkRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .get("/", async (c) => {
@@ -112,7 +107,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
   })
   .post("/", rateLimit, async (c) => {
     const user = c.get("user");
-    const input = await parseJson(c.req.raw, talkWithCardsSchema);
+    const input = await parseJson(c.req.raw, startTalkSchema);
     const profile = await getProfile(env.DB, user.id);
 
     let scene: Scene | undefined;

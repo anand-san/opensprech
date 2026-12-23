@@ -81,6 +81,8 @@ export interface Today {
   /** A finished conversation whose review is worth reading, or one still open. */
   openTalk: { id: string; title: string } | null;
   letters: { id: string; title: string; deadline: string }[];
+  /** How their exam went is written down. */
+  examRecorded: boolean;
   /** The last seven days, oldest first. */
   week: ActivityDay[];
 }

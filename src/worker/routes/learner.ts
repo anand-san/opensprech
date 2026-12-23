@@ -150,9 +150,10 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
+      examRecorded: outcome!.results.length > 0,
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };
-    return c.json({ ...today, examRecorded: outcome!.results.length > 0 });
+    return c.json(today);
   })
   .get("/profile", requireUser, async (c) => c.json(await getProfile(env.DB, c.get("user").id)))
   .patch("/profile", requireUser, rateLimit, async (c) => {
