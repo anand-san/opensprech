@@ -112,18 +112,18 @@ ${RULES}
       ],
     }),
   ]);
-  const said = learnerText(turns);
-  const proposed = keepReal(german.corrections, said);
+  const lines = turns.filter((t) => t.role === "learner").map((t) => t.text);
+  const proposed = keepReal(german.corrections, lines);
   const { corrections, native } = await secondOpinion({
     userId,
     corrections: proposed,
     native: german.native.filter(
       (n) =>
-        wasSaid(n.said, said) &&
+        lines.some((line) => wasSaid(n.said, line)) &&
         plain(n.said) !== plain(n.better) &&
         !proposed.some((c) => shareWords(c.wrong, n.said)),
     ),
-    lines: turns.filter((t) => t.role === "learner").map((t) => t.text),
+    lines,
     written: false,
   });
   return {
@@ -182,9 +182,10 @@ async function secondOpinion(input: {
 }): Promise<{ corrections: Correction[]; native: Tip[] }> {
   const { userId, corrections, native, lines, written } = input;
   if (!corrections.length && !native.length) return { corrections, native };
-  const around = (quote: string) => lines.find((line) => wasSaid(quote, line)) ?? quote;
-  try {
-    const checks = await structured({
+  const around = (quote: string) =>
+    lines.find((line) => wasSaid(quote, line)) ?? (written ? quote : undefined);
+  const check = () =>
+    structured({
       userId,
       purpose: "review check",
       careful: true,
@@ -227,11 +228,13 @@ async function secondOpinion(input: {
         },
       ],
     });
+  try {
+    const checks = await check().catch(check);
     return approved(corrections, native, checks);
-  } catch (error) {
-    // A review without the check is better than none, but only with the safe part
-    console.error("Review check failed", error instanceof Error ? error.message : error);
-    return { corrections: corrections.filter((c) => c.topic !== "word-choice"), native: [] };
+  } catch {
+    // Keep the rest of the review, but never teach an unchecked correction.
+    console.error("Review check failed twice");
+    return { corrections: [], native: [] };
   }
 }
 
@@ -246,12 +249,17 @@ export function approved(corrections: Correction[], native: Tip[], checks: Check
 }
 
 /** Drops corrections that quote something never said, change nothing audible, or repeat another. */
-export function keepReal(list: Correction[], said: string): Correction[] {
+export function keepReal(list: Correction[], lines: string[]): Correction[] {
   const seen = new Set<string>();
   return list
     .filter((c) => {
       const key = plain(c.wrong);
-      if (!wasSaid(c.wrong, said) || key === plain(c.right) || !plain(c.right)) return false;
+      if (
+        !lines.some((line) => wasSaid(c.wrong, line)) ||
+        key === plain(c.right) ||
+        !plain(c.right)
+      )
+        return false;
       // A "correction" three times as long is a rewrite, not a correction
       if (words(c.right).length > words(c.wrong).length * 2 + 3) return false;
       if (seen.has(key)) return false;

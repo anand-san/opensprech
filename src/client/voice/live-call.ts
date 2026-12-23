@@ -66,6 +66,7 @@ export class LiveCall implements Talking {
   private answer: { turn: number; at: number; heard: string; cut: boolean } | null = null;
   private byHand: boolean;
   private leaving = false;
+  private dropped = false;
 
   constructor(private options: LiveCallOptions) {
     this.byHand = options.turnsEnd === "button";
@@ -106,7 +107,7 @@ export class LiveCall implements Talking {
   async begin(): Promise<void> {
     this.set({ phase: "thinking" });
     const line = await this.options.dial(this.options.answer.url, (event) => this.on(event));
-    if (this.closed || this.state.phase === "over") {
+    if (this.closed || this.dropped || this.state.phase === "over") {
       line.hangUp();
       return;
     }
@@ -122,7 +123,7 @@ export class LiveCall implements Talking {
   /* ── what happens on the line ────────────────────────────────────────── */
 
   private on(event: LineEvent) {
-    if (this.closed || this.state.phase === "over") return;
+    if (this.closed || this.dropped || this.state.phase === "over") return;
     switch (event.type) {
       case "loudness":
         this.options.onLoudness?.(event.level);
@@ -159,7 +160,11 @@ export class LiveCall implements Talking {
     this.partnerUntil = Date.now();
     const said = this.answer ? this.log[this.answer.at]!.text : "";
     this.set({ live: "" });
-    if (!this.speaking.learner) this.yourTurn();
+    if (this.speaking.learner) {
+      this.set({ phase: "hearing", notice: null });
+      return;
+    }
+    this.yourTurn();
     // Usually Vapi hangs up at "Auf Wiederhören". Not at every way of saying goodbye
     if (saysGoodbye(said) && this.log.some((turn) => turn.role === "learner")) {
       this.after("goodbye", AFTER_GOODBYE, () => this.end());
@@ -377,9 +382,24 @@ export class LiveCall implements Talking {
   }
 
   private drop() {
-    if (this.closed || this.state.phase === "over") return;
+    if (this.closed || this.dropped || this.state.phase === "over") return;
+    this.dropped = true;
     this.hangUp();
-    this.options.dropped();
+    this.set({ phase: "thinking", live: "", saying: "" });
+    void this.handOver();
+  }
+
+  /** The next reply needs the whole transcript, even after a long outage. */
+  private async handOver() {
+    try {
+      await this.saved();
+    } catch {
+      if (this.closed || this.state.phase === "over") return;
+      this.set({ notice: "The line dropped. Trying to save your words…" });
+      this.after("save", 5, () => void this.handOver());
+      return;
+    }
+    if (!this.closed && this.state.phase !== "over") this.options.dropped();
   }
 
   end() {

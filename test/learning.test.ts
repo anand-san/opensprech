@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import type {
   Card,
@@ -16,6 +16,7 @@ import type {
   TurnEvent,
 } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import { checkModelSchema } from "@/shared/schemas.ts";
 import { addDays, strengthAfter, weekOf } from "@/worker/lib/learner.ts";
 import { feminineRole } from "@/worker/lib/people.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
@@ -140,6 +141,10 @@ describe("a conversation", () => {
     const talk = await startTalk(headers);
     const deadline = await say(headers, talk.id, "Ich brauche die Heizung bis morgen.");
     expect(deadline.at(-1)).toEqual({ type: "done", ended: false });
+    const first = await say(headers, talk.id, "Bis morgen brauche ich den Ausweis.");
+    expect(first.at(-1)).toEqual({ type: "done", ended: false });
+    expect(saysGoodbye("Bis dann habe ich Zeit.")).toBe(false);
+    expect(saysGoodbye("Bis später!")).toBe(true);
     const bye = await say(headers, talk.id, "Gut, danke. Auf Wiederhören!");
     expect(bye.at(-1)).toEqual({ type: "done", ended: true });
 
@@ -202,14 +207,94 @@ describe("a conversation", () => {
     expect(reps).toMatchObject({ "der Schaden": 1, melden: 1, "die Versicherung": 0 });
   });
 
+  it("doesn't join quotes across learner turns", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await say(headers, talk.id, "Ich habe nicht …");
+    await say(headers, talk.id, "Zeit hätte ich morgen.");
+    const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    expect(done.review?.corrections).toEqual([]);
+    expect(await json(api("/api/cards", { headers }))).toMatchObject({ cards: [] });
+  });
+
+  it.each([1, 2])(
+    "keeps the review after %i failed checks and only saves checked corrections",
+    async (failures) => {
+      const { headers } = await signedInUser();
+      const talk = await startTalk(headers);
+      await say(headers, talk.id, "Ich habe nicht Zeit.");
+      const check = vi.spyOn(checkModelSchema, "parse");
+      for (let i = 0; i < failures; i++) {
+        check.mockImplementationOnce(() => {
+          throw new Error("Check unavailable");
+        });
+      }
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+        expect(check).toHaveBeenCalledTimes(2);
+        expect(done.review?.summary).toBeTruthy();
+        const verified = failures === 1 ? 1 : 0;
+        expect(done.review?.corrections).toHaveLength(verified);
+        const { cards } = await json<{ cards: Card[] }>(api("/api/cards", { headers }));
+        expect(cards).toHaveLength(verified);
+      } finally {
+        check.mockRestore();
+        log.mockRestore();
+      }
+    },
+  );
+
+  it("rolls back a failed finish and saves all results on retry", async () => {
+    const { headers, user } = await signedInUser();
+    const mistakes = () =>
+      env.DB.prepare("SELECT mistakes FROM topic_progress WHERE user_id = ? AND topic = 'negation'")
+        .bind(user.id)
+        .first<number>("mistakes");
+    const talk = await startTalk(headers, {
+      kind: "exam",
+      examId: "goethe-b1",
+      partId: "praesentieren",
+      promptId: "auto",
+    });
+    await say(headers, talk.id, "Ich habe nicht Zeit.");
+    const finish = () => api(`/api/talks/${talk.id}/finish`, post({}, headers));
+    await env.DB.prepare(`CREATE TRIGGER fail_exam BEFORE INSERT ON exam_attempt
+      BEGIN SELECT RAISE(ABORT, 'Failed to save exam'); END`).run();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect((await finish()).status).toBe(500);
+    } finally {
+      log.mockRestore();
+      await env.DB.prepare("DROP TRIGGER fail_exam").run();
+    }
+    expect(await json(api(`/api/talks/${talk.id}`, { headers }))).toMatchObject({
+      status: "active",
+      review: null,
+      exam: null,
+    });
+    expect(await json(api("/api/cards", { headers }))).toMatchObject({ cards: [] });
+    expect(await mistakes()).toBeNull();
+    const done = await json<Talk>(finish());
+    expect(done.status).toBe("done");
+    expect(await json<Talk>(finish())).toEqual(done);
+    expect(await mistakes()).toBe(1);
+    expect(done.review?.corrections).toHaveLength(1);
+    expect(done.exam?.examId).toBe("goethe-b1");
+    expect((await json<{ cards: Card[] }>(api("/api/cards", { headers }))).cards).toHaveLength(1);
+    expect((await json<Today>(api("/api/today", { headers }))).week.at(-1)?.counts.exam).toBe(1);
+  });
+
   it("finishes once, even when asked twice", async () => {
     const { headers } = await signedInUser();
     const talk = await startTalk(headers);
     await say(headers, talk.id, HEATING);
-    await Promise.all([
-      api(`/api/talks/${talk.id}/finish`, post({}, headers)),
-      api(`/api/talks/${talk.id}/finish`, post({}, headers)),
+    const [first, second] = await Promise.all([
+      json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers))),
+      json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers))),
     ]);
+    expect(first.status).toBe("done");
+    expect(second).toEqual(first);
     const today = await json<Today>(api("/api/today", { headers }));
     expect(today.week.at(-1)?.counts.talk).toBe(1);
     const after = await api(`/api/talks/${talk.id}/turn`, post({ text: "Hallo?" }, headers));
@@ -224,6 +309,17 @@ describe("a conversation", () => {
     expect(done.status).toBe("empty");
     expect((await json<Today>(api("/api/today", { headers }))).allowance.talk.used).toBe(0);
     expect((await json<{ talks: unknown[] }>(api("/api/talks", { headers }))).talks).toEqual([]);
+  });
+
+  it("refunds an empty talk only once when two finishes race", async () => {
+    const { headers } = await signedInUser();
+    await startTalk(headers);
+    const talk = await startTalk(headers);
+    const finish = () => json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    const [first, second] = await Promise.all([finish(), finish()]);
+    expect(first.status).toBe("empty");
+    expect(second).toEqual(first);
+    expect((await json<Today>(api("/api/today", { headers }))).allowance.talk.used).toBe(1);
   });
 
   it("collects a long answer without interrupting", async () => {
@@ -243,10 +339,12 @@ describe("a conversation", () => {
       ),
     );
     expect(first.map((e) => e.type)).toEqual(["heard", "done"]);
+    const last = await events(await api(`/api/talks/${talk.id}/turn`, sound(headers, "")));
+    expect(last.some((event) => event.type === "delta")).toBe(true);
     const nothing = await events(await api(`/api/talks/${talk.id}/turn`, sound(headers, "")));
     expect(nothing.map((e) => e.type)).toEqual(["heard", "done"]);
     const { turns } = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
-    expect(turns.map((t) => t.role)).toEqual(["partner", "learner"]);
+    expect(turns.map((t) => t.role)).toEqual(["partner", "learner", "partner"]);
   });
 
   it("checks input and keeps other people out", async () => {

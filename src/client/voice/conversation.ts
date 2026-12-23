@@ -111,7 +111,7 @@ export class Conversation implements Talking {
   private skipped = false;
   private nudges = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private parts: Promise<void> = Promise.resolve();
+  private pending: Promise<void> = Promise.resolve();
   private aborter = new AbortController();
 
   constructor(private options: ConversationOptions) {
@@ -129,8 +129,7 @@ export class Conversation implements Talking {
     };
   }
 
-  /** Every turn goes through the server anyway. */
-  saved = () => Promise.resolve();
+  saved = () => this.pending;
 
   getState = (): ConversationState => this.state;
   subscribe = (listener: () => void): (() => void) => {
@@ -158,6 +157,7 @@ export class Conversation implements Talking {
     if (this.options.turnsEnd === value) return;
     this.options.turnsEnd = value;
     if (this.state.phase === "listening") this.yourTurn();
+    else if (this.state.phase === "hearing" && value === "auto") this.mic?.release();
   }
 
   /** Call from a click: browsers want one before sound and microphone. */
@@ -217,7 +217,7 @@ export class Conversation implements Talking {
     const input = { kind: "sound", ...heard } as const;
     if (heard.more) {
       // Still talking: write this part down in the background
-      this.parts = this.parts.then(() => this.write(input));
+      this.pending = this.pending.then(() => this.write(input));
       return;
     }
     void this.take(input);
@@ -239,7 +239,7 @@ export class Conversation implements Talking {
   }
 
   private async take(input: TurnRequest): Promise<void> {
-    if (this.busy || this.closed || this.state.phase === "over") return;
+    if (this.busy || this.closed) return;
     this.busy = true;
     this.skipped = false;
     clearTimeout(this.timer);
@@ -256,18 +256,22 @@ export class Conversation implements Talking {
     let speaking: Promise<void> = Promise.resolve();
     const utter = (sentences: string[]) => {
       for (const sentence of sentences) {
-        if (this.skipped) return;
+        if (this.skipped || this.closed) return;
         this.set({ phase: "speaking" });
         speaking = this.options.speaker.say(sentence, this.options.person);
       }
     };
+    const parts = this.pending;
+    const saved = Promise.withResolvers<void>();
+    this.pending = saved.promise;
     try {
-      await this.parts;
+      await parts;
       for await (const event of this.options.send(input, this.aborter.signal)) {
         if (event.type === "heard" && input.kind === "sound" && event.text) {
           understood = true;
           this.addTurn("learner", event.text);
         } else if (event.type === "delta") {
+          understood = true;
           live += event.text;
           unsaid += event.text;
           this.set({ live });
@@ -280,6 +284,9 @@ export class Conversation implements Talking {
       utter(takeSentences(unsaid, true)[0]);
     } catch (error) {
       notice = this.explain(error);
+    } finally {
+      // Hanging up waits for the server, not for the device to finish speaking.
+      saved.resolve();
     }
     if (this.closed) return;
     if (live.trim()) this.addTurn("partner", live.trim());
@@ -361,16 +368,18 @@ export class Conversation implements Talking {
 
   /** Leaves the talk: nothing more is heard or said. */
   end() {
+    if (this.closed) return;
     clearTimeout(this.timer);
     this.options.speaker.stop();
     this.mic?.close();
     this.mic = null;
     this.set({ phase: "over" });
+    // Let submitted turns finish, but never start listening or speaking again.
+    this.closed = true;
   }
 
   close() {
     this.end();
-    this.closed = true;
     this.aborter.abort();
     this.listeners.clear();
   }

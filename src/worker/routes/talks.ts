@@ -43,13 +43,7 @@ import {
 import { type Message, streamReply, structured, transcribe } from "../lib/ai.ts";
 import { addCards, gradeCards, type NewCard } from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
-import {
-  getProfile,
-  localDay,
-  recordActivity,
-  recordMistake,
-  useAllowance,
-} from "../lib/learner.ts";
+import { getProfile, localDay, recordMistake, useAllowance } from "../lib/learner.ts";
 import { makePerson } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, settleTalk } from "../lib/live.ts";
 import { capture } from "../lib/posthog.ts";
@@ -280,13 +274,15 @@ export const talkRoutes = new Hono<AuthedEnv>()
       if (said.kind !== "start" && said.kind !== "silence") {
         await send({ type: "heard", text: said.text });
       }
-      // Nothing was heard, or a talk is still going on: no answer yet
-      if ((said.kind === "sound" && !said.text) || said.more) {
+      // A silent last chunk can still finish an answer we wrote down earlier.
+      const last = turns.at(-1);
+      const answer = said.kind === "sound" && last?.role === "learner" ? last.text : said.text;
+      if (said.more || (said.kind === "sound" && !answer)) {
         await send({ type: "done", ended: false });
         return;
       }
       // Whoever says goodbye may leave: the character says it back, and that's it
-      const leaving = saysGoodbye(said.text);
+      const leaving = saysGoodbye(answer);
       try {
         const reply = await streamReply({
           userId: user.id,
@@ -399,17 +395,17 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
   const metrics = measure(turns);
   if (metrics.words < 3) {
     // Hung up without talking: nothing to review, and it shouldn't cost a conversation
-    await env.DB.batch([
-      env.DB.prepare("UPDATE talk SET status = 'empty', ended_at = ? WHERE id = ?").bind(
-        now.toISOString(),
-        row.id,
-      ),
+    const [claimed] = await env.DB.batch([
       env.DB.prepare(
-        `UPDATE usage SET count = MAX(0, count - 1) WHERE user_id = ?1 AND kind = ?2
+        "UPDATE talk SET status = 'empty', ended_at = ? WHERE id = ? AND user_id = ? AND status = 'active'",
+      ).bind(now.toISOString(), row.id, userId),
+      env.DB.prepare(
+        `UPDATE usage SET count = MAX(0, count - 1) WHERE changes() = 1 AND user_id = ?1 AND kind = ?2
          AND period = (SELECT period FROM usage WHERE user_id = ?1 AND kind = ?2 ORDER BY rowid DESC LIMIT 1)`,
       ).bind(userId, row.kind === "exam" ? "exam" : "talk"),
     ]);
-    row.status = "empty";
+    if (claimed!.meta.changes === 0) Object.assign(row, await loadTalk(env.DB, userId, row.id));
+    else Object.assign(row, { status: "empty", ended_at: now.toISOString() });
     return;
   }
 
@@ -430,27 +426,13 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     used: said.some((text) => usesEntry(word.de, text)),
   }));
 
-  // Two finishes at once (a double click, a retry) must not count twice
-  const claimed = await env.DB.prepare(
-    "UPDATE talk SET status = 'done', review = ?, metrics = ?, words = ?, ended_at = ? WHERE id = ? AND status = 'active'",
-  )
-    .bind(
-      JSON.stringify(review),
-      JSON.stringify(metrics),
-      JSON.stringify(words),
-      now.toISOString(),
-      row.id,
-    )
-    .run();
-  Object.assign(row, {
+  const done = {
     status: "done",
     review: JSON.stringify(review),
     metrics: JSON.stringify(metrics),
     words: JSON.stringify(words),
     ended_at: now.toISOString(),
-  });
-  if (claimed.meta.changes === 0) return;
-
+  };
   const day = localDay(profile.timezone, now);
   const mistakes: NewCard[] = review.corrections.map((correction) => ({
     kind: "mistake",
@@ -460,7 +442,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     why: correction.why,
     source: `talk:${row.id}`,
   }));
-  await env.DB.batch([
+  const results = [
     ...(await addCards(env.DB, userId, mistakes, now)),
     // Saying a word in a conversation is the best proof that it's known
     ...(await gradeCards(
@@ -470,7 +452,6 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
       now,
     )),
     ...review.corrections.map((correction) => recordMistake(env.DB, userId, correction.topic)),
-    recordActivity(env.DB, userId, day, row.kind === "exam" ? "exam" : "talk"),
     ...(exam
       ? [
           env.DB.prepare(
@@ -489,7 +470,27 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
           ),
         ]
       : []),
-  ]);
+  ];
+  try {
+    await env.DB.batch([
+      // A second finish gets no user id. The NOT NULL constraint stops the whole batch.
+      env.DB.prepare(
+        `INSERT INTO activity (user_id, day, kind, count)
+         VALUES ((SELECT user_id FROM talk WHERE id = ? AND user_id = ? AND status = 'active'), ?, ?, 1)
+         ON CONFLICT (user_id, day, kind) DO UPDATE SET count = count + 1`,
+      ).bind(row.id, userId, day, row.kind === "exam" ? "exam" : "talk"),
+      env.DB.prepare(
+        "UPDATE talk SET status = 'done', review = ?, metrics = ?, words = ?, ended_at = ? WHERE id = ? AND user_id = ?",
+      ).bind(done.review, done.metrics, done.words, done.ended_at, row.id, userId),
+      ...results,
+    ]);
+  } catch (error) {
+    const stored = await loadTalk(env.DB, userId, row.id);
+    if (stored.status === "active") throw error;
+    Object.assign(row, stored);
+    return;
+  }
+  Object.assign(row, done);
   capture("talk finished", userId, {
     kind: row.kind,
     scene: row.scene_id,
