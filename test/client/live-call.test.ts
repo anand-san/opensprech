@@ -130,6 +130,34 @@ describe("a live call", () => {
     expect(said()).toEqual(["p: Wann?", "l: Am Montag. Oder am Dienstag.", "p: Gut."]);
   });
 
+  it("leaves out an answer that was dropped because the learner went on", async () => {
+    const { on, said, partner } = await stage();
+    await partner("Was kann ich für Sie tun?");
+    on({ type: "speech", role: "learner", on: true });
+    on({ type: "heard", role: "learner", text: "Ich möchte.", final: true });
+    on({ type: "plans", text: "Was möchten Sie denn? ", turn: 5 });
+    on({ type: "heard", role: "learner", text: "Einen Termin.", final: true });
+    on({ type: "speech", role: "learner", on: false });
+    on({ type: "plans", text: "Gern, wann passt es Ihnen?", turn: 5 });
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "says", text: "Was möchten Sie denn? Gern, wann passt es Ihnen?", turn: 5 });
+    expect(said()).toEqual([
+      "p: Was kann ich für Sie tun?",
+      "l: Ich möchte. Einen Termin.",
+      "p: Gern, wann passt es Ihnen?",
+    ]);
+  });
+
+  it("writes down what was understood but never confirmed, once it's answered", async () => {
+    const { on, said, partner } = await stage();
+    await partner("Was ist denn los?");
+    on({ type: "speech", role: "learner", on: true });
+    on({ type: "heard", role: "learner", text: "es ist sehr kalt", final: false });
+    on({ type: "speech", role: "learner", on: false });
+    await partner("Seit wann?");
+    expect(said()).toEqual(["p: Was ist denn los?", "l: es ist sehr kalt", "p: Seit wann?"]);
+  });
+
   it("only keeps what was heard of a sentence that was cut off", async () => {
     const { on, said, learner } = await stage();
     on({ type: "speech", role: "partner", on: true });
@@ -311,6 +339,11 @@ describe("what comes down the line", () => {
       turn: 2,
     });
     expect(readMessage({ type: "assistant.speechStarted" })).toBeNull();
+    expect(readMessage({ type: "voice-input", input: "Hallo", turn: 2 })).toEqual({
+      type: "plans",
+      text: "Hallo",
+      turn: 2,
+    });
   });
 
   it("tells a broken call from a finished one", () => {

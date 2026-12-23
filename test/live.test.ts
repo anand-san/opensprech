@@ -340,6 +340,33 @@ describe("what Vapi is asked for", () => {
     expect(startSpeakingPlan?.transcriptionEndpointingPlan?.onPunctuationSeconds).toBe(3);
   });
 
+  it("answers a finished sentence sooner than one that's still going on", () => {
+    const rules = (patience: number) =>
+      assistantFor({ ...options, patience }).startSpeakingPlan?.customEndpointingRules as
+        | { type: string; regex?: string; timeoutSeconds: number }[]
+        | undefined;
+    const wait = (said: string) =>
+      rules(2)!.find((r) => r.type === "customer" && new RegExp(r.regex!, "i").test(said))
+        ?.timeoutSeconds;
+    for (const said of ["Ja.", "Nein, danke.", "Wie bitte?", "Danke sehr.", "Was kostet das?"]) {
+      expect(wait(said), said).toBe(0.3);
+    }
+    for (const said of ["Ich möchte.", "Ja, weil", "Ich brauche einen", "Hier ist.", "Äh."]) {
+      expect(wait(said), said).toBe(3);
+    }
+    for (const said of ["Ich habe am Montag Zeit.", "Meine Heizung ist kalt.", "Und Sie."]) {
+      expect(wait(said), said).toBeUndefined();
+    }
+    // Somebody who says themselves when they're done
+    expect(rules(4)).toBeUndefined();
+  });
+
+  it("doesn't filter quiet words out as noise", () => {
+    expect(assistantFor(options).backgroundSpeechDenoisingPlan).toEqual({
+      smartDenoisingPlan: { enabled: false },
+    });
+  });
+
   it("resumes with only the last 30 turns and 500 characters each", () => {
     const turns = Array.from({ length: 32 }, (_, i) => ({
       role: "learner" as const,

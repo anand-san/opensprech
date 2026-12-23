@@ -41,6 +41,7 @@ const RULES = `Rules for corrections:
 - Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words.
 - "right" is the same stretch, corrected, with nothing else changed.
 - Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
+- The machine puts full stops at pauses and often leaves out question marks and commas. If a stretch is right when it's read as two sentences ("Für das Geschenk? Ich weiß nicht."), it isn't a mistake. A sentence that breaks off ("weil ich bin") isn't one either: never guess how it would have gone on.
 - Colloquial German that natives use is right: "ich hab", "nee", "wegen dem". So are short answers without a verb. But a verb that isn't at the end after weil, dass, wenn or ob is a mistake, even if you've heard natives say it: learners have to get that right first.
 - A missing article ("ich habe Termin") is a mistake too, except where German has none ("ich habe Hunger", "ich bin Lehrerin").
 - Only the language counts here, not what they decided to say.

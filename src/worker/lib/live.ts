@@ -60,6 +60,16 @@ export function recentTurns(turns: CallOptions["turns"]) {
   return turns.slice(-30).map(({ role, text }) => ({ role, text: text.slice(0, 500) }));
 }
 
+/**
+ * How long a pause may last, by what was said before it. The first that fits counts:
+ * a question or "Ja." gets its answer at once, "ich möchte …" gets time.
+ */
+const FINISHED =
+  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte)[\\s,.!?]*)+$|\\?\\s*$";
+const UNFINISHED =
+  "(^|\\s)(und|oder|aber|weil|dass|denn|wenn|ob|also|äh|ähm|hm|für|von|im|am|in|zur|zum|beim|ohne|dem|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|kein|keine|keinen|sehr|(ich|wir) (möchten?|haben?|hab|bin|sind|will|wollen|kann|können|muss|müssen|brauchen?|war|waren)|(aber|weil|dass|wenn|ob) (ich|wir|er|sie|es|du|das)|und (ich|wir|er|es|das)|es gibt|hier (ist|spricht)|heiße|name ist)[\\s.,…]*$";
+const anyCase = [{ type: "ignore-case" as const, enabled: true }];
+
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
   const { scene, person, pace, level, words, before, turns, patience, rate, seconds } = options;
@@ -108,9 +118,32 @@ export function assistantFor(options: CallOptions): Assistant {
       "Tschau",
       "Ciao",
     ],
+    // Vapi filters noise unless told not to, and took quiet or foreign-sounding words for noise
+    backgroundSpeechDenoisingPlan: { smartDenoisingPlan: { enabled: false } },
     startSpeakingPlan: {
       waitSeconds: 0.4,
       smartEndpointingPlan: { provider: "vapi" },
+      // Whoever says themselves when they're done (patience 4) isn't answered at a pause
+      ...(patience < 4 && {
+        customEndpointingRules: [
+          { type: "customer", regex: FINISHED, regexOptions: anyCase, timeoutSeconds: 0.3 },
+          {
+            type: "customer",
+            regex: UNFINISHED,
+            regexOptions: anyCase,
+            timeoutSeconds: between(1.5, patience + 1, 5),
+          },
+          // Numbers come in pieces: "0176 … 555 … 0123"
+          {
+            type: "both",
+            assistantRegex: "nummer|geburtsdatum|iban|buchstabier",
+            assistantRegexOptions: anyCase,
+            customerRegex: "\\d[\\s.,]*$",
+            customerRegexOptions: anyCase,
+            timeoutSeconds: between(1.2, patience + 0.5, 4),
+          },
+        ],
+      }),
       // Azure puts a full stop at every pause, so the first of these is the one that counts
       transcriptionEndpointingPlan: {
         onPunctuationSeconds: between(0.2, patience - 1, 3),
@@ -149,6 +182,7 @@ export function assistantFor(options: CallOptions): Assistant {
       "status-update",
       "transcript",
       "user-interrupted",
+      "voice-input",
       // One value too few in the package's types: it takes a list
     ] as unknown as Assistant["clientMessages"],
   };

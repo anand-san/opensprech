@@ -12,6 +12,8 @@ export type LineEvent =
   | { type: "heard"; role: Turn["role"]; text: string; final: boolean }
   /** What they're saying, as it was written, the moment they start. `turn` tells sentences of one answer from the next answer. */
   | { type: "says"; text: string; turn: number }
+  /** What goes to their voice next, a second before it's heard. It may still be dropped. */
+  | { type: "plans"; text: string; turn: number }
   /** They stopped because you spoke. */
   | { type: "interrupted" }
   /** How loud they are, 0 to 1. */
@@ -41,6 +43,7 @@ type Message =
       transcript: string;
     }
   | { type: "assistant.speechStarted"; text?: string; turn?: number }
+  | { type: "voice-input"; input?: string; turn?: number }
   | { type: "user-interrupted" }
   | { type: "status-update"; status: string; endedReason?: string };
 
@@ -76,6 +79,8 @@ export function readMessage(message: Message): LineEvent | null {
       return message.text?.trim()
         ? { type: "says", text: message.text.trim(), turn: message.turn ?? 0 }
         : null;
+    case "voice-input":
+      return message.input ? { type: "plans", text: message.input, turn: message.turn ?? 0 } : null;
     case "user-interrupted":
       return { type: "interrupted" };
     default:

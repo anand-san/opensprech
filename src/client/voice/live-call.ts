@@ -64,6 +64,10 @@ export class LiveCall implements Talking {
   private partnerUntil = 0;
   /** What they're saying: which answer it is, and where it's written down. */
   private answer: { turn: number; at: number; heard: string; cut: boolean } | null = null;
+  /** What was sent to their voice for the coming answer, and how much of it was dropped again. */
+  private planned = { turn: -1, text: "", dropped: "" };
+  /** Understood, but never confirmed. */
+  private unsure = "";
   private byHand: boolean;
   private leaving = false;
   private dropped = false;
@@ -132,8 +136,14 @@ export class LiveCall implements Talking {
         if (event.role === "partner") this.partnerSpeaks(event.on);
         else this.learnerSpeaks(event.on);
         return;
+      case "plans":
+        if (event.turn !== this.planned.turn) {
+          this.planned = { turn: event.turn, text: "", dropped: "" };
+        }
+        this.planned.text += event.text;
+        return;
       case "says":
-        this.partnerSays(event.text, event.turn);
+        this.partnerSays(this.withoutDropped(event.text, event.turn), event.turn);
         return;
       case "heard":
         if (event.role === "partner") this.partnerWasHeard(event.text, event.final);
@@ -151,6 +161,8 @@ export class LiveCall implements Talking {
   private partnerSpeaks(on: boolean) {
     this.speaking.partner = on;
     if (on) {
+      // They answer what they understood, also when nobody confirmed it
+      if (this.unsure && !this.speaking.learner) this.learnerWasHeard(this.unsure, true);
       this.cancel("silence", "answer", "goodbye");
       this.partnerSince = Date.now();
       this.answer = null;
@@ -169,6 +181,18 @@ export class LiveCall implements Talking {
     if (saysGoodbye(said) && this.log.some((turn) => turn.role === "learner")) {
       this.after("goodbye", AFTER_GOODBYE, () => this.end());
     }
+  }
+
+  /**
+   * The learner paused, an answer was written, then they went on: Vapi writes a
+   * new one but announces both. Only the second is ever heard.
+   */
+  private withoutDropped(text: string, turn: number): string {
+    const { dropped } = this.planned;
+    if (turn !== this.planned.turn || !dropped) return text;
+    const plain = (value: string) => value.replace(/\s+/g, " ").trim();
+    const [all, gone] = [plain(text), plain(dropped)];
+    return (all.startsWith(gone) && all.slice(gone.length).trim()) || text;
   }
 
   private partnerSays(text: string, turn: number) {
@@ -219,9 +243,12 @@ export class LiveCall implements Talking {
     const at = this.learnerTurn();
     const before = at === null ? "" : this.log[at]!.text;
     if (!final) {
+      this.unsure = text;
       this.set({ saying: joinSpeech(before, text) });
       return;
     }
+    this.unsure = "";
+    if (!this.speaking.partner) this.planned.dropped = this.planned.text;
     this.set({ saying: "" });
     let said = text;
     if (at === null) {
