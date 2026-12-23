@@ -19,17 +19,14 @@ export function TrainPage() {
   const levels = ["A1", "A2", "B1", "B2"] as const;
   return (
     <>
-      <PageHeader
-        title="Train"
-        description="Ten sentences at a time. What goes wrong when you talk moves to the front."
-      />
+      <PageHeader title="Train" description="Ten sentences at a time. Your mistakes come first." />
       <div className="grid gap-4 md:grid-cols-2">
         {next && today && (
           <Card variant="accent" interactive asChild className="min-h-44 gap-2 p-6">
             <Link to={`/app/train/${next.id}`}>
               <Text as="span" variant="subhead">
                 {today.drill.reason === "mistakes"
-                  ? "From your conversations"
+                  ? "From your mistakes"
                   : today.drill.reason === "weak"
                     ? "Worth another round"
                     : "Next for you"}

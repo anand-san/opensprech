@@ -77,15 +77,18 @@ export const examRoutes = new Hono<AuthedEnv>()
     };
     for (const exam of EXAMS) {
       // Newest first, so the first one seen per part is the latest
-      const latest = new Map<string, number>();
-      for (const row of attempts.results) {
-        if (row.exam_id === exam.id && !latest.has(row.part_id))
-          latest.set(row.part_id, row.percent);
+      const latest = new Map<string, ExamFeedback>();
+      for (const attempt of response.attempts) {
+        if (attempt.examId === exam.id && !latest.has(attempt.partId))
+          latest.set(attempt.partId, attempt.feedback);
       }
-      response.readiness[exam.id] = [
-        readiness(exam, "speaking", latest),
-        readiness(exam, "writing", latest),
-      ];
+      const scores = (key: "percent" | "low" | "high") =>
+        new Map([...latest].map(([part, feedback]) => [part, feedback[key]]));
+      response.readiness[exam.id] = (["speaking", "writing"] as const).map((skill) => ({
+        ...readiness(exam, skill, scores("percent")),
+        low: readiness(exam, skill, scores("low")).percent,
+        high: readiness(exam, skill, scores("high")).percent,
+      }));
     }
     return c.json(response);
   })

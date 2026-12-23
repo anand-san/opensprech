@@ -5,6 +5,7 @@
  */
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
+import { z } from "zod";
 
 import type { SpeechCheck, WordEntry } from "@/shared/api.ts";
 import { matchSpoken } from "@/shared/german/text.ts";
@@ -67,11 +68,19 @@ export const speechRoutes = new Hono<AuthedEnv>()
     return c.json(result);
   });
 
+// A fast sprint can run past 60 answers. Keep it one round in the activity log.
+const trainingSchema = drillResultSchema.or(
+  drillResultSchema.extend({
+    topic: z.literal("gender"),
+    answers: z.array(z.boolean()).min(1).max(600),
+  }),
+);
+
 export const trainingRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .post("/", rateLimit, async (c) => {
     const userId = c.get("user").id;
-    const { topic, answers } = await parseJson(c.req.raw, drillResultSchema);
+    const { topic, answers } = await parseJson(c.req.raw, trainingSchema);
     const day = localDay((await getProfile(env.DB, userId)).timezone);
     await env.DB.batch([
       await recordDrill(env.DB, userId, topic, answers),

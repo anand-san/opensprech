@@ -220,9 +220,9 @@ function DrillStep({ today }: { today: Today }) {
       title={topic.title}
       text={
         reason === "mistakes"
-          ? `It went wrong ${mistakes === 1 ? "once" : `${mistakes} times`} when you spoke.`
+          ? `You made ${mistakes === 1 ? "one mistake" : `${mistakes} mistakes`} here.`
           : reason === "weak"
-            ? "Shaky last time. Ten sentences help."
+            ? "Time for another round."
             : `New for you: ${topic.rule}`
       }
       art={
@@ -276,12 +276,13 @@ function CardsStep({ today }: { today: Today }) {
   );
 }
 
-function ExamStep({ today }: { today: Today }) {
+function ExamStep({ today }: { today: Today & { examRecorded?: boolean } }) {
   const { examId, examDate } = today.profile;
   const exam = examId && EXAM_BY_ID.get(examId);
   if (!exam) return null;
   const days = examDate ? daysBetween(today.day, examDate) : null;
   if (days !== null && days < 0) {
+    if (today.examRecorded) return null;
     return (
       <Card variant="inset" className="flex-row flex-wrap items-center gap-4">
         <Text className="flex-1">

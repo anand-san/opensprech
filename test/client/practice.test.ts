@@ -1,0 +1,124 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { expect, it, vi } from "vite-plus/test";
+
+import { api } from "@/client/lib/api.ts";
+import { nextReview } from "@/client/routes/CardsPage.tsx";
+import { ExamPage } from "@/client/routes/ExamPage.tsx";
+import { saveSprint } from "@/client/routes/SprintPage.tsx";
+import { TodayPage } from "@/client/routes/TodayPage.tsx";
+import { TrainPage } from "@/client/routes/TrainPage.tsx";
+import type { Card } from "@/shared/api.ts";
+import { NOUNS } from "@/shared/german/nouns.ts";
+
+vi.mock("@/client/routes/AppLayout.tsx", () => ({}));
+vi.mock("@/client/routes/WelcomePage.tsx", () => ({
+  LEVEL_TEXT: { A1: {}, A2: {}, B1: {}, B2: {} },
+}));
+
+function render(client: QueryClient, page: () => React.ReactNode) {
+  return renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client },
+      createElement(MemoryRouter, {}, createElement(page)),
+    ),
+  );
+}
+
+it("doesn't call a writing mistake a speaking mistake or ask for a saved result", () => {
+  const client = new QueryClient();
+  const today = {
+    day: "2026-12-23",
+    week: [],
+    letters: [],
+    name: "",
+    cards: { due: 0, total: 0 },
+    drill: { topic: "negation", reason: "mistakes", mistakes: 1 },
+    profile: { examId: "telc-b1", examDate: "2026-12-22" },
+    allowance: { talk: { limit: 3, used: 1 } },
+    scene: { id: "scene", mode: "in-person", level: "A2" },
+  };
+  client.setQueryData(["today"], today);
+  const home = render(client, TodayPage);
+  expect(home).toContain("Enter your result");
+  expect(home).toContain("You made one mistake here.");
+  expect(render(client, TrainPage)).toContain("From your mistakes");
+  client.setQueryData(["today"], { ...today, examRecorded: true });
+  expect(render(client, TodayPage)).not.toContain("Enter your result");
+});
+
+it("shows the latest score range on each exam part", () => {
+  const client = new QueryClient();
+  client.setQueryData(["today"], {
+    day: "2026-12-23",
+    profile: { examId: "telc-b1", examDate: null },
+    allowance: { exam: { limit: 2, used: 0 } },
+  });
+  client.setQueryData(["exams"], {
+    readiness: {
+      "telc-b1": [
+        { skill: "speaking", percent: 0, low: 0, high: 0, tried: 3, parts: 3, verdict: "not-yet" },
+      ],
+    },
+    outcomes: {},
+    attempts: [
+      {
+        examId: "telc-b1",
+        partId: "brief",
+        id: "a",
+        createdAt: "2026-12-22",
+        feedback: { low: 67, high: 83, percent: 75 },
+      },
+      {
+        examId: "telc-b1",
+        partId: "brief",
+        id: "b",
+        createdAt: "2026-12-20",
+        feedback: { low: 0, high: 0, percent: 0 },
+      },
+    ],
+  });
+  const html = render(client, ExamPage);
+  expect(html.match(/67–83%/g)).toHaveLength(2);
+  expect(html).not.toContain("75%");
+  expect(html).toContain("Between 0 and 0 percent");
+});
+
+const card = { id: "1", kind: "word", front: "der Termin" } as Card;
+
+it("only grades once and stops after two practice returns", async () => {
+  const save = vi.spyOn(api, "reviewCard").mockResolvedValue({ card });
+  let queue = [{ card, practice: 0 }];
+  for (const practice of [1, 2]) {
+    queue = await nextReview(queue, "again");
+    expect(queue).toEqual([{ card, practice }]);
+  }
+  expect(await nextReview(queue, "again")).toEqual([]);
+  expect(save).toHaveBeenCalledExactlyOnceWith(card.id, "again");
+  save.mockRestore();
+});
+
+it("keeps the last card for retry until its grade is saved", async () => {
+  const save = vi
+    .spyOn(api, "reviewCard")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ card });
+  const queue = [{ card, practice: 0 }];
+  await expect(nextReview(queue, "easy")).rejects.toThrow("offline");
+  expect(queue).toHaveLength(1);
+  expect(await nextReview(queue, "easy")).toEqual([]);
+  expect(save).toHaveBeenCalledTimes(2);
+  save.mockRestore();
+});
+
+it("sends every sprint answer in order", async () => {
+  const save = vi.spyOn(api, "saveDrill").mockResolvedValue();
+  const noun = NOUNS.find((n) => n.g === "m")!;
+  const answers = Array.from({ length: 65 }, (_, i) => i < 60);
+  await saveSprint(answers.map((ok) => ({ noun, given: ok ? "m" : "f" })));
+  expect(save).toHaveBeenCalledExactlyOnceWith({ topic: "gender", answers });
+  save.mockRestore();
+});

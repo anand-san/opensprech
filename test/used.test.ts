@@ -38,3 +38,23 @@ describe("noticing a word in what somebody said", () => {
     expect(usesEntry(entry, said)).toBe(false);
   });
 });
+
+describe("starter phrases", () => {
+  it.each([
+    ["Mir ist schlecht.", "Das Wetter ist schlecht.", "Mir ist heute schlecht."],
+    ["Lass uns …", "Lass mich bitte in Ruhe.", "Lass uns morgen telefonieren."],
+    ["Das passt mir gut", "Das passt dir gut.", "Das passt mir sehr gut."],
+  ])("keeps the pronoun in %s", (entry, other, match) => {
+    expect(usesEntry(entry, other)).toBe(false);
+    expect(usesEntry(entry, match)).toBe(true);
+  });
+
+  it.each([
+    ["einziehen", "Ich bin gestern eingezogen."],
+    ["sich krankmelden", "Ich melde mich heute krank."],
+    ["sich krankmelden", "Er hat sich krankgemeldet."],
+    ["verschieben", "Ich habe den Termin verschoben."],
+  ])("recognises %s in %s", (entry, said) => {
+    expect(usesEntry(entry, said)).toBe(true);
+  });
+});

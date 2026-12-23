@@ -15,6 +15,7 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
+import { z } from "zod";
 
 import type {
   Help,
@@ -88,6 +89,10 @@ export function sceneCard(scene: Scene, played: number): SceneCard {
   return { id, title, summary, category, level, mode, motif, place, register, played };
 }
 
+const talkWithCardsSchema = startTalkSchema.and(
+  z.object({ cardIds: z.array(z.string().min(1).max(64)).min(3).max(20).optional() }),
+);
+
 export const talkRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .get("/", async (c) => {
@@ -113,7 +118,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
   })
   .post("/", rateLimit, async (c) => {
     const user = c.get("user");
-    const input = await parseJson(c.req.raw, startTalkSchema);
+    const input = await parseJson(c.req.raw, talkWithCardsSchema);
     const profile = await getProfile(env.DB, user.id);
 
     let scene: Scene | undefined;
@@ -145,7 +150,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
           : null;
         scene = await writeScene(user.id, input.situation, input.mode, profile.level, letter?.text);
       }
-      const words = input.kind === "words" ? await pickWords(user.id) : [];
+      const words = input.kind === "words" ? await pickWords(user.id, input.cardIds) : [];
       if (input.kind === "words") {
         const mode = Math.random() < 0.7 ? "in-person" : "outgoing-call";
         scene = await writeScene(user.id, wordsSituation(words), mode, profile.level, undefined);
@@ -575,13 +580,14 @@ const WORDS_AT_ONCE = 4;
  * were kept together (one deck, one letter) stay together, because they fit
  * into one situation.
  */
-async function pickWords(userId: string): Promise<TalkWord[]> {
+async function pickWords(userId: string, cardIds?: string[]): Promise<TalkWord[]> {
   const { results } = await env.DB.prepare(
     `SELECT id, front, back, source FROM card
-     WHERE user_id = ?1 AND kind IN ('word', 'phrase') AND stability < 21
+     WHERE user_id = ?1 AND kind IN ('word', 'phrase')
+       AND ((?3 IS NULL AND stability < 21) OR id IN (SELECT value FROM json_each(?3)))
      ORDER BY due_at > ?2, RANDOM() LIMIT 60`,
   )
-    .bind(userId, new Date().toISOString())
+    .bind(userId, new Date().toISOString(), cardIds ? JSON.stringify(cardIds) : null)
     .all<{ id: string; front: string; back: string; source: string }>();
   if (results.length < 3) {
     throw new HttpError(409, "few_words", "Keep at least three words on your cards first.");

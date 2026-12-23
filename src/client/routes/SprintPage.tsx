@@ -36,6 +36,10 @@ interface Try {
   given: Gender;
 }
 
+export function saveSprint(tries: Try[]) {
+  return api.saveDrill({ topic: "gender", answers: tries.map((t) => t.given === t.noun.g) });
+}
+
 function Sprint({ again }: { again: () => void }) {
   const nouns = useMemo(() => shuffle(NOUNS, Math.random), []);
   const [started, setStarted] = useState(false);
@@ -47,11 +51,7 @@ function Sprint({ again }: { again: () => void }) {
   const over = left <= 0;
   const right = tries.filter((t) => t.given === t.noun.g).length;
   const save = useMutation({
-    mutationFn: (list: Try[]) =>
-      api.saveDrill({
-        topic: "gender",
-        answers: list.slice(0, 60).map((t) => t.given === t.noun.g),
-      }),
+    mutationFn: saveSprint,
     onSuccess: () => practised(),
   });
 

@@ -118,8 +118,14 @@ function Ready({ exam, data }: { exam: Exam; data: ExamsResponse | undefined }) 
   );
 }
 
-function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
-  const { percent, tried, parts, verdict } = skill;
+function Skill({
+  skill,
+  pass,
+}: {
+  skill: SkillReadiness & { low?: number | null; high?: number | null };
+  pass: number;
+}) {
+  const { low, high, tried, parts, verdict } = skill;
   return (
     <Card className="gap-5 p-6">
       <div className="flex items-start justify-between gap-3">
@@ -131,7 +137,7 @@ function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
         </div>
         <Badge tone={VERDICTS[verdict].tone}>{VERDICTS[verdict].text}</Badge>
       </div>
-      {percent === null ? (
+      {low == null || high == null ? (
         <>
           <div
             aria-hidden
@@ -151,9 +157,9 @@ function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
       ) : (
         <>
           <Text as="p" variant="display" numeric>
-            {Math.max(0, percent - 8)}–{Math.min(100, percent + 8)}%
+            {low}–{high}%
           </Text>
-          <RangeBar low={Math.max(0, percent - 8)} high={Math.min(100, percent + 8)} pass={pass} />
+          <RangeBar low={low} high={high} pass={pass} />
           <Text variant="subhead" tone="secondary">
             From your latest try at each part. You need {pass}%.
           </Text>
@@ -164,10 +170,10 @@ function Skill({ skill, pass }: { skill: SkillReadiness; pass: number }) {
 }
 
 function Parts({ exam, data }: { exam: Exam; data: ExamsResponse | undefined }) {
-  const latest = new Map<string, number>();
+  const latest = new Map<string, string>();
   for (const attempt of data?.attempts ?? []) {
     if (attempt.examId === exam.id && !latest.has(attempt.partId)) {
-      latest.set(attempt.partId, attempt.feedback.percent);
+      latest.set(attempt.partId, `${attempt.feedback.low}–${attempt.feedback.high}%`);
     }
   }
   return (
@@ -199,7 +205,7 @@ function Parts({ exam, data }: { exam: Exam; data: ExamsResponse | undefined }) 
                   }
                   trailing={
                     latest.has(part.id) && (
-                      <span className="tabular-nums">{latest.get(part.id)}%</span>
+                      <span className="tabular-nums">{latest.get(part.id)}</span>
                     )
                   }
                   chevron
@@ -232,7 +238,7 @@ function When({ today, onChange }: { today: Today; onChange: (day: string | null
             ? "With a date, your home screen counts down with you."
             : days >= 0
               ? longDay(examDate!)
-              : "Tell us how it went below."}
+              : "You can change the date for your next exam."}
         </Text>
       </div>
       <DatePicker
@@ -262,6 +268,7 @@ function Outcome({
     mutationFn: (passed: boolean) => api.saveOutcome({ examId: exam.id, passed }),
     onSuccess: (_, passed) => {
       void queryClient.invalidateQueries({ queryKey: ["exams"] });
+      void queryClient.invalidateQueries(todayQuery);
       setOpen(false);
       toast.success(passed ? "Herzlichen Glückwunsch!" : "Saved. Next time it's yours.");
     },

@@ -87,10 +87,29 @@ export interface NewCard {
   source: string;
 }
 
-/**
- * Statements that add cards. A word already there is left alone; a mistake made
- * again comes back today, because it clearly isn't fixed.
- */
+type CardIdentity = { kind: CardKind; front: string; wrong?: string | null };
+
+export function cardKey(card: CardIdentity) {
+  const front = wordKey(card.front);
+  return card.kind === "mistake" ? JSON.stringify([wordKey(card.wrong ?? ""), front]) : front;
+}
+
+/** Older mistakes were keyed by the correction alone. Keep their review history. */
+export async function existingMistakes(db: D1Database, userId: string, cards: CardIdentity[]) {
+  const keys = cards
+    .filter((c) => c.kind === "mistake")
+    .flatMap((c) => [cardKey(c), wordKey(c.front)]);
+  if (!keys.length) return new Map<string, CardRow>();
+  const { results } = await db
+    .prepare(
+      "SELECT * FROM card WHERE user_id = ? AND kind = 'mistake' AND key IN (SELECT value FROM json_each(?))",
+    )
+    .bind(userId, JSON.stringify(keys))
+    .all<CardRow>();
+  return new Map(results.map((row) => [cardKey(row), row]));
+}
+
+/** A repeated mistake is a lapse. Leave words already on file alone. */
 export async function addCards(
   db: D1Database,
   userId: string,
@@ -98,32 +117,55 @@ export async function addCards(
   now = new Date(),
 ): Promise<D1PreparedStatement[]> {
   const fsrs = await getScheduler();
-  return cards.map((card) => {
-    const memory = fsrs.newCard({ now });
-    return db
-      .prepare(
-        `INSERT INTO card (id, user_id, kind, key, front, back, example, wrong, topic, why, source, memory, due_at, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)
-         ON CONFLICT (user_id, kind, key) DO UPDATE SET
-           due_at = MIN(card.due_at, excluded.due_at), wrong = excluded.wrong, why = excluded.why
-         WHERE card.kind = 'mistake'`,
-      )
-      .bind(
-        memory.cardId,
-        userId,
-        card.kind,
-        wordKey(card.front),
-        card.front.trim(),
-        card.back?.trim() ?? "",
-        card.example?.trim() ?? "",
-        card.wrong ?? null,
-        card.topic ?? null,
-        card.why ?? null,
-        card.source,
-        JSON.stringify(memory),
-        now.toISOString(),
-      );
-  });
+  const existing = await existingMistakes(db, userId, cards);
+  return Promise.all(
+    cards.map(async (card) => {
+      const key = cardKey(card);
+      const row = card.kind === "mistake" && existing.get(key);
+      if (row) {
+        const next = row.reps ? await gradeCard(row, "again", now) : { ...row, dueAt: row.due_at };
+        return db
+          .prepare(
+            `UPDATE card SET key = ?, wrong = ?, why = ?, memory = ?, due_at = ?, reps = ?, lapses = ?, stability = ?
+             WHERE id = ? AND user_id = ?`,
+          )
+          .bind(
+            key,
+            card.wrong ?? null,
+            card.why ?? null,
+            next.memory,
+            next.dueAt,
+            next.reps,
+            next.lapses,
+            next.stability,
+            row.id,
+            userId,
+          );
+      }
+      const memory = fsrs.newCard({ now });
+      return db
+        .prepare(
+          `INSERT INTO card (id, user_id, kind, key, front, back, example, wrong, topic, why, source, memory, due_at, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)
+           ON CONFLICT (user_id, kind, key) DO NOTHING`,
+        )
+        .bind(
+          memory.cardId,
+          userId,
+          card.kind,
+          key,
+          card.front.trim(),
+          card.back?.trim() ?? "",
+          card.example?.trim() ?? "",
+          card.wrong ?? null,
+          card.topic ?? null,
+          card.why ?? null,
+          card.source,
+          JSON.stringify(memory),
+          now.toISOString(),
+        );
+    }),
+  );
 }
 
 const minutesUntil = (date: Date, now: Date) =>
@@ -146,7 +188,11 @@ export async function gradeCard(row: CardRow, grade: GradeName, now: Date) {
     dueAt: card.dueAt.toISOString(),
     reps: card.reps,
     lapses: card.lapses,
-    stability: card.stability,
+    // Even a very stable card is back in learning after a lapse.
+    stability:
+      row.kind === "mistake" && card.scheduleStatus === "learning" && card.stability >= 21
+        ? card.scheduledDays
+        : card.stability,
   };
 }
 

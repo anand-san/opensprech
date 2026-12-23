@@ -101,7 +101,7 @@ function Result({
         </Text>
         <Text tone="secondary">
           {right === answers.length
-            ? `${title}: nothing to add. It comes back in a few days to make sure.`
+            ? `${title}: nothing to add. We'll suggest another round later.`
             : right >= answers.length * 0.7
               ? "Good. The ones you missed are below."
               : "This one needs another round. That's what it's for."}

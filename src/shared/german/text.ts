@@ -108,15 +108,24 @@ export function matchSpoken(target: string, heard: string): { word: string; ok: 
     }
   }
   const result = wanted.map((word) => ({ word, ok: false }));
+  const extras: { at: number; word: string }[] = [];
   let i = 0;
   let j = 0;
-  while (i < n && j < m) {
-    if (same(wanted[i]!, got[j]!)) {
+  while (j < m) {
+    if (i < n && same(wanted[i]!, got[j]!)) {
       result[i]!.ok = true;
       i++;
       j++;
-    } else if (table[i + 1]![j]! >= table[i]![j + 1]!) i++;
-    else j++;
+    } else if (i < n && table[i + 1]![j]! >= table[i]![j + 1]!) i++;
+    else {
+      const word = got[j]!;
+      if (word !== got[j - 1] && !/^(äh|ähm|hm)$/.test(word)) extras.push({ at: i, word });
+      j++;
+    }
+  }
+  // For a replacement, show the word to say. For an insertion, show what to leave out.
+  if (result.every((r) => r.ok || !plain(r.word))) {
+    for (const { at, word } of extras.reverse()) result.splice(at, 0, { word, ok: false });
   }
   // A dash or a lone quote is not a word anybody can say
   return result.map((r) => (plain(r.word) ? r : { ...r, ok: true }));

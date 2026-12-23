@@ -15,7 +15,15 @@ import type { DueCards } from "@/shared/api.ts";
 import { addCardsSchema, editCardSchema, reviewCardSchema } from "@/shared/schemas.ts";
 import { wordKey } from "@/shared/german/text.ts";
 
-import { addCards, type CardRow, gradeCard, preview, toCard } from "../lib/cards.ts";
+import {
+  addCards,
+  cardKey,
+  existingMistakes,
+  type CardRow,
+  gradeCard,
+  preview,
+  toCard,
+} from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile, localDay, recordActivity } from "../lib/learner.ts";
 import { capture } from "../lib/posthog.ts";
@@ -122,16 +130,19 @@ export const cardRoutes = new Hono<AuthedEnv>()
     const change = await parseJson(c.req.raw, editCardSchema);
     const row = await ownCard(userId, c.req.param("id"));
     const next = { ...row, ...change };
-    const clash = await env.DB.prepare(
-      "SELECT 1 FROM card WHERE user_id = ? AND kind = ? AND key = ? AND id != ?",
-    )
-      .bind(userId, row.kind, wordKey(next.front), row.id)
-      .first();
-    if (clash) throw new HttpError(409, "duplicate", "You already have that card.");
+    const key = cardKey(next);
+    const clash =
+      row.kind === "mistake"
+        ? (await existingMistakes(env.DB, userId, [next])).get(key)
+        : await env.DB.prepare("SELECT id FROM card WHERE user_id = ? AND kind = ? AND key = ?")
+            .bind(userId, row.kind, key)
+            .first<{ id: string }>();
+    if (clash && clash.id !== row.id)
+      throw new HttpError(409, "duplicate", "You already have that card.");
     await env.DB.prepare(
       "UPDATE card SET key = ?, front = ?, back = ?, example = ? WHERE id = ? AND user_id = ?",
     )
-      .bind(wordKey(next.front), next.front, next.back, next.example, row.id, userId)
+      .bind(key, next.front, next.back, next.example, row.id, userId)
       .run();
     return c.json({ card: toCard(next) });
   })

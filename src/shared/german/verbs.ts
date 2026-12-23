@@ -164,3 +164,10 @@ export const VERBS: Verb[] = [
     with: "das Essen",
   },
 ];
+
+/** Extra forms for recognising starter words outside the drills. */
+export const DECK_VERBS: Verb[] = [
+  { inf: "einziehen", en: "move in", pp: "eingezogen", aux: "sein", sep: "ein" },
+  { inf: "krankmelden", en: "call in sick", pp: "krankgemeldet", aux: "haben", sep: "krank" },
+  { inf: "verschieben", en: "postpone", pp: "verschoben", aux: "haben" },
+];
