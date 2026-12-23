@@ -6,10 +6,11 @@ Moin is for people who live in Germany, or are about to, and know more German th
 
 ![A live call about a cold heating: what the property manager says is on the screen, and what you said above it](docs/images/call.png)
 
-- **Live calls with natural voices.** 76 scenes, your own upcoming appointment, or a surprise. People wait while you look for a word, and you can interrupt them.
-- **A few corrections worth remembering.** Each one quotes what you said, gives the reason in your language and lets you say it again. A second check throws out corrections of German that was fine.
+- **Live calls with natural voices.** 76 scenes, your own upcoming appointment, or a surprise. People wait while you look for a word, you can interrupt them, and some call back two days later.
+- **A few corrections worth remembering.** Each one quotes what you said, gives the reason in your language and lets you say it again, first with and then without looking. A second check throws out corrections of German that was fine.
 - **Mistakes become practice.** They turn into cards that come back just before you'd forget them, and they decide what you drill next.
-- **Exam tasks** in the format of Goethe A1 to B2 and telc B1, answered with an honest range instead of a flattering score.
+- **Exam tasks** in the format of Goethe A1 to B2, telc B1 and the DTZ, answered with an honest range instead of a flattering score.
+- **A sheet for the real thing:** your own sentences, put right, and what to say when it gets difficult.
 - **Letters from the authorities:** take a photo and get what they want, by when, and how to answer. Then rehearse the call.
 
 | Your review                                                 | Words that come back                                  | On a phone                                  |
@@ -48,4 +49,4 @@ One Cloudflare Worker serves a React app and a Hono API, with D1 as the database
 
 [AGPL-3.0](LICENSE). You can use, change and host Moin. If you offer a changed version to others, share its source too. Please give your version a name of its own.
 
-Moin isn't connected to the Goethe-Institut or telc. All exam tasks are our own.
+Moin isn't connected to the Goethe-Institut, telc or BAMF. All exam tasks are our own.
