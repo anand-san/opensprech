@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { Button, Text, cn } from "@/design-system";
-import { HAS_OPERATOR } from "@/shared/app.ts";
+import { HAS_OPERATOR, SOURCE_CODE } from "@/shared/app.ts";
 
 import { authClient } from "../lib/auth.ts";
 import { Brand } from "./Brand.tsx";
@@ -43,6 +43,9 @@ export function PublicPage({ children, className }: { children: ReactNode; class
                 <Link to={link.to}>{link.label}</Link>
               </Button>
             ))}
+            <Button variant="link" tone="neutral" className="text-subhead" asChild>
+              <a href={SOURCE_CODE}>Source code</a>
+            </Button>
           </nav>
         </div>
       </footer>

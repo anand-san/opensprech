@@ -7,19 +7,27 @@ import { defineConfig } from "vite-plus";
 
 import { deployment } from "./scripts/lib/deployment.mjs";
 import { devPort, inspectorPort } from "./scripts/lib/dev-port.ts";
+import { robots, sitemap } from "./scripts/lib/search.mjs";
 
 // src/design-system is san-ui's source, copied from its registry. Leave its
 // style alone so `shadcn add --overwrite` updates stay clean diffs.
 const vendored = ["src/design-system/**"];
 
+const ORIGIN = `https://${deployment.DOMAIN}`;
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // Link previews need the image's full address
+    // Link previews and search engines need full addresses
     {
       name: "origin",
-      transformIndexHtml: (html) => html.replaceAll("%ORIGIN%", `https://${deployment.DOMAIN}`),
+      applyToEnvironment: (environment) => environment.name === "client",
+      transformIndexHtml: (html) => html.replaceAll("%ORIGIN%", ORIGIN),
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: "robots.txt", source: robots(ORIGIN) });
+        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(ORIGIN) });
+      },
     },
     cloudflare({ inspectorPort: process.env.PW_TEST ? false : inspectorPort() }),
   ],

@@ -5,6 +5,9 @@ export const APP = {
   supportEmail: "",
 } as const;
 
+/** The licence (AGPL) asks for this link: whoever uses the app can get its source. Change it in your copy. */
+export const SOURCE_CODE = "https://github.com/anand-san/moin";
+
 /**
  * Who runs this, for the imprint and the privacy page. German law wants a real
  * name and address before anyone can pay, so production needs these filled in.

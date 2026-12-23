@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
@@ -27,6 +28,7 @@ import { useGuestTalk } from "../features/guest.ts";
 import { GenderGame, LanguageWheel, LiveDemo } from "../features/landing-demo.tsx";
 import { messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
+import { configQuery } from "../lib/queries.ts";
 
 export function LandingPage() {
   return (
@@ -69,14 +71,14 @@ function Hero() {
       <div className="flex flex-col gap-6">
         <Text variant="display">Say it wrong here. Get it right out there.</Text>
         <Text variant="title-3" as="p" className="max-w-lg font-normal text-ink-secondary">
-          You know more German than you dare to speak. Moin puts you in front of the clerk, the
-          landlord, the examiner. You talk, out loud. Then it shows you what to fix, and makes sure
-          it stays fixed.
+          You know more German than you dare to speak. So have the call with the landlord, the
+          morning at the Bürgeramt, the exam, out loud, with an AI that has all the time in the
+          world. Then see what to fix. It keeps coming back until you've got it.
         </Text>
         <div className="flex flex-wrap gap-2">
           <Button size="lg" asChild>
             <a href="#talk">
-              Talk to someone now
+              Start a conversation
               <ArrowRight />
             </a>
           </Button>
@@ -85,7 +87,7 @@ function Hero() {
           </Button>
         </div>
         <Text variant="subhead" tone="secondary">
-          The first conversation needs no account.
+          No account for the first one. The people are played by an AI.
         </Text>
       </div>
       <LiveDemo />
@@ -355,6 +357,9 @@ function Languages() {
 
 function Prices() {
   const { data: session } = authClient.useSession();
+  const { data: config } = useQuery(configQuery);
+  // Until it's known, the button is there: it's right wherever payments are on
+  const onSale = config?.payments.enabled ?? true;
   return (
     <Section id="prices" className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -366,18 +371,24 @@ function Prices() {
         </Text>
       </div>
       <PlanCards
-        action={(plan) => (
-          <Button
-            size="lg"
-            className="w-full"
-            variant={plan === "free" ? "tinted" : "filled"}
-            asChild
-          >
-            <Link to={session ? "/app/billing" : "/sign-in"}>
-              {plan === "free" ? "Create an account" : "Get Plus"}
-            </Link>
-          </Button>
-        )}
+        action={(plan) =>
+          plan !== "free" && !onSale ? (
+            <Text variant="headline">
+              Plus opens soon. Everything on the free plan works today.
+            </Text>
+          ) : (
+            <Button
+              size="lg"
+              className="w-full"
+              variant={plan === "free" ? "tinted" : "filled"}
+              asChild
+            >
+              <Link to={session ? "/app/billing" : "/sign-in"}>
+                {plan === "free" ? "Create an account" : "Get Plus"}
+              </Link>
+            </Button>
+          )
+        }
       />
     </Section>
   );
@@ -389,12 +400,24 @@ const FAQ: { q: string; a: string }[] = [
     a: "No. The people are played by an AI. On a live call they have a natural German voice, hear you while you talk and let you interrupt. That's the point: nobody is waiting, nobody judges, and you can say the same wrong sentence ten times.",
   },
   {
+    q: "Why not just talk to ChatGPT?",
+    a: "For a chat it's good. But it's polite, it never runs out of bread rolls, and tomorrow it has forgotten your mistakes. Here something goes wrong on purpose, as it does in Germany. Afterwards you get a few corrections, each one quoting what you said, and they come back as cards, as drills and in later conversations.",
+  },
+  {
     q: "What happens to my voice?",
     a: "It's turned into text while you talk. Nothing is ever recorded. The text of your conversations stays in your account until you delete it.",
   },
   {
     q: "I freeze when I have to speak. Is this for me?",
     a: "Yes. Set people to patient and they use short sentences and wait. There's a button for ideas when nothing comes to mind, and one to hear it again, slower. You can also type.",
+  },
+  {
+    q: "Do you score my pronunciation?",
+    a: "No. We can't do that honestly yet, so we don't pretend to. What you say is turned into words, and it's the words and sentences that get corrected.",
+  },
+  {
+    q: "Does it work on my phone?",
+    a: "Yes, in the browser, there's nothing to install. It asks for your microphone when you start. On a train or in an office you can type instead.",
   },
   {
     q: "How good are the exam scores?",
