@@ -27,6 +27,7 @@ import type {
 } from "@/shared/api.ts";
 import { findPart } from "@/shared/content/exams.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import { DOORSTEP } from "@/shared/content/doorstep.ts";
 import { usesEntry } from "@/shared/german/used.ts";
 import { LANGUAGES } from "@/shared/languages.ts";
 import { seeded } from "@/shared/random.ts";
@@ -176,7 +177,12 @@ export const talkRoutes = new Hono<AuthedEnv>()
         scene_id: input.kind === "scene" || input.kind === "next" ? played.id : null,
         title: played.title,
         scene: JSON.stringify(played),
-        person: before?.person ?? JSON.stringify(makePerson(played, random)),
+        person:
+          before?.person ??
+          JSON.stringify(
+            (asLearner(user).guest && DOORSTEP.find((d) => d.sceneId === played.id)?.person) ||
+              makePerson(played, random),
+          ),
         pace: before?.pace ?? ("pace" in input ? input.pace : "real"),
         status: "active",
         review: null,

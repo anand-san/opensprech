@@ -22,6 +22,39 @@ export function guessLanguage(): LanguageCode {
 
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** Signs somebody in as a guest, without asking them anything. */
+async function enter(level: Level) {
+  const { error } = await authClient.signIn.anonymous();
+  if (error) {
+    throw new ApiRequestError(
+      error.status,
+      error.status === 429 ? "guest_limit" : "guest_failed",
+      error.status === 429
+        ? "This network has reached the guest limit. Sign in for free to keep going."
+        : "That didn't start. Try again.",
+    );
+  }
+  const profile = await api.saveProfile({
+    level: checkedLevel() ?? level,
+    language: guessLanguage(),
+    timezone: timezone(),
+    onboarded: true,
+  });
+  queryClient.setQueryData(profileQuery.queryKey, profile);
+}
+
+/** Into the app as a guest, to try something other than a conversation. */
+export function useGuestVisit(to: string) {
+  const navigate = useNavigate();
+  const { data: session } = authClient.useSession();
+  return useMutation({
+    mutationFn: async () => {
+      if (!session) await enter("A2");
+    },
+    onSuccess: () => navigate(to),
+  });
+}
+
 export function useGuestTalk() {
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
@@ -29,25 +62,7 @@ export function useGuestTalk() {
   const { data: today } = useQuery({ ...todayQuery, enabled: isGuest });
   const start = useMutation({
     mutationFn: async ({ sceneId, level }: { sceneId: string; level: Level }) => {
-      if (!session) {
-        const { error } = await authClient.signIn.anonymous();
-        if (error) {
-          throw new ApiRequestError(
-            error.status,
-            error.status === 429 ? "guest_limit" : "guest_failed",
-            error.status === 429
-              ? "This network has reached the guest limit. Sign in for free to keep going."
-              : "That didn't start. Try again.",
-          );
-        }
-        const profile = await api.saveProfile({
-          level: checkedLevel() ?? level,
-          language: guessLanguage(),
-          timezone: timezone(),
-          onboarded: true,
-        });
-        queryClient.setQueryData(profileQuery.queryKey, profile);
-      }
+      if (!session) await enter(level);
       return api.startTalk({ kind: "scene", sceneId, pace: "patient" });
     },
     onSuccess: (talk) => {

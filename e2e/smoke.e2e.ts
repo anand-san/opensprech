@@ -161,6 +161,17 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   expect(errors).toEqual([]);
 });
 
+test("a guest brings a letter", async ({ page }) => {
+  test.skip(deployed, "Makes a guest account.");
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with your letter" }).click();
+  await expect(page).toHaveURL(/\/app\/letters$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await screenshot(page, "letters-guest");
+  expect(errors).toEqual([]);
+});
+
 test("a guest can type without a microphone and delete their data", async ({ page }) => {
   test.skip(deployed, "Uses the local scripted call.");
   await page.addInitScript(() => {

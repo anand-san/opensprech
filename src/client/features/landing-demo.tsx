@@ -1,9 +1,10 @@
 /** The product, played out on the front page: somebody asks, you answer, the sentence fixes itself. */
 import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Text, cn, focusRing, springs } from "@/design-system";
 import type { Person } from "@/shared/api.ts";
+import { DOORSTEP } from "@/shared/content/doorstep.ts";
 import type { Gender } from "@/shared/german/decline.ts";
 
 import { German, GenderShape } from "../art/gender.tsx";
@@ -293,6 +294,117 @@ export function LanguageWheel() {
           </Text>
         </motion.div>
       </AnimatePresence>
+    </div>
+  );
+}
+
+const LANDLADY = DOORSTEP[2]!.person;
+
+function Said({ who, children }: { who: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <Text as="dt" variant="caption">
+        {who}
+      </Text>
+      <Text as="dd" lang="de">
+        {children}
+      </Text>
+    </div>
+  );
+}
+
+/** One story in three pictures: the call, what it showed, and the call after it. */
+export function SecondCall() {
+  const { background, ink } = stageOf(LANDLADY);
+  return (
+    <ol className="grid gap-5 md:grid-cols-3">
+      <li className="flex flex-col gap-4 rounded-card bg-surface p-6">
+        <Text variant="subhead" tone="secondary" className="font-medium">
+          Tuesday
+        </Text>
+        <dl className="flex flex-col gap-3">
+          <Said who="Frau Neumann">
+            Der Techniker kann am Donnerstag, zwischen sieben und zwölf.
+          </Said>
+          <Said who="You">Das geht nicht, weil ich arbeite bis fünf.</Said>
+          <Said who="Frau Neumann">Dann schaue ich, was ich machen kann.</Said>
+        </dl>
+      </li>
+      <li className="flex flex-col gap-4 rounded-card bg-surface p-6">
+        <Text variant="subhead" tone="secondary" className="font-medium">
+          Right after
+        </Text>
+        <Text variant="title-2" as="p" lang="de">
+          Das geht nicht, weil ich bis fünf <span className="text-success">arbeite</span>.
+        </Text>
+        <Text variant="subhead" tone="secondary">
+          After weil, the verb goes to the end. It's on your cards now, and in your next drill.
+        </Text>
+      </li>
+      <li
+        className="relative flex min-h-80 flex-col gap-4 overflow-hidden rounded-card p-6"
+        style={{ backgroundColor: background, color: ink }}
+      >
+        <Text variant="subhead" className="font-medium">
+          Thursday
+        </Text>
+        <Text variant="title-3" as="p" lang="de" className="relative z-10">
+          „Neumann, Hausverwaltung. Sie arbeiten ja bis fünf, das weiß ich noch. Aber mit dem Termin
+          gibt es ein Problem.“
+        </Text>
+        <Portrait person={LANDLADY} bare className="absolute right-2 bottom-0 h-3/5" />
+      </li>
+    </ol>
+  );
+}
+
+/** What a letter looks like, and what's left of it. */
+export function LetterDemo() {
+  return (
+    <div className="flex flex-col">
+      <Text
+        as="div"
+        variant="caption"
+        lang="de"
+        className="mx-4 flex flex-col gap-2 rounded-t-card bg-fill p-6 pb-12 md:mx-8"
+      >
+        <span className="font-semibold">Stadtwerke Musterstadt</span>
+        <span>
+          Sehr geehrte Damen und Herren, zur Erstellung Ihrer Jahresverbrauchsabrechnung bitten wir
+          Sie, uns Ihren Zählerstand bis spätestens 15. Januar mitzuteilen. Andernfalls sind wir
+          berechtigt, Ihren Verbrauch zu schätzen.
+        </span>
+      </Text>
+      <motion.div
+        initial={{ y: 24, opacity: 0 }}
+        whileInView={{ y: -24, opacity: 1 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ ...springs.default, visualDuration: 0.6 }}
+        className="flex flex-col gap-4 rounded-card bg-surface p-6 md:p-8"
+      >
+        <Text variant="title-3" as="p">
+          Read the number on your electricity meter and send it to them. Otherwise they guess, and
+          you might pay too much.
+        </Text>
+        <dl className="flex flex-wrap gap-x-10 gap-y-3">
+          <div>
+            <Text as="dt" variant="caption">
+              By
+            </Text>
+            <Text as="dd" variant="headline">
+              15 January
+            </Text>
+          </div>
+          <div>
+            <Text as="dt" variant="caption">
+              Say it like this
+            </Text>
+            <Text as="dd" variant="headline" lang="de">
+              Ich möchte meinen Zählerstand durchgeben.
+            </Text>
+          </div>
+        </dl>
+      </motion.div>
     </div>
   );
 }

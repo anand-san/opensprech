@@ -30,8 +30,8 @@ export function PublicPage({ children, className }: { children: ReactNode; class
       <footer className="mt-16 border-t border-separator">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-8 md:px-8">
           <Text variant="caption" className="max-w-md">
-            Moin has no connection to the Goethe-Institut or telc. The people you talk to are played
-            by an AI.
+            Moin has no connection to the Goethe-Institut, telc or BAMF. The people you talk to are
+            played by an AI.
           </Text>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
             {[

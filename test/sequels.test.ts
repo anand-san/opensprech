@@ -2,12 +2,14 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Person, Talk, Today } from "@/shared/api.ts";
+import { DOORSTEP } from "@/shared/content/doorstep.ts";
+import { feminineRole } from "@/worker/lib/people.ts";
 import { SEQUELS } from "@/worker/content/sequels.ts";
 import { SCENE_BY_ID, type Scene } from "@/worker/lib/scenes.ts";
 import { saidBefore, sequelScene } from "@/worker/lib/sequels.ts";
 import { talkPrompt } from "@/worker/lib/talk-prompt.ts";
 
-import { api, post, setPlan, signedInUser } from "./helpers.ts";
+import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
 const BAKERY = "baeckerei-morgens";
 const person = (gender: Person["gender"], name = "Kim Weber"): Person => ({
@@ -50,6 +52,28 @@ describe("stories that go on", () => {
           expect(Object.keys(next.glosses!)).toEqual(next.keyVocab);
         }
       }
+    }
+  });
+});
+
+describe("the front page", () => {
+  it("shows guests the person they'll meet, who fits the scene", async () => {
+    const guest = await guestSession("198.51.100.77");
+    const doorstep = DOORSTEP[1]!;
+    const talk = (await (
+      await api(
+        "/api/talks",
+        post({ kind: "scene", sceneId: doorstep.sceneId, pace: "patient" }, guest),
+      )
+    ).json()) as Talk;
+    expect(talk.person).toEqual(doorstep.person);
+    for (const { sceneId, level, person: shown } of DOORSTEP) {
+      const scene = SCENE_BY_ID.get(sceneId)!;
+      expect(scene.level).toBe(level);
+      expect(["any", shown.gender]).toContain(scene.character.gender);
+      expect(shown.role).toBe(
+        shown.gender === "female" ? feminineRole(scene.character.role) : scene.character.role,
+      );
     }
   });
 });

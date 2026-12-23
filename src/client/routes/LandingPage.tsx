@@ -18,14 +18,20 @@ import {
   pressable,
   springs,
 } from "@/design-system";
-import type { Level, Person } from "@/shared/api.ts";
+import { DOORSTEP } from "@/shared/content/doorstep.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { PlanCards } from "../components/PlanCards.tsx";
 import { PublicPage } from "../components/PublicPage.tsx";
-import { useGuestTalk } from "../features/guest.ts";
-import { GenderGame, LanguageWheel, LiveDemo } from "../features/landing-demo.tsx";
+import { useGuestTalk, useGuestVisit } from "../features/guest.ts";
+import {
+  GenderGame,
+  LanguageWheel,
+  LetterDemo,
+  LiveDemo,
+  SecondCall,
+} from "../features/landing-demo.tsx";
 import { messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { configQuery } from "../lib/queries.ts";
@@ -35,6 +41,8 @@ export function LandingPage() {
     <PublicPage>
       <Hero />
       <TalkNow />
+      <Remembered />
+      <Letters />
       <Scenes />
       <Rehearse />
       <Exam />
@@ -95,36 +103,6 @@ function Hero() {
   );
 }
 
-const PEOPLE: {
-  sceneId: string;
-  level: Level;
-  person: Pick<Person, "seed" | "gender" | "age" | "mood">;
-  title: string;
-  text: string;
-}[] = [
-  {
-    sceneId: "baeckerei-morgens",
-    level: "A1",
-    person: { seed: 7932, gender: "male", age: 41, mood: "gut gelaunt" },
-    title: "In der Bäckerei",
-    text: "What you wanted is sold out, and there's a queue behind you.",
-  },
-  {
-    sceneId: "paket-beim-nachbarn",
-    level: "A2",
-    person: { seed: 15851, gender: "female", age: 68, mood: "gesprächig" },
-    title: "Paket beim Nachbarn",
-    text: "Your parcel is next door. Getting it takes a little small talk.",
-  },
-  {
-    sceneId: "hausverwaltung-heizung-kalt",
-    level: "B1",
-    person: { seed: 53, gender: "female", age: 52, mood: "ernst" },
-    title: "Die Heizung ist kalt",
-    text: "It's December, your heating is off, and you have to call.",
-  },
-];
-
 /** No sign-up in the way: pick a person, start talking. */
 function TalkNow() {
   const start = useGuestTalk();
@@ -157,7 +135,7 @@ function TalkNow() {
           </Alert>
         )}
         <div className="grid gap-5 md:grid-cols-3">
-          {PEOPLE.map(({ sceneId, level, person, title, text }) => {
+          {DOORSTEP.map(({ sceneId, level, person, title, text }) => {
             const starting = start.isPending && start.variables?.sceneId === sceneId;
             return (
               <button
@@ -184,7 +162,7 @@ function TalkNow() {
                 </span>
                 <span className="flex flex-col gap-1 p-5">
                   <Text as="span" variant="caption">
-                    {level}
+                    {person.name}, {level}
                   </Text>
                   <Text as="span" variant="title-2" lang="de">
                     {title}
@@ -207,6 +185,50 @@ function TalkNow() {
           })}
         </div>
       </div>
+    </Section>
+  );
+}
+
+/** The second call, a few days later. */
+function Remembered() {
+  return (
+    <Section className="flex flex-col gap-8 md:gap-12">
+      <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-16">
+        <Text variant="title-1" as="h2">
+          Two days later, she calls back
+        </Text>
+        <Text tone="secondary">
+          Fifteen stories go on. The person remembers what you said, and what happens next depends
+          on how you did. Got your appointment? It moves. Hung up too early? They have questions.
+        </Text>
+      </div>
+      <SecondCall />
+    </Section>
+  );
+}
+
+function Letters() {
+  const visit = useGuestVisit("/app/letters");
+  return (
+    <Section className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
+      <div className="flex flex-col items-start gap-4">
+        <Text variant="title-1" as="h2">
+          A letter nobody understands? Take a photo.
+        </Text>
+        <Text tone="secondary">
+          You'll know what it wants, by when, and how to answer. Then practise the phone call about
+          it, before you make the real one.
+        </Text>
+        <Button size="lg" variant="tinted" loading={visit.isPending} onClick={() => visit.mutate()}>
+          Try it with your letter
+        </Button>
+        {visit.error && (
+          <Text variant="subhead" role="status">
+            {messageOf(visit.error)}
+          </Text>
+        )}
+      </div>
+      <LetterDemo />
     </Section>
   );
 }
@@ -268,10 +290,6 @@ function Rehearse() {
             Describe the conversation you're dreading, in any language. Moin builds it, with the
             person you'll meet and the thing that might go wrong. Go through it until it's boring.
           </Text>
-          <Text>
-            And when the letter comes that nobody understands: take a photo. You'll know what it
-            wants, by when, and how to answer. Then rehearse the call.
-          </Text>
         </div>
         <ul className="flex flex-col justify-center divide-y divide-separator border-y border-separator">
           {[
@@ -322,9 +340,9 @@ function Exam() {
           Am I ready for the exam?
         </Text>
         <Text tone="secondary">
-          Practise the speaking and writing parts of Goethe A1 to B2 and telc B1, with a partner who
-          has time at eleven at night. You get a range instead of a flattering number, the reasons
-          for it, and the one change that's worth the most points.
+          Practise the speaking and writing parts of Goethe A1 to B2, telc B1 and the DTZ, with a
+          partner who has time at eleven at night. You get a range instead of a flattering number,
+          the reasons for it, and the one change that's worth the most points.
         </Text>
         <Button variant="tinted" size="lg" asChild className="self-start">
           <Link to="/sign-in">Try an exam task</Link>
@@ -359,7 +377,8 @@ function Languages() {
           The why, in your language
         </Text>
         <Text tone="secondary">
-          You speak German. The explanations come in one of sixteen languages.
+          You speak German. Corrections and translations come in one of sixteen languages. The
+          buttons are in English.
         </Text>
       </div>
       <LanguageWheel />
@@ -413,7 +432,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Why not just talk to ChatGPT?",
-    a: "For a chat it's good. But it's polite, it never runs out of bread rolls, and tomorrow it has forgotten your mistakes. Here something goes wrong on purpose, as it does in Germany. Afterwards you get a few corrections, each one quoting what you said, and they come back as cards, as drills and in later conversations.",
+    a: "For a chat it's good. But it's polite, it never runs out of bread rolls, and tomorrow it has forgotten your mistakes. Here something goes wrong on purpose, as it does in Germany, and the person who calls back remembers what you said. Afterwards you get a few corrections, each one quoting what you said, and they come back as cards, as drills and in later conversations.",
   },
   {
     q: "What happens to my voice?",
@@ -433,7 +452,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How good are the exam scores?",
-    a: "They're estimates. An AI grades your task with the exam's criteria, and you see a range, never a single number. Moin has no connection to the Goethe-Institut or telc.",
+    a: "They're estimates. An AI grades your task with the exam's criteria, and you see a range, never a single number. Moin has no connection to the Goethe-Institut, telc or BAMF.",
   },
   {
     q: "Which level do I need?",
@@ -441,7 +460,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What's free?",
-    a: "One conversation without an account, so you can see whether it helps. With a free account you get three every week, 30 minutes a month as live calls, two letters and two exam tasks a month, and every drill and card without a limit.",
+    a: "One conversation and one letter without an account, so you can see whether it helps. With a free account you get three every week, 30 minutes a month as live calls, two letters and two exam tasks a month, and every drill and card without a limit.",
   },
   {
     q: "Can I cancel?",
