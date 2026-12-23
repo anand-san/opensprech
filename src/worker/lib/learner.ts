@@ -217,6 +217,16 @@ export function strengthAfter(before: number, answers: boolean[]): number {
   return answers.reduce((s, right) => s + ((right ? 1 : 0) - s) * 0.2, before);
 }
 
+/** Without practice, strength halves every three weeks. */
+export function currentStrength(
+  row: { strength: number; practiced_at: string | null },
+  now = new Date(),
+) {
+  if (!row.practiced_at) return row.strength;
+  const days = Math.max(0, Math.floor((now.getTime() - Date.parse(row.practiced_at)) / 86_400_000));
+  return row.strength * 0.5 ** (days / 21);
+}
+
 export async function recordDrill(
   db: D1Database,
   userId: string,
@@ -224,9 +234,9 @@ export async function recordDrill(
   answers: boolean[],
 ): Promise<D1PreparedStatement> {
   const before = await db
-    .prepare("SELECT strength FROM topic_progress WHERE user_id = ? AND topic = ?")
+    .prepare("SELECT strength, practiced_at FROM topic_progress WHERE user_id = ? AND topic = ?")
     .bind(userId, topic)
-    .first<{ strength: number }>();
+    .first<{ strength: number; practiced_at: string | null }>();
   const right = answers.filter(Boolean).length;
   return db
     .prepare(
@@ -241,12 +251,12 @@ export async function recordDrill(
       topic,
       right,
       answers.length - right,
-      strengthAfter(before?.strength ?? 0, answers),
+      strengthAfter(before ? currentStrength(before) : 0, answers),
       new Date().toISOString(),
     );
 }
 
-/** A mistake made while speaking weighs more than one in a drill. */
+/** A mistake in speech or writing weighs more than one in a drill. */
 export function recordMistake(db: D1Database, userId: string, topic: string): D1PreparedStatement {
   return db
     .prepare(

@@ -1,0 +1,211 @@
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vite-plus/test";
+
+import type { Card, Progress, Talk, Today } from "@/shared/api.ts";
+import { matchSpoken } from "@/shared/german/text.ts";
+import { addCards, type CardRow, gradeCards, type NewCard } from "@/worker/lib/cards.ts";
+import { strengthAfter } from "@/worker/lib/learner.ts";
+import { chooseDrill } from "@/worker/routes/learner.ts";
+
+import { api, post, setPlan, signedInUser } from "./helpers.ts";
+
+describe("saying a correction", () => {
+  const match = (heard: string) => matchSpoken("Ich muss arbeiten.", heard);
+  it.each(["Ich muss zu arbeiten.", "Nein, ich muss arbeiten.", "Ich muss arbeiten gehen."])(
+    "marks the extra word in %s",
+    (heard) => expect(match(heard).filter((word) => !word.ok)).toHaveLength(1),
+  );
+  it("allows hesitations and repeated words", () => {
+    expect(match("Ähm, ich, ich muss äh arbeiten, arbeiten.").every((w) => w.ok)).toBe(true);
+  });
+});
+
+const mistake: NewCard = {
+  kind: "mistake",
+  front: "Ich brauche einen Termin.",
+  wrong: "Ich brauche ein Termin.",
+  topic: "akkusativ",
+  source: "talk:1",
+};
+const cardsOf = async (headers: Headers) =>
+  (await (await api("/api/cards", { headers })).json<{ cards: Card[] }>()).cards;
+
+describe("learning from cards", () => {
+  it("keeps two mistakes with the same correction separate, including after an edit", async () => {
+    const { user, headers } = await signedInUser();
+    const verb = {
+      ...mistake,
+      wrong: "Ich brauchen einen Termin.",
+      topic: "present",
+      source: "talk:2",
+    };
+    await env.DB.batch(await addCards(env.DB, user.id, [mistake, verb]));
+    const cards = await cardsOf(headers);
+    expect(cards).toHaveLength(2);
+    const first = cards.find((card) => card.topic === mistake.topic)!;
+    expect(first).toMatchObject(mistake);
+    expect(cards).toContainEqual(expect.objectContaining(verb));
+    const edit = { ...post({ front: "Ich brauche einen Termin!" }, headers), method: "PATCH" };
+    expect((await api(`/api/cards/${first.id}`, edit)).status).toBe(200);
+    await env.DB.batch(
+      await addCards(env.DB, user.id, [{ ...mistake, wrong: "ich brauche ein Termin!" }]),
+    );
+    expect(await cardsOf(headers)).toHaveLength(2);
+  });
+
+  it.each([3, 6])("reopens a learned mistake after %i successful reviews", async (reviews) => {
+    const { user, headers } = await signedInUser();
+    let now = new Date("2025-01-01");
+    await env.DB.batch(await addCards(env.DB, user.id, [mistake], now));
+    const read = async () =>
+      (await env.DB.prepare("SELECT * FROM card WHERE user_id = ?")
+        .bind(user.id)
+        .first<CardRow>())!;
+    // Before the key included the mistake, the correction alone identified this card.
+    await env.DB.prepare("UPDATE card SET key = 'ich brauche einen termin' WHERE user_id = ?")
+      .bind(user.id)
+      .run();
+    let row = await read();
+    for (let i = 0; i < reviews; i++) {
+      await env.DB.batch(await gradeCards(env.DB, user.id, [row.id], now));
+      row = await read();
+      now = new Date(row.due_at);
+    }
+    expect(row.stability).toBeGreaterThan(21);
+    await env.DB.batch(await addCards(env.DB, user.id, [mistake], now));
+    const [card] = await cardsOf(headers);
+    expect(card).toMatchObject({ id: row.id, reps: reviews + 1, lapses: 1 });
+    expect(card!.stability).toBeLessThan(21);
+    expect(JSON.parse((await read()).memory)).toMatchObject({
+      reps: reviews + 1,
+      lapses: 1,
+      scheduleStatus: "learning",
+      dueAt: card!.dueAt,
+    });
+    const progress = await (await api("/api/progress", { headers })).json<Progress>();
+    expect(progress.cards).toMatchObject({ mistakes: 1, fixed: 0 });
+  });
+
+  it("only picks the learner's reviewed words, including ones just mastered", async () => {
+    const { user, headers } = await signedInUser();
+    const other = await signedInUser();
+    const cards = Array.from({ length: 24 }, (_, i) => ({ front: `Wort ${i}` }));
+    await api("/api/cards", post({ cards }, headers));
+    await api("/api/cards", post({ cards: cards.slice(0, 3) }, other.headers));
+    const ids = (await cardsOf(headers)).slice(0, 20).map((c) => c.id);
+    await env.DB.prepare(
+      "UPDATE card SET stability = 25 WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))",
+    )
+      .bind(user.id, JSON.stringify(ids))
+      .run();
+    const start = (cardIds: string[]) =>
+      api("/api/talks", post({ kind: "words", pace: "patient", cardIds }, headers));
+    const talk = await (await start(ids)).json<Talk>();
+    expect(talk.words).toHaveLength(4);
+    expect(talk.words.every((w) => ids.includes(w.id))).toBe(true);
+    expect((await start((await cardsOf(other.headers)).map((c) => c.id))).status).toBe(409);
+    expect((await start([])).status).toBe(400);
+  });
+});
+
+describe("what to practise today", () => {
+  it("uses the learner's midnight, even when UTC is still on yesterday", () => {
+    const topic = {
+      topic: "dativ",
+      practicedAt: "2026-12-22T23:30:00Z",
+      strength: 0.2,
+      mistakes: 1,
+      correct: 1,
+      wrong: 1,
+    };
+    expect(chooseDrill([topic], "B1", "2026-12-23", "Europe/Berlin").topic).not.toBe("dativ");
+    expect(chooseDrill([topic], "B1", "2026-12-23", "America/New_York").topic).toBe("dativ");
+  });
+
+  it("brings a perfect topic back and starts the next round at its current strength", async () => {
+    const { user, headers } = await signedInUser();
+    const drill = (answers: boolean[]) =>
+      api("/api/training", post({ topic: "dativ", answers }, headers));
+    const today = async () => (await api("/api/today", { headers })).json<Today>();
+    const strength = async () =>
+      (await (await api("/api/progress", { headers })).json<Progress>()).topics[0]!.strength;
+    await drill(Array.from({ length: 10 }, () => true));
+    const fresh = await strength();
+    expect(fresh).toBeGreaterThan(0.85);
+    expect((await today()).drill.topic).not.toBe("dativ");
+    await env.DB.prepare("UPDATE topic_progress SET practiced_at = ? WHERE user_id = ?")
+      .bind(new Date(Date.now() - 21 * 86400000).toISOString(), user.id)
+      .run();
+    expect((await today()).drill).toMatchObject({ topic: "dativ", reason: "weak" });
+    expect(await strength()).toBeCloseTo(fresh / 2);
+    await drill([true]);
+    expect(await strength()).toBeCloseTo(strengthAfter(fresh / 2, [true]));
+  });
+
+  it("saves a fast sprint in order as one drill", async () => {
+    const { headers } = await signedInUser();
+    const answers = Array.from({ length: 65 }, (_, i) => i < 60);
+    const save = (topic: string) => api("/api/training", post({ topic, answers }, headers));
+    expect((await save("gender")).status).toBe(204);
+    const progress = await (await api("/api/progress", { headers })).json<Progress>();
+    expect(progress.topics[0]).toMatchObject({
+      correct: 60,
+      wrong: 5,
+      strength: strengthAfter(0, answers),
+    });
+    expect(progress.days.at(-1)?.counts.drill).toBe(1);
+    expect((await save("dativ")).status).toBe(400);
+  });
+});
+
+describe("exam results", () => {
+  it("keeps the zero range for an incomplete telc writing task", async () => {
+    const { headers } = await signedInUser();
+    const task = {
+      examId: "telc-b1",
+      partId: "brief",
+      promptId: "besuch-mainz",
+      text: "Ich habe heute keine Zeit.",
+    };
+    expect((await api("/api/exams/writing", post(task, headers))).status).toBe(201);
+    const exams = await api("/api/exams", { headers });
+    expect(await exams.json()).toMatchObject({
+      readiness: { "telc-b1": [{}, { skill: "writing", low: 0, high: 0 }] },
+    });
+  });
+
+  it("weights each bound using only the latest try at each part", async () => {
+    const { user, headers } = await signedInUser();
+    await setPlan(user.id, "plus");
+    const full = "Wohnung ".repeat(90);
+    for (const [partId, promptId, text] of [
+      ["email-privat", "neue-wohnung", full],
+      ["forum", "bargeld", full],
+      ["email-formell", "kurs-absagen", full],
+      ["email-privat", "neue-wohnung", "Ich habe heute keine Zeit."],
+    ]) {
+      const task = { examId: "goethe-b1", partId, promptId, text };
+      expect((await api("/api/exams/writing", post(task, headers))).status).toBe(201);
+    }
+    // 40% of the score is now 0–0. The remaining 60% is 67–83.
+    expect(await (await api("/api/exams", { headers })).json()).toMatchObject({
+      readiness: { "goethe-b1": [{}, { skill: "writing", percent: 45, low: 40, high: 50 }] },
+    });
+  });
+
+  it("dismisses the reminder only for the selected exam, even if it wasn't passed", async () => {
+    const { headers } = await signedInUser();
+    const select = (examId: string) =>
+      api("/api/profile", {
+        ...post({ examId, examDate: "2025-01-01" }, headers),
+        method: "PATCH",
+      });
+    const today = async () => (await api("/api/today", { headers })).json();
+    await select("telc-b1");
+    expect(await today()).toMatchObject({ examRecorded: false });
+    await api("/api/exams/outcome", post({ examId: "telc-b1", passed: false }, headers));
+    expect(await today()).toMatchObject({ examRecorded: true });
+    await select("goethe-b1");
+    expect(await today()).toMatchObject({ examRecorded: false });
+  });
+});

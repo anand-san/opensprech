@@ -19,6 +19,7 @@ import {
   activitySince,
   addDays,
   allowances,
+  currentStrength,
   getProfile,
   localDay,
   saveProfile,
@@ -47,17 +48,23 @@ const toTopic = (row: TopicRow): TopicProgress => ({
   correct: row.correct,
   wrong: row.wrong,
   mistakes: row.mistakes,
-  strength: row.strength,
+  strength: currentStrength(row),
   practicedAt: row.practiced_at,
 });
 
 /**
- * What to drill: first the topic that keeps going wrong in real talk, then
+ * What to drill: first the topic that keeps going wrong in speech or writing, then
  * something shaky, then something new at the learner's level.
  */
-export function chooseDrill(topics: TopicProgress[], level: string, day: string): Today["drill"] {
+export function chooseDrill(
+  topics: TopicProgress[],
+  level: string,
+  day: string,
+  timezone = "UTC",
+): Today["drill"] {
   const known = new Map(topics.filter((t) => isTopicId(t.topic)).map((t) => [t.topic, t]));
-  const doneToday = (t: TopicProgress) => t.practicedAt?.startsWith(day) ?? false;
+  const doneToday = (t: TopicProgress) =>
+    t.practicedAt !== null && localDay(timezone, new Date(t.practicedAt)) === day;
   const needed = [...known.values()]
     .filter((t) => t.mistakes > 0 && t.strength < 0.75 && !doneToday(t))
     .sort((a, b) => b.mistakes * (1 - b.strength) - a.mistakes * (1 - a.strength))[0];
@@ -71,9 +78,11 @@ export function chooseDrill(topics: TopicProgress[], level: string, day: string)
   const reach = LEVELS.indexOf(level);
   const fresh =
     TOPICS.find((t) => !known.has(t.id) && LEVELS.indexOf(t.level) === reach) ??
-    TOPICS.find((t) => !known.has(t.id)) ??
-    TOPICS[hash(day) % TOPICS.length]!;
-  return { topic: fresh.id, reason: "new", mistakes: 0 };
+    TOPICS.find((t) => !known.has(t.id));
+  if (fresh) return { topic: fresh.id, reason: "new", mistakes: 0 };
+  const available = TOPICS.filter((t) => !doneToday(known.get(t.id)!));
+  const pool = available.length ? available : TOPICS;
+  return { topic: pool[hash(day) % pool.length]!.id, reason: "weak", mistakes: 0 };
 }
 
 /** The scene of the day: the learner's level, not played yet, the same all day. */
@@ -96,7 +105,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
     const day = localDay(profile.timezone, now);
     const { plan } = await getBilling(env.DB, user.id);
-    const [cards, topics, played, open, letters] = await env.DB.batch<Record<string, never>>([
+    const [cards, topics, played, open, letters, outcome] = await env.DB.batch<
+      Record<string, never>
+    >([
       env.DB.prepare(
         "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due FROM card WHERE user_id = ?1",
       ).bind(user.id, now.toISOString()),
@@ -112,6 +123,10 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       env.DB.prepare(
         "SELECT id, title, deadline FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
       ).bind(user.id, addDays(day, -7)),
+      env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
+        user.id,
+        profile.examId,
+      ),
     ]);
     const counts = cards!.results[0] as unknown as Today["cards"];
     const progress = (topics!.results as unknown as TopicRow[]).map(toTopic);
@@ -131,13 +146,13 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       live: await liveAllowance(env.DB, learner, profile.timezone),
       day,
       cards: { due: counts.due, total: counts.total },
-      drill: chooseDrill(progress, profile.level, day),
+      drill: chooseDrill(progress, profile.level, day, profile.timezone),
       scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };
-    return c.json(today);
+    return c.json({ ...today, examRecorded: outcome!.results.length > 0 });
   })
   .get("/profile", requireUser, async (c) => c.json(await getProfile(env.DB, c.get("user").id)))
   .patch("/profile", requireUser, rateLimit, async (c) => {

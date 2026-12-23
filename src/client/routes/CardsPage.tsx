@@ -1,9 +1,8 @@
 /** Going through what's due. You say it, turn the card, and are honest about it. */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import { useEffect, useState } from "react";
+import { motion, useMotionValue, useTransform } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { toast } from "sonner";
 
 import { Button, Text, cn, focusRing, pressable, springs } from "@/design-system";
 import type { Card, DueCards } from "@/shared/api.ts";
@@ -15,10 +14,10 @@ import { Morph } from "../art/Morph.tsx";
 import { Explained, LoadError } from "../components/bits.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Key, Session, useKeys } from "../components/Session.tsx";
-import { UseWords } from "../features/scenes.tsx";
+import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, type Grade, messageOf } from "../lib/api.ts";
 import { interval } from "../lib/dates.ts";
-import { practised, queryClient } from "../lib/queries.ts";
+import { practised, todayQuery } from "../lib/queries.ts";
 import { hush, sayGerman } from "../voice/speaker.ts";
 import { RequireLearner } from "./AppLayout.tsx";
 
@@ -63,26 +62,42 @@ const GRADES: { grade: Grade; name: string; className: string }[] = [
   { grade: "easy", name: "Easy", className: "bg-fill text-ink" },
 ];
 
+interface ReviewItem {
+  card: Card;
+  practice: number;
+}
+
+const MAX_PRACTICE = 2;
+
+/** Only the first answer changes the schedule. Keep the queue intact if saving fails. */
+export async function nextReview(queue: ReviewItem[], grade: Grade) {
+  const [{ card, practice }, ...rest] = queue;
+  if (!practice) await api.reviewCard(card.id, grade);
+  if (grade === "again" && practice < MAX_PRACTICE) rest.push({ card, practice: practice + 1 });
+  return rest;
+}
+
 function Review({ due, more }: { due: DueCards; more: () => void }) {
-  // A card you didn't know comes back once more before the session ends
-  const [queue, setQueue] = useState<Card[]>(due.cards);
-  const [at, setAt] = useState(0);
+  const [queue, setQueue] = useState(() => due.cards.map((card) => ({ card, practice: 0 })));
   const [turned, setTurned] = useState(false);
-  const [known, setKnown] = useState(0);
-  const card = queue[at];
+  const saving = useRef(false);
+  const { card, practice } = queue[0] ?? {};
   const save = useMutation({
-    mutationFn: ({ id, grade }: { id: string; grade: Grade }) => api.reviewCard(id, grade),
-    onError: (error) => toast.error(messageOf(error)),
+    mutationFn: (grade: Grade) => nextReview(queue, grade),
+    onSuccess: (next) => {
+      setTurned(false);
+      setQueue(next);
+    },
+    onSettled: () => {
+      saving.current = false;
+    },
   });
 
   const finished = !card;
   useEffect(() => {
-    if (finished) {
-      practised();
-      void queryClient.invalidateQueries({ queryKey: ["cards"] });
-    }
+    if (finished) practised("cards");
   }, [finished]);
-  useEffect(() => hush, [at]);
+  useEffect(() => hush, [queue]);
 
   function turn() {
     if (turned || !card) return;
@@ -90,23 +105,24 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
     void sayGerman(card.front);
   }
   function grade(value: Grade) {
-    if (!turned || !card) return;
-    const repeat = queue.indexOf(card) !== at;
-    // The second look in one session is practice: it was graded already
-    if (!repeat) save.mutate({ id: card.id, grade: value });
-    if (value === "again") setQueue([...queue, card]);
-    else setKnown(known + 1);
-    setTurned(false);
-    setAt(at + 1);
+    if (!turned || !card || saving.current) return;
+    saving.current = true;
+    save.mutate(save.isError ? save.variables : value);
   }
   useKeys({
     " ": turned ? () => grade("good") : turn,
     Enter: turned ? () => grade("good") : turn,
-    ...Object.fromEntries(GRADES.map(({ grade: g }, i) => [String(i + 1), () => grade(g)])),
+    ...Object.fromEntries(
+      GRADES.map(({ grade: g }, i) => [
+        String(i + 1),
+        !practice || (practice < MAX_PRACTICE && g === "again") ? () => grade(g) : undefined,
+      ]),
+    ),
   });
 
   if (finished) {
     const rest = due.due - due.cards.length;
+    const cardIds = due.cards.filter((c) => c.kind !== "mistake").map((c) => c.id);
     return (
       <Session value={1} total={1} exit="/app/words">
         <div className="flex flex-1 flex-col justify-center gap-6">
@@ -125,11 +141,7 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
                 {Math.min(rest, 20)} more
               </Button>
             )}
-            {due.cards.filter((c) => c.kind !== "mistake").length >= 3 && (
-              <UseWords size="lg" variant="tinted">
-                Use them in a conversation
-              </UseWords>
-            )}
+            {cardIds.length >= 3 && <UseReviewedWords cardIds={cardIds} />}
             <Button
               size="lg"
               variant={rest > 0 ? "plain" : "filled"}
@@ -145,16 +157,56 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
   }
 
   return (
-    <Session value={known} total={due.cards.length} exit="/app/words">
+    <Session value={due.cards.length - queue.length} total={due.cards.length} exit="/app/words">
       <div className="flex flex-1 flex-col gap-6">
-        <Flashcard key={at} card={card} turned={turned} onTurn={turn} onGrade={grade} />
+        {practice > 0 && (
+          <Text tone="secondary" className="text-center">
+            Practice only. Your grade is saved.
+          </Text>
+        )}
+        <Flashcard
+          key={`${card.id}-${practice}`}
+          card={card}
+          turned={turned}
+          onTurn={turn}
+          onGrade={grade}
+          practice={practice}
+          disabled={save.isPending || save.isError}
+        />
         <div className="mt-auto">
-          {turned ? (
+          {save.isError ? (
+            <div className="flex flex-col gap-3">
+              <Text tone="danger" role="alert">
+                {messageOf(save.error)}
+              </Text>
+              <Button size="lg" onClick={() => grade(save.variables)}>
+                Retry saving “{GRADES.find((g) => g.grade === save.variables)?.name}”
+              </Button>
+            </div>
+          ) : turned && practice > 0 ? (
+            <div className="flex gap-2">
+              {practice < MAX_PRACTICE && (
+                <Button
+                  className="flex-1"
+                  size="lg"
+                  variant="tinted"
+                  onClick={() => grade("again")}
+                >
+                  Again<Key>1</Key>
+                </Button>
+              )}
+              <Button className="flex-1" size="lg" onClick={() => grade("good")}>
+                Done<Key>Space</Key>
+              </Button>
+            </div>
+          ) : turned ? (
             <div className="grid grid-cols-4 gap-2">
               {GRADES.map(({ grade: g, name, className }, i) => (
                 <button
                   key={g}
                   type="button"
+                  disabled={save.isPending}
+                  aria-busy={save.isPending && save.variables === g}
                   onClick={() => grade(g)}
                   className={cn(
                     "flex min-h-16 flex-col items-center justify-center rounded-control",
@@ -168,7 +220,9 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
                     <Key>{i + 1}</Key>
                   </span>
                   <span className="text-caption tabular-nums">
-                    {interval(due.next[card.id]?.[g] ?? 0)}
+                    {save.isPending && save.variables === g
+                      ? "Saving…"
+                      : interval(due.next[card.id]?.[g] ?? 0)}
                   </span>
                 </button>
               ))}
@@ -182,6 +236,25 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
         </div>
       </div>
     </Session>
+  );
+}
+
+function UseReviewedWords({ cardIds }: { cardIds: string[] }) {
+  const start = useStartTalk();
+  const { data } = useQuery(todayQuery);
+  const input = { kind: "words" as const, pace: data?.profile.pace ?? "patient", cardIds };
+  return (
+    <>
+      <Button
+        size="lg"
+        variant="tinted"
+        loading={start.isPending}
+        onClick={() => start.mutate(input)}
+      >
+        Use them in a conversation
+      </Button>
+      <StartError error={start.error} />
+    </>
   );
 }
 
@@ -211,12 +284,17 @@ function Flashcard({
   turned,
   onTurn,
   onGrade,
+  practice,
+  disabled,
 }: {
+  practice: number;
+  disabled: boolean;
   card: Card;
   turned: boolean;
   onTurn: () => void;
   onGrade: (grade: Grade) => void;
 }) {
+  const draggable = turned && !disabled && practice < MAX_PRACTICE;
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-300, 300], [-12, 12]);
   const no = useTransform(x, [-120, -30], [1, 0]);
@@ -226,7 +304,7 @@ function Flashcard({
       initial={{ opacity: 0, y: 30, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={springs.default}
-      drag={turned ? "x" : false}
+      drag={draggable ? "x" : false}
       dragSnapToOrigin
       dragElastic={0.9}
       dragConstraints={{ left: 0, right: 0 }}
@@ -234,14 +312,13 @@ function Flashcard({
       onDragEnd={(_, info) => {
         const far = info.offset.x + info.velocity.x * 0.2;
         if (Math.abs(far) < 140) return;
-        void animate(x, Math.sign(far) * 700, { duration: 0.18 }).then(() =>
-          onGrade(far > 0 ? "good" : "again"),
-        );
+        onGrade(far > 0 ? "good" : "again");
       }}
       onClick={turned ? undefined : onTurn}
       className={cn(
         "relative flex min-h-80 flex-col items-center justify-center gap-4 rounded-sheet bg-surface p-8 text-center md:min-h-96",
-        turned ? "cursor-grab touch-pan-y active:cursor-grabbing" : "cursor-pointer",
+        !turned && "cursor-pointer",
+        draggable && "cursor-grab touch-pan-y active:cursor-grabbing",
       )}
     >
       <motion.span
@@ -256,7 +333,7 @@ function Flashcard({
         style={{ opacity: yes }}
         className="absolute right-5 top-5 rounded-control bg-der-soft px-3 py-1 font-semibold text-der-ink"
       >
-        Good
+        {practice ? "Done" : "Good"}
       </motion.span>
       {card.kind === "mistake" ? (
         <MistakeFace card={card} turned={turned} />
