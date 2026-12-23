@@ -47,16 +47,27 @@ describe("level check", () => {
     }
   });
 
-  it("calls someone who gets nothing right A1 and moves by streaks", () => {
+  it("waits for a full round and allows one slip", () => {
+    const answers = sit(1).slice(0, 4);
+    answers[0]!.right = false;
+    expect(nextLevel(answers.slice(0, 1))).toBe(1);
+    expect(nextLevel(answers.slice(0, 3))).toBe(1);
+    expect(nextLevel(answers)).toBe(2);
+    answers[1]!.right = false;
+    expect(nextLevel(answers)).toBe(0);
     expect(checkResult(sit(-1)).level).toBe("A1");
-    expect(nextLevel([])).toBe(1);
-    expect(
-      nextLevel([
-        { id: "A2-0", right: true },
-        { id: "A2-1", right: true },
-      ]),
-    ).toBe(2);
-    expect(nextLevel([{ id: "A2-0", right: false }])).toBe(0);
+  });
+
+  it.each([
+    [2, 2, "A1"],
+    [2, 3, "A1"],
+    [3, 3, "A2"],
+    [3, 4, "A2"],
+    [5, 8, "A1"],
+    [6, 8, "A2"],
+  ])("places %i right out of %i at A2 as %s", (right, total, level) => {
+    const answers = Array.from({ length: total }, (_, i) => ({ id: `A2-${i}`, right: i < right }));
+    expect(checkResult(answers).level).toBe(level);
   });
 });
 

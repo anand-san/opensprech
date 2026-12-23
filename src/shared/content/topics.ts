@@ -34,6 +34,8 @@ export const TOPIC_IDS = [
   "modal",
   "separable",
   "plural",
+  "articles",
+  "imperative",
   "perfekt",
   "dativ",
   "two-way",
@@ -42,6 +44,9 @@ export const TOPIC_IDS = [
   "reflexive",
   "comparison",
   "praeteritum",
+  "als-wenn-wann",
+  "time-prepositions",
+  "personal-pronouns",
   "adjectives",
   "relative",
   "konjunktiv",
@@ -121,7 +126,7 @@ export const TOPICS: Topic[] = [
           head: ["die", "das", "der"],
           rows: [
             ["-ung: die Wohnung", "-chen: das Brötchen", "-er (people, tools): der Lehrer"],
-            ["-heit, -keit: die Möglichkeit", "-lein: das Fräulein", "-ling: der Frühling"],
+            ["-heit, -keit: die Möglichkeit", "-lein: das Büchlein", "-ling: der Frühling"],
             ["-schaft: die Freundschaft", "-ment: das Dokument", "-ismus: der Tourismus"],
             ["-ion, -tät: die Situation", "-um: das Museum", "-or: der Motor"],
             ["-ei: die Bäckerei", "verbs as nouns: das Essen", "days, months: der Montag"],
@@ -135,7 +140,7 @@ export const TOPICS: Topic[] = [
     exercises: list("gender", [
       choose("___ Wohnung ist hell.", "Die", ["Der", "Das"], { why: "Nouns in -ung are die." }),
       choose("___ Mädchen spielt im Hof.", "Das", ["Die", "Der"], {
-        why: "Everything in -chen is das, even a girl.",
+        why: "Words formed with the diminutive -chen take das, including das Mädchen.",
       }),
       choose("___ Haustür ist zu.", "Die", ["Der", "Das"], {
         why: "The last part decides: die Tür, so die Haustür.",
@@ -153,7 +158,7 @@ export const TOPICS: Topic[] = [
     level: "A1",
     title: "Verb endings",
     de: "Präsens",
-    rule: "ich -e, du -st, er/sie/es -t, wir -en, ihr -t, sie/Sie -en.",
+    rule: "ich -e, du -st, er/sie/es/man -t, wir -en, ihr -t, sie/Sie -en.",
     blocks: [
       {
         table: {
@@ -161,7 +166,7 @@ export const TOPICS: Topic[] = [
           rows: [
             ["ich", "mache", "fahre", "spreche", "arbeite"],
             ["du", "machst", "**fährst**", "**sprichst**", "arbeit**e**st"],
-            ["er/sie/es", "macht", "**fährt**", "**spricht**", "arbeit**e**t"],
+            ["er/sie/es/man", "macht", "**fährt**", "**spricht**", "arbeit**e**t"],
             ["wir", "machen", "fahren", "sprechen", "arbeiten"],
             ["ihr", "macht", "fahrt", "sprecht", "arbeit**e**t"],
             ["sie/Sie", "machen", "fahren", "sprechen", "arbeiten"],
@@ -169,7 +174,7 @@ export const TOPICS: Topic[] = [
         },
       },
       {
-        p: "Some verbs change their vowel, but only with **du** and **er/sie/es**: a → ä (fahren, schlafen), e → i (essen, helfen), e → ie (lesen, sehen).",
+        p: "Some verbs change their vowel, but only with **du** and **er/sie/es/man**: a → ä (fahren, schlafen), e → i (essen, helfen), e → ie (lesen, sehen).",
       },
       { tip: "After -t or -d, an extra **e** makes the ending audible: du arbeitest, er findet." },
     ],
@@ -330,10 +335,10 @@ export const TOPICS: Topic[] = [
         also: ["Ich muss am Donnerstag arbeiten."],
       }),
       order("Morgen fahre ich nach Hamburg.", "Tomorrow I'm going to Hamburg.", {
-        also: ["Ich fahre morgen nach Hamburg."],
+        also: ["Ich fahre morgen nach Hamburg.", "Nach Hamburg fahre ich morgen."],
       }),
       order("Heute Abend gehen wir ins Kino.", "We're going to the cinema tonight.", {
-        also: ["Wir gehen heute Abend ins Kino."],
+        also: ["Wir gehen heute Abend ins Kino.", "Ins Kino gehen wir heute Abend."],
       }),
       order("Dann warte ich auf den Techniker.", "Then I'll wait for the technician.", {
         also: ["Ich warte dann auf den Techniker."],
@@ -346,7 +351,7 @@ export const TOPICS: Topic[] = [
         ],
       }),
       order("Nächste Woche habe ich eine Prüfung.", "I have an exam next week.", {
-        also: ["Ich habe nächste Woche eine Prüfung."],
+        also: ["Ich habe nächste Woche eine Prüfung.", "Eine Prüfung habe ich nächste Woche."],
       }),
       fix(
         "Heute ich habe keine Zeit.",
@@ -355,12 +360,12 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "Deshalb ich lerne Deutsch.",
-        ["Deshalb lerne ich Deutsch."],
+        ["Deshalb lerne ich Deutsch.", "Ich lerne deshalb Deutsch."],
         "deshalb takes the first place. The verb comes next.",
       ),
       fix(
         "In meiner Stadt es gibt einen Hafen.",
-        ["In meiner Stadt gibt es einen Hafen."],
+        ["In meiner Stadt gibt es einen Hafen.", "Es gibt in meiner Stadt einen Hafen."],
         "The place is the first element, then the verb: gibt es.",
       ),
       fix(
@@ -406,14 +411,14 @@ export const TOPICS: Topic[] = [
       choose("Hier ___ man nicht rauchen. Es ist verboten.", "darf", ["muss", "will"], {
         why: "Forbidden: nicht dürfen.",
       }),
-      choose("Du ___ nicht kommen, wenn du krank bist.", "musst", ["darfst", "willst"], {
+      choose("Das ist kostenlos. Sie ___ nichts bezahlen.", "müssen", ["müsst", "musst"], {
         why: "Not necessary: nicht müssen.",
       }),
       gap("___ Sie mir bitte helfen?", ["Können|Könnten"], { hint: "können" }),
       gap("Ich ___ morgen früh aufstehen.", ["muss"], { hint: "müssen" }),
       gap("___ ihr mitkommen?", ["Wollt"], { hint: "wollen" }),
       order("Ich muss heute noch einkaufen.", "I still have to go shopping today.", {
-        also: ["Heute muss ich noch einkaufen."],
+        also: ["Heute muss ich noch einkaufen.", "Ich muss noch heute einkaufen."],
       }),
       order("Kann ich mit Karte bezahlen?", "Can I pay by card?"),
       fix(
@@ -463,8 +468,12 @@ export const TOPICS: Topic[] = [
         also: ["Um acht Uhr kommt der Zug an."],
       }),
       order("Wann fängt der Kurs an?", "When does the course start?"),
-      order("Ich hole das Paket heute ab.", "I'm picking up the parcel today.", {
-        also: ["Heute hole ich das Paket ab.", "Das Paket hole ich heute ab."],
+      order("Ich hole heute das Paket ab.", "I'm picking up the parcel today.", {
+        also: [
+          "Heute hole ich das Paket ab.",
+          "Das Paket hole ich heute ab.",
+          "Ich hole das Paket heute ab.",
+        ],
       }),
       fix(
         "Ich aufstehe um sechs Uhr.",
@@ -525,6 +534,240 @@ export const TOPICS: Topic[] = [
     ]),
   },
   {
+    id: "articles",
+    level: "A1",
+    title: "An article or no article?",
+    de: "Ein, eine oder Nullartikel",
+    rule: "One thing you can count usually needs an article. A job or a feeling often goes without.",
+    blocks: [
+      {
+        p: "English uses ‘a’ for a job. In German, just say what you do. Add **ein** or **eine** when you describe what kind of teacher or doctor someone is.",
+      },
+      {
+        table: {
+          head: ["Use", "Example"],
+          rows: [
+            ["Feeling", "Ich habe **Hunger**."],
+            ["Job", "Ich bin **Lehrerin**."],
+            ["Description", "Sie ist **eine gute Lehrerin**."],
+            ["One appointment", "Ich habe **einen Termin**."],
+          ],
+        },
+      },
+      {
+        tip: "Learn the whole phrase. Ich habe **Zeit**. Ich habe **eine Frage**. In the gaps, use the noun with or without a form of **ein**.",
+      },
+    ],
+    exercises: list("articles", [
+      gap("Ich habe ___. Was gibt es zu essen?", ["Hunger|einen Hunger"], {
+        hint: "Hunger",
+        why: "Hunger usually stands alone. Einen Hunger adds emphasis.",
+      }),
+      gap("Ich habe ___. Hast du Wasser dabei?", ["Durst|einen Durst"], {
+        hint: "Durst",
+        why: "Durst usually stands alone. Einen Durst adds emphasis.",
+      }),
+      gap("Was machen Sie beruflich? – Ich bin ___.", ["Lehrerin|eine Lehrerin"], {
+        hint: "Lehrerin",
+        why: "The usual way to name your job is simply Ich bin Lehrerin.",
+      }),
+      gap("Was ist dein Bruder von Beruf? – Er ist ___.", ["Arzt|ein Arzt"], {
+        hint: "Arzt",
+        why: "For a job title alone, Arzt is enough.",
+      }),
+      choose(
+        "Meine Schwester arbeitet als ___ in einer Bäckerei.",
+        "Verkäuferin",
+        ["eine Verkäuferin", "einen Verkäuferin"],
+        { why: "A job after als normally stands alone." },
+      ),
+      choose("Ich arbeite seit Mai als ___ in einem Hotel.", "Koch", ["ein Koch", "einen Koch"], {
+        why: "A job after als normally stands alone.",
+      }),
+      choose("Wir sind beide ___.", "Studenten", ["ein Studenten", "eine Studenten"], {
+        why: "There is no plural of ein.",
+      }),
+      choose("Meine Eltern sind ___.", "Ärzte", ["ein Ärzte", "eine Ärzte"], {
+        why: "There is no plural of ein.",
+      }),
+      choose("Hast du morgen ___ für mich?", "Zeit", ["ein Zeit", "einen Zeit"], {
+        why: "Use Zeit haben for having time.",
+      }),
+      choose("Ich habe ___ auf einen Spaziergang.", "Lust", ["ein Lust", "einen Lust"], {
+        why: "Use Lust haben auf for feeling like doing something.",
+      }),
+      choose("Wir fahren gern ___.", "Rad", ["eine Rad", "einen Rad"], {
+        why: "The expression Rad fahren needs no article.",
+      }),
+      choose("Meine Tochter spielt gern ___.", "Fußball", ["eine Fußball", "ein Fußball"], {
+        why: "The name of the sport stands alone.",
+      }),
+      choose("Ich habe um zehn ___ bei Frau Roth.", "einen Termin", ["Termin", "ein Termin"], {
+        why: "One appointment is countable. Der becomes einen after haben.",
+      }),
+      choose("Darf ich Ihnen ___ stellen?", "eine Frage", ["Frage", "ein Frage"], {
+        why: "One question needs an article. Die becomes eine.",
+      }),
+      choose(
+        "Ich brauche ___ für den Zug nach Bonn.",
+        "eine Fahrkarte",
+        ["Fahrkarte", "ein Fahrkarte"],
+        { why: "One ticket needs an article. Die becomes eine." },
+      ),
+      choose("Wir suchen ___ mit Balkon.", "eine Wohnung", ["Wohnung", "ein Wohnung"], {
+        why: "One flat needs an article. Die becomes eine.",
+      }),
+      choose("Kann ich mir ___ ausleihen?", "einen Stift", ["Stift", "ein Stift"], {
+        why: "One pen is the object. Der becomes einen.",
+      }),
+      choose(
+        "Ich möchte ___ für zwei Personen reservieren.",
+        "einen Tisch",
+        ["Tisch", "ein Tisch"],
+        { why: "One table is the object. Der becomes einen." },
+      ),
+      choose("Ich habe gerade ___ von der Bank bekommen.", "einen Brief", ["Brief", "ein Brief"], {
+        why: "One letter is the object. Der becomes einen.",
+      }),
+      choose("Hast du ___ für mich?", "einen Tipp", ["Tipp", "ein Tipp"], {
+        why: "One tip is the object. Der becomes einen.",
+      }),
+      choose("Vor der Tür steht ___.", "ein Fahrrad", ["Fahrrad", "einen Fahrrad"], {
+        why: "One bike is the subject. Das becomes ein.",
+      }),
+      choose("Da vorne ist ___.", "eine Apotheke", ["Apotheke", "ein Apotheke"], {
+        why: "One pharmacy is the subject. Die becomes eine.",
+      }),
+      choose("Ich brauche ___ für das Paket.", "ein Etikett", ["Etikett", "einen Etikett"], {
+        why: "One label needs an article. Das becomes ein.",
+      }),
+      choose("Ich habe ___ mit meinem Handy.", "ein Problem", ["Problem", "einen Problem"], {
+        why: "One problem needs an article. Das becomes ein.",
+      }),
+    ]),
+  },
+  {
+    id: "imperative",
+    level: "A1",
+    title: "Requests with Sie, du and ihr",
+    de: "Imperativ",
+    rule: "Put the verb first. Keep Sie for a formal request. Leave out du and ihr.",
+    blocks: [
+      {
+        p: "The verb tells you who the request is for. With **ihr**, use the usual ihr form. With **du**, usually drop the -st. With **Sie**, use the infinitive followed by Sie.",
+      },
+      {
+        table: {
+          head: ["Sie", "du", "ihr"],
+          rows: [
+            ["Kommen Sie!", "Komm!", "Kommt!"],
+            ["Nehmen Sie!", "Nimm!", "Nehmt!"],
+            ["Fahren Sie!", "Fahr!", "Fahrt!"],
+            ["Seien Sie ruhig!", "Sei ruhig!", "Seid ruhig!"],
+          ],
+        },
+      },
+      {
+        tip: "Keep the vowel change in **gib** and **lies**, but drop the umlaut in **fahr**. Add **bitte** to soften a request.",
+      },
+    ],
+    exercises: list("imperative", [
+      gap("___ Sie bitte kurz hier.", ["Warten"], {
+        hint: "warten · Sie",
+        why: "The infinitive goes before Sie.",
+      }),
+      gap("___ Sie bitte Platz.", ["Nehmen"], {
+        hint: "nehmen · Sie",
+        why: "Use nehmen with Sie.",
+      }),
+      gap("___ Sie bitte hier.", ["Unterschreiben"], {
+        hint: "unterschreiben · Sie",
+        why: "Unterschreiben stays in one piece.",
+      }),
+      gap("___ Sie mir bitte Ihren Ausweis.", ["Zeigen"], {
+        hint: "zeigen · Sie",
+        why: "The infinitive goes before Sie.",
+      }),
+      gap("___ Sie bitte etwas langsamer.", ["Sprechen"], {
+        hint: "sprechen · Sie",
+        why: "Use sprechen with Sie.",
+      }),
+      gap("___ Sie bitte pünktlich.", ["Seien"], {
+        hint: "sein · Sie",
+        why: "Sein is special. Say seien Sie.",
+      }),
+      gap("___ Sie mich bitte morgen an.", ["Rufen"], {
+        hint: "anrufen · Sie",
+        why: "The prefix an goes last.",
+      }),
+      gap("___ Sie bitte die Tür zu.", ["Machen"], {
+        hint: "zumachen · Sie",
+        why: "The prefix zu goes last.",
+      }),
+      gap("___ bitte rein!", ["Komm|Komme"], {
+        hint: "reinkommen · du",
+        why: "Both komm and komme work. Komm is common in speech.",
+      }),
+      gap("___ mir bitte das Salz.", ["Gib"], { hint: "geben · du", why: "Du gibst becomes gib." }),
+      gap("___ dir noch ein Stück Kuchen.", ["Nimm"], {
+        hint: "nehmen · du",
+        why: "Du nimmst becomes nimm.",
+      }),
+      gap("___ bitte den ersten Satz vor.", ["Lies"], {
+        hint: "vorlesen · du",
+        why: "Du liest vor becomes lies vor.",
+      }),
+      gap("___ bitte vorsichtig!", ["Fahr|Fahre"], {
+        hint: "fahren · du",
+        why: "The umlaut in du fährst drops out.",
+      }),
+      gap("___ bitte leise.", ["Sei"], {
+        hint: "sein · du",
+        why: "Sein has its own form for du. Use sei.",
+      }),
+      gap("___ die Schlüssel nicht!", ["Vergiss"], {
+        hint: "vergessen · du",
+        why: "Keep the i from du vergisst.",
+      }),
+      gap("___ mich bitte später zurück.", ["Ruf|Rufe"], {
+        hint: "zurückrufen · du",
+        why: "The prefix zurück goes last.",
+      }),
+      gap("___ bitte alle mit!", ["Kommt"], {
+        hint: "mitkommen · ihr",
+        why: "Ihr kommt mit becomes kommt mit.",
+      }),
+      gap("___ euch bitte hierhin.", ["Setzt"], {
+        hint: "sich setzen · ihr",
+        why: "Keep the ihr form and euch.",
+      }),
+      gap("___ bitte eure Bücher auf.", ["Schlagt"], {
+        hint: "aufschlagen · ihr",
+        why: "Ihr schlagt auf becomes schlagt auf.",
+      }),
+      gap("___ bitte noch kurz auf mich.", ["Wartet"], {
+        hint: "warten · ihr",
+        why: "Keep the extra e in ihr wartet.",
+      }),
+      gap("___ euch bitte etwas zu trinken.", ["Nehmt"], {
+        hint: "nehmen · ihr",
+        why: "Use the same vowel as in ihr nehmt.",
+      }),
+      gap("___ bitte um acht wieder da.", ["Seid"], {
+        hint: "sein · ihr",
+        why: "Ihr seid becomes seid.",
+      }),
+      gap("___ bitte eure Fahrkarten mit.", ["Bringt"], {
+        hint: "mitbringen · ihr",
+        why: "The prefix mit goes last.",
+      }),
+      gap("___ bitte den Text laut vor.", ["Lest"], {
+        hint: "vorlesen · ihr",
+        why: "Ihr lest vor becomes lest vor.",
+      }),
+    ]),
+  },
+  {
     id: "perfekt",
     level: "A2",
     title: "Talking about the past",
@@ -533,7 +776,7 @@ export const TOPICS: Topic[] = [
     blocks: [
       {
         examples: [
-          ["Ich **habe** gestern lange **gearbeitet**.", "I worked late yesterday."],
+          ["Ich **habe** gestern lange **gearbeitet**.", "I worked for a long time yesterday."],
           ["Ich **bin** mit dem Bus **gefahren**.", "I took the bus."],
         ],
       },
@@ -553,7 +796,7 @@ export const TOPICS: Topic[] = [
       },
     ],
     exercises: list("perfekt", [
-      choose("Ich ___ gestern zu Hause geblieben.", "bin", ["habe", "war"], {
+      choose("Ich ___ gestern zu Hause geblieben.", "bin", ["habe", "hatte"], {
         why: "bleiben takes sein.",
       }),
       choose("Wir ___ einen Film gesehen.", "haben", ["sind", "waren"], {
@@ -648,7 +891,7 @@ export const TOPICS: Topic[] = [
     level: "A2",
     title: "wo or wohin",
     de: "Wechselpräpositionen",
-    rule: "Moving there: accusative. Being there: dative.",
+    rule: "A destination takes the accusative. A location takes the dative.",
     blocks: [
       {
         p: "Nine prepositions can take either case: **in, an, auf, über, unter, vor, hinter, neben, zwischen**.",
@@ -664,12 +907,12 @@ export const TOPICS: Topic[] = [
         },
       },
       {
-        tip: "The verb pairs help: **legen, stellen, setzen, hängen** move something. **liegen, stehen, sitzen, hängen** describe where it is.",
+        tip: "Ask **wo?** even when you move around in one place. Ich laufe **im Park**. For a destination, ask **wohin?** Ich laufe **in den Park**.",
       },
     ],
     exercises: list("two-way", [
-      choose("Ich gehe heute ins ___.", "Kino", ["Kinos", "Kine"], {
-        why: "ins = in das: movement, accusative.",
+      choose("Ich gehe heute ___ Kino.", "ins", ["in den", "in die"], {
+        why: "Wohin? In das Kino becomes ins Kino.",
       }),
       choose("Wir sitzen ___ Garten.", "im", ["in den", "ins"], {
         why: "Wo? In dem Garten = im Garten.",
@@ -686,9 +929,9 @@ export const TOPICS: Topic[] = [
         "war is a position, so dative: in der Stadt.",
       ),
       fix(
-        "Ich gehe in der Schule.",
-        ["Ich gehe in die Schule.", "Ich gehe zur Schule."],
-        "gehen is movement, so accusative: in die Schule.",
+        "Der Unterricht findet in die Schule statt.",
+        ["Der Unterricht findet in der Schule statt."],
+        "Wo? The lesson takes place in the school, so use the dative.",
       ),
       say("The key is on the table.", [
         "Der Schlüssel liegt auf dem Tisch.",
@@ -705,7 +948,7 @@ export const TOPICS: Topic[] = [
     blocks: [
       {
         table: {
-          head: ["ich", "du", "er / es", "sie", "wir", "ihr", "sie", "Sie"],
+          head: ["ich", "du", "er / es", "sie (she)", "wir", "ihr", "sie (they)", "Sie"],
           rows: [["mein", "dein", "sein", "ihr", "unser", "euer", "ihr", "Ihr"]],
         },
       },
@@ -764,10 +1007,12 @@ export const TOPICS: Topic[] = [
       order(
         "Ich rufe an, weil meine Heizung kaputt ist.",
         "I'm calling because my heating is broken.",
+        { also: ["Weil meine Heizung kaputt ist, rufe ich an."] },
       ),
       order(
         "Ich lerne Deutsch, weil ich in Deutschland arbeite.",
         "I'm learning German because I work in Germany.",
+        { also: ["Weil ich in Deutschland arbeite, lerne ich Deutsch."] },
       ),
       order("Ich glaube, dass er heute nicht kommt.", "I think he isn't coming today."),
       order("Wenn es regnet, bleiben wir zu Hause.", "If it rains, we'll stay at home.", {
@@ -776,6 +1021,7 @@ export const TOPICS: Topic[] = [
       order(
         "Ich komme später, weil ich noch arbeiten muss.",
         "I'll come later because I still have to work.",
+        { also: ["Weil ich noch arbeiten muss, komme ich später."] },
       ),
       fix(
         "Ich bin müde, weil ich habe schlecht geschlafen.",
@@ -829,11 +1075,11 @@ export const TOPICS: Topic[] = [
     ],
     exercises: list("reflexive", [
       choose("Ich freue ___ auf das Wochenende.", "mich", ["mir", "sich"]),
-      choose("Wir treffen ___ um acht.", "uns", ["sich", "euch"]),
+      choose("Wir treffen ___ um acht.", "uns", ["sich", "wir"]),
       choose("Ich putze ___ die Zähne.", "mir", ["mich", "sich"], {
         why: "There is a second object (die Zähne), so mir.",
       }),
-      choose("Er hat ___ für die Stelle beworben.", "sich", ["ihn", "ihm"]),
+      choose("Er hat ___ um die Stelle beworben.", "sich", ["ihn", "ihm"]),
       choose("Interessierst du ___ für Fußball?", "dich", ["dir", "sich"]),
       gap("Haben Sie ___ schon angemeldet?", ["sich"], { hint: "sich anmelden" }),
       gap("Beeilt ___!", ["euch"], { hint: "ihr", en: "Hurry up, you lot!" }),
@@ -923,11 +1169,11 @@ export const TOPICS: Topic[] = [
     ],
     exercises: list("praeteritum", [
       gap("Gestern ___ ich krank.", ["war"], { hint: "sein" }),
-      gap("Wir ___ leider keine Zeit.", ["hatten"], { hint: "haben" }),
+      gap("Wir ___ gestern leider keine Zeit.", ["hatten"], { hint: "haben" }),
       gap("Als Kind ___ ich nicht schwimmen.", ["konnte"], { hint: "können" }),
       gap("Ich ___ gestern lange arbeiten.", ["musste"], { hint: "müssen" }),
-      gap("Wo ___ ihr am Wochenende?", ["wart"], { hint: "sein" }),
-      gap("Er ___ eigentlich anrufen.", ["wollte"], { hint: "wollen" }),
+      gap("Wo ___ ihr letztes Wochenende?", ["wart"], { hint: "sein" }),
+      gap("Er ___ gestern anrufen, aber er hatte keine Zeit.", ["wollte"], { hint: "wollen" }),
       choose("Als Kind ___ ich nicht so lange aufbleiben.", "durfte", ["dürfte", "darf"], {
         why: "Past of dürfen, without the umlaut.",
       }),
@@ -945,7 +1191,321 @@ export const TOPICS: Topic[] = [
         "Ich hatte gestern keine Zeit.",
         "Gestern hatte ich keine Zeit.",
       ]),
-      say("Were you at the doctor's? (du)", ["Warst du beim Arzt?"]),
+      say("Were you at the doctor's? (du)", [
+        "Warst du beim Arzt?",
+        "Bist du beim Arzt gewesen?",
+        "Warst du bei der Ärztin?",
+        "Bist du bei der Ärztin gewesen?",
+      ]),
+    ]),
+  },
+  {
+    id: "als-wenn-wann",
+    level: "A2",
+    title: "als, wenn or wann",
+    de: "Zeitsätze und Zeitfragen",
+    rule: "Use als for one past event, wenn for a habit or condition, and wann to ask about time.",
+    blocks: [
+      {
+        p: "English ‘when’ does three jobs. First ask whether you want to know the time. If you do, use **wann**, even inside another question.",
+      },
+      {
+        table: {
+          head: ["Use", "Example"],
+          rows: [
+            ["Once in the past", "**Als** ich ankam, war es dunkel."],
+            ["Every time", "Immer **wenn** es regnet, nehme ich den Bus."],
+            ["Condition", "**Wenn** du Zeit hast, komm vorbei."],
+            ["Question", "Weißt du, **wann** der Bus kommt?"],
+          ],
+        },
+      },
+      { tip: "A single period in the past counts too. **Als ich ein Kind war** can cover years." },
+    ],
+    exercises: list("als-wenn-wann", [
+      choose("___ ich gestern nach Hause kam, war die Tür offen.", "Als", ["Wenn", "Wann"], {
+        why: "You came home once yesterday.",
+      }),
+      choose("___ wir uns zum ersten Mal trafen, war ich nervös.", "Als", ["Wenn", "Wann"], {
+        why: "There was only one first meeting.",
+      }),
+      choose("Ich war sechs, ___ ich in die Schule kam.", "als", ["wenn", "wann"], {
+        why: "Starting school was a single event.",
+      }),
+      choose("___ ich ein Kind war, hatten wir einen Hund.", "Als", ["Wenn", "Wann"], {
+        why: "Childhood is one period in the past.",
+      }),
+      choose("Es schneite, ___ wir gestern in Berlin landeten.", "als", ["wenn", "wann"], {
+        why: "You landed once yesterday.",
+      }),
+      choose("___ ich 2020 nach Köln zog, kannte ich dort niemanden.", "Als", ["Wenn", "Wann"], {
+        why: "The move happened once.",
+      }),
+      choose(
+        "Der Zug war schon weg, ___ ich heute Morgen am Bahnhof ankam.",
+        "als",
+        ["wenn", "wann"],
+        { why: "This was one arrival this morning." },
+      ),
+      choose(
+        "___ ich meinen ersten Lohn bekam, lud ich meine Eltern zum Essen ein.",
+        "Als",
+        ["Wenn", "Wann"],
+        { why: "You only get your first pay once." },
+      ),
+      choose("Immer ___ ich müde bin, mache ich eine Pause.", "wenn", ["als", "wann"], {
+        why: "Immer means it happens every time.",
+      }),
+      choose("Ruf mich bitte an, ___ du morgen ankommst.", "wenn", ["als", "wann"], {
+        why: "The arrival is still ahead.",
+      }),
+      choose("___ es morgen regnet, bleiben wir zu Hause.", "Wenn", ["Als", "Wann"], {
+        why: "Staying home depends on the weather.",
+      }),
+      choose("Ich nehme den Bus, ___ mein Fahrrad kaputt ist.", "wenn", ["als", "wann"], {
+        why: "This is a condition.",
+      }),
+      choose("Immer ___ wir früher zu Oma fuhren, gab es Kuchen.", "wenn", ["als", "wann"], {
+        why: "The visits happened more than once.",
+      }),
+      choose("___ du möchtest, können wir uns duzen.", "Wenn", ["Als", "Wann"], {
+        why: "Here wenn means if.",
+      }),
+      choose("Ich helfe dir, ___ du mich brauchst.", "wenn", ["als", "wann"], {
+        why: "The offer depends on what you need.",
+      }),
+      choose("___ ich morgen frei habe, komme ich mit.", "Wenn", ["Als", "Wann"], {
+        why: "Going along depends on having the day off.",
+      }),
+      choose("___ fährt der letzte Bus?", "Wann", ["Als", "Wenn"], {
+        why: "You want a departure time.",
+      }),
+      choose("Weißt du, ___ die Apotheke öffnet?", "wann", ["als", "wenn"], {
+        why: "You are asking for the opening time.",
+      }),
+      choose("Seit ___ wohnst du hier?", "wann", ["als", "wenn"], {
+        why: "Seit wann asks for a starting point.",
+      }),
+      choose("Bis ___ muss ich das Formular abgeben?", "wann", ["als", "wenn"], {
+        why: "Bis wann asks for a deadline.",
+      }),
+      choose("Ich weiß noch nicht, ___ ich Urlaub bekomme.", "wann", ["als", "wenn"], {
+        why: "The date is still unknown.",
+      }),
+      choose("Können Sie mir sagen, ___ der Kurs beginnt?", "wann", ["als", "wenn"], {
+        why: "This is an indirect question about time.",
+      }),
+      choose("Ab ___ ist das Zimmer frei?", "wann", ["als", "wenn"], {
+        why: "Ab wann asks when something starts.",
+      }),
+      choose("___ hast du das letzte Mal Urlaub gemacht?", "Wann", ["Als", "Wenn"], {
+        why: "This asks about a date, even though it is in the past.",
+      }),
+    ]),
+  },
+  {
+    id: "time-prepositions",
+    level: "A2",
+    title: "seit, vor, für and am, um, im",
+    de: "Temporale Präpositionen",
+    rule: "Use seit if it’s still true, vor to say how long ago and für to say how long you plan to stay.",
+    blocks: [
+      {
+        p: "German uses the present with **seit** when something is still true. Ich wohne seit Mai hier means I’ve lived here since May.",
+      },
+      {
+        table: {
+          head: ["Time", "Example"],
+          rows: [
+            ["Still true · dative", "**seit einem Monat**"],
+            ["Ago · dative", "**vor einem Monat**"],
+            ["Planned length · accusative", "**für einen Monat**"],
+            ["Day or date", "**am Montag**, **am 3. Mai**"],
+            ["Clock time", "**um acht Uhr**"],
+            ["Month or season", "**im Mai**, **im Sommer**"],
+          ],
+        },
+      },
+      {
+        tip: "Ask **seit wann?** for the start and **für wie lange?** for the length of a booking.",
+      },
+    ],
+    exercises: list("time-prepositions", [
+      choose("Ich wohne jetzt schon ___ einem Jahr hier.", "seit", ["vor", "für"], {
+        why: "You still live here.",
+      }),
+      choose("Wir kennen uns schon ___ zehn Jahren.", "seit", ["vor", "für"], {
+        why: "You still know each other.",
+      }),
+      choose("Ich warte nun schon ___ einer Stunde auf den Bus.", "seit", ["vor", "für"], {
+        why: "You are still waiting.",
+      }),
+      choose("Wie lange hast du schon Husten? – ___ drei Tagen.", "Seit", ["Vor", "Für"], {
+        why: "The cough is still there.",
+      }),
+      choose("Ich bin ___ einem Monat nach Bonn gezogen.", "vor", ["seit", "für"], {
+        why: "The move was a month ago.",
+      }),
+      choose("Sie hat ___ einer Stunde angerufen.", "vor", ["seit", "für"], {
+        why: "The call was an hour ago.",
+      }),
+      choose("Wir haben uns ___ fünf Jahren zum ersten Mal getroffen.", "vor", ["seit", "für"], {
+        why: "The first meeting was five years ago.",
+      }),
+      choose("Wann ist der Bus abgefahren? – ___ einer Minute.", "Vor", ["Seit", "Für"], {
+        why: "The bus left a minute ago.",
+      }),
+      choose("Ich möchte das Rad ___ einen Tag mieten.", "für", ["seit", "vor"], {
+        why: "One day is the rental period.",
+      }),
+      choose("Wir möchten ein Zimmer ___ eine Nacht buchen.", "für", ["seit", "vor"], {
+        why: "One night is the length of the stay.",
+      }),
+      choose("Ich brauche den Wagen ___ einen Monat.", "für", ["seit", "vor"], {
+        why: "The planned duration takes für and the accusative.",
+      }),
+      choose("Kann ich das Buch ___ eine Woche ausleihen?", "für", ["seit", "vor"], {
+        why: "A week is how long you want the book.",
+      }),
+      choose("Der Kurs beginnt ___ Montag.", "am", ["um", "im"], { why: "Use am with a weekday." }),
+      choose("Wir treffen uns ___ Samstag vor dem Kino.", "am", ["um", "im"], {
+        why: "Use am with a weekday.",
+      }),
+      choose("Ich habe ___ 12. April Geburtstag.", "am", ["um", "im"], {
+        why: "Use am with a date.",
+      }),
+      choose("Die Praxis bleibt ___ Freitag geschlossen.", "am", ["um", "im"], {
+        why: "Use am with a weekday.",
+      }),
+      choose("Der Zug fährt ___ 8 Uhr ab.", "um", ["am", "im"], {
+        why: "Use um with a clock time.",
+      }),
+      choose("Wir essen heute ___ halb sieben.", "um", ["am", "im"], {
+        why: "Halb sieben is a clock time, 6:30.",
+      }),
+      choose("Mein Wecker klingelt ___ Viertel nach sechs.", "um", ["am", "im"], {
+        why: "Viertel nach sechs is a clock time.",
+      }),
+      choose("Bitte kommen Sie ___ 14:15 Uhr.", "um", ["am", "im"], {
+        why: "Use um with a clock time.",
+      }),
+      choose("Wir ziehen ___ Mai nach Hamburg.", "im", ["am", "um"], {
+        why: "Use im with a month.",
+      }),
+      choose("___ Winter wird es früh dunkel.", "Im", ["Am", "Um"], {
+        why: "Use im with a season.",
+      }),
+      choose("Der neue Kurs startet ___ September.", "im", ["am", "um"], {
+        why: "Use im with a month.",
+      }),
+      choose("___ Sommer schwimme ich oft im See.", "Im", ["Am", "Um"], {
+        why: "Use im with a season.",
+      }),
+    ]),
+  },
+  {
+    id: "personal-pronouns",
+    level: "A2",
+    title: "ihn, ihm, ihr or Ihnen",
+    de: "Personalpronomen im Akkusativ und Dativ",
+    rule: "Pick the person first. The verb or preposition tells you which case to use.",
+    blocks: [
+      {
+        p: "**Anrufen** takes the accusative. **Helfen** takes the dative. So the same person can be **ihn** in Ich rufe ihn an and **ihm** in Ich helfe ihm.",
+      },
+      {
+        table: {
+          head: ["Subject", "Accusative", "Dative"],
+          rows: [
+            ["ich", "mich", "mir"],
+            ["du", "dich", "dir"],
+            ["er", "ihn", "ihm"],
+            ["sie (she)", "sie", "ihr"],
+            ["es", "es", "ihm"],
+            ["wir", "uns", "uns"],
+            ["ihr", "euch", "euch"],
+            ["sie (they)", "sie", "ihnen"],
+            ["Sie (formal)", "Sie", "Ihnen"],
+          ],
+        },
+      },
+      {
+        tip: "At a counter you might hear both forms. **Kann ich Ihnen helfen?** and **Darf ich Sie etwas fragen?**",
+      },
+    ],
+    exercises: list("personal-pronouns", [
+      choose("Wo ist Paul? Ich suche ___.", "ihn", ["ihm", "er"], {
+        why: "Suchen takes the accusative.",
+      }),
+      choose("Tom ist krank. Ich besuche ___ morgen.", "ihn", ["ihm", "er"], {
+        why: "Besuchen takes the accusative.",
+      }),
+      choose("Das ist mein Bruder. Kennst du ___?", "ihn", ["ihm", "er"], {
+        why: "Kennen takes the accusative.",
+      }),
+      choose("Der Bus kommt. Ich sehe ___ schon.", "ihn", ["ihm", "er"], {
+        why: "Der Bus becomes ihn after sehen.",
+      }),
+      choose("Paul zieht um. Ich helfe ___.", "ihm", ["ihn", "er"], {
+        why: "Helfen takes the dative.",
+      }),
+      choose("Tom hat Geburtstag. Wir gratulieren ___.", "ihm", ["ihn", "er"], {
+        why: "Gratulieren takes the dative.",
+      }),
+      choose("Der Arzt ist da. Ich spreche gleich mit ___.", "ihm", ["ihn", "er"], {
+        why: "Mit takes the dative.",
+      }),
+      choose("Mein Vater liest gern. Ich schenke ___ ein Buch.", "ihm", ["ihn", "er"], {
+        why: "The person getting the gift takes the dative.",
+      }),
+      choose("Wo ist Anna? Ich brauche ___.", "sie", ["ihr", "ihm"], {
+        why: "Brauchen takes the accusative.",
+      }),
+      choose("Meine Mutter kommt heute. Ich hole ___ ab.", "sie", ["ihr", "ihm"], {
+        why: "Abholen takes the accusative.",
+      }),
+      choose("Anna wartet noch. Ich antworte ___ gleich.", "ihr", ["sie", "ihn"], {
+        why: "Antworten takes the dative.",
+      }),
+      choose("Meine Schwester ruft an. Ich erzähle ___ alles.", "ihr", ["sie", "ihn"], {
+        why: "The listener takes the dative.",
+      }),
+      choose("Das ist Annas Tasche. Sie gehört ___.", "ihr", ["sie", "ihn"], {
+        why: "Gehören takes the dative.",
+      }),
+      choose("Frau Roth, kann ich ___ helfen?", "Ihnen", ["Sie", "ihn"], {
+        why: "The formal dative after helfen is Ihnen.",
+      }),
+      choose("Herr Koch, ich schicke ___ die Rechnung.", "Ihnen", ["Sie", "ihn"], {
+        why: "The person receiving the bill takes the dative.",
+      }),
+      choose("Frau Lang, passt ___ der Termin?", "Ihnen", ["Sie", "ihn"], {
+        why: "Passen takes the dative here.",
+      }),
+      choose("Herr Wolf, darf ich ___ kurz etwas fragen?", "Sie", ["Ihnen", "ihm"], {
+        why: "Fragen takes the accusative.",
+      }),
+      choose("Frau Klein, ich rufe ___ morgen an.", "Sie", ["Ihnen", "ihr"], {
+        why: "Anrufen takes the accusative.",
+      }),
+      choose("Kannst du ___ hören?", "mich", ["mir", "ich"], {
+        why: "Hören takes the accusative.",
+      }),
+      choose("Gibst du ___ bitte den Schlüssel?", "mir", ["mich", "ich"], {
+        why: "The person getting the key takes the dative.",
+      }),
+      choose("Ich warte vor dem Kino auf ___.", "dich", ["dir", "du"], {
+        why: "Warten auf takes the accusative.",
+      }),
+      choose("Wie geht es ___ heute?", "dir", ["dich", "du"], {
+        why: "Use the dative to ask how someone is.",
+      }),
+      choose("Meine Eltern kommen. Ich zeige ___ die Stadt.", "ihnen", ["sie", "ihn"], {
+        why: "The people you show something to take the dative.",
+      }),
+      choose("Meine Kinder sind im Garten. Ich kann ___ sehen.", "sie", ["ihnen", "ihr"], {
+        why: "Sehen takes the accusative.",
+      }),
     ]),
   },
   {
@@ -1113,7 +1673,12 @@ export const TOPICS: Topic[] = [
       choose("Wenn ich mehr Geld ___, würde ich reisen.", "hätte", ["habe", "würde"], {
         why: "Not real, so hätte.",
       }),
-      order("Ich würde gern einen Termin vereinbaren.", "I'd like to make an appointment."),
+      order("Ich würde gern einen Termin vereinbaren.", "I'd like to make an appointment.", {
+        also: [
+          "Gern würde ich einen Termin vereinbaren.",
+          "Einen Termin würde ich gern vereinbaren.",
+        ],
+      }),
       order("Wenn ich Zeit hätte, würde ich mitkommen.", "If I had time, I would come along.", {
         also: ["Ich würde mitkommen, wenn ich Zeit hätte."],
       }),
@@ -1124,8 +1689,8 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "Wenn ich Zeit habe, würde ich kommen.",
-        ["Wenn ich Zeit hätte, würde ich kommen."],
-        "Both halves are unreal, so both take the Konjunktiv: hätte, würde.",
+        ["Wenn ich Zeit hätte, würde ich kommen.", "Wenn ich Zeit habe, komme ich."],
+        "For an imagined situation, use hätte and würde. For a real possibility, use habe and komme.",
       ),
       say("Could you help me? (formal)", [
         "Könnten Sie mir helfen?",
@@ -1170,11 +1735,16 @@ export const TOPICS: Topic[] = [
       choose("Ich muss jetzt ___.", "gehen", ["zu gehen", "gegangen"], {
         why: "No zu after a modal verb.",
       }),
-      order("Es ist wichtig, pünktlich zu sein.", "It's important to be on time."),
+      order("Es ist wichtig, pünktlich zu sein.", "It's important to be on time.", {
+        also: ["Wichtig ist es, pünktlich zu sein."],
+      }),
       order("Ich habe vor, nächstes Jahr umzuziehen.", "I plan to move next year."),
       fix(
         "Ich lerne Deutsch für arbeiten in Deutschland.",
-        ["Ich lerne Deutsch, um in Deutschland zu arbeiten."],
+        [
+          "Ich lerne Deutsch, um in Deutschland zu arbeiten.",
+          "Ich lerne Deutsch, um in Deutschland arbeiten zu können.",
+        ],
         "A purpose with a verb: um … zu.",
       ),
       fix(
@@ -1214,10 +1784,10 @@ export const TOPICS: Topic[] = [
         why: "warten auf + accusative. English for is misleading.",
       }),
       choose("Ich interessiere mich ___ Geschichte.", "für", ["in", "an"]),
-      choose("Wir freuen uns ___ den Urlaub im Sommer.", "auf", ["über", "für"], {
+      choose("Wir freuen uns ___ den Urlaub im Sommer.", "auf", ["an", "zu"], {
         why: "Still to come: auf.",
       }),
-      choose("Vielen Dank! Ich freue mich sehr ___ das Geschenk.", "über", ["auf", "für"], {
+      choose("Vielen Dank! Ich freue mich sehr ___ das Geschenk.", "über", ["an", "zu"], {
         why: "Already here: über.",
       }),
       choose("Ich habe Angst ___ der Prüfung.", "vor", ["von", "auf"]),
@@ -1226,7 +1796,7 @@ export const TOPICS: Topic[] = [
       choose("___ wartest du? – Auf den Techniker.", "Auf wen", ["Worauf", "Für wen"], {
         why: "A person: auf wen. For things: worauf.",
       }),
-      choose("___ interessierst du dich?", "Wofür", ["Für was", "Worin"], {
+      choose("___ interessierst du dich?", "Wofür", ["Woran", "Worin"], {
         why: "Things: wo + für.",
       }),
       gap("Ich nehme ___ einem Kurs teil.", ["an"], { hint: "teilnehmen" }),
@@ -1277,7 +1847,7 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Der Brief ist gestern geschickt geworden.",
-        ["Der Brief ist gestern geschickt worden."],
+        ["Der Brief ist gestern geschickt worden.", "Der Brief wurde gestern geschickt."],
         "Passive: worden, without ge-.",
       ),
       say("The door is being opened.", ["Die Tür wird geöffnet.", "Die Tür wird aufgemacht."]),
@@ -1310,7 +1880,7 @@ export const TOPICS: Topic[] = [
       choose("Trotz ___ Regens gehen wir spazieren.", "des", ["dem", "der"]),
       choose("Während ___ Pause trinke ich Kaffee.", "der", ["die", "des"]),
       choose("Innerhalb ___ Woche bekommen Sie eine Antwort.", "einer", ["eine", "eines"]),
-      gap("Am Ende des ___ bekomme ich mein Gehalt.", ["Monats"], { hint: "der Monat" }),
+      gap("Am Ende des ___ bekomme ich mein Gehalt.", ["Monats|Monates"], { hint: "der Monat" }),
       gap("Die Farbe des ___ gefällt mir.", ["Kleides|Kleids"], { hint: "das Kleid" }),
       gap("Wegen ___ Streiks fährt heute kein Zug.", ["des"], { hint: "der Streik" }),
       fix(
@@ -1349,7 +1919,7 @@ export const TOPICS: Topic[] = [
         "Do you know whether the pharmacy is still open?",
       ),
       choose("Ich möchte wissen, ___ das kostet.", "wie viel", ["ob", "dass"]),
-      choose("Weißt du, ___ er heute arbeitet?", "ob", ["dass", "wenn"]),
+      choose("Ich frage mich, ___ er heute arbeitet.", "ob", ["dass", "wenn"]),
       choose("Können Sie mir sagen, wie ich zum Rathaus ___?", "komme", ["komme ich", "kommen"]),
       fix(
         "Können Sie mir sagen, wo ist die Post?",
@@ -1376,7 +1946,7 @@ export const TOPICS: Topic[] = [
           head: ["Verb at the end", "Verb right after", "No effect"],
           rows: [
             ["obwohl, während, sodass", "trotzdem, deshalb, außerdem", "und, aber, denn"],
-            ["bevor, nachdem, sobald", "sonst, dennoch, allerdings*", "oder, sondern"],
+            ["bevor, nachdem, sobald", "sonst, dennoch, allerdings", "oder, sondern"],
           ],
         },
       },
@@ -1396,7 +1966,7 @@ export const TOPICS: Topic[] = [
       },
     ],
     exercises: list("connectors", [
-      choose("___ er krank ist, geht er zur Arbeit.", "Obwohl", ["Trotzdem", "Weil"]),
+      choose("___ er krank ist, geht er zur Arbeit.", "Obwohl", ["Deshalb", "Dennoch"]),
       choose("Er ist krank. ___ geht er zur Arbeit.", "Trotzdem", ["Obwohl", "Denn"]),
       choose("Ich nehme weder Milch ___ Zucker.", "noch", ["oder", "und"]),
       choose("Je länger ich hier wohne, ___ besser verstehe ich die Leute.", "desto", [
@@ -1413,7 +1983,11 @@ export const TOPICS: Topic[] = [
         "Although the flat is expensive, I'm taking it.",
         { also: ["Ich nehme die Wohnung, obwohl sie teuer ist."] },
       ),
-      order("Nachdem ich gegessen habe, gehe ich spazieren.", "After I've eaten, I go for a walk."),
+      order(
+        "Nachdem ich gegessen habe, gehe ich spazieren.",
+        "After I've eaten, I go for a walk.",
+        { also: ["Ich gehe spazieren, nachdem ich gegessen habe."] },
+      ),
       fix(
         "Es regnet, trotzdem wir gehen raus.",
         ["Es regnet, trotzdem gehen wir raus."],
@@ -1431,7 +2005,7 @@ export const TOPICS: Topic[] = [
     level: "B2",
     title: "dem Kunden, dem Kollegen",
     de: "n-Deklination",
-    rule: "A small group of der nouns adds -(e)n everywhere except in the nominative.",
+    rule: "A small group of der nouns adds -(e)n everywhere except in the nominative singular.",
     blocks: [
       {
         table: {
@@ -1449,7 +2023,7 @@ export const TOPICS: Topic[] = [
     ],
     exercises: list("n-declension", [
       gap("Ich spreche mit einem ___.", ["Kollegen"], { hint: "der Kollege" }),
-      gap("Kennen Sie Herrn Weber? Ja, ich kenne den ___.", ["Herrn"], { hint: "der Herr" }),
+      gap("Ich habe den ___ an der Information gefragt.", ["Herrn"], { hint: "der Herr" }),
       gap("Wir müssen den ___ informieren.", ["Kunden"], { hint: "der Kunde" }),
       gap("Die Ärztin hilft dem ___.", ["Patienten"], { hint: "der Patient" }),
       gap("Wie ist die Schreibweise Ihres ___?", ["Namens"], {

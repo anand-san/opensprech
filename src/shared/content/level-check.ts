@@ -1,7 +1,4 @@
-/**
- * The level check: short, adaptive, no account needed. Questions go up a level
- * after two right answers in a row and down after a wrong one.
- */
+/** Four questions per round leave room for one slip before moving up. */
 import type { TopicId } from "./topics.ts";
 
 export const LEVELS = ["A1", "A2", "B1", "B2"] as const;
@@ -39,7 +36,7 @@ export const CHECK_ITEMS: CheckItem[] = [
     "A1",
     `
 present | Wie ___ du? | heißt | heißen | heiße
-word-choice | Ich komme ___ Indien. | aus | von | nach
+word-choice | Woher kommst du? – Ich komme ___ Indien. | aus | in | zu
 akkusativ | Ich möchte ___ Kaffee, bitte. | einen | ein | eine
 negation | Ich habe heute ___ Zeit. | keine | nicht | kein
 verb-second | Morgen ___ nach Berlin. | fahre ich | ich fahre | fahren ich
@@ -50,14 +47,14 @@ separable | Der Kurs fängt um neun ___. | an | auf | ab`,
   ...items(
     "A2",
     `
-perfekt | Wir ___ gestern spät nach Hause gekommen. | sind | haben | waren
+perfekt | Wir ___ gestern spät nach Hause gekommen. | sind | haben | hatten
 dativ | Ich fahre immer mit ___ Fahrrad zur Arbeit. | dem | das | den
 verb-last | Ich bleibe im Bett, weil ich krank ___. | bin | ist | sein
 two-way | Ich hänge das Bild an ___ Wand. | die | der | den
 comparison | Mein Bruder ist älter ___ ich. | als | wie | dann
 reflexive | Wir müssen ___ beeilen. | uns | sich | wir
 praeteritum | Als Kind ___ ich nicht schwimmen. | konnte | kann | könnte
-dativ | Kannst du ___ bitte helfen? | mir | mich | ich`,
+personal-pronouns | Kannst du ___ bitte helfen? | mir | mich | ich`,
   ),
   ...items(
     "B1",
@@ -65,8 +62,8 @@ dativ | Kannst du ___ bitte helfen? | mir | mich | ich`,
 relative | Das ist die Kollegin, mit ___ ich zusammenarbeite. | der | die | den
 konjunktiv | Wenn ich mehr Zeit ___, würde ich öfter lesen. | hätte | habe | würde
 adjectives | Sie trägt einen ___ Mantel. | roten | roter | rote
-passive | Das Haus ___ 1920 gebaut. | wurde | war | hat
-verb-preposition | Ich freue mich schon ___ das Wochenende. | auf | über | für
+passive | Das Haus ___ 1920 gebaut. | wurde | wurden | hat
+verb-preposition | Ich freue mich schon ___ das Wochenende. | auf | an | zu
 zu-infinitive | Er geht in die Bibliothek, ___ in Ruhe zu lernen. | um | damit | für
 indirect-questions | Weißt du, wann ___? | der Zug abfährt | fährt der Zug ab | der Zug fährt ab
 genitive | Trotz ___ Wetters sind wir gewandert. | des schlechten | dem schlechten | der schlechten`,
@@ -94,21 +91,15 @@ export interface CheckAnswer {
 
 const levelOf = (id: string) => LEVELS.indexOf(id.split("-")[0] as Level);
 
-/** The level the next question should come from. */
+const ROUND = 4;
+const reached = (answers: readonly CheckAnswer[]) =>
+  answers.length >= 3 && answers.filter((a) => a.right).length / answers.length >= 0.7;
+
 export function nextLevel(answers: readonly CheckAnswer[]): number {
-  let level = 1; // Start at A2: most people who test themselves are past the first week
-  let streak = 0;
-  for (const answer of answers) {
-    if (answer.right) {
-      streak++;
-      if (streak === 2) {
-        level = Math.min(LEVELS.length - 1, level + 1);
-        streak = 0;
-      }
-    } else {
-      level = Math.max(0, level - 1);
-      streak = 0;
-    }
+  let level = 1; // Start at A2 so even B2 fits in twelve questions.
+  for (let end = ROUND; end <= answers.length; end += ROUND) {
+    const up = reached(answers.slice(end - ROUND, end));
+    level = Math.max(0, Math.min(LEVELS.length - 1, level + (up ? 1 : -1)));
   }
   return level;
 }
@@ -135,16 +126,11 @@ export interface CheckResult {
   total: number;
 }
 
-/**
- * The highest level where at least 60 % of the answers were right, with at
- * least two answered. Finishing below that is A1.
- */
+/** Start at A1 unless there is enough evidence for a higher level. */
 export function checkResult(answers: readonly CheckAnswer[]): CheckResult {
   let level = 0;
   for (const i of LEVELS.keys()) {
-    const here = answers.filter((a) => levelOf(a.id) === i);
-    const right = here.filter((a) => a.right).length;
-    if (here.length >= 2 && right / here.length >= 0.6) level = i;
+    if (reached(answers.filter((a) => levelOf(a.id) === i))) level = i;
   }
   const wrong = answers.filter((a) => !a.right).sort((a, b) => levelOf(a.id) - levelOf(b.id));
   const topics = wrong

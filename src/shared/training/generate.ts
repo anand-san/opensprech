@@ -66,7 +66,7 @@ const gender: Generator = (random) => {
 
 const plural: Generator = (random) => {
   const noun = pick(
-    NOUNS.filter((n) => n.pl && n.theme !== "abstract"),
+    NOUNS.filter((n) => n.pl && n.theme !== "abstract" && n.theme !== "drink"),
     random,
   );
   const count = pick(["zwei", "drei", "vier", "viele"], random);
@@ -74,9 +74,9 @@ const plural: Generator = (random) => {
     type: "gap",
     topic: "plural",
     sentence: `${count} ___`,
-    answers: [[noun.pl!]],
+    answers: [[noun.pl!, ...noun.otherPlurals]],
     hint: the(noun),
-    why: `${the(noun)}, die ${noun.pl}.`,
+    why: `${the(noun)}, die ${[noun.pl, ...noun.otherPlurals].join(" or ")}.`,
     en: noun.en,
   };
 };
@@ -90,10 +90,12 @@ interface Frame {
   because: string;
   /** Sounds odd with ein: "Hast du einen Schlüssel gesehen?" */
   definiteOnly?: true;
+  only?: string[];
 }
 
 /** People there is only one of: "mit einer Mutter" is right but nobody says it. */
-const ONLY_ONE = new Set(["Vater", "Mutter", "Bruder", "Schwester", "Chef", "Chefin", "Vermieter"]);
+const FAMILY = ["Vater", "Mutter", "Bruder", "Schwester"];
+const ONLY_ONE = new Set(["Chef", "Chefin", "Vermieter"]);
 
 const AKK: Frame[] = [
   {
@@ -137,16 +139,27 @@ const AKK: Frame[] = [
     text: "Ohne ___ {n} gehe ich nicht.",
     themes: ["clothing", "object"],
     because: "ohne takes the accusative",
+    only: ["Schlüssel", "Handy", "Brille", "Regenschirm", "Tasche", "Jacke", "Mantel"],
   },
   { text: "Das ist für ___ {n}.", themes: ["person"], because: "für takes the accusative" },
 ];
 
 const DAT: Frame[] = [
-  { text: "Ich fahre mit ___ {n}.", themes: ["vehicle"], because: "mit takes the dative" },
+  {
+    text: "Ich fahre mit ___ {n}.",
+    themes: ["vehicle"],
+    because: "mit takes the dative",
+    definiteOnly: true,
+  },
   { text: "Ich helfe ___ {n}.", themes: ["person"], because: "helfen takes the dative" },
   { text: "Ich spreche mit ___ {n}.", themes: ["person"], because: "mit takes the dative" },
   { text: "Das Buch gehört ___ {n}.", themes: ["person"], because: "gehören takes the dative" },
-  { text: "Ich danke ___ {n}.", themes: ["person"], because: "danken takes the dative" },
+  {
+    text: "Ich danke ___ {n}.",
+    themes: ["person"],
+    because: "danken takes the dative",
+    definiteOnly: true,
+  },
   { text: "Der Brief ist von ___ {n}.", themes: ["person"], because: "von takes the dative" },
   {
     text: "Was machst du mit ___ {n}?",
@@ -179,7 +192,13 @@ function articleExercise(topic: TopicId, kase: "akk" | "dat", frames: Frame[]): 
   return (random) => {
     const frame = pick(frames, random);
     // The accusative only shows on der nouns, so they come up more often
-    const pool = nounsOf(...frame.themes);
+    const pool = nounsOf(...frame.themes).filter(
+      (n) =>
+        !FAMILY.includes(n.de) &&
+        n.de !== "Schuh" &&
+        n.de !== "Stadt" &&
+        (!frame.only || frame.only.includes(n.de)),
+    );
     const masculine = pool.filter((n) => n.g === "m");
     const noun = pick(kase === "akk" && random() < 0.5 ? masculine : pool, random);
     const indefinitely = !frame.definiteOnly && !ONLY_ONE.has(noun.de) && random() < 0.6;
@@ -187,8 +206,11 @@ function articleExercise(topic: TopicId, kase: "akk" | "dat", frames: Frame[]): 
     const options = indefinitely
       ? ["ein", "eine", "einen", "einem", "einer"]
       : ["der", "die", "das", "den", "dem"];
+    // "die Schlüssel" and "den Kollegen" can also be plural.
+    const pluralArticle =
+      noun.pl && nounForm(noun, kase, true) === nounForm(noun, kase) ? definite(kase, "p") : null;
     const wrong = shuffle(
-      options.filter((o) => o !== answer),
+      options.filter((o) => o !== answer && o !== pluralArticle),
       random,
     ).slice(0, 3);
     // Offer the nominative too: it is the mistake people actually make
@@ -210,7 +232,7 @@ const fillNoun = (text: string, noun: string) => text.replace("{n}", noun);
 const genitive: Generator = (random) => {
   const frame = pick(GEN, random);
   const noun = pick(
-    nounsOf(...frame.themes).filter((n) => n.de !== "Stadt"),
+    nounsOf(...frame.themes).filter((n) => n.de !== "Stadt" && !FAMILY.includes(n.de)),
     random,
   );
   const nouns = noun.weak || noun.g === "f" ? [nounForm(noun, "gen")] : genitives(noun);
@@ -244,25 +266,45 @@ const nDeclension: Generator = (random) => {
     sentence,
     answers: [[nounForm(noun, kase)]],
     hint: the(noun),
-    why: `${the(noun)} is a weak noun: -${noun.weak} everywhere except in the nominative.`,
+    why: `${the(noun)} is a weak noun: -${noun.weak} everywhere except in the nominative singular.`,
     en: noun.en,
   };
 };
 
 /* ── two-way prepositions ──────────────────────────────────────────────── */
 
-const PREPOSITIONS = ["auf", "unter", "neben", "hinter", "vor"] as const;
+const PREPOSITIONS = ["auf", "unter", "neben", "hinter", "vor", "in", "an"] as const;
 
 const twoWay: Generator = (random) => {
   const moving = random() < 0.5;
   const preposition = pick(PREPOSITIONS, random);
+  if (preposition === "an" || preposition === "in") {
+    const wall = preposition === "an";
+    const noun = pick(
+      wall ? ["Foto", "Bild", "Poster"] : ["Handy", "Buch", "Portemonnaie"],
+      random,
+    );
+    const place = wall ? "an ___ Wand" : "in ___ Tasche";
+    return {
+      type: "choice",
+      topic: "two-way",
+      sentence: moving
+        ? `Ich ${wall ? "hänge" : "lege"} das ${noun} ${place}.`
+        : `Das ${noun} ${wall ? "hängt" : "liegt"} ${place}.`,
+      options: shuffle(["die", "der", "den"], random),
+      answer: moving ? "die" : "der",
+      why: moving ? "Wohin? Accusative. Die stays die." : "Wo? Dative. Die becomes der.",
+    };
+  }
   const target = pick(
-    nounsOf("furniture").filter((n) => !["Lampe", "Teppich"].includes(n.de)),
+    nounsOf("furniture").filter((n) =>
+      ["Tisch", "Stuhl", "Bett", "Sofa", "Schreibtisch", "Kommode"].includes(n.de),
+    ),
     random,
   );
   const item = pick(
     nounsOf("object").filter((n) =>
-      ["Tasche", "Buch", "Schlüssel", "Handy", "Koffer", "Paket", "Rucksack"].includes(n.de),
+      ["Buch", "Handy", "Schlüssel", "Tasche", "Paket"].includes(n.de),
     ),
     random,
   );
@@ -284,7 +326,7 @@ const twoWay: Generator = (random) => {
     ),
     answer,
     why: moving
-      ? `Wohin? legen is movement, so accusative. ${upper(the(target))}: ${CASE_RULE.akk[target.g]}.`
+      ? `Wohin? legen gives a destination, so accusative. ${upper(the(target))}: ${CASE_RULE.akk[target.g]}.`
       : `Wo? liegen is a position, so dative. ${upper(the(target))}: ${CASE_RULE.dat[target.g]}.`,
   };
 };
@@ -292,17 +334,20 @@ const twoWay: Generator = (random) => {
 /* ── possessives and adjectives ────────────────────────────────────────── */
 
 const OWNERS = [
-  { who: "Ich", means: "my", stem: "mein", seeks: "suche", comes: "komme" },
-  { who: "Du", means: "your", stem: "dein", seeks: "suchst", comes: "kommst" },
-  { who: "Tom", means: "his", stem: "sein", seeks: "sucht", comes: "kommt" },
-  { who: "Anna", means: "her", stem: "ihr", seeks: "sucht", comes: "kommt" },
-  { who: "Wir", means: "our", stem: "unser", seeks: "suchen", comes: "kommen" },
-  { who: "Ihr", means: "your", stem: "euer", seeks: "sucht", comes: "kommt" },
+  { who: "Ich", means: "my", stem: "mein", seeks: "suche", be: "bin" },
+  { who: "Du", means: "your", stem: "dein", seeks: "suchst", be: "bist" },
+  { who: "Tom", means: "his", stem: "sein", seeks: "sucht", be: "ist" },
+  { who: "Anna", means: "her", stem: "ihr", seeks: "sucht", be: "ist" },
+  { who: "Wir", means: "our", stem: "unser", seeks: "suchen", be: "sind" },
+  { who: "Ihr", means: "your", stem: "euer", seeks: "sucht", be: "seid" },
 ] as const;
 
 const possessive: Generator = (random) => {
   const owner = pick(OWNERS, random);
-  const noun = pick(nounsOf("object", "clothing"), random);
+  const noun = pick(
+    nounsOf("object", "clothing").filter((n) => n.de !== "Schuh"),
+    random,
+  );
   const searching = random() < 0.6;
   const kase = searching ? "akk" : "dat";
   const answer = einWord(owner.stem, kase, noun.g);
@@ -311,7 +356,7 @@ const possessive: Generator = (random) => {
     topic: "possessive",
     sentence: searching
       ? `${owner.who} ${owner.seeks} ___ ${noun.de}.`
-      : `${owner.who} ${owner.comes} mit ___ ${noun.de}.`,
+      : `${owner.who} ${owner.be} mit ___ ${noun.de} zufrieden.`,
     answers: [[answer]],
     hint: `${owner.means}, ${the(noun)}`,
     why: `${owner.who}: ${owner.stem}. ${searching ? "Object, so accusative" : "mit takes the dative"}: ${the(noun)}, ${answer} ${noun.de}.`,
@@ -326,13 +371,17 @@ const ADJECTIVES = {
 
 const adjectives: Generator = (random) => {
   const theme = pick(["clothing", "furniture", "drink"] as const, random);
-  const noun = pick(nounsOf(theme), random);
+  const noun = pick(
+    nounsOf(theme).filter((n) => n.de !== "Schuh"),
+    random,
+  );
   const base = pick(ADJECTIVES[theme], random);
   if (theme === "drink") {
     return adjectiveGap(base, "none", "akk", noun, "Ich trinke gern ___ {n}.");
   }
-  const kind = pick(["definite", "ein"] as const, random);
   const kase = pick(["nom", "akk", "dat"] as const, random);
+  const kind =
+    kase === "dat" && theme === "furniture" ? "ein" : pick(["definite", "ein"] as const, random);
   const article = kind === "definite" ? definite(kase, noun.g) : indefinite(kase, noun.g);
   const sentence = {
     nom:
@@ -388,6 +437,9 @@ const SUBJECTS: { text: string; person: Person }[] = [
   { text: "wir", person: "wir" },
   { text: "ihr", person: "ihr" },
   { text: "meine Eltern", person: "sie" },
+  // At the start of a sentence Sie could also mean she.
+  { text: "Frau Klein, Sie", person: "sie" },
+  { text: "man", person: "er" },
 ];
 
 const presentTense: Generator = (random) => {
@@ -395,7 +447,7 @@ const presentTense: Generator = (random) => {
     VERBS.filter((v) => !v.sep),
     random,
   );
-  // Vowel changes only show with du and er
+  // Vowel changes only show with du and third-person singular
   const pool = verb.stem2 ? SUBJECTS.filter((s) => ["du", "er"].includes(s.person)) : SUBJECTS;
   const subject = pick(pool, random);
   const { form } = present(verb, subject.person);
@@ -406,8 +458,8 @@ const presentTense: Generator = (random) => {
     answers: [[form]],
     hint: verb.inf,
     why: verb.stem2
-      ? `${verb.inf} changes its vowel with du and er/sie/es: ${form}.`
-      : `${verb.inf}: ${subject.person === "er" ? "er/sie/es" : subject.person} ${form}.`,
+      ? `${verb.inf} changes its vowel with du and er/sie/es/man: ${form}.`
+      : `${verb.inf}: ${subject.text} ${form}.`,
     en: verb.en,
   };
 };
@@ -445,14 +497,18 @@ function perfektWhy(verb: Verb): string {
 
 const perfekt: Generator = (random) => {
   const verb = pick(VERBS, random);
-  const subject = pick(SUBJECTS, random);
+  const subject = pick(
+    SUBJECTS.filter((s) => s.text !== "man"),
+    random,
+  );
+  const when = verb.inf === "wohnen" || verb.inf === "studieren" ? "früher" : "gestern";
   const aux = auxiliary(verb.aux, subject.person);
   if (random() < 0.35) {
     const wrong = auxiliary(verb.aux === "sein" ? "haben" : "sein", subject.person);
     return {
       type: "choice",
       topic: "perfekt",
-      sentence: `${upper(subject.text)} ___ gestern ${verb.with} ${verb.pp}.`,
+      sentence: `${upper(subject.text)} ___ ${when} ${verb.with} ${verb.pp}.`,
       options: shuffle([aux, wrong], random),
       answer: aux,
       why: perfektWhy(verb),
@@ -462,7 +518,7 @@ const perfekt: Generator = (random) => {
   return {
     type: "gap",
     topic: "perfekt",
-    sentence: `${upper(subject.text)} ___ gestern ${verb.with} ___.`,
+    sentence: `${upper(subject.text)} ___ ${when} ${verb.with} ___.`,
     answers: [[aux], [verb.pp]],
     hint: verb.inf,
     why: perfektWhy(verb),

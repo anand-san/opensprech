@@ -173,8 +173,8 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           {result.level}: {LEVEL_TEXT[result.level].name.toLowerCase()}
         </Text>
         <Text tone="secondary">
-          {result.right} of {result.total} right. This looked at grammar and a few words. How well
-          you speak is another question, and the more interesting one.
+          {result.right} of {result.total} right. This checks grammar and words. Speaking may feel
+          easier or harder.
         </Text>
       </div>
       {result.weak.length > 0 && (

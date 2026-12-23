@@ -73,6 +73,35 @@ describe("declension", () => {
     expect(genitives(noun("Reis"))).toEqual(["Reises"]);
   });
 
+  it("prefers everyday genitives and accepts both endings where possible", () => {
+    expect(genitives(noun("Chef"))).toEqual(["Chefs"]);
+    expect(genitives(noun("Schal"))).toEqual(["Schals"]);
+    expect(genitives(noun("Schreibtisch"))).toEqual(["Schreibtisches", "Schreibtischs"]);
+    for (const word of [
+      "Park",
+      "Bahnhof",
+      "Supermarkt",
+      "Schwimmbad",
+      "Antrag",
+      "Rezept",
+      "Vertrag",
+      "Paket",
+      "Kühlschrank",
+      "Regenschirm",
+      "Fahrrad",
+      "Geschenk",
+      "Rucksack",
+      "Vorschlag",
+      "Eindruck",
+      "Unterschied",
+      "Gespräch",
+      "Urlaub",
+      "Monat",
+    ]) {
+      expect(genitives(noun(word))).toEqual([word + "s", word + "es"]);
+    }
+  });
+
   it("declines adjectives", () => {
     expect(adjective("alt", "definite", "nom", "m")).toBe("alte");
     expect(adjective("alt", "ein", "nom", "m")).toBe("alter");
@@ -260,29 +289,108 @@ describe("content", () => {
 });
 
 describe("generators", () => {
-  it.each(Object.keys(GENERATORS))("%s makes exercises that grade as right", (id) => {
+  it.each(TOPIC_IDS)("%s gives complete items with one valid choice", (id) => {
     const random = seeded(id);
-    for (let i = 0; i < 400; i++) {
-      const exercise = GENERATORS[id as keyof typeof GENERATORS]!(random);
+    const generate = GENERATORS[id];
+    const written = TOPICS.find((topic) => topic.id === id)!.exercises;
+    const generated = generate ? Array.from({ length: 400 }, () => generate(random)) : [];
+    for (const exercise of [...written, ...generated]) {
       const label = solution(exercise);
       expect(exercise.topic).toBe(id);
-      expect(label).not.toMatch(/\{n\}|undefined|null/);
+      expect(label.trim()).not.toBe("");
+      expect(label).not.toMatch(/___|\{n\}|undefined|null/);
+      for (const text of Object.values(exercise).flat(2)) {
+        if (typeof text === "string") expect(text.trim(), label).not.toBe("");
+      }
       if (exercise.type === "choice") {
-        expect(
-          exercise.options.filter((o) => o === exercise.answer),
-          label,
-        ).toHaveLength(1);
+        expect(exercise.options.length, label).toBeGreaterThan(1);
         expect(new Set(exercise.options).size, label).toBe(exercise.options.length);
+        expect(exercise.options, label).toContain(exercise.answer);
+        for (const option of exercise.options) {
+          expect(check(option, [exercise.answer]).correct, label).toBe(option === exercise.answer);
+          expect(grade(exercise, option).correct, label).toBe(option === exercise.answer);
+        }
       }
       if (exercise.type === "gap") {
-        expect(gapCount(exercise.sentence)).toBe(exercise.answers.length);
-        expect(
-          grade(
-            exercise,
-            exercise.answers.map((a) => a[0]!),
-          ).correct,
-          label,
-        ).toBe(true);
+        expect(gapCount(exercise.sentence), label).toBe(exercise.answers.length);
+        const first = exercise.answers.map((a) => a[0]!);
+        for (const [i, accepted] of exercise.answers.entries()) {
+          expect(accepted.length, label).toBeGreaterThan(0);
+          for (const answer of accepted) {
+            expect(grade(exercise, first.with(i, answer)).correct, label).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("accepts alternative plurals and avoids drinks sold by the glass", () => {
+    const pool = NOUNS.filter((n) => n.pl && n.theme !== "abstract" && n.theme !== "drink");
+    for (const [i, n] of pool.entries()) {
+      const item = GENERATORS.plural!(() => (i + 0.5) / pool.length);
+      expect(grade(item, n.pl!).correct, n.de).toBe(true);
+      if (n.de === "Pizza") expect(grade(item, "Pizzas").correct).toBe(true);
+    }
+  });
+
+  it("never offers a possible plural as a wrong article", () => {
+    const random = seeded("plural articles");
+    for (const topic of ["akkusativ", "dativ"] as const) {
+      const kase = topic === "akkusativ" ? "akk" : "dat";
+      const plurals = new Set(NOUNS.filter((n) => n.pl).map((n) => nounForm(n, kase, true)));
+      for (let i = 0; i < 500; i++) {
+        const item = GENERATORS[topic]!(random);
+        if (item.type !== "choice") throw new Error(topic);
+        const word = item.sentence.match(/___ ([\wäöüÄÖÜß-]+)/)?.[1];
+        if (word && plurals.has(word)) {
+          expect(item.options, item.sentence).not.toContain(definite(kase, "p"));
+        }
+      }
+    }
+  });
+
+  it("uses both cases with in and an and conjugates for Sie and man", () => {
+    const random = seeded("forms");
+    const sample = (id: keyof typeof GENERATORS) =>
+      Array.from({ length: 500 }, () => solution(GENERATORS[id]!(random))).join("\n");
+    const places = sample("two-way");
+    for (const form of ["in die Tasche", "in der Tasche", "an die Wand", "an der Wand"]) {
+      expect(places).toContain(form);
+    }
+    const seen = new Set<string>();
+    for (let i = 0; i < 500; i++) {
+      const item = GENERATORS.present!(random);
+      if (item.type !== "gap") throw new Error("Expected a verb gap");
+      const subject = item.sentence.split(" ___")[0]!;
+      if (subject !== "Man" && !subject.endsWith(" Sie")) continue;
+      seen.add(subject);
+      const person = subject === "Man" ? "er" : "sie";
+      expect(item.answers).toEqual([[present(verb(item.hint!), person).form]]);
+    }
+    expect(seen.size).toBe(2);
+  });
+
+  it("keeps nouns and time words in their everyday contexts", () => {
+    const random = seeded("contexts");
+    for (const id of [
+      "akkusativ",
+      "dativ",
+      "possessive",
+      "adjectives",
+      "perfekt",
+      "separable",
+    ] as const) {
+      for (let i = 0; i < 400; i++) {
+        const text = solution(GENERATORS[id]!(random));
+        if (id === "akkusativ" || id === "dativ")
+          expect(text).not.toMatch(/\b(Stadt|Bruder|Schwester|Vater|Mutter)\b/);
+        expect(text).not.toMatch(/\bSchuh\b|ins Kino mit/);
+        if (text.startsWith("Ohne "))
+          expect(text).toMatch(/(Schlüssel|Handy|Brille|Regenschirm|Tasche|Jacke|Mantel) gehe/);
+        if (/^Ich (fahre mit|danke) /.test(text)) expect(text).toMatch(/ (dem|der) /);
+        if (text.includes("Zimmer mit")) expect(text).toContain("Zimmer mit eine");
+        if (id === "possessive" && text.includes(" mit ")) expect(text).toContain("zufrieden");
+        if (/ (gewohnt|studiert)\./.test(text)) expect(text).toContain("früher");
       }
     }
   });

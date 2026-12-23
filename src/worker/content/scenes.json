@@ -38,8 +38,8 @@
       "moods": ["gut gelaunt", "gestresst"]
     },
     "goal": "Will, dass du Geld für das Geschenk gibst und die Karte unterschreibst.",
-    "complication": "Du kennst die Kollegin, die Geburtstag hat, kaum. Er fragt, ob du 10 Euro gibst und was du auf die Karte schreiben willst. Dann bittet er dich, morgen früh einen Kuchen mitzubringen, weil jemand abgesagt hat. Alles soll geheim bleiben, denn die Kollegin sitzt drei Tische weiter.",
-    "learnerSituation": "Du sitzt am Schreibtisch und arbeitest. Ein Kollege kommt mit einer Karte und einem Umschlag zu dir und spricht leise.",
+    "complication": "Du kennst die Kollegin, die Geburtstag hat, kaum. Gibst du 10 Euro dazu? Was möchtest du auf die Karte schreiben? Dann kommt noch eine Bitte. Du sollst morgen früh einen Kuchen mitbringen, weil jemand abgesagt hat. Alles soll geheim bleiben, denn die Kollegin sitzt drei Tische weiter.",
+    "learnerSituation": "Du sitzt am Schreibtisch und arbeitest. Jemand aus deinem Team kommt mit einer Karte und einem Umschlag zu dir und spricht leise.",
     "mission": null,
     "keyVocab": [
       "der Geburtstag",
@@ -66,9 +66,9 @@
       "ageRange": [28, 50],
       "moods": ["gestresst", "ungeduldig"]
     },
-    "goal": "Will den Raum für sein Kundengespräch, das in fünf Minuten beginnt.",
-    "complication": "Im Kalender stehen beide Buchungen. Er hat einen Kunden per Video und braucht den großen Bildschirm. Er schlägt vor, dass du in den kleinen Raum im dritten Stock gehst, oder dass ihr teilt: du die erste halbe Stunde, er danach. Er will eine schnelle Entscheidung.",
-    "learnerSituation": "Du hast den Besprechungsraum von 10 bis 11 Uhr gebucht und willst mit zwei Kollegen ein Meeting machen. Als du reinkommst, baut ein Kollege aus dem Vertrieb gerade seinen Laptop auf.",
+    "goal": "Braucht den Raum für ein Kundengespräch, das in fünf Minuten beginnt.",
+    "complication": "Im Kalender stehen beide Buchungen. Für das Videogespräch mit dem Kunden wird der große Bildschirm gebraucht. Du sollst in den kleinen Raum im dritten Stock ausweichen. Oder ihr teilt euch die Zeit und du bekommst die erste halbe Stunde. Du musst dich schnell entscheiden.",
+    "learnerSituation": "Du hast den Besprechungsraum von 10 bis 11 Uhr gebucht und willst mit zwei Kollegen ein Meeting machen. Als du reinkommst, klappt jemand aus dem Vertrieb gerade einen Laptop auf.",
     "mission": null,
     "keyVocab": ["der Besprechungsraum", "die Buchung", "der Kalender", "der Bildschirm", "teilen"]
   },
@@ -89,7 +89,7 @@
       "moods": ["freundlich", "gestresst"]
     },
     "goal": "Will deine Unterlagen für die Gehaltsabrechnung bis Freitag vollständig haben.",
-    "complication": "Es fehlen noch deine Steuer-ID, die Sozialversicherungsnummer und die Mitgliedsbescheinigung der Krankenkasse. Ohne Steuer-ID kann es passieren, dass nach Steuerklasse 6 abgerechnet wird – also mehr Steuern diesen Monat. Es wird gefragt, bis wann du was schicken kannst und ob die Bankverbindung stimmt.",
+    "complication": "Es fehlen noch deine Steuer-ID, die Sozialversicherungsnummer und der Name deiner Krankenkasse. Ohne Steuer-ID kann es passieren, dass nach Steuerklasse 6 abgerechnet wird – also mehr Steuern diesen Monat. Es wird gefragt, bis wann du was schicken kannst und ob die Bankverbindung stimmt.",
     "learnerSituation": "Du bist im ersten Monat im neuen Job. Mittags ruft jemand aus der Personalabteilung auf deinem Handy an.",
     "mission": null,
     "keyVocab": [
@@ -151,8 +151,8 @@
     "category": "Arbeit",
     "mode": "outgoing-call",
     "title": "Sich krankmelden",
-    "summary": "You call your team lead to call in sick and have to handle his questions about tomorrow's deadline.",
-    "place": "Am Telefon – dein Teamleiter",
+    "summary": "You call your team lead to call in sick and have to answer questions about tomorrow's deadline.",
+    "place": "Am Telefon – deine Teamleitung",
     "register": "Sie",
     "character": {
       "role": "Teamleiter",
@@ -161,8 +161,8 @@
       "moods": ["ernst", "gestresst"]
     },
     "goal": "Will wissen, wie lange du ausfällst und wer deine Aufgaben übernimmt.",
-    "complication": "Er wünscht gute Besserung, aber morgen ist die Abgabe für einen Kunden. Er fragt, ob du die Datei noch schicken oder einem Kollegen erklären kannst, und ob du schon beim Arzt warst. Er erinnert dich, dass in der Firma ab dem ersten Tag eine Krankschreibung nötig ist.",
-    "learnerSituation": "Es ist 8:15 Uhr, du hast 38,5 Grad Fieber. Du rufst deinen Teamleiter an, um dich krankzumelden.",
+    "complication": "Nach den Genesungswünschen geht es um den Bericht, der morgen beim Kunden sein muss. Kannst du die Datei noch schicken oder jemandem aus dem Team erklären, wo sie liegt? Warst du schon beim Arzt? In der Firma ist ab dem ersten Tag eine Krankschreibung nötig.",
+    "learnerSituation": "Es ist 8:15 Uhr, du hast 38,5 Grad Fieber. Du rufst deine Teamleitung an, um dich krankzumelden.",
     "mission": "Call your team lead before 9:00. You woke up with a fever and won't come in today, probably not tomorrow either. You'll see a doctor this morning. Tomorrow's client report is 80% done; offer to tell your colleague Jonas where the file is.",
     "keyVocab": ["die Krankmeldung", "das Fieber", "die Abgabe", "die Datei", "vertreten"]
   },
@@ -183,7 +183,7 @@
       "moods": ["neugierig", "ernst"]
     },
     "goal": "Will herausfinden, ob du fachlich und menschlich ins Team passt: Werdegang, Motivation, Stärken, ein schwieriges Projekt, Gehaltsvorstellung.",
-    "complication": "In deinem Lebenslauf fällt eine Lücke von sechs Monaten auf. Danach kommt die Frage nach deinen Gehaltsvorstellungen, ohne selbst eine Zahl zu nennen.",
+    "complication": "In deinem Lebenslauf fällt eine Lücke von sechs Monaten auf. Danach wirst du nach deiner Gehaltsvorstellung gefragt. Eine Zahl wird dir nicht genannt.",
     "learnerSituation": "Du hast dich auf eine Stelle in deinem Fachgebiet beworben und bist zum Gespräch eingeladen.",
     "mission": "Present yourself in a minute, explain the six-month gap in your CV calmly, name a salary, and ask at least two good questions about the team.",
     "keyVocab": [
@@ -296,7 +296,7 @@
     },
     "goal": "Will deine Anmeldung bearbeiten: Pass, Anmeldeformular, Wohnungsgeberbestätigung, frühere Adresse.",
     "complication": "Das Einzugsdatum auf deinem Formular (1. November) passt nicht zur Wohnungsgeberbestätigung (15. Oktober). Du musst erklären, welches stimmt. Dann kommt die Frage nach deiner Religionszugehörigkeit wegen der Kirchensteuer, und ob die Meldebescheinigung gleich mitgegeben werden soll.",
-    "learnerSituation": "Nach Wochen Warten hast du endlich einen Termin im Bürgeramt. Du sitzt am Schreibtisch und gibst deine Unterlagen ab.",
+    "learnerSituation": "Nach wochenlangem Warten hast du endlich einen Termin im Bürgeramt. Du sitzt am Schreibtisch und gibst deine Unterlagen ab.",
     "mission": null,
     "keyVocab": [
       "die Anmeldung",
@@ -351,7 +351,7 @@
       "moods": ["ernst", "hilfsbereit"]
     },
     "goal": "Will klären, was passiert ist, und prüfen, ob die Karte wirklich dir gehört.",
-    "complication": "Die Karte ist wegen der dreimal falschen PIN gesperrt und wird vernichtet. Eine neue Karte und eine neue PIN kommen getrennt per Post, in etwa einer Woche. Es wird gefragt, ob du bis dahin Bargeld am Schalter abheben willst – dafür brauchst du deinen Ausweis – und ob deine Adresse noch stimmt.",
+    "complication": "Die PIN wurde dreimal falsch eingegeben. Die Karte ist deshalb gesperrt und wird vernichtet. Eine neue Karte und eine neue PIN kommen getrennt per Post, in etwa einer Woche. Es wird gefragt, ob du bis dahin Bargeld am Schalter abheben willst – dafür brauchst du deinen Ausweis – und ob deine Adresse noch stimmt.",
     "learnerSituation": "Du wolltest am Automaten deiner Bank Geld abheben und hast dich bei der PIN dreimal vertippt. Die Karte ist weg. Du gehst zum Schalter.",
     "mission": null,
     "keyVocab": ["die PIN", "die Karte", "gesperrt", "die Ersatzkarte", "abheben"]
@@ -373,14 +373,14 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Will deine Mitgliedschaft abschließen und braucht dafür noch Informationen und Unterlagen.",
-    "complication": "Für die Gesundheitskarte fehlt ein Passfoto – hochladen in der App oder per Post schicken. Dann kommt die Frage, wie du vorher versichert warst und ob du einen Nachweis davon hast. Zum Schluss soll die Mitgliedsbescheinigung an deinen Arbeitgeber gehen, deshalb wird nach Firmenname und erstem Arbeitstag gefragt.",
+    "complication": "Für die Gesundheitskarte fehlt ein Passfoto – hochladen in der App oder per Post schicken. Dann kommt die Frage, wie du vorher versichert warst und ob du einen Nachweis davon hast. Zum Schluss wirst du nach dem Namen der Firma und deinem ersten Arbeitstag gefragt.",
     "learnerSituation": "Du hast dich vor zwei Wochen online bei einer Krankenkasse angemeldet. Jetzt klingelt dein Handy, während du im Supermarkt bist.",
     "mission": null,
     "keyVocab": [
       "die Krankenkasse",
       "die Gesundheitskarte",
       "das Passfoto",
-      "die Mitgliedsbescheinigung",
+      "der Arbeitgeber",
       "der Nachweis"
     ]
   },
@@ -457,7 +457,7 @@
       "moods": ["gestresst", "freundlich"]
     },
     "goal": "Will deine Bestellung schnell abarbeiten, weil hinter dir eine lange Schlange steht.",
-    "complication": "Die Franzbrötchen sind schon ausverkauft. Es kommen schnelle Rückfragen: welche Brötchen stattdessen, ob das Brot geschnitten werden soll, ob alles zum Mitnehmen ist. Und Kartenzahlung geht erst ab 5 Euro.",
+    "complication": "Die Franzbrötchen sind schon ausverkauft. Es kommen schnelle Rückfragen: welche Brötchen stattdessen, ob es noch etwas sein darf, ob alles zum Mitnehmen ist. Und Kartenzahlung geht erst ab 5 Euro.",
     "learnerSituation": "Es ist kurz vor 8 Uhr. Du bist dran und willst zwei Brötchen und ein Franzbrötchen kaufen. Du hast nur deine Karte dabei, kein Bargeld.",
     "mission": null,
     "keyVocab": [
@@ -484,11 +484,11 @@
       "ageRange": [20, 45],
       "moods": ["freundlich", "gut gelaunt"]
     },
-    "goal": "Will deine Bestellung aufnehmen: was du trinkst, was du isst, und ob es hier oder zum Mitnehmen ist.",
+    "goal": "Will deine Bestellung aufnehmen und wissen, ob du Milch und Zucker zum Kaffee möchtest.",
     "complication": "Der Käsekuchen ist leider aus. Es gibt noch Apfelkuchen und Schokoladenkuchen. Am Ende kommt die Frage, ob du bar oder mit Karte zahlst.",
     "learnerSituation": "Du sitzt im Café und hast Lust auf einen Kaffee und ein Stück Käsekuchen.",
     "mission": null,
-    "keyVocab": ["der Kaffee", "der Kuchen", "das Stück", "bar", "zum Mitnehmen"]
+    "keyVocab": ["der Kaffee", "der Kuchen", "das Stück", "bar", "die Rechnung"]
   },
   {
     "id": "wochenmarkt-obst",
@@ -585,7 +585,7 @@
       "moods": ["genervt", "hilfsbereit"]
     },
     "goal": "Will den Automaten wieder zum Laufen bringen und klären, wie viele Flaschen du noch hast.",
-    "complication": "Der Automat ist voll und muss geleert werden, das dauert etwa 15 Minuten. Zwei deiner Flaschen haben kein Pfandlogo und werden gar nicht angenommen. Du sollst entscheiden: warten, später wiederkommen oder jetzt schon den Bon für die eingeworfenen Flaschen drücken.",
+    "complication": "Der Automat ist voll und muss geleert werden, das dauert etwa 15 Minuten. Zwei deiner Flaschen haben kein Pfandlogo und werden gar nicht angenommen. Du sollst entscheiden: warten, später wiederkommen oder dir jetzt schon den Bon für die eingeworfenen Flaschen ausdrucken lassen.",
     "learnerSituation": "Du stehst mit einer großen Tüte voller Flaschen am Pfandautomaten. Nach zehn Flaschen blinkt ein rotes Licht und nichts geht mehr. Du hast auf die Klingel für Hilfe gedrückt.",
     "mission": null,
     "keyVocab": ["das Pfand", "der Pfandbon", "der Automat", "die Flasche", "die Dose"]
@@ -607,7 +607,7 @@
       "moods": ["gestresst", "ungeduldig"]
     },
     "goal": "Will dich schnell abkassieren und fragt nach Payback-Karte, Tüte und Kassenbon.",
-    "complication": "Der Joghurt aus dem Angebot wird zum vollen Preis gescannt. Auf deinen Hinweis kommt erst Skepsis, dann der Vorschlag, jemanden zum Regal zu schicken – das dauert, und die Schlange wird länger. Du musst entscheiden: warten, den Joghurt weglegen oder voll bezahlen.",
+    "complication": "Der Joghurt aus dem Angebot wird zum vollen Preis gescannt. Auf deinen Hinweis kommt erst Skepsis, dann der Vorschlag, jemanden zum Regal zu schicken – das dauert, und die Schlange wird länger. Du musst entscheiden: warten, den Joghurt weglegen oder den vollen Preis bezahlen.",
     "learnerSituation": "Du legst deinen Einkauf aufs Band. Am Regal stand beim Joghurt ein gelbes Schild: 0,79 € statt 1,29 €. Hinter dir warten fünf Leute.",
     "mission": null,
     "keyVocab": ["das Angebot", "der Kassenbon", "die Tüte", "der Preis", "das Regal"]
@@ -640,9 +640,9 @@
     "motif": "bike",
     "category": "Einkaufen & Essen",
     "mode": "incoming-call",
-    "title": "Der Lieferfahrer findet dich nicht",
-    "summary": "The food delivery rider calls because he can't find your entrance in the back building.",
-    "place": "Am Telefon – Lieferfahrer vor deinem Haus in Berlin-Friedrichshain",
+    "title": "Der Lieferdienst findet dich nicht",
+    "summary": "The food delivery rider calls because they can't find your entrance in the back building.",
+    "place": "Am Telefon – Lieferdienst vor deinem Haus in Berlin-Friedrichshain",
     "register": "Sie",
     "character": {
       "role": "Fahrradkurier eines Lieferdienstes",
@@ -650,8 +650,8 @@
       "ageRange": [19, 35],
       "moods": ["gestresst", "ungeduldig"]
     },
-    "goal": "Will deine Bestellung schnell loswerden und braucht genaue Infos, wie er zu deiner Wohnung kommt.",
-    "complication": "Er steht vor dem Vorderhaus, aber du wohnst im Hinterhaus, 4. Stock, ohne Aufzug. Er findet dein Klingelschild nicht, und das Tor zum Hof ist zu. Er fragt, ob du runterkommen kannst, weil er schon die nächste Bestellung hat.",
+    "goal": "Will das Essen schnell abliefern und braucht eine genaue Wegbeschreibung.",
+    "complication": "Die Lieferung ist schon vor dem Vorderhaus, aber du wohnst im Hinterhaus, im vierten Stock ohne Aufzug. Dein Klingelschild ist nicht zu finden und das Hoftor ist zu. Kannst du runterkommen? Die nächste Bestellung wartet schon.",
     "learnerSituation": "Du hast vor 40 Minuten Essen bestellt. Dein Handy klingelt, eine unbekannte Nummer.",
     "mission": null,
     "keyVocab": ["das Hinterhaus", "der Hof", "das Klingelschild", "der Eingang", "runterkommen"]
@@ -673,7 +673,7 @@
       "moods": ["freundlich", "gestresst"]
     },
     "goal": "Will die Reservierung aufnehmen: Datum, Uhrzeit, Personenzahl, Name und Telefonnummer.",
-    "complication": "Samstag um 19:30 Uhr ist alles ausgebucht. Angeboten werden 18:00 Uhr (aber nur bis 20:00 Uhr) oder 21:15 Uhr. Dazu kommt die Frage, ob drinnen oder auf der Terrasse, und der Hinweis, dass man bei Gruppen ab vier Personen bis Freitag absagen muss.",
+    "complication": "Samstag um 19:30 Uhr ist alles ausgebucht. Angeboten werden 18:00 Uhr (aber nur bis 20:00 Uhr) oder 21:15 Uhr. Wenn du nachfragst, ist auch um 20:15 Uhr noch ein Tisch frei. Dazu kommt die Frage, ob drinnen oder auf der Terrasse, und der Hinweis, dass man bei Gruppen ab vier Personen bis Freitag absagen muss.",
     "learnerSituation": "Du rufst in einem Restaurant an, um für Samstagabend einen Tisch zu reservieren.",
     "mission": "Call the restaurant and reserve a table for 4 people this Saturday at 19:30 for a friend's birthday. If 19:30 isn't possible, anything between 19:00 and 20:30 works. Give your name and mobile number.",
     "keyVocab": ["die Reservierung", "der Tisch", "ausgebucht", "die Person", "die Handynummer"]
@@ -695,7 +695,7 @@
       "moods": ["hilfsbereit", "ernst"]
     },
     "goal": "Will dir das richtige Mittel geben und fragt deshalb nach Symptomen, Fieber, Allergien und anderen Medikamenten.",
-    "complication": "Das Nasenspray, das du kennst, ist nicht vorrätig und kommt erst heute Nachmittag. Es gibt eine Alternative mit anderem Wirkstoff, oder du kommst nach 15 Uhr wieder. Dazu kommt der Hinweis, das Spray höchstens eine Woche zu nehmen, und die Frage, ob du auch etwas gegen die Halsschmerzen willst.",
+    "complication": "Das Nasenspray, das du kennst, ist nicht vorrätig und kommt erst heute Nachmittag. Es gibt eine Alternative mit anderem Wirkstoff, oder du kommst nach 15 Uhr wieder. Dazu kommt der Hinweis, das Spray höchstens eine Woche lang zu benutzen, und die Frage, ob du auch etwas gegen die Halsschmerzen willst.",
     "learnerSituation": "Du hast seit zwei Tagen Schnupfen und Halsschmerzen und gehst vor der Arbeit in die Apotheke. Du willst ein bestimmtes Nasenspray.",
     "mission": null,
     "keyVocab": [
@@ -752,8 +752,8 @@
       "moods": ["freundlich", "gestresst"]
     },
     "goal": "Will sechs Termine für deine Krankengymnastik eintragen und dein Rezept prüfen.",
-    "complication": "Die Behandlung muss innerhalb von 28 Tagen nach Ausstellung des Rezepts beginnen. Frei sind nur Termine um 7:30 Uhr oder mittwochs um 12:15 Uhr. Für Abendtermine gibt es eine Warteliste. Beim ersten Termin ist außerdem die Zuzahlung fällig: 10 Euro plus zehn Prozent.",
-    "learnerSituation": "Wegen Rückenschmerzen vom vielen Sitzen hat dir dein Arzt sechsmal Krankengymnastik verschrieben. Du gibst das Rezept am Empfang ab. Du arbeitest Montag bis Freitag von 9 bis 17:30 Uhr.",
+    "complication": "Die Behandlung muss innerhalb von 28 Tagen nach Ausstellung des Rezepts beginnen. Frei sind nur Termine um 7:30 Uhr oder mittwochs um 12:15 Uhr. Für Abendtermine gibt es eine Warteliste. Beim ersten Termin ist außerdem die Zuzahlung fällig: 10 Euro plus zehn Prozent der Behandlungskosten.",
+    "learnerSituation": "Wegen Rückenschmerzen vom vielen Sitzen hat dir dein Arzt sechsmal Krankengymnastik verschrieben. Du gibst das Rezept am Empfang ab. Du arbeitest von Montag bis Freitag von 9 bis 17:30 Uhr.",
     "mission": null,
     "keyVocab": [
       "die Krankengymnastik",
@@ -769,7 +769,7 @@
     "motif": "calendar",
     "category": "Gesundheit",
     "mode": "outgoing-call",
-    "title": "Neuer Termin beim Hausarzt",
+    "title": "Ein Termin beim Hausarzt",
     "summary": "You call a GP practice as a new patient; they're barely taking anyone and offer slots that don't fit.",
     "place": "Am Telefon – Hausarztpraxis in München-Sendling",
     "register": "Sie",
@@ -909,7 +909,7 @@
   },
   {
     "id": "schluessel-nachmachen",
-    "level": "A1",
+    "level": "A2",
     "motif": "key",
     "category": "Service & Reparaturen",
     "mode": "in-person",
@@ -942,7 +942,7 @@
     "category": "Service & Reparaturen",
     "mode": "in-person",
     "title": "Fahrrad in der Werkstatt",
-    "summary": "The bike mechanic finds more wrong than your flat tyre and asks how much of it he should fix.",
+    "summary": "The bike mechanic finds more wrong than your flat tyre and asks how much of it they should fix.",
     "place": "Fahrradwerkstatt in Münster",
     "register": "du",
     "character": {
@@ -974,7 +974,7 @@
       "moods": ["ernst", "hilfsbereit"]
     },
     "goal": "Will wissen, was für ein Fleck das ist, wie alt er ist und aus welchem Stoff die Jacke ist.",
-    "complication": "Der Fleck ist schon eine Woche alt, deshalb gibt es keine Garantie. Normal ist die Jacke Donnerstag fertig, du brauchst sie aber Mittwochabend – Express kostet 8 Euro extra. Es kommt die Frage, ob du es trotzdem versuchen willst und auf welchen Namen der Abholschein gehen soll.",
+    "complication": "Der Fleck ist schon eine Woche alt, deshalb gibt es keine Garantie. Normalerweise ist die Jacke am Donnerstag fertig, du brauchst sie aber Mittwochabend – Express kostet 8 Euro extra. Es kommt die Frage, ob du es trotzdem versuchen willst und auf welchen Namen der Abholschein ausgestellt werden soll.",
     "learnerSituation": "Auf einer Feier ist Rotwein auf deine helle Jacke gekommen. Am Mittwochabend brauchst du sie für ein Essen mit Kollegen. Du bringst sie in die Reinigung.",
     "mission": null,
     "keyVocab": ["der Fleck", "die Reinigung", "der Stoff", "der Abholschein", "die Garantie"]
@@ -997,7 +997,7 @@
     },
     "goal": "Will genau wissen, wie du die Haare haben möchtest, und dabei nett plaudern.",
     "complication": "Er fragt sehr genau: wie viel ab, Seiten mit Maschine oder Schere, Waschen ja oder nein. Er versteht „etwas kürzer“ als „richtig kurz“ und schlägt begeistert einen ganz anderen Schnitt vor. Du musst ihn bremsen und erklären. Am Ende fragt er, ob du gleich einen Termin in vier Wochen willst.",
-    "learnerSituation": "Du sitzt zum ersten Mal bei diesem Friseur auf dem Stuhl. Du willst nur, dass deine Haare ein bisschen kürzer und ordentlicher aussehen.",
+    "learnerSituation": "Du bist zum ersten Mal in diesem Friseursalon. Du willst nur, dass deine Haare ein bisschen kürzer und ordentlicher aussehen.",
     "mission": null,
     "keyVocab": ["der Haarschnitt", "die Schere", "die Maschine", "die Seiten", "der Pony"]
   },
@@ -1018,7 +1018,7 @@
       "moods": ["gestresst", "freundlich"]
     },
     "goal": "Will den Termin heute verschieben oder eine Lösung finden, wie er trotzdem in die Wohnung kommt.",
-    "complication": "Er steckt noch bei einem anderen Kunden fest und kann erst um 14 statt um 11 Uhr kommen. Du musst aber um 13 Uhr los. Er schlägt vor, morgen um 7:30 Uhr zu kommen oder dass dir jemand den Termin abnimmt. Außerdem fragt er genau, was mit der Steckdose los ist, damit er das richtige Material mitbringt.",
+    "complication": "Er steckt noch bei einem anderen Kunden fest und kann erst um 14 statt um 11 Uhr kommen. Du musst aber um 13 Uhr los. Er kann morgen um 7:30 Uhr kommen. Oder kann ihm heute jemand anderes die Tür aufmachen? Außerdem fragt er genau, was mit der Steckdose los ist, damit er das richtige Material mitbringt.",
     "learnerSituation": "Du hast dir heute extra den Vormittag freigenommen, weil um 11 Uhr ein Elektriker kommen soll – die Steckdose in der Küche funktioniert nicht. Um 10:30 Uhr klingelt dein Handy.",
     "mission": null,
     "keyVocab": [
@@ -1103,7 +1103,7 @@
   },
   {
     "id": "sprachtandem-erstes-treffen",
-    "level": "A1",
+    "level": "A2",
     "motif": "chat",
     "category": "Smalltalk & Soziales",
     "mode": "in-person",
@@ -1118,8 +1118,8 @@
       "moods": ["freundlich", "neugierig"]
     },
     "goal": "Will dich kennenlernen und ausmachen, wie ihr das Tandem organisiert.",
-    "complication": "Er schlägt vor, nur 15 Minuten Deutsch und 45 Minuten Englisch zu sprechen, weil er bald ein Vorstellungsgespräch auf Englisch hat. Du musst höflich, aber klar sagen, was du willst. Danach will er einen festen Termin pro Woche ausmachen, aber sein Vorschlag passt dir nicht.",
-    "learnerSituation": "Du hast über eine App einen Tandempartner gefunden. Ihr trefft euch zum ersten Mal im Café. Du willst vor allem Deutsch üben.",
+    "complication": "Dein Gegenüber hat bald ein Vorstellungsgespräch auf Englisch und schlägt vor, nur 15 Minuten Deutsch und 45 Minuten Englisch zu sprechen. Du musst höflich, aber klar sagen, was du willst. Danach geht es um einen festen Termin pro Woche, aber der vorgeschlagene Tag passt dir nicht.",
+    "learnerSituation": "Du hast über eine App jemanden für ein Sprachtandem gefunden. Ihr trefft euch zum ersten Mal im Café. Du willst vor allem Deutsch üben.",
     "mission": null,
     "keyVocab": ["das Tandem", "üben", "die Muttersprache", "ausmachen", "abwechselnd"]
   },
@@ -1162,10 +1162,10 @@
       "moods": ["gut gelaunt", "freundlich"]
     },
     "goal": "Möchte mit dir ins Kino gehen und einen Tag, eine Uhrzeit und einen Treffpunkt ausmachen.",
-    "complication": "Am Freitag geht es doch nicht, nur am Samstag oder Sonntag. Der Film läuft um 18 Uhr und um 20:30 Uhr.",
-    "learnerSituation": "Dein Handy klingelt. Ein Freund aus dem Deutschkurs ruft an.",
+    "complication": "Am Freitag geht es nicht, nur am Samstag oder Sonntag. Der Film läuft um 18 Uhr und um 20:30 Uhr.",
+    "learnerSituation": "Dein Handy klingelt. Jemand aus deinem Deutschkurs ruft an.",
     "mission": null,
-    "keyVocab": ["das Kino", "der Film", "sich treffen", "um acht Uhr", "das Wochenende"]
+    "keyVocab": ["das Kino", "der Film", "sich treffen", "um halb neun", "das Wochenende"]
   },
   {
     "id": "kneipe-fussball",
@@ -1196,7 +1196,7 @@
     "category": "Smalltalk & Soziales",
     "mode": "in-person",
     "title": "Glühwein am Stehtisch",
-    "summary": "At a Christmas market a stranger joins your standing table, chats, and asks you to watch his drink.",
+    "summary": "At a Christmas market a stranger joins your standing table, chats, and asks you to watch their drink.",
     "place": "Weihnachtsmarkt in Dresden",
     "register": "du",
     "character": {
@@ -1205,9 +1205,9 @@
       "ageRange": [25, 45],
       "moods": ["gut gelaunt", "neugierig"]
     },
-    "goal": "Will an deinem Stehtisch bleiben und ein bisschen plaudern, weil seine Freunde zu spät kommen.",
-    "complication": "Er fragt, ob er sich dazustellen darf, und will wissen, ob du die Tasse behältst oder das Pfand zurückholst. Er empfiehlt dir unbedingt die Feuerzangenbowle. Dann bittet er dich, kurz auf seinen Glühwein aufzupassen, während er Bratwurst holt – und fragt, ob er dir eine mitbringen soll.",
-    "learnerSituation": "Du stehst allein mit einem Glühwein an einem Stehtisch. Es ist kalt und voll. Ein Mann mit einer Tasse in der Hand kommt zu deinem Tisch.",
+    "goal": "Will an deinem Stehtisch bleiben und ein bisschen plaudern, bis die anderen aus der Gruppe da sind.",
+    "complication": "Dein Gegenüber fragt, ob am Tisch noch Platz ist und ob du die Tasse behältst oder das Pfand zurückholst. Dann kommt eine klare Empfehlung für die Feuerzangenbowle. Zum Schluss sollst du kurz auf den Glühwein aufpassen. Dein Gegenüber will eine Bratwurst holen und bietet an, dir eine mitzubringen.",
+    "learnerSituation": "Du stehst allein mit einem Glühwein an einem Stehtisch. Es ist kalt und voll. Jemand mit einer Tasse in der Hand kommt zu deinem Tisch.",
     "mission": null,
     "keyVocab": ["der Glühwein", "das Pfand", "die Tasse", "der Stehtisch", "die Bratwurst"]
   },
@@ -1228,8 +1228,8 @@
       "moods": ["gut gelaunt", "gesprächig"]
     },
     "goal": "Will dich für Samstag zum Grillen einladen und organisieren, wer was mitbringt.",
-    "complication": "Es ist eine Mitbringparty: Er fragt, ob du Salat oder Getränke mitbringst und ob du vegetarisch isst, weil er das Grillgut kauft und alle sich die Kosten teilen. Er schlägt Samstag 16 Uhr vor, hat einen Plan B für Regen und fragt, ob du noch jemanden mitbringen willst.",
-    "learnerSituation": "Es ist Mittwochabend, du kochst gerade. Dein Handy klingelt – ein Bekannter aus dem Volleyballverein, mit dem du ein paarmal nach dem Training etwas getrunken hast.",
+    "complication": "Es ist eine Mitbringparty. Bringst du Salat oder Getränke mit? Isst du vegetarisch? Das Grillgut wird für alle zusammen gekauft und die Kosten werden geteilt. Los geht es am Samstag um 16 Uhr. Für Regen gibt es einen Plan B. Zum Schluss wirst du gefragt, ob du jemanden mitbringen willst.",
+    "learnerSituation": "Es ist Mittwochabend, du kochst gerade. Jemand aus dem Volleyballverein ruft an. Ihr wart nach dem Training schon ein paarmal zusammen etwas trinken.",
     "mission": null,
     "keyVocab": ["das Grillen", "mitbringen", "der Salat", "das Grillgut", "die Kosten"]
   },
@@ -1250,8 +1250,8 @@
       "moods": ["gut gelaunt", "gesprächig"]
     },
     "goal": "Will mit dir quatschen und dich mit anderen Leuten bekannt machen.",
-    "complication": "Er hält dich für jemand anderen – für die Person, mit der der Gastgeber zum Klettern geht – und fragt nach Dingen, die du nicht weißt. Wenn du es aufklärst, lacht er, will wissen, woher du den Gastgeber kennst, und lädt dich zum Kicken am Sonntag im Park ein.",
-    "learnerSituation": "Du kennst auf der Party nur den Gastgeber, einen Kollegen. Du stehst mit einem Getränk in der Küche, als ein Typ auf dich zukommt: „Hey! Schön, dass du doch gekommen bist!“",
+    "complication": "Dein Gegenüber verwechselt dich mit der Person, mit der der Gastgeber zum Klettern geht, und fragt nach Dingen, die du nicht weißt. Wenn du das Missverständnis aufklärst, lacht ihr darüber. Dann kommt die Frage, woher du den Gastgeber kennst, und eine Einladung zum Kicken am Sonntag im Park.",
+    "learnerSituation": "Du kennst auf der Party nur den Gastgeber, einen Kollegen. Du stehst mit einem Getränk in der Küche, als jemand auf dich zukommt: „Hey! Schön, dass du doch gekommen bist!“",
     "mission": null,
     "keyVocab": ["der Gastgeber", "verwechseln", "kennen", "der Kumpel", "die Party"]
   },
@@ -1316,7 +1316,7 @@
       "moods": ["gesprächig", "gut gelaunt"]
     },
     "goal": "Vertritt die Meinung, dass Autos aus der Innenstadt verschwinden sollen, und will deine Meinung mit Begründung hören.",
-    "complication": "Auf jedes Argument kommt ein Gegenargument: Lieferverkehr, ältere Menschen, Geschäfte. Am Ende kommt die Frage, was du als Bürgermeister zuerst ändern würdest.",
+    "complication": "Auf jedes Argument kommt ein Gegenargument: Lieferverkehr, ältere Menschen, Geschäfte. Am Ende kommt die Frage, was du zuerst ändern würdest, wenn du im Rathaus das Sagen hättest.",
     "learnerSituation": "Du sitzt mit Bekannten im Biergarten. Es geht um Autos in der Stadt, und alle schauen dich an.",
     "mission": null,
     "keyVocab": ["die Innenstadt", "verzichten auf", "einerseits", "andererseits", "der Vorteil"]
@@ -1338,7 +1338,7 @@
       "moods": ["freundlich", "ungeduldig"]
     },
     "goal": "Will wissen, wie viele Sätze du noch hast, und fragen, ob ihr euch abwechseln könnt.",
-    "complication": "Er hat es eilig, weil er gleich zur Arbeit muss, und schlägt vor, dass er zwischen deinen Sätzen schnell einen Satz macht. Dafür muss jedes Mal das Gewicht und der Sitz umgestellt werden.",
+    "complication": "Dein Gegenüber muss gleich zur Arbeit und möchte in deinen Pausen jeweils einen Satz machen. Dafür müsst ihr jedes Mal das Gewicht und den Sitz neu einstellen.",
     "learnerSituation": "Du sitzt an der Beinpresse und machst deine letzten Sätze.",
     "mission": null,
     "keyVocab": ["der Satz", "abwechseln", "das Gerät", "die Wiederholung", "das Gewicht"]
@@ -1360,8 +1360,8 @@
       "moods": ["freundlich", "gesprächig"]
     },
     "goal": "Will wissen, wie viel Erfahrung du hast, und dich in eine passende Gruppe stecken.",
-    "complication": "Du trägst Laufschuhe, aber in der Halle sind nur Hallenschuhe mit heller Sohle erlaubt. Er bietet dir alte Schuhe aus der Fundkiste an und fragt nach deiner Größe. Dann erklärt er: Nach zwei Probetrainings musst du Mitglied werden, 120 Euro im Jahr plus Aufnahmegebühr, und die Anfängergruppe trainiert nur montags um 20 Uhr.",
-    "learnerSituation": "Du kommst zum ersten Mal zum Probetraining, das du über die Website angefragt hast. Der Trainer kommt auf dich zu, während du dir die Schuhe zubindest.",
+    "complication": "Du trägst Laufschuhe, aber in der Halle sind nur Hallenschuhe mit heller Sohle erlaubt. Vielleicht passt dir ein Paar aus der Fundkiste. Welche Größe hast du? Nach zwei Probetrainings musst du Mitglied werden. Das kostet 120 Euro im Jahr plus Aufnahmegebühr. Die Anfängergruppe trainiert nur montags um 20 Uhr.",
+    "learnerSituation": "Du kommst zum ersten Mal zum Probetraining, das du über die Website angefragt hast. Während du dir die Schuhe zubindest, kommt jemand aus dem Trainerteam auf dich zu.",
     "mission": null,
     "keyVocab": [
       "das Probetraining",
@@ -1388,8 +1388,8 @@
       "moods": ["ernst", "freundlich"]
     },
     "goal": "Will, dass du die Bahn wechselst und die Regeln im Bad einhältst.",
-    "complication": "Du schwimmst gemütlich auf der Schnellschwimmerbahn, und andere haben sich beschwert. Er erklärt, dass man im Kreis schwimmt und auf welcher Bahn du richtig bist. Dann fragt er, ob du vorher geduscht hast, und sagt, dass in 20 Minuten der Schwimmverein kommt und die Hälfte der Bahnen gesperrt wird.",
-    "learnerSituation": "Du bist zum ersten Mal in diesem Hallenbad und schwimmst langsam deine Bahnen. Am Beckenrand winkt dich ein Mann mit Pfeife heran.",
+    "complication": "Du schwimmst gemütlich auf der Schnellschwimmerbahn, und andere haben sich beschwert. Die Badeaufsicht erklärt dir, dass man im Kreis schwimmt und auf welcher Bahn du richtig bist. Dann kommt die Frage, ob du vorher geduscht hast. In 20 Minuten kommt der Schwimmverein und die Hälfte der Bahnen wird gesperrt.",
+    "learnerSituation": "Du bist zum ersten Mal in diesem Hallenbad und schwimmst langsam deine Bahnen. Am Beckenrand winkt dich jemand mit einer Pfeife heran.",
     "mission": null,
     "keyVocab": ["die Bahn", "der Bademeister", "das Becken", "überholen", "gesperrt"]
   },
@@ -1400,7 +1400,7 @@
     "category": "Sport & Freizeit",
     "mode": "in-person",
     "title": "Handeln auf dem Flohmarkt",
-    "summary": "You haggle with a flea-market seller over an old lamp, and he tries to sell you a bundle.",
+    "summary": "You haggle over an old lamp at a flea market. The seller offers you a bundle.",
     "place": "Flohmarkt im Mauerpark in Berlin",
     "register": "Sie",
     "character": {
@@ -1410,7 +1410,7 @@
       "moods": ["gesprächig", "gut gelaunt"]
     },
     "goal": "Will die alte Lampe für einen guten Preis verkaufen und erzählt gern die Geschichte dazu.",
-    "complication": "Er will 35 Euro, du hast nur 20 Euro bar dabei, und Karte geht nicht. Er bietet die Lampe zusammen mit zwei Gläsern für 30 Euro an, will aber nicht unter 25 gehen. Er fragt, ob du die Lampe testen willst – Strom gibt es nur am Stand nebenan.",
+    "complication": "Die Lampe soll 35 Euro kosten. Du hast nur 20 Euro dabei und kannst nicht mit Karte zahlen. Das nächste Angebot sind 30 Euro für die Lampe und zwei Gläser. Eigentlich sind 25 Euro die Untergrenze, aber wenn du freundlich verhandelst, bekommst du die Lampe für 20 Euro. Du wirst gefragt, ob du sie testen willst – Strom gibt es nur am Stand nebenan.",
     "learnerSituation": "Es ist Sonntagvormittag. Du suchst Sachen für deine neue Wohnung und entdeckst eine schöne alte Tischlampe.",
     "mission": null,
     "keyVocab": ["der Flohmarkt", "der Preis", "handeln", "bar", "der Stand"]
@@ -1476,8 +1476,8 @@
       "moods": ["hilfsbereit", "gesprächig"]
     },
     "goal": "Will dir den Weg erklären, mit Straßennamen, Ampeln und Abkürzungen.",
-    "complication": "Erst beschreibt er ausführlich den Weg zur Hauptstraße. Dann fällt ihm ein, dass es in Berlin mehrere Hauptstraßen gibt. Er will Hausnummer und Postleitzahl wissen, ändert seine Erklärung und schlägt am Ende vor, lieber den Bus zu nehmen.",
-    "learnerSituation": "Du suchst eine Adresse in der Hauptstraße, weil du dort gleich einen Termin hast. Deine Karten-App schickt dich im Kreis. Ein Mann sieht, dass du suchst, und spricht dich an.",
+    "complication": "Dein Gegenüber beschreibt dir ausführlich den Weg zur Hauptstraße. Erst dann fällt euch auf, dass es in Berlin mehrere Hauptstraßen gibt. Du wirst nach Hausnummer und Postleitzahl gefragt. Dann bekommst du eine neue Wegbeschreibung und am Ende den Tipp, lieber den Bus zu nehmen.",
+    "learnerSituation": "Du suchst eine Adresse in der Hauptstraße, weil du dort gleich einen Termin hast. Deine Karten-App schickt dich im Kreis. Jemand mit Hund sieht, dass du suchst, und spricht dich an.",
     "mission": null,
     "keyVocab": ["die Kreuzung", "die Ampel", "geradeaus", "abbiegen", "die Postleitzahl"]
   },
@@ -1498,7 +1498,7 @@
       "moods": ["gesprächig", "gut gelaunt"]
     },
     "goal": "Will plaudern (woher du kommst, wie lange du schon hier bist) und dich pünktlich ans Ziel bringen.",
-    "complication": "Wegen des Marathons sind viele Straßen gesperrt. Er bietet zwei Optionen an: ein Umweg über die Autobahn, etwa 15 Minuten länger und teurer, oder er lässt dich zehn Minuten zu Fuß vom Ziel entfernt raus. Am Ende funktioniert sein Kartengerät nicht richtig.",
+    "complication": "Wegen des Marathons sind viele Straßen gesperrt. Du hast die Wahl zwischen einem Umweg über die Autobahn und einem kurzen Fußweg. Der Umweg dauert etwa 15 Minuten länger und kostet mehr. Wenn du jetzt aussteigst, sind es noch zehn Minuten zu Fuß. Am Ende funktioniert das Kartengerät nicht richtig.",
     "learnerSituation": "Du sitzt hinten im Taxi und musst in 30 Minuten bei einem Termin im Westend sein.",
     "mission": null,
     "keyVocab": ["die Umleitung", "gesperrt", "der Umweg", "die Quittung", "das Kartengerät"]
@@ -1520,8 +1520,8 @@
       "moods": ["freundlich", "gestresst"]
     },
     "goal": "Will Treffpunkt und Uhrzeit für morgen ändern und wissen, wie viel Gepäck du hast.",
-    "complication": "Er kann nicht zum Hauptbahnhof kommen, weil dort Baustelle ist, und schlägt eine Tankstelle an der Autobahnauffahrt vor – eine halbe Stunde früher. Er fragt, ob du einen großen Koffer hast, weil das Auto ziemlich voll ist, und ob du die 25 Euro bar oder per PayPal zahlst.",
-    "learnerSituation": "Du hast für morgen früh eine Mitfahrgelegenheit von Köln nach Berlin gebucht. Treffpunkt: 9 Uhr am Kölner Hauptbahnhof. Jetzt ruft der Fahrer an.",
+    "complication": "Am Hauptbahnhof ist eine Baustelle. Der neue Vorschlag ist eine Tankstelle an der Autobahnauffahrt, eine halbe Stunde früher. Das Auto ist ziemlich voll. Hast du einen großen Koffer dabei? Zahlst du die 25 Euro bar oder per PayPal?",
+    "learnerSituation": "Du hast für morgen früh eine Mitfahrgelegenheit von Köln nach Berlin gebucht. Treffpunkt: 9 Uhr am Kölner Hauptbahnhof. Jetzt ruft die Person an, die dich mitnimmt.",
     "mission": null,
     "keyVocab": ["der Treffpunkt", "das Gepäck", "der Koffer", "die Tankstelle", "abholen"]
   },
@@ -1560,7 +1560,7 @@
     "category": "Unterwegs",
     "mode": "in-person",
     "title": "Fahrkartenkontrolle in der U-Bahn",
-    "summary": "A ticket inspector checks your Deutschlandticket, but the app won't load and he also wants photo ID.",
+    "summary": "A ticket inspector checks your Deutschlandticket, but the app won't load and they also want photo ID.",
     "place": "U-Bahn in München",
     "register": "Sie",
     "character": {
@@ -1620,7 +1620,7 @@
       "moods": ["müde", "hilfsbereit"]
     },
     "goal": "Will deinen Rucksack genau beschrieben bekommen: Farbe, Marke, Inhalt, Buslinie, Uhrzeit.",
-    "complication": "Von gestern gibt es drei schwarze Rucksäcke. Gefragt wird nach einem Detail, das nur der Besitzer kennen kann. Abholen geht nur persönlich mit Ausweis, dienstags oder donnerstags, gegen eine kleine Gebühr. Außerdem kommt die Frage, ob jemand anderes den Rucksack für dich abholen soll.",
+    "complication": "Von gestern gibt es drei schwarze Rucksäcke. Gefragt wird nach einem Detail, das nur der Besitzer kennen kann. Abholen geht nur dienstags oder donnerstags, mit Ausweis und gegen eine kleine Gebühr. Wer den Rucksack für dich abholt, braucht eine Vollmacht.",
     "learnerSituation": "Du hast gestern deinen Rucksack im Bus liegen lassen. Du rufst beim Fundbüro an.",
     "mission": "Call the lost-and-found. Yesterday around 18:30 you left your black backpack on bus line M29 towards Hermannplatz. Inside: a grey laptop sleeve, a blue water bottle and a German textbook with your name in it. Ask if it was found and when and how you can pick it up.",
     "keyVocab": ["das Fundbüro", "der Rucksack", "die Linie", "abholen", "die Gebühr"]
@@ -1721,7 +1721,7 @@
     },
     "goal": "Will, dass der Lärm sofort aufhört und dass du die Nachtruhe ab 22 Uhr respektierst.",
     "complication": "Er ist sicher, dass das Poltern und die Musik aus deiner Wohnung kommen. Es kommt aber aus der Wohnung über dir. Er glaubt dir nicht sofort, erzählt von früheren Problemen und will wissen, wer oben wohnt und ob du mit ihm hochgehst.",
-    "learnerSituation": "Es ist 22:30 Uhr, du liegst lesend auf dem Sofa. Es klingelt an der Tür. Von oben hört man laute Musik.",
+    "learnerSituation": "Es ist 22:30 Uhr, du liegst auf dem Sofa und liest. Es klingelt an der Tür. Von oben hört man laute Musik.",
     "mission": null,
     "keyVocab": [
       "der Lärm",
@@ -1777,7 +1777,7 @@
     },
     "goal": "Will herausfinden, ob du in die WG passt: Putzplan, Gäste, gemeinsames Kochen, Arbeitszeiten.",
     "complication": "Er erzählt, dass das Zimmer nicht ab dem 1., sondern erst ab dem 15. frei wird, und dass die Vormieterin ihre Möbel für 250 Euro Ablöse dalassen will. Er will wissen, ob das für dich okay ist, und reagiert auf deine Fragen zu Miete und Nebenkosten.",
-    "learnerSituation": "Du bist zu einer WG-Besichtigung eingeladen. Das Zimmer hast du schon gesehen, jetzt sitzt du mit einem Mitbewohner in der Küche.",
+    "learnerSituation": "Du bist zu einer WG-Besichtigung eingeladen. Das Zimmer hast du schon gesehen, jetzt sitzt du mit jemandem aus der WG in der Küche.",
     "mission": null,
     "keyVocab": [
       "die WG",
@@ -1834,7 +1834,7 @@
     },
     "goal": "Will herausfinden, ob du zuverlässig bist: Beruf, Einkommen, Haustiere, wie lange du bleiben möchtest.",
     "complication": "Die Wohnung soll nur an jemanden gehen, der mindestens zwei Jahre bleibt, und die Küche muss für 1.500 Euro übernommen werden. Über den Preis kann man reden, aber nur, wenn du danach fragst.",
-    "learnerSituation": "Du besichtigst eine Wohnung, die dir sehr gefällt. Viele andere wollen sie auch. Der Vermieter kommt auf dich zu.",
+    "learnerSituation": "Du besichtigst eine Wohnung, die dir sehr gefällt. Viele andere wollen sie auch. Jetzt kannst du mit der Person sprechen, die die Wohnung vermietet.",
     "mission": "Make a good impression, find out what the flat really costs per month, and try to bring down the price for the kitchen.",
     "keyVocab": [
       "die Kaltmiete",
@@ -1851,7 +1851,7 @@
     "category": "Wohnen & Nachbarn",
     "mode": "outgoing-call",
     "title": "Die Nebenkostenabrechnung stimmt nicht",
-    "summary": "Your utilities bill is 640 euros too high, and you think you can prove it.",
+    "summary": "You're asked to pay 640 euros extra for utilities, and you think you can prove it's wrong.",
     "place": "Am Telefon – Hausverwaltung in Düsseldorf",
     "register": "Sie",
     "character": {

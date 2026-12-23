@@ -74,9 +74,9 @@ ausverkauft | sold out | Die Karten sind leider ausverkauft.`,
     "Finding and keeping a flat",
     "A2",
     `
-die Kaltmiete | rent without heating | Die Kaltmiete beträgt 750 Euro.
+die Kaltmiete | basic rent, without utilities | Die Kaltmiete beträgt 750 Euro.
 die Nebenkosten | utilities (plural) | Kommen die Nebenkosten noch dazu?
-die Kaution | deposit | Die Kaution sind drei Monatsmieten.
+die Kaution | deposit | Die Kaution beträgt drei Monatsmieten.
 der Vermieter | landlord | Der Vermieter möchte eine Gehaltsabrechnung sehen.
 der Mietvertrag | rental contract | Haben Sie den Mietvertrag schon unterschrieben?
 die Besichtigung | viewing | Die Besichtigung ist am Samstag um elf.
@@ -120,7 +120,7 @@ die Sachbearbeiterin | case worker | Die Sachbearbeiterin ruft Sie zurück.`,
 die Schmerzen | pain (plural) | Ich habe starke Schmerzen im Rücken.
 das Rezept | prescription | Ich brauche ein Rezept für das Medikament.
 die Krankschreibung | sick note | Ich brauche eine Krankschreibung für die Arbeit.
-die Überweisung | referral | Für den Hautarzt brauchen Sie eine Überweisung.
+die Überweisung | referral | Haben Sie die Überweisung für die Radiologie dabei?
 die Versichertenkarte | health insurance card | Haben Sie Ihre Versichertenkarte dabei?
 sich erkälten | to catch a cold | Ich habe mich am Wochenende erkältet.
 der Husten | cough | Der Husten wird nachts schlimmer.
@@ -182,7 +182,7 @@ Das kommt darauf an. | It depends. | Kommst du mit? – Das kommt darauf an, wan
 Echt jetzt? | Seriously? | Echt jetzt? Das glaube ich nicht!
 Ach so! | Oh, I see! | Ach so! Jetzt verstehe ich das.
 Keine Ahnung. | No idea. | Keine Ahnung, frag mal Anna.
-Das ist mir egal. | I don't mind. | Pizza oder Pasta? – Das ist mir egal.
+Mir ist beides recht. | Either is fine with me. | Pizza oder Pasta? – Mir ist beides recht.
 Lass uns … | Let's … | Lass uns morgen noch mal telefonieren.
 Schade! | What a pity! | Du kannst nicht kommen? Schade!
 übrigens | by the way | Übrigens, ich ziehe nächsten Monat um.
