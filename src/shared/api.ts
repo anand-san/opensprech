@@ -138,6 +138,7 @@ export interface Briefing {
   /** What to get done, in English. null when the scene is open-ended. */
   mission: string | null;
   keyVocab: string[];
+  glosses?: Record<string, string>;
   exam?: {
     examId: ExamId;
     partId: string;

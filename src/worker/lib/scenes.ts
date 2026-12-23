@@ -25,6 +25,7 @@ export interface Scene {
   learnerSituation: string;
   mission: string | null;
   keyVocab: string[];
+  glosses?: Record<string, string>;
   /** Exam parts only. */
   exam?: Briefing["exam"];
   partner?: string;
@@ -42,7 +43,8 @@ export function briefingOf(scene: Scene): Briefing {
     level: scene.level,
     register: scene.register,
     situation: scene.learnerSituation,
-    mission: scene.mission,
+    mission: scene.mission ?? (scene.exam ? null : scene.summary),
+    ...(scene.glosses && { glosses: scene.glosses }),
     keyVocab: scene.keyVocab,
     ...(scene.exam && { exam: scene.exam }),
   };
