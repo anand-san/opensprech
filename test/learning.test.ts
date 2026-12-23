@@ -255,7 +255,7 @@ describe("a conversation", () => {
       kind: "exam",
       examId: "goethe-b1",
       partId: "praesentieren",
-      promptId: "auto",
+      promptId: "nachbarn",
     });
     await say(headers, talk.id, "Ich habe nicht Zeit.");
     const finish = () => api(`/api/talks/${talk.id}/finish`, post({}, headers));
@@ -328,14 +328,14 @@ describe("a conversation", () => {
       kind: "exam",
       examId: "goethe-b1",
       partId: "praesentieren",
-      promptId: "auto",
+      promptId: "nachbarn",
     });
     expect(talk.briefing.exam).toMatchObject({ kind: "monologue", minutes: 5 });
     await api(`/api/talks/${talk.id}/turn?start`, post({}, headers)).then((r) => r.text());
     const first = await events(
       await api(
         `/api/talks/${talk.id}/turn?more`,
-        sound(headers, "Mein Thema ist Leben ohne Auto."),
+        sound(headers, "Heute geht es um meine Nachbarn."),
       ),
     );
     expect(first.map((e) => e.type)).toEqual(["heard", "done"]);
@@ -482,7 +482,7 @@ describe("cards", () => {
 });
 
 describe("exams", () => {
-  const WRITING = { examId: "goethe-b1", partId: "email-privat", promptId: "neue-wohnung" };
+  const WRITING = { examId: "goethe-b1", partId: "email-privat", promptId: "neuer-job" };
 
   it("scores writing, caps what's too short, and shows readiness", async () => {
     const { user, headers } = await signedInUser();
@@ -495,7 +495,7 @@ describe("exams", () => {
     const short = await json<ExamAttempt>(
       api(
         "/api/exams/writing",
-        post({ ...WRITING, text: "Liebe Anna, ich habe nicht Zeit. Bis bald!" }, headers),
+        post({ ...WRITING, text: "Lieber Samir, ich habe nicht Zeit. Bis bald!" }, headers),
       ),
     );
     // Eight words of eighty: the model's A for the task doesn't count
@@ -538,6 +538,73 @@ describe("exams", () => {
     expect(done.exam).toMatchObject({ partId: "planen", percent: 63 });
     const exams = await json<ExamsResponse>(api("/api/exams", { headers }));
     expect(exams.attempts[0]?.talkId).toBe(talk.id);
+  });
+
+  it("starts the A2 question exchange with four cues", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers, {
+      kind: "exam",
+      examId: "goethe-a2",
+      partId: "fragen",
+      promptId: "person",
+    });
+    expect(talk.briefing).toMatchObject({
+      register: "du",
+      exam: { minutes: 3, kind: "dialogue" },
+    });
+    expect(talk.briefing.exam?.points).toHaveLength(4);
+  });
+
+  it("allows a slower monologue at A2 and still caps short B1 talks", async () => {
+    const { headers } = await signedInUser();
+    for (const [examId, partId, promptId, band] of [
+      ["goethe-a2", "erzaehlen", "morgen", "B"],
+      ["goethe-b1", "praesentieren", "reparieren", "D"],
+    ]) {
+      const talk = await startTalk(headers, { kind: "exam", examId, partId, promptId });
+      // 50 words cover more than 60% of 3 × 25, but less than 35% of 5 × 45.
+      await say(
+        headers,
+        talk.id,
+        "Ich fahre jeden Morgen mit dem Fahrrad in die Stadt. ".repeat(5),
+      );
+      const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+      expect(done.exam?.bands.task).toBe(band);
+    }
+  });
+
+  it("starts and scores all four DTZ parts without a pass verdict", async () => {
+    const { headers, user } = await signedInUser();
+    await setPlan(user.id, "plus");
+    for (const [partId, promptId, minutes] of [
+      ["vorstellen", "ueber-mich", 2],
+      ["bild", "paket", 3],
+      ["planen", "lerngruppe", 6],
+    ]) {
+      const task = { examId: "dtz", partId, promptId };
+      const talk = await startTalk(headers, { kind: "exam", ...task });
+      expect(talk.briefing.exam).toMatchObject({ ...task, minutes });
+      await say(
+        headers,
+        talk.id,
+        "Ich lerne mit meinen Nachbarn jeden Mittwoch zusammen Deutsch. ".repeat(11),
+      );
+      const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+      expect(done.exam).toMatchObject({ ...task, low: 55, high: 71 });
+    }
+    const letter = {
+      examId: "dtz",
+      partId: "brief",
+      promptId: "kurswechsel",
+      text: "Ich möchte ab Montag einen Kurs am Abend besuchen. ".repeat(9),
+    };
+    const attempt = await json<ExamAttempt>(api("/api/exams/writing", post(letter, headers)));
+    expect(attempt.feedback).toMatchObject({ low: 67, high: 83 });
+    const exams = await json<ExamsResponse>(api("/api/exams", { headers }));
+    expect(exams.readiness.dtz).toMatchObject([
+      { skill: "speaking", verdict: "estimate", tried: 3, score: { low: 55, high: 71 } },
+      { skill: "writing", verdict: "estimate", tried: 1, score: { low: 67, high: 83 } },
+    ]);
   });
 
   it("rejects unknown tasks and keeps the real result", async () => {

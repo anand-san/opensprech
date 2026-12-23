@@ -210,11 +210,34 @@ test("a learner's first day", async ({ page, request }) => {
   await page.getByRole("button", { name: "Write this" }).first().click();
   await page
     .getByLabel("Your text")
-    .fill("Liebe Anna, danke für deine Einladung. Ich komme gern und bringe einen Kuchen mit.");
+    .fill(
+      "Lieber Samir, seit Montag arbeite ich in einer Bäckerei. Das frühe Aufstehen fällt mir schwer.",
+    );
   await page.getByRole("button", { name: "Hand it in" }).click();
   await expect(page).toHaveURL(/\/app\/exam\/try\//);
   await expect(page.getByText("What you wrote")).toBeVisible();
   await screenshot(page, "exam-result");
+
+  await page.goto("/app/exam");
+  await page.getByRole("combobox", { name: "Your exam" }).click();
+  await page.getByRole("option", { name: /DTZ/ }).click();
+  await expect(page.getByText(/Deutsch-Test für Zuwanderer/)).toBeVisible();
+  await screenshot(page, "dtz");
+  await page.getByRole("link", { name: /Teil 2: Über Erfahrungen/ }).click();
+  await expect(page.getByText(/^Auf dem Bild/).first()).toBeVisible();
+  await screenshot(page, "dtz-pictures");
+  await page.getByRole("link", { name: /DTZ/ }).click();
+  await page.getByRole("link", { name: /Brief oder E-Mail/ }).click();
+  await page.getByRole("button", { name: "Write this" }).first().click();
+  await page
+    .getByLabel("Your text")
+    .fill(
+      "Sehr geehrte Frau Yilmaz, nächste Woche arbeite ich länger. Meine Schwester Lara holt meinen Sohn am Montag und Dienstag um 15 Uhr ab. Braucht sie eine Vollmacht?",
+    );
+  await page.getByRole("button", { name: "Hand it in" }).click();
+  await expect(page.getByText(/Deutsch-Test für Zuwanderer/)).toBeVisible();
+  await expect(page.getByText(/would pass|wouldn't pass/)).toHaveCount(0);
+  await screenshot(page, "dtz-result");
 
   await page.goto("/app/letters");
   await page.getByRole("button", { name: "Paste the text" }).click();

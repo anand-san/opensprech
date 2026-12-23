@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DECKS } from "@/shared/content/decks.ts";
-import { EXAMS, readiness, scoreBands } from "@/shared/content/exams.ts";
+import { EXAMS, type ExamId, readiness, scoreBands } from "@/shared/content/exams.ts";
 import {
   CHECK_ITEMS,
   CHECK_LENGTH,
@@ -91,7 +91,17 @@ describe("exam scoring", () => {
     );
   });
 
-  it("has weights that add up and unique ids", () => {
+  it("has unique ids, the right number of points and 100% per skill", () => {
+    const points: Record<ExamId, Record<string, number | number[]>> = {
+      "goethe-a1": { vorstellen: 7, fragen: 5, mitteilung: 3 },
+      "goethe-a2": { fragen: 4, erzaehlen: 4, planen: 4, sms: 3, email: 3 },
+      "goethe-b1": { planen: 5, praesentieren: 5, "email-privat": 3, forum: 3, "email-formell": 3 },
+      "goethe-b2": { vortrag: 3, diskussion: 3, forum: 4, nachricht: 4 },
+      "telc-b1": { kontakt: 6, thema: 3, planen: [5, 6], brief: 4 },
+      dtz: { vorstellen: 5, bild: 2, planen: 4, brief: 4 },
+    };
+    expect(new Set(EXAMS.map((e) => e.id)).size).toBe(EXAMS.length);
+    const ids = new Set<string>();
     for (const exam of EXAMS) {
       for (const skill of ["speaking", "writing"] as const) {
         const parts = exam.parts.filter((p) => p.skill === skill);
@@ -100,11 +110,33 @@ describe("exam scoring", () => {
           `${exam.id} ${skill}`,
         ).toBe(100);
       }
-      expect(new Set(exam.parts.map((p) => p.id)).size).toBe(exam.parts.length);
+      expect(exam.parts.map((p) => p.id)).toEqual(Object.keys(points[exam.id]));
       for (const part of exam.parts) {
+        expect(part.prompts.length).toBeGreaterThan(0);
+        const count = points[exam.id][part.id];
+        for (const prompt of part.prompts) {
+          expect(ids.has(prompt.id), prompt.id).toBe(false);
+          ids.add(prompt.id);
+          expect(Array.isArray(count) ? count : [count], prompt.id).toContain(prompt.points.length);
+          expect(new Set(prompt.points).size).toBe(prompt.points.length);
+        }
         if (part.kind === "writing") expect(part.words).toBeGreaterThan(0);
         else expect(part.partner).toBeTruthy();
       }
+    }
+  });
+
+  it("only judges readiness for skills with their own minimum", () => {
+    for (const exam of EXAMS) {
+      const latest = new Map(exam.parts.map((p) => [p.id, { percent: 85, low: 77, high: 93 }]));
+      const speaking = readiness(exam, "speaking", latest);
+      const writing = readiness(exam, "writing", latest);
+      expect(speaking.verdict, exam.id).toBe(
+        ["goethe-a1", "dtz"].includes(exam.id) ? "estimate" : "ready",
+      );
+      expect(writing.verdict, exam.id).toBe(
+        ["goethe-b1", "goethe-b2"].includes(exam.id) ? "ready" : "estimate",
+      );
     }
   });
 

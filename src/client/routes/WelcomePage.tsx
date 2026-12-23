@@ -47,7 +47,12 @@ const GOALS: { id: Goal; title: string; text: string; icon: ReactNode }[] = [
     text: "Offices, doctors, landlords, neighbours.",
     icon: <House />,
   },
-  { id: "exam", title: "An exam", text: "Goethe A1 to B2, or telc B1.", icon: <GraduationCap /> },
+  {
+    id: "exam",
+    title: "An exam",
+    text: "Goethe A1 to B2, telc B1 or DTZ (A2–B1).",
+    icon: <GraduationCap />,
+  },
   { id: "work", title: "Work", text: "Interviews, meetings, colleagues.", icon: <Briefcase /> },
   { id: "fun", title: "Because I like it", text: "No deadline, no pressure.", icon: <Sparkles /> },
 ];
