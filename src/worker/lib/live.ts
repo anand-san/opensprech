@@ -53,6 +53,11 @@ export interface CallOptions {
   seconds: number;
 }
 
+/** Long histories are read again for every reply. Keep the full text for the review. */
+export function recentTurns(turns: CallOptions["turns"]) {
+  return turns.slice(-30).map(({ role, text }) => ({ role, text: text.slice(0, 500) }));
+}
+
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
   const { scene, person, pace, level, words, turns, patience, rate, seconds } = options;
@@ -74,7 +79,7 @@ export function assistantFor(options: CallOptions): Assistant {
           role: "system",
           content: livePrompt(talkPrompt(scene, person, pace, level, words), turns.length > 0),
         },
-        ...turns.map((turn) => ({
+        ...recentTurns(turns).map((turn) => ({
           role: turn.role === "learner" ? ("user" as const) : ("assistant" as const),
           content: turn.text,
         })),
@@ -202,49 +207,50 @@ export async function liveMinutesLeft(
   scene: Scene,
 ): Promise<number | null> {
   if (!vapi() || !runsAsCall(scene)) return null;
-  const { period, limit } = await budgetOf(db, user, timezone);
-  const left = Math.min(LONGEST, limit - ((await usedBy(db, user.id, period)) ?? 0));
-  return left < SHORTEST ? 0 : Math.floor(left / 60);
+  const budget = await budgetOf(db, user, timezone);
+  const left = await db
+    .prepare(room)
+    .bind(...budgetArgs(user, budget))
+    .first<number>("seconds");
+  return Math.floor((left ?? 0) / 60);
+}
+
+// Preview and reservation have the same limits. Only the reservation is binding.
+const spent = (where: string) => `(SELECT COALESCE(SUM(seconds), 0) FROM live_call WHERE ${where})`;
+const room = `SELECT seconds FROM (
+  SELECT MIN(
+    ?1,
+    ?2 - ${spent("user_id = ?3 AND period = ?4")},
+    ?5 - ${spent("started_at > ?6")},
+    CASE WHEN ?7 = 1 THEN ?8 - ${spent("guest = 1 AND started_at > ?6")} ELSE ?1 END
+  ) AS seconds
+) WHERE seconds >= ?9
+  AND (SELECT COUNT(*) FROM live_call WHERE user_id = ?3 AND started_at > ?6) < ?10`;
+
+function budgetArgs(user: Learner, budget: Budget) {
+  return [
+    LONGEST,
+    budget.limit,
+    user.id,
+    budget.period,
+    LIVE_MINUTES_A_DAY.all * 60,
+    new Date(Date.now() - 86_400_000).toISOString(),
+    user.guest ? 1 : 0,
+    LIVE_MINUTES_A_DAY.guests * 60,
+    SHORTEST,
+    user.guest ? 3 : 12,
+  ];
 }
 
 /** Sets seconds aside, or doesn't. One statement, so two calls can't take the same ones. */
-async function reserve(
-  db: D1Database,
-  user: Learner,
-  talkId: string,
-  { period, limit }: Budget,
-): Promise<{ id: string; seconds: number } | null> {
-  const now = new Date();
-  const yesterday = new Date(now.getTime() - 86_400_000).toISOString();
-  const spent = (where: string) =>
-    `(SELECT COALESCE(SUM(seconds), 0) FROM live_call WHERE ${where})`;
+async function reserve(db: D1Database, user: Learner, talkId: string, budget: Budget) {
   return db
     .prepare(
       `INSERT INTO live_call (id, user_id, talk_id, guest, period, started_at, seconds)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, room FROM (
-         SELECT MIN(
-           ?7,
-           ?8 - ${spent("user_id = ?2 AND period = ?5")},
-           ?9 - ${spent("started_at > ?11")},
-           CASE WHEN ?4 = 1 THEN ?10 - ${spent("guest = 1 AND started_at > ?11")} ELSE ?7 END
-         ) AS room
-       ) WHERE room >= ?12
+       SELECT ?11, ?3, ?12, ?7, ?4, ?13, seconds FROM (${room})
        RETURNING id, seconds`,
     )
-    .bind(
-      crypto.randomUUID(),
-      user.id,
-      talkId,
-      user.guest ? 1 : 0,
-      period,
-      now.toISOString(),
-      LONGEST,
-      limit,
-      LIVE_MINUTES_A_DAY.all * 60,
-      LIVE_MINUTES_A_DAY.guests * 60,
-      yesterday,
-      SHORTEST,
-    )
+    .bind(...budgetArgs(user, budget), crypto.randomUUID(), talkId, new Date().toISOString())
     .first<{ id: string; seconds: number }>();
 }
 
@@ -260,7 +266,7 @@ export async function goLive(
   const calls = vapi();
   if (!calls || !runsAsCall(options.scene)) return { url: null, reason: "off" };
   // One call at a time. An earlier one, left behind by a reload, has to give back its minutes first
-  await settle(db, "user_id = ?", user.id);
+  await settleUser(db, user.id);
   const budget = await budgetOf(db, user, timezone);
   const reserved = await reserve(db, user, talkId, budget);
   if (!reserved) {
@@ -293,9 +299,10 @@ interface OpenCall {
 async function settle(db: D1Database, where: string, value: string): Promise<void> {
   const calls = vapi();
   if (!calls) return;
+  // A few calls that keep failing must not block all later ones.
   const { results } = await db
     .prepare(
-      `SELECT id, user_id, vapi_id, started_at FROM live_call WHERE settled_at IS NULL AND ${where} ORDER BY started_at LIMIT 20`,
+      `SELECT id, user_id, vapi_id, started_at FROM live_call WHERE settled_at IS NULL AND ${where} ORDER BY RANDOM() LIMIT 20`,
     )
     .bind(value)
     .all<OpenCall>();
@@ -328,14 +335,16 @@ async function settleOne(
     const found = await calls.find(call.vapi_id);
     if (!found) {
       // Nothing left to ask about: what was set aside counts as used
-      await close("cost = ?", null);
+      await close("cost = cost");
       return;
     }
     if (found.ended) {
       await calls.forget(call.vapi_id);
-      await close("seconds = ?, cost = ?", found.seconds, found.cost);
+      // Even an unanswered call can be billed. Allow up to 12 cents a minute.
+      const seconds = Math.max(found.seconds, Math.ceil((found.cost * 60) / 0.12));
+      await close("seconds = ?, cost = ?", seconds, found.cost);
       if (call.user_id) {
-        capture("live call ended", call.user_id, { seconds: found.seconds, cost: found.cost });
+        capture("live call ended", call.user_id, { seconds, cost: found.cost });
       }
       return;
     }
@@ -344,6 +353,8 @@ async function settleOne(
   }
   throw new Error("The call is still running");
 }
+
+export const settleUser = (db: D1Database, userId: string) => settle(db, "user_id = ?", userId);
 
 export const settleTalk = (db: D1Database, talkId: string) => settle(db, "talk_id = ?", talkId);
 

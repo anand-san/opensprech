@@ -93,9 +93,31 @@ test("public pages", async ({ page }) => {
   }
   await expect(page.getByRole("heading", { name: /^A1/ })).toBeVisible();
   await screenshot(page, "check");
+  if (!deployed) {
+    await page.route("**/api/talks", (route) =>
+      route.fulfill({
+        status: 403,
+        json: {
+          error: {
+            code: "guest_limit",
+            message: "You've reached the guest limit. Sign in for free to keep going.",
+          },
+        },
+      }),
+    );
+    await page.getByRole("button", { name: "Now say something" }).click();
+    await expect(page.getByRole("link", { name: "Sign in for free" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
+    await screenshot(page, "check-limit");
+    // This test expects a 403 from the mocked limit.
+    expect(errors.pop()).toContain("403");
+  }
 
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  await expect(page.getByText(/IP address and browser/)).toBeVisible();
   // No imprint before there is something to put in it (src/shared/app.ts)
   await expect(page.getByRole("link", { name: "Imprint" })).toHaveCount(0);
   await page.goto("/nowhere");
@@ -112,6 +134,10 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/talk\//);
   await screenshot(page, "briefing");
   await talkToTheEnd(page);
+  await expect(page.getByRole("link", { name: "Create a free account" })).toHaveAttribute(
+    "href",
+    "/sign-in",
+  );
   await screenshot(page, "review");
   const review = page.url();
 
@@ -126,6 +152,54 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await page.goto(review);
   await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
   expect(errors).toEqual([]);
+});
+
+test("a guest can type without a microphone and delete their data", async ({ page }) => {
+  test.skip(deployed, "Uses the local scripted call.");
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Blocked", "NotAllowedError");
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+  await expect(
+    page.getByText("We couldn't use your microphone. You can type instead."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Your answer in German")).toBeVisible();
+  await page.goto("/#talk");
+  const signIn = page.getByRole("link", { name: "Sign in for free" });
+  await expect(signIn).toHaveAttribute("href", "/sign-in");
+  await signIn.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: `test-results/e2e/screens/${test.info().project.name}/guest-limit.png`,
+  });
+  await page.goto("/app/settings");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const removed = page.waitForResponse("**/api/auth/delete-anonymous-user");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  expect((await removed).ok()).toBe(true);
+});
+
+test("a guest can start in turns when live minutes run out", async ({ page }) => {
+  test.skip(deployed, "Uses a local guest.");
+  await page.route(/\/api\/talks\/[^/]+$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), live: 0 } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  await expect(page.getByText(/take turns with your device's voice/)).toBeVisible();
+  await screenshot(page, "briefing-turns");
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Missing", "NotFoundError");
+    };
+  });
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+  await expect(page.getByText(/No microphone found/)).toBeVisible();
+  await expect(page.getByLabel("Your answer in German")).toBeVisible();
 });
 
 test("a live call", async ({ page }) => {

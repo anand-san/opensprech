@@ -8,7 +8,7 @@ import { assistantFor, settleOld } from "@/worker/lib/live.ts";
 import { SCENE_BY_ID } from "@/worker/lib/scenes.ts";
 import { fakeVapi, publicToken, realVapi } from "@/worker/lib/vapi.ts";
 
-import { api, post, setPlan, signedInUser } from "./helpers.ts";
+import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
 const json = async <T>(response: Response | Promise<Response>) =>
   (await (await response).json()) as T;
@@ -175,17 +175,11 @@ describe("the budget for live calls", () => {
   it("has a daily limit for everybody together, and a smaller one for guests", async () => {
     const { headers } = await signedInUser();
     const talk = await startTalk(headers);
-    const guest = new Headers({
-      cookie: (
-        await api("/api/auth/sign-in/anonymous", post({}, { "cf-connecting-ip": "198.51.100.77" }))
-      ).headers
-        .getSetCookie()
-        .map((c) => c.split(";")[0])
-        .join("; "),
-    });
+    const guest = await guestSession("198.51.100.77");
     const guestTalk = await startTalk(guest);
     expect(guestTalk.live).toBe(GUEST_LIVE_MINUTES);
     await spend(null, LIVE_MINUTES_A_DAY.guests, new Date(), 1);
+    expect((await json<Talk>(api(`/api/talks/${guestTalk.id}`, { headers: guest }))).live).toBe(0);
     expect(await goLive(guest, guestTalk.id)).toEqual({ url: null, reason: "busy" });
     expect(await goLive(headers, talk.id)).toMatchObject({ seconds: 600 });
     await env.DB.prepare("DELETE FROM live_call WHERE settled_at IS NULL").run();
@@ -194,6 +188,70 @@ describe("the budget for live calls", () => {
     // The deleted account's minutes were spent all the same; yesterday's don't count
     await env.DB.prepare("UPDATE live_call SET started_at = '2020-01-01T00:00:00.000Z'").run();
     expect(await goLive(headers, talk.id)).toMatchObject({ seconds: 600 });
+  });
+
+  it("charges for an unanswered call and settles before deletion", async () => {
+    const { user, headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await goLive(headers, talk.id);
+    vi.spyOn(fakeVapi, "find").mockResolvedValue({
+      ended: true,
+      seconds: 0,
+      cost: 0.0178,
+      controlUrl: null,
+    });
+    const forget = vi.spyOn(fakeVapi, "forget");
+    expect((await api(`/api/talks/${talk.id}`, { method: "DELETE", headers })).status).toBe(204);
+    expect(forget).toHaveBeenCalledOnce();
+    expect(await calls(user.id)).toMatchObject([{ seconds: 9, cost: 0.0178 }]);
+  });
+
+  it("limits starts in 24 hours even if nobody joins", async () => {
+    vi.spyOn(fakeVapi, "find").mockResolvedValue({
+      ended: true,
+      seconds: 0,
+      cost: 0.0018,
+      controlUrl: null,
+    });
+    for (const [headers, count] of [
+      [await guestSession("198.51.100.78"), 3],
+      [(await signedInUser()).headers, 12],
+    ] as const) {
+      const talk = await startTalk(headers);
+      for (let i = 0; i < count; i++) expect((await goLive(headers, talk.id)).url).toBe("fake:");
+      expect((await goLive(headers, talk.id)).url).toBeNull();
+      expect((await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).live).toBe(0);
+      await env.DB.prepare("UPDATE live_call SET started_at = '2020-01-01' WHERE talk_id = ?")
+        .bind(talk.id)
+        .run();
+      expect((await goLive(headers, talk.id)).url).toBe("fake:");
+    }
+  });
+
+  it("counts the whole transcript including edits, typed turns and multiple uploads", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await goLive(headers, talk.id);
+    const path = `/api/talks/${talk.id}`;
+    const turn = (position: number, size: number) => ({
+      position,
+      role: "learner",
+      text: "x".repeat(size),
+      seconds: null,
+      thinking: null,
+    });
+    const save = (...turns: ReturnType<typeof turn>[]) =>
+      api(`${path}/turns`, put({ turns }, headers));
+    expect((await save(turn(160, 1))).status).toBe(409);
+    expect((await save(turn(0, 1501))).status).toBe(409);
+    expect((await save(...Array.from({ length: 39 }, (_, i) => turn(i, 1000)))).status).toBe(204);
+    expect((await save(turn(39, 999))).status).toBe(204);
+    expect((await save(turn(0, 1002))).status).toBe(409);
+    expect((await save(turn(40, 2))).status).toBe(409);
+    expect((await api(`${path}/turn`, post({ text: "Hi" }, headers))).status).toBe(409);
+    expect((await save(turn(0, 1001))).status).toBe(204);
+    expect((await api(`${path}/live`, post({}, headers))).status).toBe(409);
+    expect((await json<Talk>(api(path, { headers }))).turns).toHaveLength(40);
   });
 
   it("never gives the same minutes to two calls", async () => {
@@ -279,6 +337,18 @@ describe("what Vapi is asked for", () => {
     const { voice, startSpeakingPlan } = assistantFor({ ...options, pace: "patient", patience: 4 });
     expect(voice).toMatchObject({ speed: 0.92 });
     expect(startSpeakingPlan?.transcriptionEndpointingPlan?.onPunctuationSeconds).toBe(3);
+  });
+
+  it("resumes with only the last 30 turns and 500 characters each", () => {
+    const turns = Array.from({ length: 32 }, (_, i) => ({
+      role: "learner" as const,
+      text: String(i).padEnd(1500, "x"),
+    }));
+    const { model } = assistantFor({ ...options, turns });
+    const messages = (model as { messages: { content: string }[] }).messages;
+    expect(messages.slice(1).map((m) => m.content)).toEqual(
+      turns.slice(2).map((t) => t.text.slice(0, 500)),
+    );
   });
 
   it("picks up where an interrupted conversation left off", () => {

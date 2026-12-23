@@ -1,5 +1,5 @@
 /** Talking before signing up: a guest account, one conversation, and everything moves along later. */
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import type { Level } from "@/shared/api.ts";
@@ -9,7 +9,7 @@ import { track } from "../lib/analytics.ts";
 import { api, ApiRequestError } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { checkedLevel } from "../lib/check.ts";
-import { practised, profileQuery, queryClient, talkQuery } from "../lib/queries.ts";
+import { practised, profileQuery, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 
 /** The browser's languages, if one of them is among ours. */
 export function guessLanguage(): LanguageCode {
@@ -25,16 +25,18 @@ export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function useGuestTalk() {
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
-  return useMutation({
+  const isGuest = session?.user.isAnonymous === true;
+  const { data: today } = useQuery({ ...todayQuery, enabled: isGuest });
+  const start = useMutation({
     mutationFn: async ({ sceneId, level }: { sceneId: string; level: Level }) => {
       if (!session) {
         const { error } = await authClient.signIn.anonymous();
         if (error) {
           throw new ApiRequestError(
             error.status,
-            "guest_failed",
+            error.status === 429 ? "guest_limit" : "guest_failed",
             error.status === 429
-              ? "Too many tries from this network. Wait a minute, or create an account."
+              ? "This network has reached the guest limit. Sign in for free to keep going."
               : "That didn't start. Try again.",
           );
         }
@@ -55,4 +57,11 @@ export function useGuestTalk() {
       void navigate(`/talk/${talk.id}`);
     },
   });
+  const limit =
+    start.error instanceof ApiRequestError && start.error.code === "guest_limit"
+      ? start.error.message
+      : isGuest && today?.guest && today.allowance.talk.used >= today.allowance.talk.limit
+        ? "You've used your guest conversation. Sign in for free to keep going."
+        : null;
+  return { ...start, isGuest, limit };
 }

@@ -305,6 +305,7 @@ function betterVoices(): string {
 }
 
 function Data() {
+  const { data: session } = authClient.useSession();
   const navigate = useNavigate();
   const client = useQueryClient();
   const exporting = useMutation({
@@ -318,7 +319,9 @@ function Data() {
   });
   const remove = useMutation({
     mutationFn: async () => {
-      const { error } = await authClient.deleteUser();
+      const { error } = session?.user.isAnonymous
+        ? await authClient.deleteAnonymousUser()
+        : await authClient.deleteUser();
       if (error) {
         throw new Error(
           error.code === "SESSION_EXPIRED"

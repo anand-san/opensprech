@@ -76,7 +76,7 @@ import { Explained, LevelBadge, LoadError, MODE_NAMES } from "../components/bits
 import { SayButton } from "../components/SayButton.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
-import { api, messageOf, sendTurn } from "../lib/api.ts";
+import { api, ApiRequestError, messageOf, sendTurn } from "../lib/api.ts";
 import { practised, queryClient, talkQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
@@ -183,8 +183,9 @@ function TalkStage({ talk }: { talk: Talk }) {
     try {
       stream = await openMicrophone();
     } catch {
-      // The other way asks again, and says what to do about it
-      return false;
+      toast("We couldn't use your microphone. You can type instead.");
+      await current.current?.begin("text");
+      return true;
     }
     const before = current.current;
     const { patience, turns: turnsEnd, rate } = settings.get();
@@ -219,7 +220,16 @@ function TalkStage({ talk }: { talk: Talk }) {
             },
           };
         },
-        save: (turns) => api.saveTurns(talk.id, turns),
+        save: async (turns) => {
+          try {
+            await api.saveTurns(talk.id, turns);
+          } catch (error) {
+            // Retrying a full transcript would keep the review waiting forever.
+            if (!(error instanceof ApiRequestError) || error.code !== "talk_long") throw error;
+            toast("That's a long conversation. Let's review what's saved.");
+            call.end();
+          }
+        },
         onLoudness: (value) => mouth.set(value),
         turnsEnd,
         dropped: () => {
@@ -530,7 +540,7 @@ function Briefing({
         </Text>
         {talk.live === 0 && (
           <Text variant="caption">
-            Your minutes of live calls are used up, so your device's voice takes over.
+            Live calls are unavailable right now, so you'll take turns with your device's voice.
           </Text>
         )}
         {talk.live !== null && talk.live > 0 && talk.live < 5 && (

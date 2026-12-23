@@ -21,7 +21,7 @@ export interface Limit {
  */
 export const GUEST_LIVE_MINUTES = 5;
 /** For everybody together in 24 hours, so a busy day can't empty the prepaid credit: about $22. */
-export const LIVE_MINUTES_A_DAY = { all: 240, guests: 60 };
+export const LIVE_MINUTES_A_DAY = { all: 240, guests: 120 };
 
 /** What somebody gets without an account, ever: one of each. Then we ask them to sign up. */
 export const GUEST_LIMITS: Record<Metered, number> = { talk: 1, letter: 1, exam: 1 };
