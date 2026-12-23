@@ -8,7 +8,7 @@ import { MOTIF_NAMES } from "@/client/art/ScenePoster.tsx";
 import { api } from "@/client/lib/api.ts";
 import { nextReview } from "@/client/routes/CardsPage.tsx";
 import { ExamPage } from "@/client/routes/ExamPage.tsx";
-import { ExamResult } from "@/client/routes/ExamResult.tsx";
+import { ExamResult } from "@/client/features/ExamResult.tsx";
 import { saveSprint } from "@/client/routes/SprintPage.tsx";
 import { TodayPage } from "@/client/routes/TodayPage.tsx";
 import { TrainPage } from "@/client/routes/TrainPage.tsx";
