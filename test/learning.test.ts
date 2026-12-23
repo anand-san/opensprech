@@ -14,11 +14,12 @@ import type {
   Talk,
   TalkSummary,
   Today,
+  Translation,
   TurnEvent,
 } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { checkModelSchema } from "@/shared/schemas.ts";
-import { addDays, strengthAfter, weekOf } from "@/worker/lib/learner.ts";
+import { addDays, strengthAfter, useAllowance, weekOf } from "@/worker/lib/learner.ts";
 import { feminineRole } from "@/worker/lib/people.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
 
@@ -305,10 +306,55 @@ describe("a conversation", () => {
     expect(after.status).toBe(409);
   });
 
+  it("doesn't count a conversation until the learner has said something", async () => {
+    const { headers } = await signedInUser();
+    const used = async () =>
+      (await json<Today>(api("/api/today", { headers }))).allowance.talk.used;
+    // Looking at one after the other, and closing the tab
+    const looked = await startTalk(headers);
+    for (let i = 0; i < 5; i++) await startTalk(headers);
+    expect(await used()).toBe(0);
+    expect((await json<Talk>(api(`/api/talks/${looked.id}`, { headers }))).status).toBe("empty");
+    // Hearing them out is still looking
+    const talk = await startTalk(headers);
+    await api(`/api/talks/${talk.id}/turn?start`, post({}, headers)).then((r) => r.text());
+    expect(await used()).toBe(0);
+    await say(headers, talk.id, "Guten Tag!");
+    expect(await used()).toBe(1);
+    await startTalk(headers);
+    expect(await used()).toBe(1);
+    expect((await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).status).toBe("active");
+    // Only what's worth going back to is in the history
+    const { talks } = await json<{ talks: TalkSummary[] }>(api("/api/talks", { headers }));
+    expect(talks.map((t) => t.id)).toEqual([talk.id]);
+  });
+
+  it("changes the pace until somebody has spoken", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const pace = (value: string, who = headers) =>
+      api(`/api/talks/${talk.id}`, { ...post({ pace: value }, who), method: "PATCH" });
+    expect((await pace("real")).status).toBe(204);
+    expect((await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).pace).toBe("real");
+    expect((await pace("slow")).status).toBe(400);
+    expect((await pace("patient", (await signedInUser()).headers)).status).toBe(404);
+    await say(headers, talk.id, "Guten Tag!");
+    expect((await pace("patient")).status).toBe(409);
+    expect((await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).pace).toBe("real");
+  });
+
+  it("says what the task means before anybody has spoken", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const translate = (query: string) =>
+      api(`/api/talks/${talk.id}/translate${query}`, post({}, headers));
+    expect((await translate("")).status).toBe(404);
+    expect((await json<Translation>(translate("?briefing"))).meaning).toBeTruthy();
+  });
+
   it("doesn't charge for hanging up without a word", async () => {
     const { headers } = await signedInUser();
     const talk = await startTalk(headers);
-    expect((await json<Today>(api("/api/today", { headers }))).allowance.talk.used).toBe(1);
     const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
     expect(done.status).toBe("empty");
     expect((await json<Today>(api("/api/today", { headers }))).allowance.talk.used).toBe(0);
@@ -317,7 +363,7 @@ describe("a conversation", () => {
 
   it("refunds an empty talk only once when two finishes race", async () => {
     const { headers } = await signedInUser();
-    await startTalk(headers);
+    await say(headers, (await startTalk(headers)).id, "Guten Tag!");
     const talk = await startTalk(headers);
     const finish = () => json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
     const [first, second] = await Promise.all([finish(), finish()]);
@@ -423,10 +469,17 @@ describe("a conversation", () => {
 
   it("enforces the plan, also for requests at the same moment", async () => {
     const { user, headers } = await signedInUser();
-    const statuses = await Promise.all(
-      Array.from({ length: 5 }, async () => (await api("/api/talks", post(SCENE, headers))).status),
+    const day = new Date().toISOString().slice(0, 10);
+    const claims = await Promise.allSettled(
+      Array.from({ length: 5 }, () =>
+        useAllowance(env.DB, { id: user.id, guest: false }, "talk", day),
+      ),
     );
-    expect(statuses.sort((a, b) => a - b)).toEqual([201, 201, 201, 403, 403]);
+    expect(claims.filter((claim) => claim.status === "fulfilled")).toHaveLength(3);
+    const statuses = await Promise.all(
+      Array.from({ length: 2 }, async () => (await api("/api/talks", post(SCENE, headers))).status),
+    );
+    expect(statuses).toEqual([403, 403]);
     const refused = await json<{ error: { code: string } }>(
       api("/api/talks", post(SCENE, headers)),
     );

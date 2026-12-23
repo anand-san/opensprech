@@ -86,6 +86,7 @@ export class LiveCall implements Talking {
       audible: true,
       sound: "call",
       muted: this.byHand,
+      unsent: "",
     };
   }
 

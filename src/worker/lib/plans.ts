@@ -1,7 +1,6 @@
 import type { Metered } from "@/shared/plans.ts";
 import { env } from "cloudflare:workers";
 
-import { HttpError } from "./errors.ts";
 import { secret } from "./secrets.ts";
 
 /** Avoid keeping another copy of an email or IP address. */
@@ -10,7 +9,11 @@ export async function addressKey(address: string) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", input)).toHex();
 }
 
-const GUEST_BUDGET = { all: 120, address: 8 };
+/**
+ * Starts a day, also those where nothing was said. What costs money has its own
+ * limit (LIVE_MINUTES_A_DAY), so this leaves room for a German class on one network.
+ */
+const GUEST_BUDGET = { all: 600, address: 24 };
 
 /** A guest has one session. Count starts against the address that opened it. */
 export async function useGuestAllowance(
@@ -18,6 +21,8 @@ export async function useGuestAllowance(
   userId: string,
   kind: Metered,
   limit: number,
+  /** Runs before, in the same transaction. The claim's result comes right after theirs. */
+  first: D1PreparedStatement[],
 ) {
   const ip = await db
     .prepare("SELECT ipAddress FROM session WHERE userId = ?")
@@ -26,25 +31,19 @@ export async function useGuestAllowance(
   const key = await addressKey(ip ?? "unknown");
   // All local Playwright projects share an address and a database.
   const scale = env.APP_ENV === "development" && env.AI_MODE === "fake" ? 100 : 1;
-  const [, usage] = await db.batch([
-    db.prepare("DELETE FROM starts WHERE kind = 'guest' AND at <= unixepoch() - 86400"),
+  return db.batch([
+    ...first,
     db
       .prepare(`INSERT INTO usage (user_id, kind, period, count)
       SELECT ?1, ?2, 'guest', 1
-      WHERE (SELECT COUNT(*) FROM starts WHERE kind = 'guest') < ?3
-        AND (SELECT COUNT(*) FROM starts WHERE kind = 'guest' AND address = ?4) < ?5
+      WHERE (SELECT COUNT(*) FROM starts WHERE kind = 'guest' AND at > unixepoch() - 86400) < ?3
+        AND (SELECT COUNT(*) FROM starts WHERE kind = 'guest' AND address = ?4 AND at > unixepoch() - 86400) < ?5
       ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?6
       RETURNING count`)
       .bind(userId, kind, GUEST_BUDGET.all * scale, key, GUEST_BUDGET.address * scale, limit),
     db
       .prepare("INSERT INTO starts (kind, address) SELECT 'guest', ? WHERE changes() = 1")
       .bind(key),
+    db.prepare("DELETE FROM starts WHERE kind = 'guest' AND at <= unixepoch() - 86400"),
   ]);
-  if (!usage!.results.length) {
-    throw new HttpError(
-      403,
-      "guest_limit",
-      "You've reached the guest limit. Sign in for free to keep going.",
-    );
-  }
 }

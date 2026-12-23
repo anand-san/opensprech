@@ -19,6 +19,7 @@ import type {
   LiveAnswer,
   LiveTurnsInput,
   OutcomeInput,
+  Pace,
   Profile,
   ProfileInput,
   Progress,
@@ -148,7 +149,11 @@ export const api = {
   talk: (id: string) => request<Talk>(`/talks/${id}`),
   startTalk: (input: StartTalkInput) => request<Talk>("/talks", post(input)),
   help: (id: string) => request<Help>(`/talks/${id}/help`, post()),
+  setPace: (id: string, pace: Pace) => request<void>(`/talks/${id}`, patch({ pace })),
   translateTalk: (id: string) => request<Translation>(`/talks/${id}/translate`, post()),
+  /** What there is to do, before it starts. */
+  translateBriefing: (id: string) =>
+    request<Translation>(`/talks/${id}/translate?briefing`, post()),
   goLive: (id: string, input: GoLiveInput) => request<LiveAnswer>(`/talks/${id}/live`, post(input)),
   saveTurns: (id: string, turns: LiveTurnsInput["turns"]) =>
     request<void>(`/talks/${id}/turns`, json("PUT", { turns })),

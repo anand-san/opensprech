@@ -185,7 +185,20 @@ test("a guest can type without a microphone and delete their data", async ({ pag
   await expect(
     page.getByText("We couldn't use your microphone. You can type instead."),
   ).toBeVisible();
-  await expect(page.getByLabel("Your answer in German")).toBeVisible();
+  const box = page.getByLabel("Your answer in German");
+  await expect(box).toBeEnabled();
+  // Looking around was free. This is what counts
+  await page.goto("/#talk");
+  await expect(page.getByRole("button", { name: /Heizung ist kalt/ })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: /Type instead/ }).click();
+  await box.fill("Guten Tag, meine Heizung ist kalt.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(/natürlich nicht schön/)).toBeVisible({ timeout: 20_000 });
+  await screenshot(page, "typing");
+  // Two sentences aren't a conversation yet
+  await page.getByRole("button", { name: "Hang up" }).click();
+  await page.getByRole("button", { name: "Carry on" }).click();
   await page.goto("/#talk");
   const signIn = page.getByRole("link", { name: "Sign in for free" });
   await expect(signIn).toHaveAttribute("href", "/sign-in");

@@ -316,6 +316,29 @@ describe("a conversation", () => {
     ]);
   });
 
+  it("gives a typed sentence back when it couldn't be sent", async () => {
+    let offline = true;
+    const { talk } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* () {
+        if (offline) throw new Error("offline");
+        yield* reply("Gut.");
+      },
+    });
+    await talk.begin("text");
+    await talk.say("Am Montag.");
+    expect(talk.getState()).toMatchObject({
+      phase: "listening",
+      unsent: "Am Montag.",
+      turns: [{ text: "Wann?" }],
+    });
+    expect(talk.getState().notice).toBeTruthy();
+    offline = false;
+    await talk.say("Am Montag.");
+    expect(talk.getState()).toMatchObject({ unsent: "", notice: null });
+    expect(talk.getState().turns.map((t) => t.text)).toEqual(["Wann?", "Am Montag.", "Gut."]);
+  });
+
   it("falls back to typing without a microphone, and says when the line drops", async () => {
     const { talk } = stage([reply("Hallo?"), [{ type: "error", message: "Try again." }]], {
       openMic: async () => {

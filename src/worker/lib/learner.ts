@@ -147,37 +147,78 @@ const LIMIT_TEXT: Record<Metered, string> = {
 
 const guestLimit = (kind: Metered) => ({ count: GUEST_LIMITS[kind], per: "guest" as const });
 
+const unused = `status = 'active' AND NOT EXISTS (
+  SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner'
+)`;
+const reserved = `talk.user_id = usage.user_id AND usage_period = usage.period
+  AND usage.kind = CASE WHEN talk.kind = 'exam' THEN 'exam' ELSE 'talk' END`;
+
+/** Refund and close the same talks in one transaction, even if another tab is open. */
+export function emptyTalks(db: D1Database, userId: string, ended: string, id?: string) {
+  const match = id ? "status = 'active' AND id = ?2" : unused;
+  const args = id ? [userId, id] : [userId];
+  return [
+    db
+      .prepare(
+        `UPDATE usage SET count = MAX(0, count - (
+         SELECT COUNT(*) FROM talk WHERE ${reserved} AND ${match}
+       )) WHERE user_id = ?1 AND count > 0 AND kind IN ('talk', 'exam')`,
+      )
+      .bind(...args),
+    db
+      .prepare(
+        `UPDATE talk SET status = 'empty', ended_at = ?${args.length + 1}
+       WHERE user_id = ?1 AND ${match} RETURNING id`,
+      )
+      .bind(...args, ended),
+  ];
+}
+
 /** Counts one use against the plan, or refuses. Atomic, so two requests can't share the last one. */
 export async function useAllowance(
   db: D1Database,
   user: { id: string; guest: boolean },
   kind: Metered,
   day: string,
-): Promise<() => Promise<void>> {
+  /** With this, talks nobody said anything in are closed first, so they don't count. */
+  onEmpty?: (talkId: string) => void,
+) {
   const limit = user.guest
     ? guestLimit(kind)
     : limitsFor((await getBilling(db, user.id)).plan)[kind];
   const period = periodKey(limit.per, day);
-  if (user.guest) {
-    await useGuestAllowance(db, user.id, kind, limit.count);
-  } else {
-    const row = await db
-      .prepare(
-        `INSERT INTO usage (user_id, kind, period, count) VALUES (?1, ?2, ?3, 1)
-         ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?4
-         RETURNING count`,
-      )
-      .bind(user.id, kind, period, limit.count)
-      .first();
-    if (!row)
+  const empty = onEmpty ? emptyTalks(db, user.id, new Date().toISOString()) : [];
+  const claimed = user.guest
+    ? await useGuestAllowance(db, user.id, kind, limit.count, empty)
+    : await db.batch([
+        ...empty,
+        db
+          .prepare(
+            `INSERT INTO usage (user_id, kind, period, count) VALUES (?1, ?2, ?3, 1)
+             ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?4
+             RETURNING count`,
+          )
+          .bind(user.id, kind, period, limit.count),
+      ]);
+  if (onEmpty) {
+    for (const row of claimed[1]!.results) onEmpty((row as { id: string }).id);
+  }
+  if (!claimed[empty.length]!.results.length) {
+    if (user.guest) {
       throw new HttpError(
         403,
-        "plan_limit",
-        `You've used your ${limit.count} ${LIMIT_TEXT[kind]} for this ${limit.per}.`,
+        "guest_limit",
+        "You've reached the guest limit. Sign in for free to keep going.",
       );
+    }
+    throw new HttpError(
+      403,
+      "plan_limit",
+      `You've used your ${limit.count} ${LIMIT_TEXT[kind]} for this ${limit.per}.`,
+    );
   }
   /** Gives it back when what it paid for didn't happen. */
-  return async () => {
+  const giveBack = async () => {
     await db
       .prepare(
         "UPDATE usage SET count = MAX(0, count - 1) WHERE user_id = ? AND kind = ? AND period = ?",
@@ -185,6 +226,7 @@ export async function useAllowance(
       .bind(user.id, kind, period)
       .run();
   };
+  return Object.assign(giveBack, { period });
 }
 
 export async function allowances(
@@ -194,8 +236,12 @@ export async function allowances(
   day: string,
 ): Promise<Record<Metered, Allowance>> {
   const { results } = await db
-    .prepare("SELECT kind, period, count FROM usage WHERE user_id = ?")
-    .bind(user.id)
+    .prepare(
+      `SELECT kind, period, MAX(0, count - (
+         SELECT COUNT(*) FROM talk WHERE ${reserved} AND ${unused}
+       )) AS count FROM usage WHERE user_id = ? AND period IN (?, ?, ?, ?)`,
+    )
+    .bind(user.id, "guest", day, periodKey("week", day), periodKey("month", day))
     .all<{ kind: Metered; period: string; count: number }>();
   const read = (kind: Metered): Allowance => {
     const limit = user.guest ? guestLimit(kind) : limitsFor(plan)[kind];

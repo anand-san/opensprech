@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
   Text,
   cn,
@@ -21,7 +22,7 @@ import {
 import type { Pace, SceneCard, StartTalkInput } from "@/shared/api.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
-import { AllowanceNote, LevelBadge, MODE_NAMES } from "../components/bits.tsx";
+import { LevelBadge, MODE_NAMES } from "../components/bits.tsx";
 import { api, isLimit, messageOf } from "../lib/api.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 
@@ -143,61 +144,73 @@ export function SceneFacts({ scene }: { scene: Pick<SceneCard, "level" | "mode" 
   );
 }
 
-/** The last look before a scene starts. */
-export function SceneDialog({ scene, onClose }: { scene: SceneCard | null; onClose: () => void }) {
-  // Keeps the last scene on screen while the dialog closes
-  const [shown, setShown] = useState(scene);
-  if (scene && scene !== shown) setShown(scene);
+/** The same as StartError, for a page full of scenes: the reason has to come to where you are. */
+export function StartProblem({ error, onClose }: { error: Error | null; onClose: () => void }) {
+  // Keeps the text on screen while the dialog closes
+  const [shown, setShown] = useState(error);
+  if (error && error !== shown) setShown(error);
+  const limit = isLimit(shown);
   return (
-    <Dialog open={scene !== null} onOpenChange={(open) => !open && onClose()}>
-      {shown && <SceneDialogContent key={shown.id} scene={shown} />}
+    <Dialog open={error !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{limit ? "That's all for now" : "That didn't start"}</DialogTitle>
+          <DialogDescription>{shown && messageOf(shown)}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          {limit ? <WaysOn /> : <Button onClick={onClose}>All right</Button>}
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }
 
-function SceneDialogContent({ scene }: { scene: SceneCard }) {
+/** No conversations left: what still works, and how to get more. */
+export function WaysOn() {
   const { data: today } = useQuery(todayQuery);
-  const [chosen, setChosen] = useState<Pace>();
-  const pace = chosen ?? today?.profile.pace ?? "patient";
-  const start = useStartTalk();
+  if (today?.guest) {
+    return (
+      <Button size="lg" asChild>
+        <Link to="/sign-in">Create a free account</Link>
+      </Button>
+    );
+  }
   return (
-    <DialogContent className="gap-5">
-      <ScenePoster motif={scene.motif} seed={scene.id} className="h-40 w-full rounded-card" />
-      <div className="flex flex-col gap-2">
-        <DialogTitle lang="de">{scene.title}</DialogTitle>
-        <DialogDescription>{scene.summary}</DialogDescription>
-        <SceneFacts scene={scene} />
-      </div>
-      <PaceChoice value={pace} onChange={setChosen} />
-      <StartError error={start.error} />
-      <DialogFooter className="sm:items-center">
-        {today && (
-          <AllowanceNote
-            allowance={today.allowance.talk}
-            one="conversation"
-            many="conversations"
-            className="mr-auto"
-          />
-        )}
-        <Button
-          size="lg"
-          loading={start.isPending}
-          onClick={() => start.mutate({ kind: "scene", sceneId: scene.id, pace })}
-        >
-          Go in
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+    <>
+      <Button size="lg" asChild>
+        <Link to={today ? `/app/train/${today.drill.topic}` : "/app/train"}>Do a drill</Link>
+      </Button>
+      <Button size="lg" variant="plain" tone="neutral" asChild>
+        <Link to="/app/billing">See Plus</Link>
+      </Button>
+    </>
   );
 }
 
 /** A scene as a poster you can press. */
-export function SceneTile({ scene, onOpen }: { scene: SceneCard; onOpen: () => void }) {
+export function SceneTile({
+  scene,
+  starting,
+  disabled,
+  onOpen,
+}: {
+  scene: SceneCard;
+  starting: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={cn("group flex flex-col gap-2.5 rounded-card text-left", focusRing, pressable)}
+      disabled={disabled}
+      aria-busy={starting}
+      className={cn(
+        "group flex flex-col gap-2.5 rounded-card text-left",
+        starting && "animate-pulse",
+        focusRing,
+        pressable,
+      )}
     >
       <span className="relative block w-full overflow-hidden rounded-card">
         <ScenePoster
@@ -211,9 +224,12 @@ export function SceneTile({ scene, onOpen }: { scene: SceneCard; onOpen: () => v
           </span>
         )}
       </span>
-      <span className="flex flex-col gap-0.5">
+      <span className="flex flex-col gap-1">
         <Text as="span" variant="headline" lang="de">
           {scene.title}
+        </Text>
+        <Text as="span" variant="subhead" tone="secondary" className="line-clamp-3 text-pretty">
+          {scene.summary}
         </Text>
         <Text as="span" variant="caption">
           {scene.level}

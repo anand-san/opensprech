@@ -22,12 +22,12 @@ import {
   focusRing,
   pressable,
 } from "@/design-system";
-import type { Level, SceneCard, TalkSummary } from "@/shared/api.ts";
+import type { Level, TalkSummary } from "@/shared/api.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { LoadError } from "../components/bits.tsx";
 import { RehearseDialog } from "../features/rehearse.tsx";
-import { SceneDialog, SceneTile, StartError, useStartTalk } from "../features/scenes.tsx";
+import { SceneTile, StartProblem, useStartTalk } from "../features/scenes.tsx";
 import { shortDay } from "../lib/dates.ts";
 import { scenesQuery, talksQuery, todayQuery } from "../lib/queries.ts";
 
@@ -37,7 +37,6 @@ export function SpeakPage() {
   const { data, error, refetch } = useQuery(scenesQuery);
   const { data: today } = useQuery(todayQuery);
   const [params, setParams] = useSearchParams();
-  const [open, setOpen] = useState<SceneCard | null>(null);
   const [level, setLevel] = useState<Level | "all">();
   const [category, setCategory] = useState<string>("all");
   const rehearsing = params.has("rehearse");
@@ -58,13 +57,14 @@ export function SpeakPage() {
     (s) => s.mode !== "outgoing-call" && s.level === (shownLevel === "all" ? mine : shownLevel),
   );
   const surprise = useStartTalk({ blind: true });
+  const start = useStartTalk();
+  const starting = start.isPending && start.variables.kind === "scene" && start.variables.sceneId;
+  const pace = today?.profile.pace ?? "patient";
   function meetSomeone() {
     const fresh = strangers.filter((s) => s.played === 0);
     const from = fresh.length ? fresh : strangers;
     const scene = from[Math.floor(Math.random() * from.length)];
-    if (scene) {
-      surprise.mutate({ kind: "scene", sceneId: scene.id, pace: today?.profile.pace ?? "patient" });
-    }
+    if (scene) surprise.mutate({ kind: "scene", sceneId: scene.id, pace });
   }
 
   return (
@@ -85,7 +85,6 @@ export function SpeakPage() {
           </Button>
         }
       />
-      <StartError error={surprise.error} />
       <Card variant="accent" className="gap-4 p-6 md:flex-row md:items-center">
         <CalendarHeart aria-hidden className="size-10 shrink-0" />
         <div className="flex flex-1 flex-col gap-1">
@@ -145,7 +144,13 @@ export function SpeakPage() {
               <Skeleton key={i} className="aspect-4/3 rounded-card" />
             ))}
           {shown.map((scene) => (
-            <SceneTile key={scene.id} scene={scene} onOpen={() => setOpen(scene)} />
+            <SceneTile
+              key={scene.id}
+              scene={scene}
+              starting={starting === scene.id}
+              disabled={start.isPending}
+              onOpen={() => start.mutate({ kind: "scene", sceneId: scene.id, pace })}
+            />
           ))}
         </div>
         {data && shown.length === 0 && (
@@ -159,7 +164,13 @@ export function SpeakPage() {
       </section>
 
       <History />
-      <SceneDialog scene={open} onClose={() => setOpen(null)} />
+      <StartProblem
+        error={start.error ?? surprise.error}
+        onClose={() => {
+          start.reset();
+          surprise.reset();
+        }}
+      />
       <RehearseDialog open={rehearsing} onClose={() => setParams({}, { replace: true })} />
     </>
   );

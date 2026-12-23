@@ -46,7 +46,7 @@ export function briefingOf(scene: Scene): Briefing {
     level: scene.level,
     register: scene.register,
     situation: scene.learnerSituation,
-    mission: scene.mission,
+    mission: scene.mission ?? (scene.exam ? null : scene.summary),
     keyVocab: scene.keyVocab,
     ...(scene.glosses && { glosses: scene.glosses }),
     ...(scene.exam && { exam: scene.exam }),

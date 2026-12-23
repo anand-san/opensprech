@@ -44,6 +44,14 @@ import { toast } from "sonner";
 import {
   Alert,
   AlertDescription,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Button,
   Field,
   Input,
@@ -57,6 +65,9 @@ import {
   SelectValue,
   Skeleton,
   Switch,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   Text,
   Textarea,
   Tooltip,
@@ -67,17 +78,23 @@ import {
   pressable,
   springs,
 } from "@/design-system";
-import type { Talk, TalkWord, Turn } from "@/shared/api.ts";
+import type { Pace, Talk, TalkWord, Turn } from "@/shared/api.ts";
 import { usesEntry } from "@/shared/german/used.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
 import { German } from "../art/gender.tsx";
-import { Explained, LevelBadge, LoadError, MODE_NAMES } from "../components/bits.tsx";
+import {
+  AllowanceNote,
+  Explained,
+  LevelBadge,
+  LoadError,
+  MODE_NAMES,
+} from "../components/bits.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
 import { api, ApiRequestError, messageOf, sendTurn } from "../lib/api.ts";
-import { practised, queryClient, talkQuery } from "../lib/queries.ts";
+import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
 import { type Dial, dialVapi } from "../voice/line.ts";
@@ -316,10 +333,16 @@ function Live({
   const [params] = useSearchParams();
   const blind = params.has("blind");
   const { background, ink } = stageOf(talk.person);
+  // On a phone the words need the room more than the face does
+  const [reading, setReading] = useState(false);
+  const typing = state.input === "text" && state.phase !== "ready" && !over;
   return (
     <div className="flex min-h-dvh flex-col md:grid md:h-dvh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div
-        className="relative flex h-[34dvh] shrink-0 flex-col justify-end overflow-hidden md:h-auto"
+        className={cn(
+          "relative flex shrink-0 flex-col justify-end overflow-hidden transition-[height] duration-300 md:h-auto",
+          typing ? "h-19" : reading ? "h-[17dvh]" : "h-[34dvh]",
+        )}
         style={{ backgroundColor: background, color: ink }}
       >
         {!blind && <NameTag talk={talk} state={state} />}
@@ -328,7 +351,10 @@ function Live({
           initial={{ y: 60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ ...springs.momentum, visualDuration: 0.6 }}
-          className="mx-auto aspect-square h-[88%] max-h-[40rem] max-w-full md:h-[72%]"
+          className={cn(
+            "mx-auto aspect-square h-[88%] max-h-[40rem] max-w-full md:h-[72%]",
+            typing && "max-md:hidden",
+          )}
         >
           <Portrait
             person={talk.person}
@@ -352,6 +378,7 @@ function Live({
             level={level}
             leave={leave}
             blind={blind}
+            onReading={setReading}
           />
         )}
       </div>
@@ -369,7 +396,7 @@ function NameTag({ talk, state }: { talk: Talk; state: ConversationState }) {
     over: "",
   }[state.phase];
   return (
-    <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 p-5 md:p-8">
+    <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 px-5 py-3 md:p-8">
       <div lang="de" className="flex flex-col">
         <Text as="p" variant="title-2">
           {talk.person.name}
@@ -455,12 +482,7 @@ function Briefing({
         ) : briefing.exam ? (
           <ExamTask exam={briefing.exam} />
         ) : (
-          <>
-            <Text>
-              <Words text={briefing.situation} source={`talk:${talk.id}`} />
-            </Text>
-            {briefing.mission && <Text tone="secondary">{briefing.mission}</Text>}
-          </>
+          <Task talk={talk} />
         )}
       </div>
       {talk.words.length > 0 && (
@@ -484,12 +506,17 @@ function Briefing({
       {!blind && briefing.keyVocab.length > 0 && (
         <div className="flex flex-col gap-2">
           <Text variant="headline">You might need</Text>
-          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+          <ul className="flex flex-col divide-y divide-separator border-y border-separator">
             {briefing.keyVocab.map((word) => (
-              <li key={word} className="flex items-center gap-1">
-                <Text as="span">
-                  <German text={word} />
-                </Text>
+              <li key={word} className="flex items-center gap-3 py-0.5">
+                <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                  <Text as="span">
+                    <German text={word} />
+                  </Text>
+                  <Text as="span" variant="subhead" tone="secondary">
+                    {briefing.glosses?.[word]}
+                  </Text>
+                </span>
                 <SayButton text={word} />
               </li>
             ))}
@@ -509,8 +536,9 @@ function Briefing({
           />
         </Field>
       )}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      {talk.kind !== "exam" && !resuming && !blind && <PaceSwitch talk={talk} />}
+      <div className="contents md:flex md:flex-col md:gap-3">
+        <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-2 bg-canvas px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:p-0">
           <Button size="lg" loading={starting} onClick={() => void start("voice")}>
             {briefing.mode === "in-person" ? <Mic /> : <Phone />}
             {resuming
@@ -532,6 +560,7 @@ function Briefing({
             Type instead
           </Button>
         </div>
+        {!resuming && <Counts talk={talk} />}
         <Text variant="caption">
           {blind ? "The person" : talk.person.name} is played by an AI.{" "}
           {talk.live
@@ -552,6 +581,89 @@ function Briefing({
       <Button variant="link" tone="neutral" className="self-start text-ink-secondary" asChild>
         <Link to={talk.kind === "exam" ? "/app/exam" : "/app/speak"}>Not now</Link>
       </Button>
+    </div>
+  );
+}
+
+/** What to get done, then the situation in German. */
+function Task({ talk }: { talk: Talk }) {
+  const { briefing } = talk;
+  const meaning = useMutation({ mutationFn: () => api.translateBriefing(talk.id) });
+  return (
+    <>
+      {briefing.mission && (
+        <Text variant="title-3" as="p" className="text-pretty font-normal">
+          {briefing.mission}
+        </Text>
+      )}
+      <Text tone="secondary">
+        <Words text={briefing.situation} source={`talk:${talk.id}`} />
+      </Text>
+      {meaning.data ? (
+        <Explained variant="subhead">{meaning.data.meaning}</Explained>
+      ) : (
+        <Button
+          size="sm"
+          variant="plain"
+          tone="neutral"
+          className="-ml-3 self-start"
+          loading={meaning.isPending}
+          onClick={() => meaning.mutate()}
+        >
+          <Languages />
+          What does this mean?
+        </Button>
+      )}
+      {meaning.error && (
+        <Text variant="subhead" role="status">
+          {messageOf(meaning.error)}
+        </Text>
+      )}
+    </>
+  );
+}
+
+const PACE_TEXT: Record<Pace, string> = {
+  patient: "Short sentences, common words, all the time you need.",
+  real: "The way people talk, slang and impatience included.",
+};
+
+function PaceSwitch({ talk }: { talk: Talk }) {
+  const change = useMutation({
+    mutationFn: (pace: Pace) => api.setPace(talk.id, pace),
+    onMutate: (pace) =>
+      queryClient.setQueryData(talkQuery(talk.id).queryKey, { ...talk, pace }) && talk.pace,
+    onError: (error, _, before) => {
+      queryClient.setQueryData(talkQuery(talk.id).queryKey, { ...talk, pace: before ?? talk.pace });
+      toast.error(messageOf(error));
+    },
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <Tabs value={talk.pace} onValueChange={(pace) => change.mutate(pace as Pace)}>
+        <TabsList aria-label="How they speak" className="w-full sm:w-64">
+          <TabsTrigger value="patient">Patient</TabsTrigger>
+          <TabsTrigger value="real">Real</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <Text variant="caption">{PACE_TEXT[talk.pace]}</Text>
+    </div>
+  );
+}
+
+/** Looking around is free. */
+function Counts({ talk }: { talk: Talk }) {
+  const { data: today } = useQuery(todayQuery);
+  if (!today) return null;
+  const exam = talk.kind === "exam";
+  return (
+    <div className="flex flex-col">
+      <AllowanceNote
+        allowance={today.allowance[exam ? "exam" : "talk"]}
+        one={exam ? "exam task" : "conversation"}
+        many={exam ? "exam tasks" : "conversations"}
+      />
+      <Text variant="caption">It only counts once you've said something.</Text>
     </div>
   );
 }
@@ -607,6 +719,7 @@ function Panel({
   level,
   leave,
   blind,
+  onReading,
 }: {
   talk: Talk;
   state: ConversationState;
@@ -614,6 +727,7 @@ function Panel({
   level: MotionValue<number>;
   leave: () => void;
   blind: boolean;
+  onReading: (reading: boolean) => void;
 }) {
   const { briefing } = talk;
   const { captions } = useSettings();
@@ -627,7 +741,11 @@ function Panel({
   const { reset: resetHelp } = help;
   const { reset: resetMeaning } = meaning;
 
-  const partner = state.live || state.turns.findLast((t) => t.role === "partner")?.text || "";
+  // What you've answered in writing is done. When you talk, a pause may only look like an answer
+  const answered =
+    state.input === "text" && state.phase === "thinking" && state.turns.at(-1)?.role === "learner";
+  const partner =
+    state.live || (!answered && state.turns.findLast((t) => t.role === "partner")?.text) || "";
   const mine = state.saying || state.turns.findLast((t) => t.role === "learner")?.text;
   const partnerLines = state.turns.filter((t) => t.role === "partner").length;
   // What was asked about one line is no use for the next
@@ -636,6 +754,22 @@ function Panel({
     resetHelp();
     resetMeaning();
   }, [state.turns.length, resetHelp, resetMeaning]);
+
+  const helping = help.isPending || Boolean(help.data) || Boolean(help.error);
+  useEffect(() => {
+    onReading(helping);
+    return () => onReading(false);
+  }, [helping, onReading]);
+  const ideas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!helping) return;
+    // Once the face has made room
+    const timer = setTimeout(
+      () => ideas.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+      320,
+    );
+    return () => clearTimeout(timer);
+  }, [helping, help.data]);
 
   const speaking = state.phase === "speaking" || (state.phase === "thinking" && state.live !== "");
   const visible = captions === "on" || !state.audible || revealed === partnerLines;
@@ -654,10 +788,7 @@ function Panel({
             </Text>
           )}
         </div>
-        <Button size="sm" variant="tinted" tone="danger" onClick={leave}>
-          {briefing.mode === "in-person" ? <Hand /> : <PhoneOff />}
-          {briefing.mode === "in-person" ? "Leave" : "Hang up"}
-        </Button>
+        <LeaveButton talk={talk} state={state} leave={leave} />
       </div>
       {briefing.exam && (
         <div className="rounded-card bg-surface p-4">
@@ -756,8 +887,10 @@ function Panel({
       </div>
 
       <AnimatePresence>
-        {(help.isPending || help.data || help.error) && (
+        {helping && (
           <motion.div
+            ref={ideas}
+            className="scroll-mb-52 md:scroll-mb-4"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12, transition: { duration: 0.12 } }}
@@ -777,7 +910,7 @@ function Panel({
         state={state}
         conversation={conversation}
         level={level}
-        helping={help.isPending}
+        helping={helping}
         monologue={briefing.exam?.kind === "monologue"}
         onHelp={() => {
           conversation.waitAgain();
@@ -799,6 +932,55 @@ function Notes({ talkId }: { talkId: string }) {
     >
       {notes}
     </Text>
+  );
+}
+
+/** Two sentences aren't a conversation yet. Asked once, and never when nothing was said. */
+function LeaveButton({
+  talk,
+  state,
+  leave,
+}: {
+  talk: Talk;
+  state: ConversationState;
+  leave: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const said = state.turns.filter((t) => t.role === "learner").length;
+  const early = !asked && talk.kind !== "exam" && said > 0 && said < 3;
+  const inPerson = talk.briefing.mode === "in-person";
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="tinted"
+        tone="danger"
+        onClick={() => {
+          if (!early) return leave();
+          setAsking(true);
+          setAsked(true);
+        }}
+      >
+        {inPerson ? <Hand /> : <PhoneOff />}
+        {inPerson ? "Leave" : "Hang up"}
+      </Button>
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Already leaving?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Stay a little longer and there's more to learn from. If you're stuck, there's a button
+              for ideas.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={leave}>{inPerson ? "Leave" : "Hang up"}</AlertDialogCancel>
+            <AlertDialogAction>Carry on</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -875,6 +1057,7 @@ function Controls({
   const { turns } = useSettings();
   const byHand = monologue || turns === "button";
   const { phase, input } = state;
+  const stuck = useStuck(phase === "listening" && !helping, state.turns.length);
   return (
     <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 bg-canvas px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 md:static md:mx-0 md:p-0">
       {state.micProblem && (
@@ -888,27 +1071,59 @@ function Controls({
         </Text>
       )}
       {input === "text" && (
-        <TypeBar disabled={phase !== "listening"} onSend={(t) => conversation.say(t)} />
+        <TypeBar
+          disabled={phase !== "listening"}
+          unsent={state.unsent}
+          onSend={(t) => conversation.say(t)}
+        />
       )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <div className="flex justify-end gap-1">
-          <Tool
-            label="Give me an idea"
+          <Button
+            size="lg"
+            variant="plain"
+            tone="neutral"
+            className="max-md:px-3.5"
             onClick={onHelp}
             disabled={phase !== "listening" || helping}
           >
             <LifeBuoy />
-          </Tool>
+            <span className="max-md:sr-only">Give me an idea</span>
+          </Button>
         </div>
-        <MicButton state={state} conversation={conversation} level={level} byHand={byHand} />
-        <div className="flex gap-1">
-          <Tool
-            label={input === "voice" ? "Type instead" : "Speak instead"}
-            onClick={() => void conversation.setInput(input === "voice" ? "text" : "voice")}
-            disabled={phase === "hearing"}
+        {input === "voice" ? (
+          <MicButton state={state} conversation={conversation} level={level} byHand={byHand} />
+        ) : phase === "speaking" && state.sound === "device" ? (
+          <Button
+            size="lg"
+            variant="tinted"
+            tone="neutral"
+            onClick={() => conversation.interrupt()}
           >
-            {input === "voice" ? <Keyboard /> : <Mic />}
-          </Tool>
+            <Hand />
+            Cut in
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            variant="tinted"
+            tone="neutral"
+            onClick={() => void conversation.setInput("voice")}
+          >
+            <Mic />
+            Speak instead
+          </Button>
+        )}
+        <div className="flex gap-1">
+          {input === "voice" && (
+            <Tool
+              label="Type instead"
+              onClick={() => void conversation.setInput("text")}
+              disabled={phase === "hearing"}
+            >
+              <Keyboard />
+            </Tool>
+          )}
           <TalkSettings
             conversation={conversation}
             monologue={monologue}
@@ -916,11 +1131,35 @@ function Controls({
           />
         </div>
       </div>
-      <Text variant="subhead" tone="secondary" className="min-h-[1lh] text-center" role="status">
-        {hint(state, byHand)}
-      </Text>
+      <div className="flex min-h-9 items-center justify-center">
+        {stuck ? (
+          <Button size="sm" variant="tinted" onClick={onHelp}>
+            Need an idea?
+          </Button>
+        ) : (
+          <Text variant="subhead" tone="secondary" className="text-center" role="status">
+            {hint(state, byHand)}
+          </Text>
+        )}
+      </div>
     </div>
   );
+}
+
+const STUCK_AFTER = 8000;
+
+/** True once it's been the learner's turn for a while and nothing has come. */
+function useStuck(waiting: boolean, line: number) {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setStuck(true), STUCK_AFTER);
+    return () => {
+      clearTimeout(timer);
+      setStuck(false);
+    };
+  }, [waiting, line]);
+  return stuck;
 }
 
 function hint(state: ConversationState, byHand: boolean): string {
@@ -1054,9 +1293,20 @@ function MicButton({
   );
 }
 
-function TypeBar({ disabled, onSend }: { disabled: boolean; onSend: (text: string) => void }) {
+function TypeBar({
+  disabled,
+  unsent,
+  onSend,
+}: {
+  disabled: boolean;
+  unsent: string;
+  onSend: (text: string) => void;
+}) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (unsent) setText((now) => now || unsent);
+  }, [unsent]);
   useEffect(() => {
     if (!disabled) ref.current?.focus();
   }, [disabled]);

@@ -41,6 +41,8 @@ export interface ConversationState {
   /** call: a live call with a natural voice. device: turn by turn, with this device's own. */
   sound: "call" | "device";
   muted: boolean;
+  /** Typed, but it never got there: back into the box with it. */
+  unsent: string;
 }
 
 /** What the screen needs from a conversation, whichever way it runs. */
@@ -126,6 +128,7 @@ export class Conversation implements Talking {
       audible: true,
       sound: "device",
       muted: false,
+      unsent: "",
     };
   }
 
@@ -245,7 +248,7 @@ export class Conversation implements Talking {
     clearTimeout(this.timer);
     this.mic?.pause();
     if (input.kind !== "silence") this.nudges = 0;
-    this.set({ phase: "thinking", live: "", notice: null });
+    this.set({ phase: "thinking", live: "", notice: null, unsent: "" });
     // Typed words are known already; spoken ones arrive with "heard"
     if (input.kind === "text") this.addTurn("learner", input.text);
     let live = "";
@@ -253,6 +256,7 @@ export class Conversation implements Talking {
     let ended = false;
     let understood = input.kind !== "sound";
     let notice: string | null = null;
+    let unsent = "";
     let speaking: Promise<void> = Promise.resolve();
     const utter = (sentences: string[]) => {
       for (const sentence of sentences) {
@@ -284,13 +288,15 @@ export class Conversation implements Talking {
       utter(takeSentences(unsaid, true)[0]);
     } catch (error) {
       notice = this.explain(error);
+      if (input.kind === "text" && !live) unsent = input.text;
     } finally {
       // Hanging up waits for the server, not for the device to finish speaking.
       saved.resolve();
     }
     if (this.closed) return;
     if (live.trim()) this.addTurn("partner", live.trim());
-    this.set({ live: "", notice });
+    const { turns } = this.state;
+    this.set({ live: "", notice, unsent, ...(unsent && { turns: turns.slice(0, -1) }) });
     await speaking;
     this.busy = false;
     if (this.closed) return;

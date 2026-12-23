@@ -36,6 +36,8 @@ export const profileSchema = z
   .partial();
 export type ProfileInput = z.input<typeof profileSchema>;
 
+export const talkPaceSchema = z.object({ pace: paceSchema });
+
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
   z.object({ kind: z.literal("next"), talkId: needed(80, "Pick a conversation") }),

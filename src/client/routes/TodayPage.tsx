@@ -26,7 +26,7 @@ import { DayStamp } from "../art/Poster.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
 import { Return } from "../features/again.tsx";
-import { SceneDialog, SceneFacts } from "../features/scenes.tsx";
+import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
 import { daysBetween, germanDay, germanWeekday, inDays, shortDay } from "../lib/dates.ts";
 import { scenesQuery, todayQuery } from "../lib/queries.ts";
 
@@ -109,7 +109,8 @@ function Reminders({ today }: { today: Today }) {
 
 function Conversation({ today }: { today: Today }) {
   const [other, setOther] = useState<SceneCard>();
-  const [open, setOpen] = useState<SceneCard | null>(null);
+  const start = useStartTalk();
+  const { used, limit, per } = today.allowance.talk;
   const { data } = useQuery(scenesQuery);
   const scene = other ?? today.scene;
   const done = today.week.at(-1)?.counts.talk ?? 0;
@@ -147,18 +148,40 @@ function Conversation({ today }: { today: Today }) {
           </div>
           <SceneFacts scene={scene} />
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
-            <Button size="lg" onClick={() => setOpen(scene)}>
-              Start talking
-            </Button>
-            <Button size="lg" variant="plain" tone="neutral" onClick={another} disabled={!data}>
-              <Shuffle />
-              Another scene
-            </Button>
+            {used < limit ? (
+              <>
+                <Button
+                  size="lg"
+                  loading={start.isPending}
+                  onClick={() =>
+                    start.mutate({ kind: "scene", sceneId: scene.id, pace: today.profile.pace })
+                  }
+                >
+                  Start talking
+                </Button>
+                <Button size="lg" variant="plain" tone="neutral" onClick={another} disabled={!data}>
+                  <Shuffle />
+                  Another scene
+                </Button>
+              </>
+            ) : (
+              <WaysOn />
+            )}
           </div>
-          <AllowanceNote allowance={today.allowance.talk} one="conversation" many="conversations" />
+          <StartError error={start.error} />
+          {used >= limit && per === "week" ? (
+            <Text variant="caption">
+              You've had your {limit} conversations this week. There are new ones on Monday.
+            </Text>
+          ) : (
+            <AllowanceNote
+              allowance={today.allowance.talk}
+              one="conversation"
+              many="conversations"
+            />
+          )}
         </div>
       </Card>
-      <SceneDialog scene={open} onClose={() => setOpen(null)} />
     </section>
   );
 }
