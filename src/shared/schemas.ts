@@ -61,7 +61,17 @@ export const startTalkSchema = z.discriminatedUnion("kind", [
 ]);
 export type StartTalkInput = z.input<typeof startTalkSchema>;
 
-export const turnTextSchema = z.object({ text: needed(1500, "Say something first") });
+/** Ten lively minutes have more than a hundred. */
+export const MAX_TURNS = 160;
+export const TALK_FULL = "That's a long conversation. Finish it to see your review.";
+const turnText = z
+  .string()
+  .trim()
+  .min(1, "Say something first")
+  .regex(/^[^\0]*$/, "Please use plain text.");
+export const turnTextSchema = z.object({
+  text: turnText.max(1500, "Use up to 1,500 characters per turn."),
+});
 
 /** How somebody likes to be spoken to on a live call. */
 export const goLiveSchema = z.object({
@@ -77,15 +87,19 @@ export const liveTurnsSchema = z.object({
   turns: z
     .array(
       z.object({
-        position: z.number().int().min(0).max(299),
+        position: z
+          .number()
+          .int()
+          .min(0)
+          .max(MAX_TURNS - 1, TALK_FULL),
         role: z.enum(["learner", "partner"]),
-        text: needed(6000, "Nothing was said"),
+        text: turnText.max(1500, TALK_FULL),
         seconds: z.number().min(0).max(600).nullable(),
         thinking: z.number().min(0).max(600).nullable(),
       }),
     )
     .min(1)
-    .max(100),
+    .max(MAX_TURNS, TALK_FULL),
 });
 export type LiveTurnsInput = z.input<typeof liveTurnsSchema>;
 

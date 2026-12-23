@@ -50,13 +50,42 @@ export const wordRoutes = new Hono<AuthedEnv>()
     return c.json(result);
   });
 
+/** Only the recorder's fixed PCM layout makes the byte limit a time limit. */
+export async function recording(request: Request) {
+  const wav = await request.arrayBuffer();
+  const bytes = wav.byteLength - 44;
+  if (bytes > 120 * 32_000)
+    throw new HttpError(413, "too_long", "Record up to two minutes at a time.");
+  if (bytes <= 0) throw new HttpError(400, "no_sound", "The recording was empty.");
+  const view = new DataView(wav);
+  const tag = (at: number) => String.fromCharCode(...new Uint8Array(wav, at, 4));
+  if (
+    request.headers.get("content-type")?.split(";")[0] !== "audio/wav" ||
+    bytes % 2 !== 0 ||
+    tag(0) !== "RIFF" ||
+    view.getUint32(4, true) !== bytes + 36 ||
+    tag(8) !== "WAVE" ||
+    tag(12) !== "fmt " ||
+    view.getUint32(16, true) !== 16 ||
+    view.getUint16(20, true) !== 1 ||
+    view.getUint16(22, true) !== 1 ||
+    view.getUint32(24, true) !== 16_000 ||
+    view.getUint32(28, true) !== 32_000 ||
+    view.getUint16(32, true) !== 2 ||
+    view.getUint16(34, true) !== 16 ||
+    tag(36) !== "data" ||
+    view.getUint32(40, true) !== bytes
+  )
+    throw new HttpError(400, "invalid_audio", "Use Moin's microphone to record your answer.");
+  return wav;
+}
+
 export const speechRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .post("/check", rateLimit, async (c) => {
     const target = c.req.query("target")?.trim().slice(0, 300);
     if (!target) throw new HttpError(400, "invalid_body", "There's nothing to compare with.");
-    const wav = await c.req.arrayBuffer();
-    if (wav.byteLength < 100) throw new HttpError(400, "no_sound", "The recording was empty.");
+    const wav = await recording(c.req.raw);
     const { text } = await transcribe(c.get("user").id, wav);
     const words = matchSpoken(target, text);
     const result: SpeechCheck = {

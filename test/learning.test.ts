@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { toWav } from "@/client/voice/wav.ts";
 import type {
   Card,
   DueCards,
@@ -21,7 +22,7 @@ import { addDays, strengthAfter, weekOf } from "@/worker/lib/learner.ts";
 import { feminineRole } from "@/worker/lib/people.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
 
-import { api, BASE, post, setPlan, signedInUser } from "./helpers.ts";
+import { api, BASE, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
 const json = async <T>(response: Response | Promise<Response>) =>
   (await (await response).json()) as T;
@@ -43,7 +44,10 @@ const say = async (headers: Headers, id: string, text: string) =>
 function sound(headers: Headers, text: string): RequestInit {
   const merged = new Headers(headers);
   merged.set("content-type", "audio/wav");
-  return { method: "POST", headers: merged, body: `${"\0".repeat(100)}TEXT:${text}` };
+  const data = new TextEncoder().encode(`TEXT:${text}`);
+  const size = 100 + data.length + (data.length % 2);
+  const wav = toWav(new Float32Array(size / 2));
+  return { method: "POST", headers: merged, body: new Blob([wav.slice(0, -data.length), data]) };
 }
 
 const HEATING = "Guten Tag, ich rufe an, weil meine Heizung ist kaputt seit drei Tage.";
@@ -345,6 +349,32 @@ describe("a conversation", () => {
     expect(nothing.map((e) => e.type)).toEqual(["heard", "done"]);
     const { turns } = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
     expect(turns.map((t) => t.role)).toEqual(["partner", "learner", "partner"]);
+  });
+
+  it("doesn't save the same words twice when the reply is missing", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await events(await api(`/api/talks/${talk.id}/turn?more=1`, post({ text: HEATING }, headers)));
+    await say(headers, talk.id, HEATING);
+    const saved = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(saved.turns.map((t) => t.role)).toEqual(["learner", "partner"]);
+  });
+
+  it("accepts only recorder WAV up to two minutes for both speech routes", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const valid = toWav(new Float32Array(16_000 * 120));
+    for (const path of [`/api/talks/${talk.id}/turn`, "/api/speech/check?target=Hallo"]) {
+      const upload = (body: Blob) => api(path, { method: "POST", headers, body });
+      expect((await upload(valid)).status).toBe(200);
+      expect((await upload(new Blob([valid, "xx"], { type: "audio/wav" }))).status).toBe(413);
+      expect((await upload(new Blob(["x".repeat(200)], { type: "audio/ogg" }))).status).toBe(400);
+      for (const offset of [0, 4, 8, 12, 16, 20, 22, 24, 28, 32, 34, 36, 40]) {
+        const bytes = new Uint8Array(await toWav(new Float32Array(50)).arrayBuffer());
+        bytes[offset] = bytes[offset]! ^ 1;
+        expect((await upload(new Blob([bytes], { type: "audio/wav" }))).status).toBe(400);
+      }
+    }
   });
 
   it("checks input and keeps other people out", async () => {
@@ -777,20 +807,17 @@ describe("the learner", () => {
   });
 
   it("lets a guest talk once and hands everything over at sign-up", async () => {
-    const started = await api(
-      "/api/auth/sign-in/anonymous",
-      post({}, { "cf-connecting-ip": "198.51.100.9" }),
-    );
-    expect(started.status).toBe(200);
     const cookieOf = (r: Response) =>
       r.headers
         .getSetCookie()
         .map((c) => c.split(";")[0])
         .join("; ");
-    const guest = new Headers({ cookie: cookieOf(started) });
+    const guest = await guestSession("198.51.100.9");
     const talk = await startTalk(guest);
+    await api(`/api/talks/${talk.id}/live`, post({}, guest));
     await say(guest, talk.id, HEATING);
-    await api(`/api/talks/${talk.id}/finish`, post({}, guest));
+    const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, guest)));
+    expect(done.review?.corrections.length).toBeGreaterThan(0);
     const second = await json<{ error: { code: string } }>(api("/api/talks", post(SCENE, guest)));
     expect(second.error.code).toBe("guest_limit");
     const today = await json<Today>(api("/api/today", { headers: guest }));
@@ -800,17 +827,37 @@ describe("the learner", () => {
       allowance: { talk: { used: 1, limit: 1, per: "guest" } },
     });
 
-    const { moveLearner } = await import("@/worker/lib/guests.ts");
-    const { user, headers } = await signedInUser();
-    await api("/api/cards", post({ cards: [{ front: "der Zug" }] }, headers));
-    const me = await json<{ user: { id: string } }>(api("/api/me", { headers: guest }));
-    await moveLearner(env.DB, me.user.id, user.id);
-    expect((await json<{ talks: unknown[] }>(api("/api/talks", { headers }))).talks).toHaveLength(
-      1,
+    const { user, headers: account } = await signedInUser();
+    await api("/api/cards", post({ cards: [{ front: "der Zug" }] }, account));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await api(
+      "/api/auth/email-otp/send-verification-otp",
+      post({ email: user.email, type: "sign-in" }, guest),
     );
-    expect((await json<{ cards: unknown[] }>(api("/api/cards", { headers }))).cards).toHaveLength(
-      3,
+    await vi.waitFor(() => expect(log.mock.calls.flat().join("\n")).toContain(`To ${user.email}`));
+    const otp = /sign-in code is (\d{6})/.exec(log.mock.calls.flat().join("\n"))?.[1];
+    log.mockRestore();
+    const signedIn = await api(
+      "/api/auth/sign-in/email-otp",
+      post({ email: user.email, otp }, guest),
     );
+    expect(signedIn.status).toBe(200);
+    const headers = new Headers({ cookie: cookieOf(signedIn) });
+    const saved = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(saved.turns).toEqual(done.turns);
+    expect(saved.review).toEqual(done.review);
+    expect((await json<{ cards: Card[] }>(api("/api/cards", { headers }))).cards).toHaveLength(3);
+    await vi.waitFor(async () => {
+      expect(
+        await env.DB.prepare("SELECT seconds FROM live_call WHERE user_id = ? AND guest = 1")
+          .bind(user.id)
+          .first("seconds"),
+      ).toBe(42);
+    });
+    expect((await json<Today>(api("/api/today", { headers }))).live).toMatchObject({
+      used: 1,
+      per: "month",
+    });
   });
 
   it("gives all guests together a daily budget, and forgets the old ones", async () => {

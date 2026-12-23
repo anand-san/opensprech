@@ -189,17 +189,25 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           </ul>
         </div>
       )}
-      {guest.error && (
-        <Text tone="danger" variant="subhead">
-          {messageOf(guest.error)}
-        </Text>
+      {guest.limit ? (
+        <Text role="status">{guest.limit}</Text>
+      ) : (
+        guest.error && (
+          <Text tone="danger" variant="subhead">
+            {messageOf(guest.error)}
+          </Text>
+        )
       )}
       <div className="flex flex-wrap gap-2">
-        {session && profile?.onboarded ? (
+        {guest.limit ? (
+          <Button size="lg" asChild>
+            <Link to="/sign-in">Sign in for free</Link>
+          </Button>
+        ) : session && !guest.isGuest && profile?.onboarded ? (
           <Button size="lg" loading={save.isPending} onClick={() => save.mutate()}>
             {profile.level === result.level ? "Back to Moin" : `Set my level to ${result.level}`}
           </Button>
-        ) : session ? (
+        ) : session && !guest.isGuest ? (
           <Button size="lg" asChild>
             <Link to="/welcome">
               Carry on

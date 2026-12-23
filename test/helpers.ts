@@ -46,3 +46,13 @@ export async function setPlan(userId: string, plan: string) {
     .bind(userId, plan, new Date().toISOString())
     .run();
 }
+
+export async function guestSession(ip: string) {
+  const response = await api("/api/auth/sign-in/anonymous", post({}, { "cf-connecting-ip": ip }));
+  if (!response.ok) throw new Error(`Guest sign-in failed (${response.status})`);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  return new Headers({ cookie, "cf-connecting-ip": ip });
+}

@@ -27,6 +27,7 @@ import {
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile, localDay, recordActivity } from "../lib/learner.ts";
 import { capture } from "../lib/posthog.ts";
+import { isGuest } from "../lib/user.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
 
@@ -80,15 +81,31 @@ export const cardRoutes = new Hono<AuthedEnv>()
   .post("/", rateLimit, async (c) => {
     const userId = c.get("user").id;
     const input = await parseJson(c.req.raw, addCardsSchema);
-    const existing = await env.DB.prepare("SELECT COUNT(*) AS n FROM card WHERE user_id = ?")
-      .bind(userId)
-      .first<{ n: number }>();
-    if ((existing?.n ?? 0) + input.cards.length > MAX_CARDS) {
-      throw new HttpError(403, "too_many_cards", `You can keep up to ${MAX_CARDS} cards.`);
-    }
     const fresh = [
       ...new Map(input.cards.map((card) => [`${card.kind}:${wordKey(card.front)}`, card])).values(),
     ].filter((card) => wordKey(card.front));
+    const max = isGuest(c.get("user")) ? 200 : MAX_CARDS;
+    const counts = await env.DB.prepare(
+      `SELECT COUNT(*) AS total,
+        (SELECT count FROM usage WHERE user_id = ?1 AND kind = 'card' AND period = date('now')) AS today
+       FROM card WHERE user_id = ?1`,
+    )
+      .bind(userId)
+      .first<{ total: number; today: number | null }>();
+    if ((counts?.total ?? 0) + fresh.length > max) {
+      throw new HttpError(
+        403,
+        "too_many_cards",
+        `You can keep up to ${max} cards.${max === 200 ? " Sign in for free to keep more." : ""}`,
+      );
+    }
+    if ((counts?.today ?? 0) + fresh.length > 1000) {
+      throw new HttpError(
+        403,
+        "too_many_cards",
+        "You can add up to 1,000 cards a day. Try again tomorrow.",
+      );
+    }
     const statements = await addCards(
       env.DB,
       userId,
@@ -97,7 +114,7 @@ export const cardRoutes = new Hono<AuthedEnv>()
     let added = 0;
     for (let i = 0; i < statements.length; i += BATCH) {
       const results = await env.DB.batch(statements.slice(i, i + BATCH));
-      added += results.reduce((sum, r) => sum + r.meta.changes, 0);
+      added += results.filter((r) => r.meta.changes > 0).length;
     }
     capture("cards added", userId, { added, source: input.source.split(":")[0] });
     return c.json({ added, skipped: input.cards.length - added }, 201);

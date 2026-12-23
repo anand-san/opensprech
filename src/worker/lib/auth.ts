@@ -15,6 +15,7 @@
  */
 import { checkout, polar, portal, webhooks } from "@polar-sh/better-auth";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, emailOTP, testUtils } from "better-auth/plugins";
 import { env, waitUntil } from "cloudflare:workers";
 
@@ -24,6 +25,9 @@ import { paymentsEnabled, polarClient, polarProducts, saveCustomerState } from "
 import { recordSignInCode } from "./dev-inbox.ts";
 import { sendEmail, signInCodeEmail } from "./email.ts";
 import { moveLearner } from "./guests.ts";
+import { getProfile, localDay } from "./learner.ts";
+import { settleUser } from "./live.ts";
+import { addressKey } from "./plans.ts";
 import { captureException } from "./posthog.ts";
 import { secret } from "./secrets.ts";
 
@@ -54,8 +58,9 @@ export function authOptions(): BetterAuthOptions {
     },
     database: env.DB,
     session: {
-      // Sessions are checked from a signed cookie for 5 minutes before D1 is asked again.
-      cookieCache: { enabled: true, maxAge: 5 * 60 },
+      // Checked from a signed cookie for a minute before D1 is asked again: opening a page makes
+      // several requests. A deleted account is gone from other devices as quickly.
+      cookieCache: { enabled: true, maxAge: 60 },
     },
     advanced: {
       // The real client IP on Cloudflare. Without it, rate limiting sees no IP and does nothing.
@@ -66,8 +71,41 @@ export function authOptions(): BetterAuthOptions {
     rateLimit: {
       enabled: true,
       storage: "database",
-      // Every guest gets a conversation for free, so one address can't make many of them
-      customRules: { "/sign-in/anonymous": { window: 60 * 60, max: local ? 100 : 6 } },
+      customRules: {
+        "/get-session": false,
+        "/sign-in/anonymous": { window: 60 * 60, max: local ? 100 : 12 },
+      },
+    },
+    hooks: {
+      // Check before issuing a code so a refused request can't invalidate the last one.
+      before: createAuthMiddleware(async (ctx) => {
+        if (
+          ![
+            "/email-otp/send-verification-otp",
+            "/email-otp/request-password-reset",
+            "/forget-password/email-otp",
+          ].includes(ctx.path)
+        )
+          return;
+        const email = ctx.body?.email;
+        if (typeof email !== "string") return;
+        const key = await addressKey(email.trim().toLowerCase());
+        const [, sent] = await env.DB.batch([
+          env.DB.prepare("DELETE FROM starts WHERE kind = 'code' AND at <= unixepoch() - 3600"),
+          env.DB.prepare(`INSERT INTO starts (kind, address)
+             SELECT 'code', ?1 WHERE (SELECT COUNT(*) FROM starts WHERE kind = 'code' AND address = ?1) < 5`).bind(
+            key,
+          ),
+        ]);
+        if (!sent!.meta.changes) {
+          throw new APIError("TOO_MANY_REQUESTS", {
+            message: "Too many codes sent. Try again in an hour.",
+          });
+        }
+      }),
+    },
+    databaseHooks: {
+      user: { delete: { before: (user) => settleUser(env.DB, user.id) } },
     },
     socialProviders: googleEnabled()
       ? {
@@ -84,7 +122,15 @@ export function authOptions(): BetterAuthOptions {
       anonymous({
         emailDomainName: "guest.invalid",
         onLinkAccount: async ({ anonymousUser, newUser }) => {
-          await moveLearner(env.DB, anonymousUser.user.id, newUser.user.id);
+          const id = newUser.user.id;
+          await moveLearner(env.DB, anonymousUser.user.id, id);
+          // Keep the guest flag for the shared budget, but count the seconds on the new plan.
+          const { timezone } = await getProfile(env.DB, id);
+          await env.DB.prepare(
+            "UPDATE live_call SET period = ? WHERE user_id = ? AND period = 'guest'",
+          )
+            .bind(localDay(timezone).slice(0, 7), id)
+            .run();
         },
       }),
       emailOTP({

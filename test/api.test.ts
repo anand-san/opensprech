@@ -119,6 +119,35 @@ describe("auth", () => {
     expect(me.user.email).toBe(email);
   });
 
+  it("reads a session without writing a rate limit counter", async () => {
+    const count = () =>
+      env.DB.prepare('SELECT COALESCE(SUM(count),0) AS n FROM "rateLimit"').first("n");
+    const { headers } = await signedInUser();
+    const before = await count();
+    expect((await api("/api/auth/get-session", { headers })).status).toBe(200);
+    expect(await count()).toBe(before);
+  });
+
+  it("allows only five codes per email in an hour across IPs", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const send = async (i: number) =>
+      api(
+        "/api/auth/email-otp/send-verification-otp",
+        post(
+          { email: i % 2 ? "Try@example.com" : "try@example.com", type: "sign-in" },
+          { "cf-connecting-ip": `192.0.2.${i}` },
+        ),
+      );
+    try {
+      for (let i = 10; i < 15; i++) expect((await send(i)).status).toBe(200);
+      expect((await send(15)).status).toBe(429);
+      await env.DB.prepare("UPDATE starts SET at = unixepoch() - 3601 WHERE kind = 'code'").run();
+      expect((await send(16)).status).toBe(200);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("rate limits wrong sign-in codes per client IP", async () => {
     const ip = { "cf-connecting-ip": "203.0.113.7" };
     const statuses: number[] = [];

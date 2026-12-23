@@ -128,6 +128,18 @@ const PEOPLE: {
 /** No sign-up in the way: pick a person, start talking. */
 function TalkNow() {
   const start = useGuestTalk();
+  if (start.limit) {
+    return (
+      <Section id="talk">
+        <div className="flex flex-col items-start gap-3" role="status">
+          <Text variant="title-2">{start.limit}</Text>
+          <Button asChild size="lg">
+            <Link to="/sign-in">Sign in for free</Link>
+          </Button>
+        </div>
+      </Section>
+    );
+  }
   return (
     <Section id="talk">
       <div className="flex flex-col gap-8">

@@ -31,6 +31,8 @@ import { usesEntry } from "@/shared/german/used.ts";
 import { LANGUAGES } from "@/shared/languages.ts";
 import { seeded } from "@/shared/random.ts";
 import {
+  MAX_TURNS,
+  TALK_FULL,
   helpModelSchema,
   sceneModelSchema,
   goLiveSchema,
@@ -45,7 +47,7 @@ import { addCards, gradeCards, type NewCard } from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile, localDay, recordMistake, useAllowance } from "../lib/learner.ts";
 import { makePerson } from "../lib/people.ts";
-import { goLive, liveMinutesLeft, settleTalk } from "../lib/live.ts";
+import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
 import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
 import { briefingOf, examScene, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
@@ -61,11 +63,23 @@ import {
 import { asLearner } from "../lib/user.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
+import { recording } from "./practice.ts";
 
 const over = () => new HttpError(409, "talk_over", "This conversation is already over.");
 
-/** Far longer than any scene needs; stops a talk from running on forever. */
-const MAX_TURNS = 80;
+const full = () => new HttpError(409, "talk_long", TALK_FULL);
+
+function checkRoom(turns: { text: string }[]) {
+  if (turns.length >= MAX_TURNS || turns.reduce((n, t) => n + t.text.length, 0) >= 40_000)
+    throw full();
+}
+
+/** The database also checks concurrent writes and edits to earlier turns. */
+function turnError(error: unknown): never {
+  if (error instanceof HttpError && error.message === TALK_FULL) throw full();
+  if (error instanceof Error && error.message.includes("talk_long")) throw full();
+  throw error;
+}
 
 export const sceneRoutes = new Hono<AuthedEnv>().use(requireUser).get("/", async (c) => {
   const { results } = await env.DB.prepare(
@@ -201,6 +215,8 @@ export const talkRoutes = new Hono<AuthedEnv>()
     return c.json(await toTalk(env.DB, row, turns, live));
   })
   .delete("/:id", rateLimit, async (c) => {
+    const row = await loadTalk(env.DB, c.get("user").id, c.req.param("id"));
+    await settleTalk(env.DB, row.id);
     const result = await env.DB.prepare("DELETE FROM talk WHERE id = ? AND user_id = ?")
       .bind(c.req.param("id"), c.get("user").id)
       .run();
@@ -219,6 +235,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       loadTurns(env.DB, row.id),
       getProfile(env.DB, user.id),
     ]);
+    checkRoom(turns);
     return c.json(
       await goLive(env.DB, asLearner(user), row.id, profile.timezone, {
         scene: JSON.parse(row.scene) as Scene,
@@ -234,14 +251,14 @@ export const talkRoutes = new Hono<AuthedEnv>()
   })
   // On a live call only the browser hears what's said, so it writes it down here
   .put("/:id/turns", rateLimit, async (c) => {
-    const { turns } = await parseJson(c.req.raw, liveTurnsSchema);
+    const { turns } = await parseJson(c.req.raw, liveTurnsSchema).catch(turnError);
     const row = await loadTalk(env.DB, c.get("user").id, c.req.param("id"));
     if (row.status !== "active") throw over();
     const call = await env.DB.prepare("SELECT 1 FROM live_call WHERE talk_id = ? LIMIT 1")
       .bind(row.id)
       .first();
     if (!call) throw new HttpError(409, "no_call", "There is no call to write down.");
-    await saveLiveTurns(env.DB, row.id, turns);
+    await saveLiveTurns(env.DB, row.id, turns).catch(turnError);
     return c.body(null, 204);
   })
   .post("/:id/turn", rateLimit, async (c) => {
@@ -249,20 +266,21 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
     if (row.status !== "active") throw over();
     const turns = await loadTurns(env.DB, row.id);
-    if (turns.length >= MAX_TURNS) {
-      throw new HttpError(409, "talk_long", "That's long enough. Finish to see your review.");
-    }
+    checkRoom(turns);
     const said = await readTurn(user.id, c.req.raw);
     const profile = await getProfile(env.DB, user.id);
     const scene = JSON.parse(row.scene) as Scene;
 
-    if (said.text) {
+    // A reply can fail after we saved the question. A retry should only ask once.
+    const previous = turns.at(-1);
+    const retry = !said.more && previous?.role === "learner" && previous.text === said.text;
+    if (said.text && !retry) {
       await saveTurn(env.DB, row.id, {
         role: "learner",
         text: said.text,
         seconds: said.seconds,
         thinking: said.thinking,
-      });
+      }).catch(turnError);
       turns.push({ position: turns.length, role: "learner", ...said });
     }
 
@@ -308,7 +326,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
         }
         const spoken = spokenOnly(text);
         if (!spoken) throw new Error("The model said nothing");
-        await saveTurn(env.DB, row.id, { role: "partner", text: spoken });
+        await saveTurn(env.DB, row.id, { role: "partner", text: spoken }).catch(turnError);
         // One goodbye before the learner said anything would be the model misfiring
         const ended = leaving || (saysGoodbye(spoken) && turns.some((t) => t.role === "learner"));
         await send({ type: "done", ended });
@@ -385,13 +403,21 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const turns = await loadTurns(env.DB, row.id);
     // The call is over: count its minutes and have Vapi delete its copy
     waitUntil(settleTalk(env.DB, row.id));
-    if (row.status === "active") await finish(user.id, row, turns);
+    if (row.status === "active") {
+      const review = finish(user.id, row, turns);
+      // A locked phone can close the connection while the review is saving.
+      waitUntil(review.catch(() => {}));
+      await review;
+    }
     return c.json(await toTalk(env.DB, row, turns));
   });
 
 /** Reviews the talk, stores what came out, and updates `row` to match. */
 async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<typeof loadTurns>>) {
   const now = new Date();
+  // Older versions accepted much longer transcripts. Keep those out of the review model.
+  let left = 40_000;
+  turns = turns.slice(0, MAX_TURNS).filter((turn) => (left -= turn.text.length) >= 0);
   const metrics = measure(turns);
   if (metrics.words < 3) {
     // Hung up without talking: nothing to review, and it shouldn't cost a conversation
@@ -512,7 +538,7 @@ function conversation(
     { role: "system", content: system },
     { role: "user", content: START },
   ];
-  for (const turn of turns) {
+  for (const turn of recentTurns(turns)) {
     const role = turn.role === "learner" ? "user" : "assistant";
     const last = messages.at(-1)!;
     // Several stretches of one long answer read as one
@@ -553,8 +579,7 @@ async function readTurn(userId: string, request: Request): Promise<Said> {
   if (query.has("silence")) return { kind: "silence", ...nothing };
   const more = query.has("more");
   if (request.headers.get("content-type")?.startsWith("audio/")) {
-    const wav = await request.arrayBuffer();
-    if (wav.byteLength < 100) throw new HttpError(400, "no_sound", "The recording was empty.");
+    const wav = await recording(request);
     const { text, seconds: spoken } = await transcribe(userId, wav);
     return {
       kind: "sound",

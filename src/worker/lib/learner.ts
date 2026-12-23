@@ -5,11 +5,9 @@ import { GUEST_LIMITS } from "@/shared/plans.ts";
 import type { Metered, PlanSlug } from "@/shared/plans.ts";
 import type { ProfileInput } from "@/shared/schemas.ts";
 
-import { waitUntil } from "cloudflare:workers";
-
 import { getBilling, limitsFor } from "./billing.ts";
 import { HttpError } from "./errors.ts";
-import { checkGuestBudget, forgetOldGuests } from "./guests.ts";
+import { useGuestAllowance } from "./plans.ts";
 
 interface ProfileRow {
   level: Profile["level"];
@@ -134,7 +132,12 @@ export async function activitySince(db: D1Database, userId: string, from: string
 /* ── plan limits ───────────────────────────────────────────────────────── */
 
 const periodKey = (per: Allowance["per"], day: string) =>
-  ({ day, week: `w${weekOf(day)}`, month: day.slice(0, 7), guest: "guest" })[per];
+  ({
+    day: new Date().toISOString().slice(0, 10),
+    week: `w${weekOf(day)}`,
+    month: day.slice(0, 7),
+    guest: "guest",
+  })[per];
 
 const LIMIT_TEXT: Record<Metered, string> = {
   talk: "conversations",
@@ -144,41 +147,34 @@ const LIMIT_TEXT: Record<Metered, string> = {
 
 const guestLimit = (kind: Metered) => ({ count: GUEST_LIMITS[kind], per: "guest" as const });
 
-/** Counts one use against the plan, or refuses. One statement, so two requests can't share the last one. */
+/** Counts one use against the plan, or refuses. Atomic, so two requests can't share the last one. */
 export async function useAllowance(
   db: D1Database,
   user: { id: string; guest: boolean },
   kind: Metered,
   day: string,
 ): Promise<() => Promise<void>> {
-  const { plan } = await getBilling(db, user.id);
-  if (user.guest) {
-    await checkGuestBudget(db);
-    waitUntil(forgetOldGuests(db));
-  }
-  const limit = user.guest ? guestLimit(kind) : limitsFor(plan)[kind];
+  const limit = user.guest
+    ? guestLimit(kind)
+    : limitsFor((await getBilling(db, user.id)).plan)[kind];
   const period = periodKey(limit.per, day);
-  const row = await db
-    .prepare(
-      `INSERT INTO usage (user_id, kind, period, count) VALUES (?1, ?2, ?3, 1)
-       ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?4
-       RETURNING count`,
-    )
-    .bind(user.id, kind, period, limit.count)
-    .first();
-  if (!row) {
-    if (user.guest) {
+  if (user.guest) {
+    await useGuestAllowance(db, user.id, kind, limit.count);
+  } else {
+    const row = await db
+      .prepare(
+        `INSERT INTO usage (user_id, kind, period, count) VALUES (?1, ?2, ?3, 1)
+         ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?4
+         RETURNING count`,
+      )
+      .bind(user.id, kind, period, limit.count)
+      .first();
+    if (!row)
       throw new HttpError(
         403,
-        "guest_limit",
-        "That was your free try. Create a free account to keep going. Everything you've done moves with you.",
+        "plan_limit",
+        `You've used your ${limit.count} ${LIMIT_TEXT[kind]} for this ${limit.per}.`,
       );
-    }
-    throw new HttpError(
-      403,
-      "plan_limit",
-      `You've used your ${limit.count} ${LIMIT_TEXT[kind]} for this ${limit.per}.`,
-    );
   }
   /** Gives it back when what it paid for didn't happen. */
   return async () => {
