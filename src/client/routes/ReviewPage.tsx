@@ -31,8 +31,8 @@ import { Explained, LoadError, PageSkeleton, SectionTitle } from "../components/
 import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
+import { ExamResult } from "../features/ExamResult.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
-import { ExamResult } from "../features/exam.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { practised, talkQuery, todayQuery } from "../lib/queries.ts";
 

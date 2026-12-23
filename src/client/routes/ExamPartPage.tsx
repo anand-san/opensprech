@@ -12,7 +12,7 @@ import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api } from "../lib/api.ts";
 import { attemptQuery, practised, queryClient } from "../lib/queries.ts";
-import { ExamResult } from "./ExamResult.tsx";
+import { ExamResult } from "../features/ExamResult.tsx";
 
 function Back({ to, children }: { to: string; children: string }) {
   return (
