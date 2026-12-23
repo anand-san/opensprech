@@ -6,17 +6,22 @@ import { hush } from "./speaker.ts";
 
 type RecorderState = "idle" | "opening" | "listening" | "hearing";
 
+/** Long enough to remember a sentence, short enough to notice a dead microphone. */
+const SILENT_MS = 8000;
+
 /** Records one sentence: listens until the speaker has finished, then lets the microphone go. */
 export function useRecorder(onDone: (wav: Blob) => void) {
   const [state, setState] = useState<RecorderState>("idle");
   const [problem, setProblem] = useState<string>();
   const mic = useRef<Mic | null>(null);
+  const silence = useRef<ReturnType<typeof setTimeout>>(undefined);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   });
 
   const stop = useCallback(() => {
+    clearTimeout(silence.current);
     mic.current?.close();
     mic.current = null;
     setState("idle");
@@ -30,7 +35,10 @@ export function useRecorder(onDone: (wav: Blob) => void) {
     try {
       const opened = await Mic.open(
         {
-          onStart: () => setState("hearing"),
+          onStart: () => {
+            clearTimeout(silence.current);
+            setState("hearing");
+          },
           onTurn: ({ wav }) => {
             stop();
             done.current(wav);
@@ -41,6 +49,10 @@ export function useRecorder(onDone: (wav: Blob) => void) {
       mic.current = opened;
       opened.listen();
       setState("listening");
+      silence.current = setTimeout(() => {
+        stop();
+        setProblem("Nothing came through. A little louder?");
+      }, SILENT_MS);
     } catch (error) {
       setState("idle");
       setProblem(

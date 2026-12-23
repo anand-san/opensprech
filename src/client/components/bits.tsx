@@ -20,8 +20,22 @@ import { messageOf } from "../lib/api.ts";
 export function Explained({ children, ...props }: TextProps & { children: ReactNode }) {
   return (
     <Text dir="auto" {...props}>
-      {children}
+      {typeof children === "string" ? <Mixed text={children} /> : children}
     </Text>
+  );
+}
+
+/** German inside Arabic or Persian keeps its direction, or "-en" turns into "en-". */
+export function Mixed({ text }: { text: string }) {
+  if (!/\p{Script=Arabic}/u.test(text)) return text;
+  return text.split(/(-?\p{Script=Latin}+(?:[\s'’,-]+\p{Script=Latin}+)*-?)/u).map((part, i) =>
+    i % 2 ? (
+      <bdi key={i} dir="ltr">
+        {part}
+      </bdi>
+    ) : (
+      part
+    ),
   );
 }
 

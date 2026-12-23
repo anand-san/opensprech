@@ -249,6 +249,8 @@ export interface Review {
   summary: string;
   wentWell: string[];
   corrections: Correction[];
+  /** "I didn't say that": misheard, says the learner. */
+  dismissed?: Correction[];
   /** Right already, but a native speaker would say it differently. */
   native: { said: string; better: string; why: string }[];
   words: { de: string; meaning: string; example: string }[];

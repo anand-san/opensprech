@@ -299,6 +299,15 @@ export async function recordDrill(
 }
 
 /** A mistake in speech or writing weighs more than one in a drill. */
+/** A correction was taken back, or put back. */
+export function countMistake(db: D1Database, userId: string, topic: string, by: 1 | -1) {
+  return db
+    .prepare(
+      "UPDATE topic_progress SET mistakes = MAX(0, mistakes + ?) WHERE user_id = ? AND topic = ?",
+    )
+    .bind(by, userId, topic);
+}
+
 export function recordMistake(db: D1Database, userId: string, topic: string): D1PreparedStatement {
   return db
     .prepare(

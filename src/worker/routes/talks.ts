@@ -8,6 +8,7 @@
  * POST   /api/talks/:id/turn     say something (sound or text); the answer streams back
  * POST   /api/talks/:id/help     three things you could say now
  * POST   /api/talks/:id/translate what the other person just said
+ * POST   /api/talks/:id/corrections  "I didn't say that", and undo
  * POST   /api/talks/:id/finish   end it and get the review
  * DELETE /api/talks/:id
  *
@@ -19,6 +20,7 @@ import { streamSSE } from "hono/streaming";
 
 import type {
   Help,
+  Review,
   SceneCard,
   Talk,
   TalkSummary,
@@ -27,6 +29,7 @@ import type {
   TurnEvent,
 } from "@/shared/api.ts";
 import { findPart } from "@/shared/content/exams.ts";
+import { correctedLine } from "@/shared/german/corrected.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
 import { usesEntry } from "@/shared/german/used.ts";
@@ -37,6 +40,7 @@ import {
   TALK_FULL,
   helpModelSchema,
   sceneModelSchema,
+  dismissSchema,
   goLiveSchema,
   liveTurnsSchema,
   startTalkSchema,
@@ -46,9 +50,16 @@ import {
 } from "@/shared/schemas.ts";
 
 import { type Message, streamReply, structured, transcribe } from "../lib/ai.ts";
-import { addCards, gradeCards, sentenceCards } from "../lib/cards.ts";
+import { addCards, gradeCards, sentenceCards, swapCards } from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
-import { emptyTalks, getProfile, localDay, recordMistake, useAllowance } from "../lib/learner.ts";
+import {
+  countMistake,
+  emptyTalks,
+  getProfile,
+  localDay,
+  recordMistake,
+  useAllowance,
+} from "../lib/learner.ts";
 import { makePerson } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
 import { capture } from "../lib/posthog.ts";
@@ -444,6 +455,43 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const translation: Translation = { meaning: meaning.trim() };
     return c.json(translation);
   })
+  .post("/:id/corrections", rateLimit, async (c) => {
+    const { id: userId } = c.get("user");
+    const { wrong, undo } = await parseJson(c.req.raw, dismissSchema);
+    const row = await loadTalk(env.DB, userId, c.req.param("id"));
+    const before = row.review ? (JSON.parse(row.review) as Review) : null;
+    const from = (undo ? before?.dismissed : before?.corrections) ?? [];
+    const correction = from.find((x) => x.wrong === wrong);
+    if (!before || !correction) {
+      throw new HttpError(404, "not_found", "That correction isn't there any more.");
+    }
+    const rest = from.filter((x) => x !== correction);
+    const after: Review = undo
+      ? { ...before, corrections: [...before.corrections, correction], dismissed: rest }
+      : { ...before, corrections: rest, dismissed: [...(before.dismissed ?? []), correction] };
+    const review = JSON.stringify(after);
+    const saved = await env.DB.prepare(
+      "UPDATE talk SET review = ? WHERE id = ? AND user_id = ? AND review = ?",
+    )
+      .bind(review, row.id, userId, row.review)
+      .run();
+    if (!saved.meta.changes) {
+      throw new HttpError(409, "changed", "This review has just changed. Try again.");
+    }
+    const turns = await loadTurns(env.DB, row.id);
+    const said = turns.filter((t) => t.role === "learner").map((t) => t.text);
+    await env.DB.batch([
+      ...(await swapCards(
+        env.DB,
+        userId,
+        cardsFrom(row.id, said, before),
+        cardsFrom(row.id, said, after),
+      )),
+      countMistake(env.DB, userId, correction.topic, undo ? 1 : -1),
+    ]);
+    if (!undo) capture("correction dismissed", userId, { topic: correction.topic });
+    return c.json(await toTalk(env.DB, { ...row, review }, turns));
+  })
   .post("/:id/finish", rateLimit, async (c) => {
     const user = c.get("user");
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
@@ -458,6 +506,14 @@ export const talkRoutes = new Hono<AuthedEnv>()
     }
     return c.json(await toTalk(env.DB, row, turns));
   });
+
+/** What was misheard was said right, so no card may teach it as it was heard. */
+const cardsFrom = (id: string, said: string[], { corrections, dismissed = [] }: Review) =>
+  sentenceCards(
+    said.map((line) => correctedLine(line, dismissed)),
+    corrections,
+    `talk:${id}`,
+  );
 
 /** Reviews the talk, stores what came out, and updates `row` to match. */
 async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<typeof loadTurns>>) {
@@ -499,7 +555,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     ended_at: now.toISOString(),
   };
   const day = localDay(profile.timezone, now);
-  const mistakes = sentenceCards(said, review.corrections, `talk:${row.id}`);
+  const mistakes = cardsFrom(row.id, said, review);
   const results = [
     ...(await addCards(env.DB, userId, mistakes, now)),
     // Saying a word in a conversation is the best proof that it's known

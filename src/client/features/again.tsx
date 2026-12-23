@@ -29,7 +29,10 @@ function Again({ next, guest }: { next: Next; guest: boolean }) {
             <Text variant="title-1" as="h2" lang="de">
               {next.title}
             </Text>
-            <Text tone="secondary">{next.teaser}</Text>
+            <Text tone="secondary">
+              {next.teaser}
+              {guest && " Your corrections and cards come with you."}
+            </Text>
           </div>
           {guest ? (
             <Button size="lg" asChild>

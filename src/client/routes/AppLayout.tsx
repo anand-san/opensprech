@@ -83,7 +83,7 @@ function Shell() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <ScrollRestoration />
-      <header className="sticky top-0 z-20 border-b border-separator material">
+      <header className="sticky top-0 z-20 border-b border-separator material print:hidden">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-8 px-4 md:px-8">
           <Brand to="/app" />
           <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
@@ -118,7 +118,7 @@ function Shell() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-separator pb-[env(safe-area-inset-bottom)] material md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-separator pb-[env(safe-area-inset-bottom)] material md:hidden print:hidden"
       >
         {NAV.filter((item) => item.phone).map((item) => (
           <NavLink

@@ -1,6 +1,14 @@
 /** What the conversation showed: what to fix, what sounds more natural, what to keep. */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, ChevronDown, Lightbulb, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Lightbulb,
+  RotateCcw,
+  ScrollText,
+  Trash2,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -32,6 +40,7 @@ import type {
 } from "@/shared/api.ts";
 import { isTopicId, topicTitle } from "@/shared/content/topics.ts";
 import { plain } from "@/shared/german/text.ts";
+import { usesEntry } from "@/shared/german/used.ts";
 
 import { Portrait } from "../art/Portrait.tsx";
 import { German } from "../art/gender.tsx";
@@ -43,7 +52,7 @@ import { Onward } from "../features/again.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
-import { practised, talkQuery, todayQuery } from "../lib/queries.ts";
+import { cardsQuery, practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 
 const OUTCOME: Record<Review["outcome"], string> = {
   reached: "Got it done",
@@ -61,52 +70,38 @@ export function ReviewPage() {
   return <Reviewed talk={talk} review={talk.review} metrics={talk.metrics} />;
 }
 
+const WEIGHTS: Record<Correction["weight"], number> = { blocks: 0, noticeable: 1, small: 2 };
+/** More than this at once, and none of it sticks. */
+const FIRST = 3;
+
+/** One good thing, three to fix, what's next. Everything else is there for those who want it. */
 function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metrics: Metrics }) {
   const { data: today } = useQuery(todayQuery);
+  const guest = today?.guest ?? false;
+  const [good, ...more] = review.wentWell;
   return (
     <>
-      <header className="grid items-center gap-6 md:grid-cols-[auto_1fr] md:gap-8">
-        <Portrait person={talk.person} className="size-28 rounded-card md:size-40" />
-        <div className="flex flex-col gap-2">
+      <header className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-4 md:gap-x-8">
+        <Portrait person={talk.person} className="size-20 rounded-card md:row-span-2 md:size-40" />
+        <div className="flex flex-col gap-1 md:self-end">
           <Text variant="subhead" tone="secondary" lang="de">
             {talk.briefing.title}
           </Text>
           <Text variant="title-1">
             {talk.kind === "exam" ? "Your exam task" : OUTCOME[review.outcome]}
           </Text>
+        </div>
+        <div className="col-span-2 flex flex-col gap-3 md:col-span-1 md:self-start">
           <Explained className="max-w-prose">{review.summary}</Explained>
+          {good && <Worked>{good}</Worked>}
         </div>
       </header>
 
       {talk.exam && <ExamResult feedback={talk.exam} />}
-
-      <section className="flex flex-col gap-4">
-        <SectionTitle>
-          {review.corrections.length
-            ? `Fix ${review.corrections.length === 1 ? "one thing" : `${review.corrections.length} things`}`
-            : "Nothing to fix"}
-        </SectionTitle>
-        {review.corrections.length ? (
-          <>
-            <ul className="flex flex-col gap-4">
-              {review.corrections.map((correction) => (
-                <CorrectionCard key={correction.wrong} correction={correction} />
-              ))}
-            </ul>
-            <Text variant="caption">
-              These sentences are on your cards now. They come back until you say them right.
-            </Text>
-          </>
-        ) : (
-          <Text tone="secondary">
-            No mistakes worth mentioning. Try a harder scene, or somebody who talks at full speed.
-          </Text>
-        )}
-      </section>
-
-      <Onward talk={talk} guest={today?.guest ?? false} />
-
-      {talk.words.length > 0 && <YourWords words={talk.words} />}
+      <Fixes talk={talk} corrections={review.corrections} />
+      <Onward talk={talk} guest={guest} />
+      <NextStep talk={talk} review={review} guest={guest} />
+      {talk.words.length > 0 && <YourWords words={talk.words} turns={talk.turns} />}
 
       {review.native.length > 0 && (
         <section className="flex flex-col gap-4">
@@ -163,38 +158,142 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
         </section>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {review.wentWell.length > 0 && (
-          <Card>
-            <Text variant="title-3">This worked</Text>
-            <ul className="flex flex-col gap-2.5">
-              {review.wentWell.map((line) => (
-                <li key={line} className="flex gap-2.5">
-                  <Check aria-hidden className="mt-0.5 size-4.5 shrink-0 text-success" />
-                  <Explained variant="subhead">{line}</Explained>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-        <Card>
-          <Text variant="title-3">Next time</Text>
-          <div className="flex gap-2.5">
-            <Lightbulb aria-hidden className="mt-0.5 size-4.5 shrink-0 text-das-ink" />
-            <Explained variant="subhead">{review.tip}</Explained>
+      <Card>
+        <Text variant="title-3">Next time</Text>
+        <div className="flex gap-2.5">
+          <Lightbulb aria-hidden className="mt-0.5 size-4.5 shrink-0 text-das-ink" />
+          <Explained variant="subhead">{review.tip}</Explained>
+        </div>
+        {more.length > 0 && (
+          <div className="flex flex-col gap-2.5 border-t border-separator pt-4">
+            {more.map((line) => (
+              <Worked key={line}>{line}</Worked>
+            ))}
           </div>
-        </Card>
-      </div>
+        )}
+      </Card>
 
-      <Measured metrics={metrics} />
-      <NextStep talk={talk} review={review} guest={today?.guest ?? false} />
-      <Transcript talk={talk} corrections={review.corrections} />
+      <div className="flex flex-col divide-y divide-separator border-y border-separator">
+        <Fold title="In numbers">
+          <Measured metrics={metrics} />
+        </Fold>
+        <Fold title="The whole conversation" aside={<DeleteTalk id={talk.id} />}>
+          <Transcript talk={talk} corrections={review.corrections} />
+        </Fold>
+      </div>
     </>
   );
 }
 
+function Worked({ children }: { children: string }) {
+  return (
+    <div className="flex max-w-prose gap-2.5">
+      <Check aria-hidden className="mt-0.5 size-4.5 shrink-0 text-success" />
+      <Explained variant="subhead">{children}</Explained>
+    </div>
+  );
+}
+
+function Fixes({ talk, corrections }: { talk: Talk; corrections: Correction[] }) {
+  const [all, setAll] = useState(false);
+  const { data: saved } = useQuery(cardsQuery);
+  const dismiss = useMutation({
+    mutationFn: ({ wrong, undo }: { wrong: string; undo?: boolean }) =>
+      api.dismiss(talk.id, wrong, undo),
+    onSuccess: (updated, { wrong, undo }) => {
+      queryClient.setQueryData(talkQuery(talk.id).queryKey, updated);
+      practised("cards", "talks");
+      if (!undo) {
+        toast("Gone, and its card too.", {
+          action: { label: "Undo", onClick: () => dismiss.mutate({ wrong, undo: true }) },
+        });
+      }
+    },
+    onError: (error) => toast.error(messageOf(error)),
+  });
+  if (!corrections.length) {
+    return (
+      <section className="flex flex-col gap-2">
+        <SectionTitle>Nothing to fix</SectionTitle>
+        <Text tone="secondary">
+          No mistakes worth mentioning. Try a harder scene, or somebody who talks at full speed.
+        </Text>
+      </section>
+    );
+  }
+  const sorted = [...corrections].sort((a, b) => WEIGHTS[a.weight] - WEIGHTS[b.weight]);
+  const shown = all ? sorted : sorted.slice(0, FIRST);
+  const mine = saved?.cards.filter((c) => c.source === `talk:${talk.id}` && c.wrong) ?? [];
+  const cardOf = ({ right }: Correction) => mine.find((c) => plain(c.front).includes(plain(right)));
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionTitle>
+        {sorted.length > FIRST
+          ? "Fix these first"
+          : sorted.length === 1
+            ? "Fix one thing"
+            : `Fix ${sorted.length} things`}
+      </SectionTitle>
+      <ul className="flex flex-col gap-4">
+        {shown.map((correction) => (
+          <CorrectionCard
+            key={correction.wrong}
+            correction={correction}
+            card={cardOf(correction)}
+            onDismiss={() => dismiss.mutate({ wrong: correction.wrong })}
+          />
+        ))}
+      </ul>
+      {sorted.length > shown.length && (
+        <Button variant="tinted" tone="neutral" className="self-start" onClick={() => setAll(true)}>
+          {sorted.length - shown.length} more
+          <ChevronDown />
+        </Button>
+      )}
+      <Text variant="caption">
+        These sentences are on your cards now. They come back until you say them right.
+      </Text>
+    </section>
+  );
+}
+
+function Fold({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="flex flex-col gap-4 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className={cn("flex flex-1 items-center gap-1.5 rounded-xs py-1", focusRing)}
+        >
+          <Text as="span" variant="headline">
+            {title}
+          </Text>
+          <ChevronDown
+            aria-hidden
+            className={cn("size-4 transition-transform", open && "rotate-180")}
+          />
+        </button>
+        {aside}
+      </div>
+      {open && children}
+    </section>
+  );
+}
+
 /** The words the conversation was built around, and whether they came out. */
-function YourWords({ words }: { words: TalkWord[] }) {
+function YourWords({ words, turns }: { words: TalkWord[]; turns: Turn[] }) {
+  const lines = turns.filter((turn) => turn.role === "learner").map((turn) => turn.text);
   const used = words.filter((w) => w.used).length;
   return (
     <section className="flex flex-col gap-4">
@@ -217,10 +316,23 @@ function YourWords({ words }: { words: TalkWord[] }) {
             >
               {word.used && <Check className="size-4" />}
             </span>
-            <Text as="span" variant="headline" className="flex-1">
-              <German text={word.de} />
-              <span className="sr-only">{word.used ? ", used" : ", not used"}</span>
-            </Text>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <Text as="span" variant="headline">
+                <German text={word.de} />
+                <span className="sr-only">{word.used ? ", used" : ", not used"}</span>
+              </Text>
+              {word.used && (
+                <Text
+                  as="span"
+                  variant="subhead"
+                  tone="secondary"
+                  lang="de"
+                  className="line-clamp-2"
+                >
+                  {lines.find((line) => usesEntry(word.de, line))}
+                </Text>
+              )}
+            </span>
             <Explained as="span" variant="subhead" tone="secondary">
               {word.meaning}
             </Explained>
@@ -256,21 +368,18 @@ function Measured({ metrics }: { metrics: Metrics }) {
       : []),
   ];
   return (
-    <section className="flex flex-col gap-4">
-      <SectionTitle>In numbers</SectionTitle>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-separator py-6 sm:grid-cols-3 lg:grid-cols-6">
-        {facts.map((fact) => (
-          <div key={fact.label} className="flex flex-col-reverse justify-end gap-0.5">
-            <Text as="dt" variant="caption">
-              {fact.label}
-            </Text>
-            <Text as="dd" variant="title-1" numeric>
-              {fact.value}
-            </Text>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 pb-4 pt-2 sm:grid-cols-3 lg:grid-cols-6">
+      {facts.map((fact) => (
+        <div key={fact.label} className="flex flex-col-reverse justify-end gap-0.5">
+          <Text as="dt" variant="caption">
+            {fact.label}
+          </Text>
+          <Text as="dd" variant="title-1" numeric>
+            {fact.value}
+          </Text>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -286,7 +395,12 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
           pace: review.outcome === "reached" ? "real" : talk.pace,
         }
       : null;
+  // Somebody they may really have to talk to, not a friend and not an examiner
+  const forReal =
+    talk.kind === "rehearsal" || (talk.kind !== "exam" && talk.briefing.register === "Sie");
   if (guest) {
+    // "What happened next" already asks
+    if (talk.next) return null;
     return (
       <Card variant="accent" className="gap-4">
         <Text variant="title-2">Keep these corrections</Text>
@@ -304,7 +418,7 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {topic && (
-          <Button size="lg" asChild>
+          <Button size="lg" variant={talk.next ? "tinted" : "filled"} asChild>
             <Link to={`/app/train/${topic}`}>
               Train {topicTitle(topic)}
               <ArrowRight />
@@ -314,7 +428,7 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
         {again && (
           <Button
             size="lg"
-            variant={topic ? "tinted" : "filled"}
+            variant={topic || talk.next ? "tinted" : "filled"}
             loading={start.isPending}
             onClick={() => start.mutate(again)}
           >
@@ -332,6 +446,14 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
             </Link>
           </Button>
         )}
+        {forReal && (
+          <Button size="lg" variant="plain" asChild>
+            <Link to="sheet">
+              <ScrollText />
+              Take it with you
+            </Link>
+          </Button>
+        )}
       </div>
       <StartError error={start.error} />
     </div>
@@ -339,49 +461,27 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
 }
 
 function Transcript({ talk, corrections }: { talk: Talk; corrections: Correction[] }) {
-  const [open, setOpen] = useState(false);
   return (
-    <section className="flex flex-col gap-4 border-t border-separator pt-4">
-      <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className={cn("flex items-center gap-1.5 rounded-xs py-1", focusRing)}
+    <ol className="flex flex-col gap-3 pb-4">
+      {talk.turns.map((turn) => (
+        <li
+          key={turn.position}
+          className={cn(
+            "max-w-[85%] rounded-card px-4 py-2.5",
+            turn.role === "learner" ? "self-end bg-accent-soft" : "self-start bg-surface",
+          )}
         >
-          <Text as="span" variant="headline">
-            The whole conversation
-          </Text>
-          <ChevronDown
-            aria-hidden
-            className={cn("size-4 transition-transform", open && "rotate-180")}
-          />
-        </button>
-        <DeleteTalk id={talk.id} />
-      </div>
-      {open && (
-        <ol className="flex flex-col gap-3">
-          {talk.turns.map((turn) => (
-            <li
-              key={turn.position}
-              className={cn(
-                "max-w-[85%] rounded-card px-4 py-2.5",
-                turn.role === "learner" ? "self-end bg-accent-soft" : "self-start bg-surface",
-              )}
-            >
-              <span className="sr-only">
-                {turn.role === "learner" ? "You: " : `${talk.person.name}: `}
-              </span>
-              {turn.role === "learner" ? (
-                <Marked turn={turn} corrections={corrections} />
-              ) : (
-                <Words text={turn.text} source={`talk:${talk.id}`} />
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+          <span className="sr-only">
+            {turn.role === "learner" ? "You: " : `${talk.person.name}: `}
+          </span>
+          {turn.role === "learner" ? (
+            <Marked turn={turn} corrections={corrections} />
+          ) : (
+            <Words text={turn.text} source={`talk:${talk.id}`} />
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 

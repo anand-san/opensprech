@@ -134,12 +134,11 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/talk\//);
   await screenshot(page, "briefing");
   await talkToTheEnd(page);
-  await expect(page.getByRole("link", { name: "Create a free account" })).toHaveAttribute(
+  // The story goes on, with an account
+  await expect(page.getByRole("link", { name: "Go on with a free account" })).toHaveAttribute(
     "href",
     "/sign-in",
   );
-  // The story goes on, with an account
-  await expect(page.getByRole("link", { name: "Go on with a free account" })).toBeVisible();
   await screenshot(page, "review");
   const review = page.url();
 
@@ -158,6 +157,19 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   // The conversation moved along
   await page.goto(review);
   await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
+
+  // Misheard: the correction goes, and comes back
+  const fixes = page.getByRole("button", { name: "I didn't say that" });
+  await expect(fixes).toHaveCount(3);
+  await fixes.first().click();
+  await expect(fixes).toHaveCount(2);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(fixes).toHaveCount(3);
+
+  await page.getByRole("link", { name: "Take it with you" }).click();
+  await expect(page.getByText("How you open")).toBeVisible();
+  await expect(page.getByText(/^Vielen Dank für Ihre Hilfe/)).toBeVisible();
+  await screenshot(page, "sheet");
   expect(errors).toEqual([]);
 });
 

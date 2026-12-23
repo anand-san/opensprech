@@ -38,6 +38,12 @@ export type ProfileInput = z.input<typeof profileSchema>;
 
 export const talkPaceSchema = z.object({ pace: paceSchema });
 
+/** "I didn't say that", and taking that back. */
+export const dismissSchema = z.object({
+  wrong: needed(2000, "Say which correction"),
+  undo: z.boolean().default(false),
+});
+
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
   z.object({ kind: z.literal("next"), talkId: needed(80, "Pick a conversation") }),

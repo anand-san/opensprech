@@ -1,0 +1,199 @@
+/** What helps when a real conversation gets difficult. For the sheet people take along. */
+import type { Briefing, Level } from "../api.ts";
+
+type Purpose = "again" | "time" | "no" | "writing" | "goodbye";
+
+export interface Phrase {
+  purpose: Purpose;
+  de: string;
+  en: string;
+  level: Level;
+  /** Without one it fits both. */
+  register?: Briefing["register"];
+}
+
+export const PURPOSES: Record<Purpose, string> = {
+  again: "You didn't get it",
+  time: "You need a moment",
+  no: "It doesn't suit you",
+  writing: "You want it in writing",
+  goodbye: "How you end it",
+};
+
+const phrase = (
+  purpose: Purpose,
+  level: Level,
+  de: string,
+  en: string,
+  register?: Briefing["register"],
+): Phrase => ({ purpose, level, de, en, register });
+
+/** From easy to hard within each purpose. */
+export const PHRASES: Phrase[] = [
+  phrase(
+    "again",
+    "A1",
+    "Können Sie bitte langsamer sprechen?",
+    "Could you speak more slowly, please?",
+    "Sie",
+  ),
+  phrase(
+    "again",
+    "A1",
+    "Kannst du bitte langsamer sprechen?",
+    "Could you speak more slowly, please?",
+    "du",
+  ),
+  phrase(
+    "again",
+    "A2",
+    "Das habe ich nicht verstanden. Können Sie das anders sagen?",
+    "I didn't understand that. Can you say it another way?",
+    "Sie",
+  ),
+  phrase(
+    "again",
+    "A2",
+    "Das habe ich nicht verstanden. Kannst du das anders sagen?",
+    "I didn't understand that. Can you say it another way?",
+    "du",
+  ),
+  phrase(
+    "again",
+    "B1",
+    "Können Sie mir das bitte noch einmal genauer erklären?",
+    "Could you explain that to me again in more detail?",
+    "Sie",
+  ),
+  phrase(
+    "again",
+    "B1",
+    "Kannst du mir das noch mal genauer erklären?",
+    "Can you explain that to me again in more detail?",
+    "du",
+  ),
+  phrase(
+    "again",
+    "B2",
+    "Nur damit ich Sie richtig verstehe: Was genau brauchen Sie von mir?",
+    "Just so I understand you correctly: what exactly do you need from me?",
+    "Sie",
+  ),
+  phrase(
+    "again",
+    "B2",
+    "Nur damit ich dich richtig verstehe: Was genau meinst du?",
+    "Just so I understand you correctly: what exactly do you mean?",
+    "du",
+  ),
+
+  phrase("time", "A1", "Einen Moment, bitte.", "One moment, please."),
+  phrase("time", "A2", "Moment, ich muss kurz überlegen.", "One moment, I have to think."),
+  phrase(
+    "time",
+    "B1",
+    "Das weiß ich gerade nicht. Ich muss kurz nachsehen.",
+    "I don't know that right now. I have to look it up.",
+  ),
+  phrase(
+    "time",
+    "B2",
+    "Das möchte ich nicht sofort entscheiden. Ich melde mich morgen.",
+    "I don't want to decide that right away. I'll get back to you tomorrow.",
+  ),
+
+  phrase("no", "A1", "Das geht leider nicht.", "That doesn't work, unfortunately."),
+  phrase(
+    "no",
+    "A2",
+    "Da kann ich leider nicht. Geht es auch später?",
+    "I can't make it then. Would later work too?",
+  ),
+  phrase(
+    "no",
+    "B1",
+    "Das passt mir leider gar nicht. Haben Sie noch einen anderen Vorschlag?",
+    "That doesn't suit me at all. Do you have another suggestion?",
+    "Sie",
+  ),
+  phrase(
+    "no",
+    "B1",
+    "Das passt mir leider gar nicht. Hast du noch einen anderen Vorschlag?",
+    "That doesn't suit me at all. Do you have another suggestion?",
+    "du",
+  ),
+  phrase(
+    "no",
+    "B2",
+    "Damit bin ich nicht einverstanden. Welche anderen Möglichkeiten gibt es?",
+    "I don't agree with that. What other options are there?",
+  ),
+
+  phrase(
+    "writing",
+    "A1",
+    "Können Sie das bitte aufschreiben?",
+    "Could you write that down, please?",
+    "Sie",
+  ),
+  phrase(
+    "writing",
+    "A1",
+    "Kannst du das bitte aufschreiben?",
+    "Could you write that down, please?",
+    "du",
+  ),
+  phrase(
+    "writing",
+    "A2",
+    "Können Sie mir das bitte per E-Mail schicken?",
+    "Could you send me that by email, please?",
+    "Sie",
+  ),
+  phrase(
+    "writing",
+    "A2",
+    "Kannst du mir das bitte kurz schreiben?",
+    "Could you text me that, please?",
+    "du",
+  ),
+  phrase(
+    "writing",
+    "B1",
+    "Können Sie mir das bitte schriftlich bestätigen?",
+    "Could you confirm that to me in writing, please?",
+    "Sie",
+  ),
+
+  phrase("goodbye", "A1", "Danke dir! Bis bald, tschüss!", "Thank you! See you soon, bye!", "du"),
+];
+
+const ORDER: Level[] = ["A1", "A2", "B1", "B2"];
+
+/** Three for when it gets difficult, and a goodbye: as hard as they can manage, no harder. */
+export function phrasesFor({
+  register,
+  level,
+  mode,
+}: Pick<Briefing, "register" | "level" | "mode">): Phrase[] {
+  const pick = (purpose: Purpose) =>
+    PHRASES.findLast(
+      (p) =>
+        p.purpose === purpose &&
+        (!p.register || p.register === register) &&
+        ORDER.indexOf(p.level) <= ORDER.indexOf(level),
+    )!;
+  const goodbye: Phrase =
+    register === "du"
+      ? pick("goodbye")
+      : phrase(
+          "goodbye",
+          "A1",
+          // On the phone nobody sees anybody again
+          `Vielen Dank für Ihre Hilfe. Auf ${mode === "in-person" ? "Wiedersehen" : "Wiederhören"}!`,
+          "Thank you for your help. Goodbye!",
+          "Sie",
+        );
+  return [pick("again"), pick(register === "du" ? "time" : "writing"), pick("no"), goodbye];
+}

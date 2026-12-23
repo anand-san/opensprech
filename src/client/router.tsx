@@ -89,6 +89,10 @@ export const router = createBrowserRouter([
             ...lazy(PAGES.review),
           },
           {
+            path: "talk/:id/sheet",
+            ...lazy(PAGES.sheet),
+          },
+          {
             path: "billing",
             ...lazy(PAGES.billing),
           },

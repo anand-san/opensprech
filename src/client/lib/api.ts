@@ -158,6 +158,9 @@ export const api = {
   saveTurns: (id: string, turns: LiveTurnsInput["turns"]) =>
     request<void>(`/talks/${id}/turns`, json("PUT", { turns })),
   finishTalk: (id: string) => request<Talk>(`/talks/${id}/finish`, post()),
+  /** "I didn't say that", or taking that back. */
+  dismiss: (id: string, wrong: string, undo = false) =>
+    request<Talk>(`/talks/${id}/corrections`, post({ wrong, undo })),
   deleteTalk: (id: string) => request<void>(`/talks/${id}`, remove),
 
   cards: () => request<{ cards: Card[] }>("/cards"),

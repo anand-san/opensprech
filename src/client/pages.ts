@@ -36,6 +36,7 @@ export const PAGES = {
   progress: async () => (await import("./routes/ProgressPage.tsx")).ProgressPage,
   settings: async () => (await import("./routes/SettingsPage.tsx")).SettingsPage,
   review: async () => (await import("./routes/ReviewPage.tsx")).ReviewPage,
+  sheet: async () => (await import("./routes/SheetPage.tsx")).SheetPage,
   billing: async () => (await import("./routes/BillingPage.tsx")).BillingPage,
   check: async () => (await import("./routes/CheckPage.tsx")).CheckPage,
   privacy: async () => (await import("./routes/LegalPages.tsx")).PrivacyPage,
