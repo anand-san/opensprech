@@ -13,6 +13,7 @@ import {
 import { TOPIC_IDS } from "@/shared/content/topics.ts";
 import { genderOf, wordKey } from "@/shared/german/text.ts";
 import { seeded } from "@/shared/random.ts";
+import { SCENES } from "@/worker/lib/scenes.ts";
 
 /** Someone who gets everything up to and including `level` right. */
 function sit(level: number, random = seeded(level + 1)): CheckAnswer[] {
@@ -68,6 +69,15 @@ describe("level check", () => {
   ])("places %i right out of %i at A2 as %s", (right, total, level) => {
     const answers = Array.from({ length: total }, (_, i) => ({ id: `A2-${i}`, right: i < right }));
     expect(checkResult(answers).level).toBe(level);
+  });
+});
+
+describe("scenes", () => {
+  it("all say what to get done, and what their words mean", () => {
+    for (const scene of SCENES) {
+      expect(scene.mission, scene.id).toMatch(/[.?!]$/);
+      expect(Object.keys(scene.glosses ?? {}), scene.id).toEqual(scene.keyVocab);
+    }
   });
 });
 

@@ -42,6 +42,7 @@ describe("stories that go on", () => {
           for (const text of texts) {
             expect(text).not.toMatch(/[{}|]/);
             expect(text).not.toBe("");
+            expect(text).not.toMatch(/\b(bei|mit|von|für|rufst|nur) Herr /);
           }
           expect(learnerSituation).toMatch(/\b(du|dich|dir|dein)/i);
           expect(next.level).toBe(scene!.level);

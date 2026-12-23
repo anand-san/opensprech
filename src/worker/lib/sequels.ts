@@ -10,9 +10,11 @@ type Finished = Pick<TalkRow, "id" | "scene_id" | "status" | "scene" | "person" 
 /** Texts name the person and use the right word for a man or a woman. */
 function fill(text: string, person: Person, polite: boolean): string {
   const woman = person.gender === "female";
-  const name = polite ? `${woman ? "Frau" : "Herr"} ${person.name.split(" ").at(-1)}` : person.name;
+  const called = (title: string) =>
+    polite ? `${title} ${person.name.split(" ").at(-1)}` : person.name;
   return text
-    .replaceAll("{name}", name)
+    .replaceAll("{name}", called(woman ? "Frau" : "Herr"))
+    .replaceAll("{namen}", called(woman ? "Frau" : "Herrn"))
     .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, his: string, her: string) => (woman ? her : his));
 }
 

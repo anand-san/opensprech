@@ -5,7 +5,7 @@
  * was said or agreed: only what has happened since.
  *
  * As in scenes.json, "du" is always the learner. The person is known by now: {name}
- * is "Frau Weber" or "Lena", and {er|sie} picks the right word for a man or a woman.
+ * is "Herr Weber" or "Lena", {namen} "Herrn Weber" ("bei Herrn Weber"), and {er|sie} picks the right word for a man or a woman.
  */
 import type { SceneMode } from "@/shared/api.ts";
 
@@ -39,7 +39,7 @@ const HEATING_BILL: SequelText = {
   complication:
     "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die laut Mietvertrag du bezahlst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht eine Grenze von 100 Euro pro Reparatur, und die Rechnung ist höher. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
   learnerSituation:
-    "Deine Heizung läuft endlich wieder. Aber heute lag ein Brief von der Hausverwaltung im Briefkasten: Du sollst 140 Euro für die Reparatur bezahlen. Du rufst {name} an.",
+    "Deine Heizung läuft endlich wieder. Aber heute lag ein Brief von der Hausverwaltung im Briefkasten: Du sollst 140 Euro für die Reparatur bezahlen. Du rufst {namen} an.",
   mission:
     "The heating works, but they've sent you a bill for 140 euros. Ask why you should pay it, and what your contract says.",
   teaser: "The heating works again. Now there's a bill for the repair, and it has your name on it.",
@@ -142,15 +142,16 @@ export const SEQUELS: Record<string, Sequel> = {
 
   "verabredung-kino": {
     done: {
-      title: "Der Film ist ausverkauft",
+      title: "Kleine Planänderung",
       mode: "incoming-call",
       place: "Am Telefon",
-      goal: "Will dir sagen, dass es keine Karten mehr gibt, und mit dir einen neuen Plan machen.",
+      goal: "Ihr wolltet heute Abend zusammen ins Kino. Will dir sagen, dass der Film ausverkauft ist, und mit dir einen neuen Plan für heute machen.",
       complication:
         "{Er|Sie} schlägt einen anderen Film vor, der erst um 21:45 Uhr anfängt, oder zusammen essen gehen. {Er|Sie} fragt, was dir lieber ist und wo ihr euch trefft.",
       learnerSituation:
         "Heute ist euer Kinoabend. Du ziehst gerade die Schuhe an, da ruft {name} an.",
-      mission: "The film is sold out. Decide what you do instead, and say where and when you meet.",
+      mission:
+        "Something's wrong with tonight's plan. Decide together what you do instead, and say where and when you meet.",
       teaser: "It's cinema night, and {name} calls just as you're leaving.",
       vocab: [
         ["ausverkauft", "sold out"],
@@ -235,7 +236,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} fragt, was du mitgebracht hast. Es gibt fast nur noch Würstchen aus Schweinefleisch. Dann will {er|sie}, dass du gleich beim Volleyball mitspielst, obwohl du gerade erst angekommen bist.",
       learnerSituation:
-        "Es ist Samstag, und du bist beim Grillen. Du kennst hier nur {name}. {Er|Sie} steht am Grill und winkt dir zu.",
+        "Es ist Samstag, und du bist beim Grillen. Du kennst hier nur {namen}. {Er|Sie} steht am Grill und winkt dir zu.",
       mission:
         "You made it. Talk to your host, find something you can eat, and decide about volleyball.",
       teaser: "It's Saturday, the grill is hot, and {name} is the only person you know.",
@@ -281,7 +282,7 @@ export const SEQUELS: Record<string, Sequel> = {
       learnerSituation:
         "Dein Fahrrad ist seit ein paar Tagen in der Werkstatt. Jetzt ruft {name} aus der Werkstatt dich an.",
       mission:
-        "Your bike is ready, but it's more expensive than you thought. Find out why, say what you think, and arrange when you pick it up.",
+        "Your bike is ready, but there's a catch. Find out what was done, say what you think of it, and arrange when you pick it up.",
       teaser: "{name} from the bike shop is calling. The good news first.",
       vocab: [
         ["die Schaltung", "gears"],
@@ -341,7 +342,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} kann einen 50-Euro-Schein nicht wechseln. {Er|Sie} schlägt vor, dass du noch etwas kaufst, oder dass du beim nächsten Mal bezahlst.",
       learnerSituation:
-        "Du bist wieder im Späti bei {name}. Beim letzten Mal war es mit dem Bezahlen schwierig, deshalb hast du heute Bargeld dabei: einen 50-Euro-Schein. Du möchtest eine Limo und Chips.",
+        "Du bist wieder im Späti bei {namen}. Beim letzten Mal war es mit dem Bezahlen schwierig, deshalb hast du heute Bargeld dabei: einen 50-Euro-Schein. Du möchtest eine Limo und Chips.",
       mission:
         "You've brought cash this time, but it's a 50. Find a way to pay that suits you both.",
       teaser: "This time you've brought cash. It should be easy.",
@@ -499,7 +500,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} fragt, ob du dich wirklich ausgeruht hast und was du genommen hast. {Er|Sie} möchte eine Blutprobe nehmen und schreibt dich bis Mittwoch krank. Ab wann du wieder Sport machen darfst, sagt {er|sie} nur, wenn du fragst.",
       learnerSituation:
-        "Es ist Montag. Du hustest immer noch und schläfst schlecht. Du sitzt wieder bei {name} im Sprechzimmer.",
+        "Es ist Montag. Du hustest immer noch und schläfst schlecht. Du sitzt wieder bei {namen} im Sprechzimmer.",
       mission:
         "You're not better yet. Describe what has changed, and ask what happens next and how long you should stay at home.",
       teaser: "It's Monday, and you're still coughing. Back to {name}.",
@@ -519,7 +520,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} fragt, ab welchem Tag du krank bist und ob dein Arbeitgeber schon Bescheid weiß. Für die Tage davor kann {er|sie} dich nur ausnahmsweise und höchstens drei Tage rückwirkend krankschreiben.",
       learnerSituation:
-        "Am nächsten Tag bist du noch einmal bei {name} in der Praxis. Es geht dir nicht besser, und mit der Krankschreibung ist noch nicht alles geklärt.",
+        "Am nächsten Tag bist du noch einmal bei {namen} in der Praxis. Es geht dir nicht besser, und mit der Krankschreibung ist noch nicht alles geklärt.",
       mission:
         "Say what's still missing, from which day you need it, and how you're feeling today.",
       teaser: "Back at the practice with {name}, because something is still missing.",
@@ -562,7 +563,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "Die Gruppe trifft sich dienstags und donnerstags schon um 8 Uhr, und du sollst ihn dann pünktlich bringen. {Er|Sie} fragt, welche Sprachen ihr zu Hause sprecht. Dass die Förderung nichts kostet, sagt {er|sie} nur, wenn du fragst.",
       learnerSituation:
-        "Beim letzten Mal war nicht genug Zeit. Heute sitzt du mit {name} im Büro der Kita, und ihr sprecht noch einmal über deinen Sohn. Du fängst morgens um 8 Uhr an zu arbeiten.",
+        "Beim letzten Mal war nicht genug Zeit. Heute sitzt du mit {namen} im Büro der Kita, und ihr sprecht noch einmal über deinen Sohn. Du fängst morgens um 8 Uhr an zu arbeiten.",
       mission:
         "Ask what the language support means for your son: when, how long, what it costs. Then say yes or no, and why.",
       teaser: "{name} would like to finish the talk you started, with more time.",
@@ -607,7 +608,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} bietet einen Tag mehr Homeoffice und eine Weiterbildung an. Über Geld spricht {er|sie} erst, wenn du belegst, was dein Projekt der Firma gebracht hat. Ein Kollege hat {ihm|ihr} gesagt, dass du dich woanders umschaust, und {er|sie} fragt danach.",
       learnerSituation:
-        "Einen Monat nach dem ersten Gespräch sitzt du wieder bei {name}. Dein Projekt hat der Firma inzwischen einen neuen Kunden gebracht.",
+        "Einen Monat nach dem ersten Gespräch sitzt du wieder bei {namen}. Dein Projekt hat der Firma inzwischen einen neuen Kunden gebracht.",
       mission:
         "A month later, with a better argument. Use it, and decide what you make of the offer.",
       teaser: "A month later {name} wants to talk again, and you have a new argument.",
@@ -650,7 +651,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "Dass du die einzelnen Rechnungen sehen darfst, gibt {er|sie} erst zu, wenn du darauf bestehst. Dann zeigt sich: Fast alles ist für zwölf Monate berechnet, obwohl du erst im Juni eingezogen bist. {Er|Sie} sagt, das sei ein Versehen.",
       learnerSituation:
-        "Am Telefon seid ihr nicht weitergekommen. Heute sitzt du bei {name} im Büro der Hausverwaltung, weil du die Belege zu deiner Abrechnung sehen willst.",
+        "Am Telefon seid ihr nicht weitergekommen. Heute sitzt du bei {namen} im Büro der Hausverwaltung, weil du die Belege zu deiner Abrechnung sehen willst.",
       mission:
         "You're there to see the actual invoices. Stay polite, don't settle for a summary, and get the correction in writing.",
       teaser: "The phone call led nowhere, so now you're sitting in {name}'s office.",
