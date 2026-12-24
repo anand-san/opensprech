@@ -616,6 +616,13 @@ describe("a conversation", () => {
       api(`/api/talks/${talk.id}/help`, post({}, ada.headers)),
     );
     expect(help.ideas).toHaveLength(3);
+    // Over is over: nothing more is asked of the model
+    await env.DB.prepare("UPDATE talk SET status = 'empty' WHERE id = ?").bind(talk.id).run();
+    for (const path of ["help", "translate", "translate?briefing"]) {
+      expect((await api(`/api/talks/${talk.id}/${path}`, post({}, ada.headers))).status, path).toBe(
+        409,
+      );
+    }
     expect(
       (await api(`/api/talks/${talk.id}`, { method: "DELETE", headers: ada.headers })).status,
     ).toBe(204);

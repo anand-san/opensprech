@@ -510,6 +510,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
   .post("/:id/help", rateLimit, async (c) => {
     const user = c.get("user");
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
+    if (row.status !== "active") throw over();
     const [turns, profile] = await Promise.all([
       loadTurns(env.DB, row.id),
       getProfile(env.DB, user.id),
@@ -548,6 +549,7 @@ Never suggest what ME has already said or asked, what contradicts it, or what th
   .post("/:id/translate", rateLimit, async (c) => {
     const user = c.get("user");
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
+    if (row.status !== "active") throw over();
     const [turns, profile] = await Promise.all([
       loadTurns(env.DB, row.id),
       getProfile(env.DB, user.id),

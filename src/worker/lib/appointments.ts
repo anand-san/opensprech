@@ -144,10 +144,10 @@ export async function saveOutcome(
   const [saved] = await db.batch([
     db
       .prepare(
-        `UPDATE appointment SET outcome = ?, missed = ?, answered_at = COALESCE(answered_at, ?)
+        `UPDATE appointment SET outcome = ?, missed = ?, answered_at = COALESCE(answered_at, ?), updated_at = ?
          WHERE id = ? AND user_id = ? AND updated_at = ?`,
       )
-      .bind(outcome, missed, now, id, userId, before.updated_at),
+      .bind(outcome, missed, now, now, id, userId, before.updated_at),
     // An earlier rehearsal was about something else
     ...(missed && missed !== before.missed
       ? [
