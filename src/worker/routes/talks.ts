@@ -313,6 +313,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
         words: (JSON.parse(row.words) as TalkWord[]).map((w) => w.de),
         turns,
         before: await saidBefore(env.DB, user.id, scene),
+        own: row.kind === "rehearsal",
         patience,
         rate,
       }),

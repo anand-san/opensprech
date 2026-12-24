@@ -26,15 +26,22 @@ export interface FoundCall {
   cost: number;
   /** Where a running call takes orders. */
   controlUrl: string | null;
+  /** The character, if it was saved for this call. */
+  assistantId: string | null;
 }
 
 export interface Vapi {
-  start(assistant: Assistant): Promise<{ id: string; url: string }>;
+  /**
+   * A deleted call loses what was said, but keeps the instructions it began with.
+   * If those say anything about the learner (`personal`), they're saved on their
+   * own for this one call, so they can be deleted too. That takes a second longer.
+   */
+  start(assistant: Assistant, personal: boolean): Promise<{ id: string; url: string }>;
   /** null: Vapi doesn't know it (any more). */
   find(id: string): Promise<FoundCall | null>;
   hangUp(controlUrl: string): Promise<void>;
-  /** Deletes the transcript and everything else Vapi kept. Only works once a call has ended. */
-  forget(id: string): Promise<void>;
+  /** Deletes what was said and what the character was told. Only works once a call has ended. */
+  forget(id: string, assistantId: string | null): Promise<void>;
 }
 
 const API = "https://api.vapi.ai";
@@ -79,23 +86,37 @@ async function ask(method: string, path: string, token: string, body?: unknown) 
 }
 
 export const realVapi: Vapi = {
-  async start(assistant) {
-    const token = await publicToken(secret("VAPI_PRIVATE_KEY"), env.VAPI_ORG_ID);
-    const call = await ask("POST", "/call/web", token, { assistant });
-    if (typeof call?.id !== "string" || typeof call.webCallUrl !== "string") {
-      throw new Error("Vapi started a call without an address");
+  async start(assistant, personal) {
+    const key = secret("VAPI_PRIVATE_KEY");
+    const saved = personal ? await ask("POST", "/assistant", key, assistant) : null;
+    if (personal && typeof saved?.id !== "string") throw new Error("Vapi saved no assistant");
+    try {
+      const token = await publicToken(key, env.VAPI_ORG_ID);
+      const call = await ask(
+        "POST",
+        "/call/web",
+        token,
+        saved ? { assistantId: saved.id } : { assistant },
+      );
+      if (typeof call?.id !== "string" || typeof call.webCallUrl !== "string") {
+        throw new Error("Vapi started a call without an address");
+      }
+      return { id: call.id, url: call.webCallUrl };
+    } catch (error) {
+      if (saved) await ask("DELETE", `/assistant/${String(saved.id)}`, key);
+      throw error;
     }
-    return { id: call.id, url: call.webCallUrl };
   },
   async find(id) {
     const call = await ask("GET", `/call/${id}`, secret("VAPI_PRIVATE_KEY"));
     if (!call) return null;
-    const { status, startedAt, endedAt, cost, monitor } = call as {
+    const { status, startedAt, endedAt, cost, monitor, assistantId } = call as {
       status?: string;
       startedAt?: string;
       endedAt?: string;
       cost?: number;
       monitor?: { controlUrl?: string };
+      assistantId?: string;
     };
     return {
       ended: status === "ended",
@@ -105,6 +126,7 @@ export const realVapi: Vapi = {
           : 0,
       cost: cost ?? 0,
       controlUrl: monitor?.controlUrl ?? null,
+      assistantId: assistantId ?? null,
     };
   },
   async hangUp(controlUrl) {
@@ -115,15 +137,17 @@ export const realVapi: Vapi = {
       signal: AbortSignal.timeout(10_000),
     });
   },
-  async forget(id) {
-    await ask("DELETE", `/call/${id}`, secret("VAPI_PRIVATE_KEY"));
+  async forget(id, assistantId) {
+    const key = secret("VAPI_PRIVATE_KEY");
+    if (assistantId) await ask("DELETE", `/assistant/${assistantId}`, key);
+    await ask("DELETE", `/call/${id}`, key);
   },
 };
 
 /** For tests and e2e: every call lasts 42 seconds. The browser's half is voice/line-fake.ts. */
 export const fakeVapi: Vapi = {
   start: async () => ({ id: `fake-${crypto.randomUUID()}`, url: "fake:" }),
-  find: async () => ({ ended: true, seconds: 42, cost: 0.06, controlUrl: null }),
+  find: async () => ({ ended: true, seconds: 42, cost: 0.06, controlUrl: null, assistantId: null }),
   hangUp: async () => {},
   forget: async () => {},
 };

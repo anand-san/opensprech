@@ -327,7 +327,8 @@ export async function goLive(
   user: Learner,
   talkId: string,
   timezone: string,
-  options: Omit<CallOptions, "seconds">,
+  /** own: the scene is made from what the learner told us. */
+  { own, ...options }: Omit<CallOptions, "seconds"> & { own: boolean },
 ): Promise<LiveAnswer> {
   const calls = vapi();
   if (!calls || !runsAsCall(options.scene)) return { url: null, reason: "off" };
@@ -342,7 +343,10 @@ export async function goLive(
     return { url: null, reason };
   }
   try {
-    const { id, url } = await calls.start(assistantFor({ ...options, seconds: reserved.seconds }));
+    const { id, url } = await calls.start(
+      assistantFor({ ...options, seconds: reserved.seconds }),
+      own || options.before !== "" || options.turns.length > 0,
+    );
     const note = () =>
       db.prepare("UPDATE live_call SET vapi_id = ? WHERE id = ?").bind(id, reserved.id).run();
     // Without this note nobody would count the call or delete it at Vapi. If it can't be
@@ -409,7 +413,7 @@ async function settleOne(
       return;
     }
     if (found.ended) {
-      await calls.forget(call.vapi_id);
+      await calls.forget(call.vapi_id, found.assistantId);
       // Even an unanswered call can be billed. Allow up to 12 cents a minute.
       const seconds = Math.max(found.seconds, Math.ceil((found.cost * 60) / 0.12));
       await close("seconds = ?, cost = ?", seconds, found.cost);

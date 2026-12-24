@@ -199,11 +199,36 @@ describe("the budget for live calls", () => {
       seconds: 0,
       cost: 0.0178,
       controlUrl: null,
+      assistantId: null,
     });
     const forget = vi.spyOn(fakeVapi, "forget");
     expect((await api(`/api/talks/${talk.id}`, { method: "DELETE", headers })).status).toBe(204);
     expect(forget).toHaveBeenCalledOnce();
     expect(await calls(user.id)).toMatchObject([{ seconds: 9, cost: 0.0178 }]);
+  });
+
+  it("tells Vapi apart what's personal, so it can be deleted", async () => {
+    const start = vi.spyOn(fakeVapi, "start");
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await goLive(headers, talk.id);
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), false);
+    // Picking up again: the character is told what was said so far
+    const turns = [
+      { position: 0, role: "partner", text: "Guten Tag!", seconds: null, thinking: null },
+      { position: 1, role: "learner", text: "Ich bin krank.", seconds: 2, thinking: 1 },
+    ];
+    expect((await api(`/api/talks/${talk.id}/turns`, put({ turns }, headers))).status).toBe(204);
+    await goLive(headers, talk.id);
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), true);
+    const own = await startTalk(headers, {
+      kind: "rehearsal",
+      situation: "I need to call my insurance about water damage in the kitchen",
+      mode: "outgoing-call",
+      pace: "patient",
+    });
+    await goLive(headers, own.id);
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), true);
   });
 
   it("limits starts in 24 hours even if nobody joins", async () => {
@@ -212,6 +237,7 @@ describe("the budget for live calls", () => {
       seconds: 0,
       cost: 0.0018,
       controlUrl: null,
+      assistantId: null,
     });
     for (const [headers, count] of [
       [await guestSession("198.51.100.78"), 3],
@@ -289,7 +315,13 @@ describe("the budget for live calls", () => {
     const { user, headers } = await signedInUser();
     const talk = await startTalk(headers);
     await goLive(headers, talk.id);
-    const running = { ended: false, seconds: 0, cost: 0, controlUrl: "https://vapi.test/control" };
+    const running = {
+      ended: false,
+      seconds: 0,
+      cost: 0,
+      controlUrl: "https://vapi.test/control",
+      assistantId: null,
+    };
     vi.spyOn(fakeVapi, "find").mockResolvedValueOnce(running);
     const hangUp = vi.spyOn(fakeVapi, "hangUp");
     await api(`/api/talks/${talk.id}/finish`, post({}, headers));
@@ -440,7 +472,7 @@ describe("what Vapi is asked for", () => {
     fetching.mockResolvedValueOnce(
       Response.json({ id: "c1", webCallUrl: "https://vapi.daily.co/x" }, { status: 201 }),
     );
-    expect(await realVapi.start(assistantFor(options))).toEqual({
+    expect(await realVapi.start(assistantFor(options), false)).toEqual({
       id: "c1",
       url: "https://vapi.daily.co/x",
     });
@@ -457,10 +489,38 @@ describe("what Vapi is asked for", () => {
       seconds: 96,
       cost: 0.1415,
       controlUrl: null,
+      assistantId: null,
     });
     fetching.mockResolvedValueOnce(new Response("{}", { status: 404 }));
     expect(await realVapi.find("c1")).toBeNull();
     fetching.mockResolvedValueOnce(new Response("no credit", { status: 402 }));
-    await expect(realVapi.start(assistantFor(options))).rejects.toThrow("402");
+    await expect(realVapi.start(assistantFor(options), false)).rejects.toThrow("402");
+  });
+
+  it("leaves nothing personal in what Vapi keeps of a call", async () => {
+    const asked: string[] = [];
+    let refuse = false;
+    const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = (input as string).replace("https://api.vapi.ai", "");
+      asked.push(
+        `${init?.method} ${path} ${/Du spielst/.test(init?.body as string) ? "told" : ""}`,
+      );
+      if (path === "/assistant") return Response.json({ id: "a1" }, { status: 201 });
+      if (refuse) return new Response("no credit", { status: 402 });
+      return Response.json({ id: "c1", webCallUrl: "https://x", assistantId: "a1" });
+    });
+    await realVapi.start(assistantFor(options), true);
+    expect(asked).toEqual(["POST /assistant told", "POST /call/web "]);
+    const { assistantId } = (await realVapi.find("c1"))!;
+    asked.length = 0;
+    await realVapi.forget("c1", assistantId);
+    expect(asked).toEqual(["DELETE /assistant/a1 ", "DELETE /call/c1 "]);
+    // Not even when the call never came about
+    asked.length = 0;
+    refuse = true;
+    fetching.mockClear();
+    await expect(realVapi.start(assistantFor(options), true)).rejects.toThrow("402");
+    expect(asked.at(-1)).toBe("DELETE /assistant/a1 ");
+    fetching.mockRestore();
   });
 });
