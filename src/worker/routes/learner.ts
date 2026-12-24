@@ -197,8 +197,10 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       activeDays: activity!.results[0]!.days as number,
       examPart: parts?.find((part) => !tried.includes(part.id))?.id ?? tried[0] ?? null,
       examRecorded: outcome!.results.length > 0,
-      appointments: (coming!.results as unknown as ComingUpRow[]).map((row) =>
-        toComingUp(row, profile.timezone),
+      appointments: await Promise.all(
+        (coming!.results as unknown as ComingUpRow[]).map((row) =>
+          toComingUp(row, profile.timezone),
+        ),
       ),
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };

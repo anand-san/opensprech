@@ -93,6 +93,10 @@ export const router = createBrowserRouter([
             ...lazy(PAGES.sheet),
           },
           {
+            path: "appointment/:id",
+            ...lazy(PAGES.appointment),
+          },
+          {
             path: "billing",
             ...lazy(PAGES.billing),
           },

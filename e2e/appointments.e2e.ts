@@ -1,4 +1,6 @@
 /** The real conversation behind a rehearsal: its date, the days around it, and how it went. */
+import { readFile } from "node:fs/promises";
+
 import { type Page, expect, test } from "@playwright/test";
 
 import type { Talk } from "@/shared/api.ts";
@@ -10,13 +12,14 @@ async function screenshot(page: Page, name: string) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(tooWide, `${name} is wider than the screen`).toBeLessThanOrEqual(0);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  // A dialog or a menu belongs to the screen, not to the page behind it
+  const open = (await page.getByRole("dialog").or(page.getByRole("menu")).count()) > 0;
+  if (!open) await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForTimeout(700);
   await page.screenshot({
     animations: "disabled",
     path: `test-results/e2e/screens/${test.info().project.name}/${name}.png`,
-    // A dialog belongs to the screen, not to the page behind it
-    fullPage: !(await page.getByRole("dialog").count()),
+    fullPage: !open,
   });
 }
 
@@ -109,6 +112,23 @@ test("a rehearsal with a date", async ({ page }) => {
   const real = page.getByRole("region", { name: "The real one" });
   await expect(real.getByText("Tomorrow, 10:30")).toBeVisible();
   await screenshot(page, "review-date");
+
+  // Into their own calendar, and from there to the sheet
+  await real.getByRole("button", { name: "Add to my calendar" }).click();
+  await expect(page.getByRole("menuitem", { name: "Google Calendar" })).toHaveAttribute(
+    "href",
+    /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&text=Anruf/,
+  );
+  await screenshot(page, "add-to-calendar");
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Apple or Outlook" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("opensprech.ics");
+  const event = (await readFile(await file.path(), "utf8")).replaceAll("\r\n ", "");
+  expect(event).toContain("SUMMARY:Anruf bei der Versicherung\r\n");
+  await page.goto(/^URL:(.*)\r$/m.exec(event)![1]!);
+  await expect(page).toHaveURL(new RegExp(`/app/talk/${id}/sheet$`));
+  await page.getByRole("link", { name: "Back to the review" }).click();
 
   // It moves, and Today follows
   await real.getByRole("button", { name: "Change" }).click();

@@ -17,6 +17,7 @@ import { loadSecrets } from "./lib/secrets.ts";
 import { loadSession, migrate, sameOrigin, secrets } from "./middleware.ts";
 import { appointmentRoutes } from "./routes/appointments.ts";
 import { billingRoutes } from "./routes/billing.ts";
+import { calendarRoutes } from "./routes/calendar.ts";
 import { configRoutes } from "./routes/config.ts";
 import { devRoutes } from "./routes/dev.ts";
 import { ingestRoutes } from "./routes/ingest.ts";
@@ -64,6 +65,7 @@ const api = new Hono<AppEnv>()
   .route("/scenes", sceneRoutes)
   .route("/talks", talkRoutes)
   .route("/appointments", appointmentRoutes)
+  .route("/calendar", calendarRoutes)
   .route("/cards", cardRoutes)
   .route("/words", wordRoutes)
   .route("/speech", speechRoutes)

@@ -10,6 +10,7 @@ import type {
   AppConfig,
   Billing,
   Card,
+  ComingUp,
   DrillResultInput,
   DueCards,
   ExamAttempt,
@@ -202,6 +203,7 @@ export const api = {
   dismiss: (id: string, wrong: string, undo = false) =>
     request<Talk>(`/talks/${id}/corrections`, post({ wrong, undo })),
   deleteTalk: (id: string) => request<void>(`/talks/${id}`, remove),
+  appointment: (id: string) => request<ComingUp>(`/appointments/${id}`),
   setAppointment: (input: AppointmentInput) =>
     request<Appointment>("/appointments", json("PUT", input)),
 

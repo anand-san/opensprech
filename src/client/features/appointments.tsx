@@ -9,6 +9,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  type ButtonProps,
   Card,
   DatePicker,
   Dialog,
@@ -25,12 +26,14 @@ import {
   Text,
 } from "@/design-system";
 import type { Appointment, ComingUp, Talk, Today } from "@/shared/api.ts";
+import { appointmentEvent } from "@/shared/calendar.ts";
 
 import { DateLeaf } from "../art/DateLeaf.tsx";
 import { AllowanceNote } from "../components/bits.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { daysBetween, inDays, whenText } from "../lib/dates.ts";
 import { practised, todayQuery } from "../lib/queries.ts";
+import { AddToCalendar } from "./calendar.tsx";
 import { StartError, useStartTalk } from "./scenes.tsx";
 
 export type When = Pick<Appointment, "day" | "time">;
@@ -159,6 +162,28 @@ function WhenForm({
   );
 }
 
+/** Nothing without a day, or when it's too late for that. */
+function Calendar({
+  today,
+  title,
+  appointment,
+  ...button
+}: {
+  today: Today;
+  title: string;
+  appointment: Appointment;
+} & Pick<ButtonProps, "variant" | "tone" | "size">) {
+  if (!hasDay(appointment) || appointment.over) return null;
+  const { id, day, time, file } = appointment;
+  return (
+    <AddToCalendar
+      event={appointmentEvent({ id, title, day, time }, today.profile.timezone, location.origin)}
+      file={file}
+      {...button}
+    />
+  );
+}
+
 /* ── on Today ──────────────────────────────────────────────────────────── */
 
 /** The one that leads: it's today or tomorrow. */
@@ -243,6 +268,16 @@ export function Soon({ today, appointment }: { today: Today; appointment: Dated<
           </Button>
         )}
         <Rehearse today={today} appointment={appointment} />
+        {appointment.day > today.day && (
+          <Calendar
+            today={today}
+            title={appointment.title}
+            appointment={appointment}
+            size="lg"
+            variant="plain"
+            tone="neutral"
+          />
+        )}
       </div>
       {talk === "over" && (
         <AllowanceNote allowance={today.allowance.talk} one="conversation" many="conversations" />
@@ -323,13 +358,18 @@ export function TheRealOne({ talk }: { talk: Talk }) {
               : "Add the date, and your sheet is on your first page the day before."}
           </Text>
         </div>
-        <Button
-          variant={when.day ? "plain" : "tinted"}
-          tone={when.day ? "neutral" : "accent"}
-          onClick={() => setChanging(true)}
-        >
-          {when.day ? "Change" : "Add the date"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+          {talk.appointment && (
+            <Calendar today={today} title={talk.briefing.title} appointment={talk.appointment} />
+          )}
+          <Button
+            variant={when.day ? "plain" : "tinted"}
+            tone={when.day ? "neutral" : "accent"}
+            onClick={() => setChanging(true)}
+          >
+            {when.day ? "Change" : "Add the date"}
+          </Button>
+        </div>
       </Card>
       <WhenDialog
         talkId={talk.id}

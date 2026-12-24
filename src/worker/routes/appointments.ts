@@ -1,6 +1,7 @@
 /**
  * The real conversations people rehearse for.
  *
+ * GET /api/appointments/:id
  * PUT /api/appointments   when it is, for the rehearsal it belongs to; day null: no date
  */
 import { env } from "cloudflare:workers";
@@ -8,7 +9,7 @@ import { Hono } from "hono";
 
 import { appointmentSchema } from "@/shared/schemas.ts";
 
-import { setWhen, whenOf } from "../lib/appointments.ts";
+import { loadComingUp, setWhen, whenOf } from "../lib/appointments.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile } from "../lib/learner.ts";
 import { loadTalk } from "../lib/talks.ts";
@@ -17,6 +18,11 @@ import type { AuthedEnv } from "../types.ts";
 
 export const appointmentRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
+  .get("/:id", async (c) => {
+    const userId = c.get("user").id;
+    const { timezone } = await getProfile(env.DB, userId);
+    return c.json(await loadComingUp(env.DB, userId, c.req.param("id"), timezone));
+  })
   .put("/", rateLimit, async (c) => {
     const userId = c.get("user").id;
     const { talkId, ...input } = await parseJson(c.req.raw, appointmentSchema);

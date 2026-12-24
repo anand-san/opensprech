@@ -149,7 +149,6 @@ describe("an appointment", () => {
       ...talk.appointment,
       title: talk.briefing.title,
       mode: "outgoing-call",
-      place: talk.briefing.place,
       talkId: talk.id,
       talk: "fresh",
       sheetId: null,

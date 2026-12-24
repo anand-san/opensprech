@@ -1,6 +1,7 @@
 /** The real conversation behind a rehearsal: when it is, and what belongs to it. */
 import type { Appointment, ComingUp, SceneMode } from "@/shared/api.ts";
 
+import { calendarPath } from "./calendar.ts";
 import { HttpError } from "./errors.ts";
 import { addDays, localDay } from "./learner.ts";
 import type { TalkRow } from "./talks.ts";
@@ -59,11 +60,12 @@ export function whenOf(
   return { day, time: time ?? null };
 }
 
-const toAppointment = (row: AppointmentRow, timezone: string): Appointment => ({
+const toAppointment = async (row: AppointmentRow, timezone: string): Promise<Appointment> => ({
   id: row.id,
   day: row.day,
   time: row.time,
   over: isOver(row, timezone),
+  file: await calendarPath("appointment", row.id),
   outcome: row.outcome,
   missed: row.missed,
 });
@@ -73,7 +75,7 @@ export async function loadAppointment(db: D1Database, userId: string, id: string
     .prepare("SELECT * FROM appointment WHERE id = ? AND user_id = ?")
     .bind(id, userId)
     .first<AppointmentRow>();
-  if (!row) throw new HttpError(404, "not_found", "That appointment doesn't exist.");
+  if (!row) throw new HttpError(404, "not_found", "This appointment isn't here any more.");
   return row;
 }
 
@@ -187,19 +189,21 @@ export const forgetAppointment = (db: D1Database, userId: string, id: string) =>
     .bind(id, userId),
 ];
 
-/** What Today shows, the next one first: today's and later ones, and those we'd ask about. */
-export function comingUp(db: D1Database, userId: string, day: string) {
-  return db
-    .prepare(
-      `SELECT a.*, t.id AS talk_id, t.title, json_extract(t.scene, '$.mode') AS mode,
-         json_extract(t.scene, '$.place') AS place,
+/** With what there is to open for it. */
+const WITH_TALKS = `SELECT a.*, t.id AS talk_id, t.title, json_extract(t.scene, '$.mode') AS mode,
          CASE WHEN t.status != 'active' THEN 'over'
            WHEN EXISTS (SELECT 1 FROM turn WHERE talk_id = t.id AND role = 'learner') THEN 'begun'
            ELSE 'fresh' END AS talk,
          (SELECT id FROM talk WHERE appointment_id = a.id AND status = 'done' AND review IS NOT NULL
           ORDER BY started_at DESC LIMIT 1) AS sheet_id
        FROM appointment AS a JOIN talk AS t ON t.id =
-         (SELECT id FROM talk WHERE appointment_id = a.id ORDER BY started_at DESC LIMIT 1)
+         (SELECT id FROM talk WHERE appointment_id = a.id ORDER BY started_at DESC LIMIT 1)`;
+
+/** What Today shows, the next one first: today's and later ones, and those we'd ask about. */
+export function comingUp(db: D1Database, userId: string, day: string) {
+  return db
+    .prepare(
+      `${WITH_TALKS}
        WHERE a.user_id = ? AND a.outcome IS NULL AND a.day >= ?
        ORDER BY a.day, COALESCE(a.time, '~') LIMIT 20`,
     )
@@ -211,16 +215,28 @@ export type ComingUpRow = AppointmentRow & {
   talk: ComingUp["talk"];
   title: string;
   mode: SceneMode;
-  place: string;
   sheet_id: string | null;
 };
 
-export const toComingUp = (row: ComingUpRow, timezone: string): ComingUp => ({
-  ...toAppointment(row, timezone),
+export const toComingUp = async (row: ComingUpRow, timezone: string): Promise<ComingUp> => ({
+  ...(await toAppointment(row, timezone)),
   title: row.title,
   mode: row.mode,
-  place: row.place,
   talkId: row.talk_id,
   talk: row.talk,
   sheetId: row.sheet_id,
 });
+
+export async function loadComingUp(
+  db: D1Database,
+  userId: string,
+  id: string,
+  timezone: string,
+): Promise<ComingUp> {
+  const row = await db
+    .prepare(`${WITH_TALKS} WHERE a.user_id = ? AND a.id = ?`)
+    .bind(userId, id)
+    .first<ComingUpRow>();
+  if (!row) throw new HttpError(404, "not_found", "This appointment isn't here any more.");
+  return toComingUp(row, timezone);
+}

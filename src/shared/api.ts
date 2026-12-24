@@ -228,6 +228,8 @@ export interface Appointment {
   time: string | null;
   /** Its time has come and gone. */
   over: boolean;
+  /** Where its calendar file is, for two days. */
+  file: string;
   /** How it went. null: they haven't said. */
   outcome: "german" | "partly" | "english" | null;
   /** What they didn't understand there, in their own words. */
@@ -237,7 +239,6 @@ export interface Appointment {
 export interface ComingUp extends Appointment {
   title: string;
   mode: SceneMode;
-  place: string;
   /** Its latest rehearsal: not started, left in the middle, or over. */
   talkId: string;
   talk: "fresh" | "begun" | "over";
