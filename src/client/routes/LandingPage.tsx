@@ -43,10 +43,16 @@ const RehearseDialog = lazy(async () => {
   return { default: RehearseDialog };
 });
 
-type Start = ReturnType<typeof useGuestTalk>;
+interface Ways {
+  start: ReturnType<typeof useGuestTalk>;
+  tapped: string | undefined;
+  onTap: (what: string) => void;
+}
 
 export function LandingPage() {
   const start = useGuestTalk();
+  // What was tapped last, a door's label or a person's scene: the answer belongs there
+  const [tapped, setTapped] = useState<string>();
   // The dialog keeps its words while it closes
   const [rehearsal, setRehearsal] = useState<{ open: boolean; situation: string }>();
   const rehearse = (situation = "") => setRehearsal({ open: true, situation });
@@ -57,8 +63,8 @@ export function LandingPage() {
   }, []);
   return (
     <PublicPage>
-      <Hero start={start} rehearse={rehearse} />
-      <People start={start} />
+      <Hero start={start} tapped={tapped} onTap={setTapped} rehearse={rehearse} />
+      <People start={start} tapped={tapped} onTap={setTapped} />
       <Rehearse limited={start.limit !== null} rehearse={rehearse} />
       <Remembered />
       <Letters />
@@ -100,7 +106,7 @@ function Section({
   );
 }
 
-function Hero({ start, rehearse }: { start: Start; rehearse: () => void }) {
+function Hero(props: Ways & { rehearse: () => void }) {
   return (
     <Section className="grid gap-x-16 gap-y-8 pt-3 pb-14 md:grid-cols-[1.05fr_1fr] md:pt-10">
       <div className="@container flex flex-col justify-center gap-5 md:gap-9">
@@ -110,7 +116,7 @@ function Hero({ start, rehearse }: { start: Start; rehearse: () => void }) {
             <span className="font-medium text-ink">{FRONT_PAGE.what}</span> {FRONT_PAGE.how}
           </Text>
         </div>
-        <Doors start={start} rehearse={rehearse} />
+        <Doors {...props} />
       </div>
       <LiveDemo />
     </Section>
@@ -146,11 +152,10 @@ const DOORS: { label: string; to: { sceneId: string } | { exam: "theirs" } }[] =
 ];
 
 /** No sign-up in the way: one tap, and you're reading what it's about. */
-function Doors({ start, rehearse }: { start: Start; rehearse: () => void }) {
+function Doors({ start, tapped, onTap, rehearse }: Ways & { rehearse: () => void }) {
   const { data: session } = authClient.useSession();
   const account = session && !session.user.isAnonymous;
   const message = useRef<HTMLDivElement>(null);
-  const [tapped, setTapped] = useState<string>();
   // The people further down are gone then, and with them the place that was tapped
   const turnedAway = start.isError && start.limit !== null;
   useEffect(() => {
@@ -158,7 +163,7 @@ function Doors({ start, rehearse }: { start: Start; rehearse: () => void }) {
   }, [turnedAway]);
 
   function open({ label, to }: (typeof DOORS)[number]) {
-    setTapped(label);
+    onTap(label);
     start.mutate(to);
   }
 
@@ -182,6 +187,7 @@ function Doors({ start, rehearse }: { start: Start; rehearse: () => void }) {
             </Button>
           )}
         </div>
+        {start.error && messageOf(start.error) !== start.limit && <Trouble error={start.error} />}
       </div>
     );
   }
@@ -222,7 +228,9 @@ function Doors({ start, rehearse }: { start: Start; rehearse: () => void }) {
           </Text>
         )}
       </div>
-      {start.error && tapped && <Trouble error={start.error} />}
+      {start.error && DOORS.some((each) => each.label === tapped) && (
+        <Trouble error={start.error} />
+      )}
     </div>
   );
 }
@@ -248,8 +256,7 @@ function Trouble({ error }: { error: Error }) {
 }
 
 /** The faces behind the doors, and two easier ones to begin with. */
-function People({ start }: { start: Start }) {
-  const [tapped, setTapped] = useState<string>();
+function People({ start, tapped, onTap }: Ways) {
   if (start.limit) return null;
   return (
     <Section className="flex flex-col gap-6 pt-6 md:gap-8 md:pt-10">
@@ -262,7 +269,9 @@ function People({ start }: { start: Start }) {
           or typed.
         </Text>
       </div>
-      {start.error && tapped && <Trouble error={start.error} />}
+      {start.error && DOORSTEP.some((each) => each.sceneId === tapped) && (
+        <Trouble error={start.error} />
+      )}
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
         {DOORSTEP.map(({ sceneId, level, person, title, text }) => {
           const starting = start.isPending && tapped === sceneId;
@@ -273,7 +282,7 @@ function People({ start }: { start: Start }) {
                 disabled={start.isPending}
                 aria-busy={starting}
                 onClick={() => {
-                  setTapped(sceneId);
+                  onTap(sceneId);
                   start.mutate({ sceneId });
                 }}
                 className={cn(
