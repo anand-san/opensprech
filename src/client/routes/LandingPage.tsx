@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
 
 import {
@@ -106,10 +106,16 @@ function Hero() {
 /** No sign-up in the way: pick a person, start talking. */
 function TalkNow() {
   const start = useGuestTalk();
+  const message = useRef<HTMLDivElement>(null);
+  // Much shorter than the three people it replaces: without this it's off the screen
+  const turnedAway = start.isError && !!start.limit;
+  useEffect(() => {
+    if (turnedAway) message.current?.scrollIntoView({ block: "center" });
+  }, [turnedAway]);
   if (start.limit) {
     return (
       <Section id="talk">
-        <div className="flex flex-col items-start gap-3" role="status">
+        <div ref={message} className="flex flex-col items-start gap-3" role="status">
           <Text variant="title-2">{start.limit}</Text>
           <Button asChild size="lg">
             <Link to="/sign-in">Sign in for free</Link>
@@ -198,8 +204,9 @@ function Remembered() {
           Two days later, she calls back
         </Text>
         <Text tone="secondary">
-          Fifteen stories go on. The person remembers what you said, and what happens next depends
-          on how you did. Got your appointment? It moves. Hung up too early? They have questions.
+          More than twenty stories go on. The person remembers what you said, and what happens next
+          depends on how you did. Got your appointment? It moves. Hung up too early? They have
+          questions.
         </Text>
       </div>
       <SecondCall />

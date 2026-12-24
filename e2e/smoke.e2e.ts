@@ -118,6 +118,14 @@ test("public pages", async ({ page }) => {
     await screenshot(page, "check-limit");
     // This test expects a 403 from the mocked limit.
     expect(errors.pop()).toContain("403");
+    // The people are gone then, and the page is shorter
+    await page.goto("/");
+    await page
+      .getByRole("button", { name: /Start talking/ })
+      .last()
+      .click();
+    await expect(page.getByRole("link", { name: "Sign in for free" })).toBeInViewport();
+    expect(errors.pop()).toContain("403");
   }
 
   await page.goto("/privacy");
