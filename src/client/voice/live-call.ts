@@ -18,7 +18,7 @@ export interface LiveCallOptions {
   dial: Dial;
   save: (turns: LiveTurn[]) => Promise<unknown>;
   /** The line broke. What was said is saved; somebody else has to carry on. */
-  dropped: () => void;
+  dropped: (input: ConversationState["input"]) => void;
   onLoudness?: (level: number) => void;
   /** auto: the microphone is open throughout. button: only while the learner says so. */
   turnsEnd: "auto" | "button";
@@ -530,6 +530,10 @@ export class LiveCall implements Talking {
     void this.handOver();
   }
 
+  get fallbackInput() {
+    return this.state.muted ? "text" : this.state.input;
+  }
+
   /** The next reply needs the whole transcript, even after a long outage. */
   private async handOver() {
     try {
@@ -540,7 +544,7 @@ export class LiveCall implements Talking {
       this.after("save", 5, () => void this.handOver());
       return;
     }
-    if (!this.closed && this.state.phase !== "over") this.options.dropped();
+    if (!this.closed && this.state.phase !== "over") this.options.dropped(this.fallbackInput);
   }
 
   end() {
