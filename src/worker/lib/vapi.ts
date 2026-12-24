@@ -158,7 +158,11 @@ export const realVapi: Vapi = {
       | { id: string; name?: string }[]
       | null;
     for (const { id, name } of found ?? []) {
-      if (name === ONE_CALL) await ask("DELETE", `/assistant/${id}`, key);
+      if (name !== ONE_CALL) continue;
+      // One that can't be deleted mustn't keep the others
+      await ask("DELETE", `/assistant/${id}`, key).catch((error: unknown) =>
+        console.error("A saved character couldn't be deleted", error),
+      );
     }
   },
 };

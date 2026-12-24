@@ -549,16 +549,20 @@ describe("what Vapi is asked for", () => {
     // Whatever went wrong, the hourly run finds what's left, and nothing of anybody else's
     fetching.mockImplementation(async (input, init) => {
       asked.push(`${init?.method} ${(input as string).replace("https://api.vapi.ai", "")}`);
+      if (init?.method === "DELETE") return new Response("busy", { status: 429 });
       return Response.json([
         { id: "a2", name: assistantFor(options).name },
         { id: "a3", name: "Pizza hotline" },
+        { id: "a4", name: assistantFor(options).name },
       ]);
     });
     asked.length = 0;
+    vi.spyOn(console, "error").mockImplementation(() => {});
     await realVapi.sweep("2026-12-24T00:00:00.000Z");
     expect(asked).toEqual([
       "GET /assistant?limit=100&createdAtLt=2026-12-24T00%3A00%3A00.000Z",
       "DELETE /assistant/a2",
+      "DELETE /assistant/a4",
     ]);
     fetching.mockRestore();
   });
