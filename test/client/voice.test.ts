@@ -6,7 +6,7 @@ import {
   type TurnRequest,
 } from "@/client/voice/conversation.ts";
 import { Ears, type EarsEvent } from "@/client/voice/ears.ts";
-import { MicError, type MicHandlers } from "@/client/voice/mic.ts";
+import { MicError, type MicHandlers, Recent } from "@/client/voice/mic.ts";
 import { takeSentences } from "@/client/voice/speaker.ts";
 import { pitchFor, quality, voiceFor } from "@/client/voice/voices.ts";
 import { downsample, toWav } from "@/client/voice/wav.ts";
@@ -28,6 +28,38 @@ function play(ears: Ears, parts: [seconds: number, level: number][]) {
   return noticed;
 }
 const ears = (patience = 1) => new Ears({ patience, blockSeconds: BLOCK });
+
+describe("what the microphone picked up on a call", () => {
+  it("keeps half a minute, and nothing while it's off", async () => {
+    vi.useFakeTimers();
+    const recent = new Recent(16_000);
+    const pass = (seconds: number, level: number) => {
+      for (let i = 0; i < seconds * 10; i++) {
+        vi.advanceTimersByTime(100);
+        recent.add(new Float32Array(1600).fill(level));
+      }
+    };
+    const levels = async (wav: Blob | null) => {
+      const samples = new Int16Array(await wav!.slice(44).arrayBuffer());
+      return { seconds: samples.length / 16_000, all: new Set(samples) };
+    };
+    const start = Date.now();
+    expect(recent.between(0, Date.now())).toBeNull();
+    pass(2, 0.5);
+    recent.paused = true;
+    pass(2, 0.25);
+    recent.paused = false;
+    pass(2, 0.5);
+    const kept = await levels(recent.between(start, Date.now()));
+    expect(kept.seconds).toBeCloseTo(4, 1);
+    expect(kept.all.size).toBe(1);
+    expect((await levels(recent.between(start + 5000, Date.now()))).seconds).toBeCloseTo(1, 0);
+    expect(recent.between(start + 2050, start + 3950)).toBeNull();
+    pass(60, 0.5);
+    expect((await levels(recent.between(0, Date.now()))).seconds).toBeCloseTo(28, 0);
+    vi.useRealTimers();
+  });
+});
 
 describe("hearing a turn", () => {
   it("starts with speech and ends after the silence it was told to wait for", () => {

@@ -181,6 +181,9 @@ export const api = {
   goLive: (id: string, input: GoLiveInput) => request<LiveAnswer>(`/talks/${id}/live`, post(input)),
   saveTurns: (id: string, turns: LiveTurnsInput["turns"]) =>
     request<void>(`/talks/${id}/turns`, json("PUT", { turns })),
+  /** A sentence of a live call that the line lost. "": nobody said anything. */
+  listenAgain: async (id: string, wav: Blob) =>
+    (await request<{ text: string }>(`/talks/${id}/listen`, blob(wav))).text,
   finishTalk: (id: string) => request<Talk>(`/talks/${id}/finish`, post()),
   /** "I didn't say that", or taking that back. */
   dismiss: (id: string, wrong: string, undo = false) =>

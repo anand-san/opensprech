@@ -46,9 +46,65 @@ export async function openMicrophone(): Promise<MediaStream> {
   }
 }
 
-/** Reports how loud a microphone is, 0 to 1, until it's stopped. */
-export function watchLevel(stream: MediaStream, onLevel: (level: number) => void): () => void {
+/** Hands over everything a microphone picks up, in blocks of 32 ms. */
+async function tap(
+  context: AudioContext,
+  stream: MediaStream,
+  onBlock: (samples: Float32Array) => void,
+): Promise<void> {
+  await context.audioWorklet.addModule("/mic-worklet.js");
+  const node = new AudioWorkletNode(context, "mic");
+  node.port.onmessage = (event: MessageEvent<Float32Array>) => onBlock(event.data);
+  context.createMediaStreamSource(stream).connect(node);
+  // Without a destination some browsers never run the worklet; silence keeps it going
+  const silence = context.createGain();
+  silence.gain.value = 0;
+  node.connect(silence).connect(context.destination);
+}
+
+const asWav = (blocks: Float32Array[], rate: number): Blob => {
+  const all = new Float32Array(blocks.reduce((sum, b) => sum + b.length, 0));
+  let at = 0;
+  for (const b of blocks) {
+    all.set(b, at);
+    at += b.length;
+  }
+  return toWav(downsample(all, rate, RATE));
+};
+
+/** The last half minute of a call, in memory only, in case the line loses a sentence. */
+export class Recent {
+  private blocks: { at: number; samples: Float32Array }[] = [];
+  /** With the microphone off, nothing is kept. */
+  paused = false;
+
+  constructor(private rate: number) {}
+
+  add(samples: Float32Array) {
+    if (this.paused) return;
+    const at = Date.now();
+    this.blocks.push({ at, samples });
+    while (at - this.blocks[0]!.at > MAX_SECONDS * 1000) this.blocks.shift();
+  }
+
+  /** null: nothing was kept. */
+  between(from: number, until: number): Blob | null {
+    const kept = this.blocks
+      .filter((block) => block.at >= from && block.at <= until)
+      .map((block) => block.samples);
+    return kept.length ? asWav(kept, this.rate) : null;
+  }
+}
+
+/** Follows a microphone that somebody else uses: how loud it is, 0 to 1, and what it picked up. */
+export function watch(
+  stream: MediaStream,
+  onLevel: (level: number) => void,
+): { recent: Recent; stop: () => void } {
   const context = new AudioContext();
+  const recent = new Recent(context.sampleRate);
+  // Without it the call works too. Then they ask "Wie bitte?"
+  tap(context, stream, (samples) => recent.add(samples)).catch(() => {});
   const analyser = context.createAnalyser();
   analyser.fftSize = 1024;
   context.createMediaStreamSource(stream).connect(analyser);
@@ -57,10 +113,13 @@ export function watchLevel(stream: MediaStream, onLevel: (level: number) => void
     analyser.getFloatTimeDomainData(samples);
     onLevel(Math.min(1, loudness(samples) * LOUDEST));
   }, 50);
-  return () => {
-    clearInterval(timer);
-    onLevel(0);
-    void context.close();
+  return {
+    recent,
+    stop: () => {
+      clearInterval(timer);
+      onLevel(0);
+      void context.close();
+    },
   };
 }
 
@@ -85,22 +144,15 @@ export class Mic {
     if (typeof AudioWorkletNode === "undefined") throw new MicError("unsupported");
     const stream = await openMicrophone();
     const context = new AudioContext();
+    const mic = new Mic(context, stream, handlers, patience);
     try {
-      await context.audioWorklet.addModule("/mic-worklet.js");
+      await tap(context, stream, (samples) => mic.block(samples));
       if (context.state === "suspended") await context.resume();
     } catch {
       for (const track of stream.getTracks()) track.stop();
       void context.close();
       throw new MicError("unsupported");
     }
-    const mic = new Mic(context, stream, handlers, patience);
-    const node = new AudioWorkletNode(context, "mic");
-    node.port.onmessage = (event: MessageEvent<Float32Array>) => mic.block(event.data);
-    context.createMediaStreamSource(stream).connect(node);
-    // Without a destination some browsers never run the worklet; silence keeps it going
-    const silence = context.createGain();
-    silence.gain.value = 0;
-    node.connect(silence).connect(context.destination);
     return mic;
   }
 
@@ -182,16 +234,9 @@ export class Mic {
   private deliver(more: boolean) {
     const blocks = this.taking;
     this.taking = [];
-    const length = blocks.reduce((sum, b) => sum + b.length, 0);
-    const all = new Float32Array(length);
-    let at = 0;
-    for (const b of blocks) {
-      all.set(b, at);
-      at += b.length;
-    }
     this.handlers.onLevel?.(0);
     this.handlers.onTurn({
-      wav: toWav(downsample(all, this.context.sampleRate, RATE)),
+      wav: asWav(blocks, this.context.sampleRate),
       thinking: this.thinking,
       more,
     });

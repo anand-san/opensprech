@@ -173,13 +173,33 @@ describe("a live call", () => {
       expect(told).toEqual([]);
     });
 
-    it("still notices a lost sentence when the last answer is written down late", async () => {
+    it.each([0, 400])(
+      "still notices a lost sentence when the last answer is written down late (%i ms)",
+      async (thinking) => {
+        const { call, on, partner, told } = await stage();
+        await partner("Was kann ich für Sie tun?");
+        await vi.advanceTimersByTimeAsync(thinking);
+        on({ type: "speech", role: "learner", on: true });
+        await speak(call, 0.2);
+        on({ type: "heard", role: "partner", text: "Was kann ich für", final: false });
+        await speak(call, 0.5);
+        on({ type: "heard", role: "partner", text: "Was kann ich für Sie tun?", final: true });
+        await speak(call, 1);
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(told).toEqual(["says: Wie bitte?"]);
+      },
+    );
+
+    it("notices it, too, when the line didn't even notice a voice", async () => {
       const { call, on, partner, told } = await stage();
       await partner("Was kann ich für Sie tun?");
+      await vi.advanceTimersByTimeAsync(200);
+      on({ type: "heard", role: "partner", text: "Was kann ich für", final: false });
+      await vi.advanceTimersByTimeAsync(500);
       on({ type: "heard", role: "partner", text: "Was kann ich für Sie tun?", final: true });
-      for (let i = 0; i < 30; i++) call.hears(0.5);
-      await vi.advanceTimersByTimeAsync(11_000);
-      expect(told).toContain("says: Wie bitte?");
+      await speak(call, 2);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(told).toEqual(["says: Wie bitte?"]);
     });
 
     it("also postpones the longer wait for a reply while the learner continues", async () => {
@@ -209,6 +229,125 @@ describe("a live call", () => {
       await vi.advanceTimersByTimeAsync(11_000);
       expect(typed.told).toEqual(["learner: Die Heizung.!"]);
       expect(typed.call.getState().phase).toBe("listening");
+    });
+
+    describe("and somebody can listen to it again", () => {
+      const again = async (words: string, options: Partial<LiveCallOptions> = {}) => {
+        const listenAgain = vi.fn(async (_from: number, _until: number) => {
+          await new Promise((done) => setTimeout(done, 1000));
+          return words;
+        });
+        const line = await stage({ listenAgain, ...options });
+        await line.partner("Bar oder mit Karte?");
+        return { ...line, listenAgain };
+      };
+
+      it("answers a short sentence that never arrived", async () => {
+        const { call, said, told, listenAgain, server } = await again("Mit Karte, bitte.");
+        await speak(call, 1, 0.01);
+        const began = Date.now();
+        await speak(call, 0.8);
+        await speak(call, 4.5, 0.01);
+        expect(listenAgain).toHaveBeenCalledTimes(1);
+        const [from, until] = listenAgain.mock.calls[0]!;
+        expect(from).toBeGreaterThan(began - 700);
+        expect(from).toBeLessThan(began);
+        expect(until - began).toBeGreaterThan(900);
+        expect(until - began).toBeLessThan(1500);
+        expect(told).toEqual(["learner: Mit Karte, bitte.!"]);
+        expect(said()).toEqual(["p: Bar oder mit Karte?", "l: Mit Karte, bitte."]);
+        expect(call.getState().phase).toBe("thinking");
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(server.get(1)).toMatchObject({ text: "Mit Karte, bitte.", thinking: 1 });
+        expect(server.get(1)!.seconds).toBeCloseTo(0.8, 0);
+      });
+
+      it("asks when it was a sentence nobody can make out, but not after a cough", async () => {
+        const cough = await again("");
+        await speak(cough.call, 0.4);
+        await speak(cough.call, 6, 0.01);
+        expect(cough.listenAgain).toHaveBeenCalledTimes(1);
+        expect(cough.told).toEqual([]);
+        expect(cough.call.getState().phase).toBe("listening");
+        const mumbled = await again("");
+        await speak(mumbled.call, 2);
+        await speak(mumbled.call, 4.5, 0.01);
+        expect(mumbled.told).toEqual(["says: Wie bitte?"]);
+        for (const listenAgain of [
+          () => Promise.reject(new Error("offline")),
+          () => new Promise<string>((done) => setTimeout(() => done("Mit Karte."), 14_000)),
+        ]) {
+          const late = await again("", { listenAgain });
+          await speak(late.call, 0.8);
+          await speak(late.call, 9, 0.01);
+          expect(late.told).toEqual(["says: Wie bitte?"]);
+          await speak(late.call, 9, 0.01);
+          expect(late.said()).toEqual(["p: Bar oder mit Karte?"]);
+        }
+      });
+
+      it("listens once to the same sound, and has a goodbye answered with one", async () => {
+        const { call, on, told, listenAgain } = await again("Nein danke. Tschüss!");
+        on({ type: "speech", role: "learner", on: true });
+        await speak(call, 1.5);
+        on({ type: "speech", role: "learner", on: false });
+        await speak(call, 2.9, 0.01);
+        on({ type: "speech", role: "learner", on: true });
+        on({ type: "speech", role: "learner", on: false });
+        await speak(call, 6, 0.01);
+        expect(listenAgain).toHaveBeenCalledTimes(1);
+        expect(told).toEqual(["learner: Nein danke. Tschüss!", "aside: (geht)!"]);
+      });
+
+      it.each([
+        { type: "heard", role: "learner", text: "Mit Karte.", final: true },
+        { type: "plans", turn: 1, text: "Gut." },
+      ] as const)("drops what it finds when the line wakes up after all ($type)", async (event) => {
+        const { call, told, on, listenAgain, said } = await again("Mit Karte, bitte.");
+        await speak(call, 1.5);
+        await speak(call, 3.4, 0.01);
+        expect(listenAgain).toHaveBeenCalledTimes(1);
+        on(event);
+        await speak(call, 3, 0.01);
+        expect(told).toEqual([]);
+        expect(said().filter((line) => line.startsWith("l: "))).toHaveLength(
+          event.type === "heard" ? 1 : 0,
+        );
+      });
+
+      it("only listens to the part that's missing, and adds it to the rest", async () => {
+        const { call, on, learner, said, listenAgain } = await again("Und ein Brot.");
+        await learner("Mit Karte, bitte.");
+        const heard = Date.now();
+        await speak(call, 1);
+        await speak(call, 4.5, 0.01);
+        expect(listenAgain.mock.calls[0]![0]).toBeGreaterThanOrEqual(heard - 450);
+        expect(said().at(-1)).toBe("l: Mit Karte, bitte. Und ein Brot.");
+        on({ type: "over", dropped: false });
+      });
+
+      it("doesn't have them answered while they're still speaking", async () => {
+        const { call, told } = await again("Ich möchte");
+        await speak(call, 1.5);
+        await speak(call, 3.5, 0.01);
+        await speak(call, 1);
+        expect(told).toEqual(["learner: Ich möchte"]);
+      });
+
+      it("works by hand, and never while typing", async () => {
+        const byHand = await again("Mit Karte.", { turnsEnd: "button" });
+        byHand.call.toggleTalking();
+        await speak(byHand.call, 0.8);
+        byHand.call.toggleTalking();
+        await speak(byHand.call, 4.5, 0.01);
+        expect(byHand.told).toEqual(["learner: Mit Karte.!"]);
+        const typing = await again("Mit Karte.");
+        await speak(typing.call, 1.5);
+        await speak(typing.call, 3.4, 0.01);
+        await typing.call.setInput("text");
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(typing.told).toEqual([]);
+      });
     });
 
     it("leaves a quiet room, a cough and a sentence that arrives alone", async () => {

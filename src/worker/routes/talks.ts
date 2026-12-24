@@ -325,12 +325,18 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const { turns } = await parseJson(c.req.raw, liveTurnsSchema).catch(turnError);
     const row = await loadTalk(env.DB, c.get("user").id, c.req.param("id"));
     if (row.status !== "active") throw over();
-    const call = await env.DB.prepare("SELECT 1 FROM live_call WHERE talk_id = ? LIMIT 1")
-      .bind(row.id)
-      .first();
-    if (!call) throw new HttpError(409, "no_call", "There is no call to write down.");
+    await mustHaveCall(row.id);
     await saveLiveTurns(env.DB, row.id, turns).catch(turnError);
     return c.body(null, 204);
+  })
+  // Now and then the line loses a sentence. The browser still has the sound: what was it?
+  .post("/:id/listen", rateLimit, async (c) => {
+    const user = c.get("user");
+    const row = await loadTalk(env.DB, user.id, c.req.param("id"));
+    if (row.status !== "active") throw over();
+    await mustHaveCall(row.id);
+    const { text } = await transcribe(user.id, await recording(c.req.raw));
+    return c.json({ text });
   })
   .post("/:id/turn", rateLimit, async (c) => {
     const user = c.get("user");
@@ -663,6 +669,13 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     words: metrics.words,
     typed: metrics.pace === null,
   });
+}
+
+async function mustHaveCall(talkId: string) {
+  const call = await env.DB.prepare("SELECT 1 FROM live_call WHERE talk_id = ? LIMIT 1")
+    .bind(talkId)
+    .first();
+  if (!call) throw new HttpError(409, "no_call", "There is no call to write down.");
 }
 
 /** The talk so far, as the model sees it: the character is "assistant". */

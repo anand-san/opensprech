@@ -104,7 +104,13 @@ import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
 import { type Dial, dialVapi } from "../voice/line.ts";
 import { LiveCall } from "../voice/live-call.ts";
-import { Mic as Microphone, type MicProblem, openMicrophone, watchLevel } from "../voice/mic.ts";
+import {
+  Mic as Microphone,
+  type MicProblem,
+  openMicrophone,
+  type Recent,
+  watch,
+} from "../voice/mic.ts";
 import { dial, hangUp, ring } from "../voice/sounds.ts";
 import { Speaker, hush } from "../voice/speaker.ts";
 import { RequireLearner } from "./AppLayout.tsx";
@@ -254,20 +260,26 @@ function TalkStage({ talk }: { talk: Talk }) {
         release();
         return true;
       }
+      let recent: Recent | undefined;
       const call = new LiveCall({
         answer,
         turns: talk.turns,
         dial: async (url, on) => {
           const line = await dial(url, on);
-          const unwatch = watchLevel(stream, (value) => {
+          const microphone = watch(stream, (value) => {
             level.set(value);
             call.hears(value);
           });
+          recent = microphone.recent;
           return {
             ...line,
+            mute: (on) => {
+              line.mute(on);
+              microphone.recent.paused = on;
+            },
             hangUp: () => {
               line.hangUp();
-              unwatch();
+              microphone.stop();
               release();
             },
           };
@@ -281,6 +293,13 @@ function TalkStage({ talk }: { talk: Talk }) {
             toast("That's a long conversation. Let's review what's saved.");
             call.end();
           }
+        },
+        listenAgain: async (from, until) => {
+          const wav = recent?.between(from, until);
+          if (!wav) return "";
+          const text = await api.listenAgain(talk.id, wav);
+          track("lost sentence listened to again", { found: text !== "" });
+          return text;
         },
         onLoudness: (value) => mouth.set(value),
         turnsEnd,

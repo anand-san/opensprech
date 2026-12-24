@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { LiveAnswer, Talk, Today } from "@/shared/api.ts";
+import { toWav } from "@/client/voice/wav.ts";
 import { GUEST_LIVE_MINUTES, LIVE_MINUTES_A_DAY, PLANS } from "@/shared/plans.ts";
 import worker from "@/worker/index.ts";
 import { assistantFor, settleOld } from "@/worker/lib/live.ts";
@@ -122,6 +123,30 @@ describe("a live call", () => {
     await api(`/api/talks/${talk.id}/finish`, post({}, headers));
     expect((await api(`/api/talks/${talk.id}/live`, post({}, headers))).status).toBe(409);
     expect((await api(`/api/talks/${talk.id}/turns`, put({ turns }, headers))).status).toBe(409);
+  });
+
+  it("listens again to a sentence the line lost, for the owner and during a call", async () => {
+    const [{ headers }, stranger] = [await signedInUser(), await signedInUser()];
+    const talk = await startTalk(headers);
+    const listen = (as?: Headers, body: Blob = toWav(new Float32Array(16_000))) => {
+      const merged = new Headers(as);
+      merged.set("content-type", body.type);
+      merged.set("origin", "http://localhost");
+      return api(`/api/talks/${talk.id}/listen`, { method: "POST", headers: merged, body });
+    };
+    expect((await listen(headers)).status).toBe(409);
+    await goLive(headers, talk.id);
+    const heard = await listen(headers);
+    expect(heard.status).toBe(200);
+    expect(await heard.json()).toEqual({ text: expect.any(String) });
+    // It's the browser that adds it to the call
+    const { turns } = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(turns).toEqual([]);
+    expect((await listen()).status).toBe(401);
+    expect((await listen(stranger.headers)).status).toBe(404);
+    expect((await listen(headers, new Blob(["x"], { type: "audio/ogg" }))).status).toBe(400);
+    await api(`/api/talks/${talk.id}/finish`, post({}, headers));
+    expect((await listen(headers)).status).toBe(409);
   });
 
   it("leaves talks given in one go to the button", async () => {
