@@ -2,8 +2,8 @@
  * Puts corrections back into the sentences they were made in. A correction
  * quotes a few words. What people practise, and take along, is a whole sentence.
  */
-import type { Correction } from "../api.ts";
-import { wordKey } from "./text.ts";
+import type { Correction, Review } from "../api.ts";
+import { wordKey, words } from "./text.ts";
 
 export interface CorrectedSentence {
   wrong: string;
@@ -14,15 +14,16 @@ export interface CorrectedSentence {
 /** Longer than this, nobody says it from memory. */
 const MAX_WORDS = 14;
 
-export interface Heard {
-  corrections: Correction[];
+export interface Heard extends Pick<Review, "corrections" | "recast"> {
   /** Misheard, so it was said right: nothing may teach it the way it was heard. */
   dismissed?: Correction[];
+  /** Nobody knows what was said there: nothing may teach it at all. */
+  misheard?: { heard: string }[];
 }
 
 /** Each sentence that has mistakes in it, once, with all of them corrected. */
 export function inSentences(heard: string[], review: Heard): CorrectedSentence[] {
-  const { dismissed = [] } = review;
+  const { dismissed = [], misheard = [], recast = [] } = review;
   const lines = heard.map((line) => correctedLine(line, dismissed));
   // A longer correction can quote the misheard words too
   const corrections = review.corrections
@@ -31,15 +32,26 @@ export function inSentences(heard: string[], review: Heard): CorrectedSentence[]
   const remaining = longestFirst(corrections);
   const out: CorrectedSentence[] = [];
   for (const line of lines) {
-    for (const { segment } of sentences.segment(line)) {
-      const sentence = segment.trim();
+    for (const { sentence, unclear } of sentencesIn(line, misheard)) {
       const edits = takeEdits(sentence, remaining);
-      for (const { start, end, edits: inside } of stretches(sentence, edits)) {
-        out.push({
-          wrong: sentence.slice(start, end),
-          right: corrected(sentence, start, end, inside),
-          fixes: inside.flatMap((edit) => edit.fixes),
-        });
+      for (const { start, end, edits: inside } of stretches(sentence, edits, unclear)) {
+        const right = corrected(sentence, start, end, inside);
+        const again = recast.find(({ from }) => wordKey(from) === wordKey(right));
+        if (again?.to !== null) {
+          out.push({
+            wrong: sentence.slice(start, end),
+            right: again?.to ?? right,
+            fixes: inside.flatMap((edit) => edit.fixes),
+          });
+          continue;
+        }
+        // The sentence isn't right, but each correction by itself was checked
+        for (const edit of inside) {
+          if (wordKey(edit.right) === wordKey(right)) continue;
+          const { start, end, fixes } = edit;
+          const wrong = sentence.slice(start, end);
+          out.push({ wrong, right: corrected(sentence, start, end, [edit]), fixes });
+        }
       }
     }
   }
@@ -54,14 +66,73 @@ export function correctedLine(line: string, corrections: Correction[]): string {
   return corrected(line, 0, line.length, edits);
 }
 
-interface Edit {
+/** The first thing they said that's more than a hello. */
+export const openingOf = (said: string[]) => said.find((line) => words(line).length >= 4) ?? "";
+
+/** One line as it should have been, without the sentences that nobody understood or that still aren't right. */
+export function saidRight(line: string, review: Heard): string {
+  const { corrections, dismissed = [], misheard = [], recast = [] } = review;
+  return sentencesIn(correctedLine(line, [...corrections, ...dismissed]), misheard)
+    .filter(({ unclear }) => !unclear.length)
+    .flatMap(({ sentence }) => {
+      let right = sentence;
+      for (const { from, to } of recast) {
+        const found = findWords(right, from);
+        if (!found) continue;
+        if (to === null) return [];
+        right = right.slice(0, found.start) + bare(to) + right.slice(found.end);
+      }
+      return right;
+    })
+    .join(" ");
+}
+
+/** Whether a correction is only about words that were misheard. */
+export function isAbout(fix: { wrong: string }, heard: string, lines: string[]): boolean {
+  const places = lines.flatMap((line) => {
+    const at = findWords(line, fix.wrong);
+    if (!at) return [];
+    const unclear = findWords(line, heard);
+    return [Boolean(unclear && overlap(at, unclear))];
+  });
+  return places.length > 0 && places.every(Boolean);
+}
+
+/** The sentence they were heard in, to show it. */
+export function sentenceAround(lines: string[], heard: string): string {
+  for (const line of lines) {
+    const inside = sentencesIn(line, [{ heard }]).filter(({ unclear }) => unclear.length);
+    if (inside.length) return inside.map(({ sentence }) => sentence).join(" ");
+  }
+  return heard;
+}
+
+interface Span {
   start: number;
   end: number;
+}
+
+interface Edit extends Span {
   right: string;
   fixes: Correction[];
 }
 
+const overlap = (a: Span, b: Span) => a.start < b.end && a.end > b.start;
+
 const sentences = new Intl.Segmenter("de", { granularity: "sentence" });
+
+/** The sentences of a line, and where in them something was misheard. */
+export function sentencesIn(line: string, misheard: { heard: string }[]) {
+  const spans = misheard.flatMap(({ heard }) => findWords(line, heard) ?? []);
+  return [...sentences.segment(line)].map(({ segment, index }) => {
+    const sentence = segment.trim();
+    const from = index + segment.indexOf(sentence);
+    const unclear = spans
+      .map(({ start, end }) => ({ start: start - from, end: end - from }))
+      .filter((span) => overlap(span, { start: 0, end: sentence.length }));
+    return { sentence, unclear };
+  });
+}
 
 /** A shorter quote inside a longer one often describes the same mistake. */
 const longestFirst = (corrections: Correction[]) =>
@@ -74,7 +145,7 @@ function takeEdits(text: string, remaining: Set<Correction>): Edit[] {
     const found = findWords(text, fix.wrong);
     if (!found) continue;
     remaining.delete(fix);
-    const around = edits.find((e) => found.start < e.end && found.end > e.start);
+    const around = edits.find((edit) => overlap(found, edit));
     if (!around) {
       edits.push({ ...found, right: bare(fix.right), fixes: [fix] });
       continue;
@@ -94,7 +165,7 @@ const bare = (text: string) => text.trim().replace(/[.,!?;:…]+$/, "");
 
 const wordsIn = (text: string) => [...text.matchAll(/[\p{L}\p{M}\d-]+/gu)];
 
-function findWords(text: string, quote: string): { start: number; end: number } | null {
+function findWords(text: string, quote: string): Span | null {
   const tokens = wordsIn(text);
   const wanted = wordKey(quote).split(" ");
   const at = tokens.findIndex((_, i) =>
@@ -105,19 +176,23 @@ function findWords(text: string, quote: string): { start: number; end: number } 
   return { start: tokens[at]!.index, end: last.index + last[0].length };
 }
 
-/** The whole sentence, or in a long one the clause around each mistake. */
-function stretches(sentence: string, edits: Edit[]) {
+/** The whole sentence, or in a long or partly misheard one the clause around each mistake. */
+function stretches(sentence: string, edits: Edit[], unclear: Span[]) {
   if (!edits.length) return [];
-  if (wordsIn(sentence).length <= MAX_WORDS) {
+  if (!unclear.length && wordsIn(sentence).length <= MAX_WORDS) {
     return [{ start: 0, end: sentence.length, edits }];
   }
-  const cut: { start: number; end: number; edits: Edit[] }[] = [];
+  const cut: (Span & { edits: Edit[] })[] = [];
   for (const edit of edits) {
     let start = sentence.lastIndexOf(",", edit.start) + 1;
     while (sentence[start] === " ") start++;
     const comma = sentence.indexOf(",", edit.end);
     let end = comma < 0 ? sentence.length : comma;
-    if (wordsIn(sentence.slice(start, end)).length > MAX_WORDS) ({ start, end } = edit);
+    if (
+      wordsIn(sentence.slice(start, end)).length > MAX_WORDS ||
+      unclear.some((span) => overlap(span, { start, end }))
+    )
+      ({ start, end } = edit);
     const before = cut.at(-1);
     if (before && start < before.end) {
       before.end = Math.max(before.end, end);

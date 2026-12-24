@@ -40,6 +40,7 @@ import {
   TALK_FULL,
   helpModelSchema,
   sceneModelSchema,
+  didSaySchema,
   dismissSchema,
   goLiveSchema,
   liveTurnsSchema,
@@ -558,31 +559,35 @@ Never suggest what ME has already said or asked, what contradicts it, or what th
     const after: Review = undo
       ? { ...before, corrections: [...before.corrections, correction], dismissed: rest }
       : { ...before, corrections: rest, dismissed: [...(before.dismissed ?? []), correction] };
-    const review = JSON.stringify(after);
-    const turns = await loadTurns(env.DB, row.id);
-    const said = turns.filter((t) => t.role === "learner").map((t) => t.text);
-    const swap = await swapCards(
-      env.DB,
-      userId,
-      cardsFrom(row.id, said, before),
-      cardsFrom(row.id, said, after),
-    );
-    try {
-      await env.DB.batch([
-        // A review that has changed meanwhile gets no user id. NOT NULL then stops the whole batch.
-        env.DB.prepare(
-          `UPDATE talk SET review = ?1, user_id = CASE WHEN review = ?2 THEN user_id END
-           WHERE id = ?3 AND user_id = ?4`,
-        ).bind(review, row.review, row.id, userId),
-        ...swap,
-        countMistake(env.DB, userId, correction.topic, undo ? 1 : -1),
-      ]);
-    } catch (error) {
-      if ((await loadTalk(env.DB, userId, row.id)).review === row.review) throw error;
-      throw new HttpError(409, "changed", "This review has just changed. Try again.");
-    }
+    const talk = await changeReview(userId, row, after, [
+      countMistake(env.DB, userId, correction.topic, undo ? 1 : -1),
+    ]);
     if (!undo) capture("correction dismissed", userId, { topic: correction.topic });
-    return c.json(await toTalk(env.DB, { ...row, review }, turns));
+    return c.json(talk);
+  })
+  // "I did say that": words we took for misheard, and what was wrong with them
+  .post("/:id/misheard", rateLimit, async (c) => {
+    const { id: userId } = c.get("user");
+    const { heard } = await parseJson(c.req.raw, didSaySchema);
+    const row = await loadTalk(env.DB, userId, c.req.param("id"));
+    const before = row.review ? (JSON.parse(row.review) as Review) : null;
+    const place = before?.misheard?.find((x) => x.heard === heard);
+    if (!before || !place) {
+      throw new HttpError(404, "not_found", "That line isn't there any more.");
+    }
+    const after: Review = {
+      ...before,
+      corrections: [...before.corrections, ...place.corrections],
+      misheard: before.misheard!.filter((x) => x !== place),
+    };
+    const talk = await changeReview(
+      userId,
+      row,
+      after,
+      place.corrections.map(({ topic }) => recordMistake(env.DB, userId, topic)),
+    );
+    capture("misheard line confirmed", userId, { corrections: place.corrections.length });
+    return c.json(talk);
   })
   .post("/:id/finish", rateLimit, async (c) => {
     const user = c.get("user");
@@ -601,6 +606,40 @@ Never suggest what ME has already said or asked, what contradicts it, or what th
 
 const cardsFrom = (id: string, said: string[], review: Review) =>
   sentenceCards(said, review, `talk:${id}`);
+
+/** Stores a review that the learner has changed, with its cards and the count of mistakes. */
+async function changeReview(
+  userId: string,
+  row: TalkRow,
+  after: Review,
+  counts: D1PreparedStatement[],
+): Promise<Talk> {
+  const before = JSON.parse(row.review!) as Review;
+  const review = JSON.stringify(after);
+  const turns = await loadTurns(env.DB, row.id);
+  const said = turns.filter((t) => t.role === "learner").map((t) => t.text);
+  const swap = await swapCards(
+    env.DB,
+    userId,
+    cardsFrom(row.id, said, before),
+    cardsFrom(row.id, said, after),
+  );
+  try {
+    await env.DB.batch([
+      // A review that has changed meanwhile gets no user id. NOT NULL then stops the whole batch.
+      env.DB.prepare(
+        `UPDATE talk SET review = ?1, user_id = CASE WHEN review = ?2 THEN user_id END
+         WHERE id = ?3 AND user_id = ?4`,
+      ).bind(review, row.review, row.id, userId),
+      ...swap,
+      ...counts,
+    ]);
+  } catch (error) {
+    if ((await loadTalk(env.DB, userId, row.id)).review === row.review) throw error;
+    throw new HttpError(409, "changed", "This review has just changed. Try again.");
+  }
+  return toTalk(env.DB, { ...row, review }, turns);
+}
 
 /** Reviews the talk, stores what came out, and updates `row` to match. */
 async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<typeof loadTurns>>) {
@@ -703,6 +742,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     scene: row.scene_id,
     outcome: review.outcome,
     corrections: review.corrections.length,
+    misheard: review.misheard?.length ?? 0,
     words: metrics.words,
     typed: metrics.pace === null,
   });

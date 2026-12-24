@@ -6,7 +6,7 @@ import { Link, Navigate, useParams } from "react-router";
 import { Button, Text } from "@/design-system";
 import type { Talk } from "@/shared/api.ts";
 import { PURPOSES, phrasesFor } from "@/shared/content/phrases.ts";
-import { correctedLine, inSentences } from "@/shared/german/corrected.ts";
+import { inSentences, openingOf, saidRight } from "@/shared/german/corrected.ts";
 import { plain, words } from "@/shared/german/text.ts";
 
 import { LoadError, PageSkeleton } from "../components/bits.tsx";
@@ -22,16 +22,17 @@ interface Line {
 
 /** Nothing is made up: how they opened, what they got wrong, what locals say. */
 export function sheetOf(talk: Talk): { title: string; lines: Line[] }[] {
-  const { corrections = [], dismissed = [], native = [] } = talk.review ?? {};
+  const review = { ...talk.review, corrections: talk.review?.corrections ?? [] };
   const said = talk.turns.filter((turn) => turn.role === "learner").map((turn) => turn.text);
-  const first = said.find((text) => words(text).length >= 4);
-  const opening = first && correctedLine(first, [...corrections, ...dismissed]);
+  const opened = saidRight(openingOf(said), review);
+  // Only "Guten Tag." is left when the rest was misheard
+  const opening = words(opened).length >= 4 ? opened : "";
   const known = new Set(opening ? [plain(opening)] : []);
   const own = [
-    ...inSentences(said, { corrections, dismissed }).map((s) => s.right),
-    ...native.map((n) => n.better),
+    ...inSentences(said, review).map((s) => s.right),
+    ...(review.native ?? []).map((n) => n.better),
   ]
-    .filter((text) => words(text).length >= 3 && !plain(opening ?? "").includes(plain(text)))
+    .filter((text) => words(text).length >= 3 && !plain(opening).includes(plain(text)))
     .filter((text) => !known.has(plain(text)) && known.add(plain(text)))
     .slice(0, 3);
   const phrases = phrasesFor(talk.briefing).map(({ purpose, de, en }) => ({

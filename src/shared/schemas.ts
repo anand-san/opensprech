@@ -44,6 +44,8 @@ export const dismissSchema = z.object({
   wrong: needed(2000, "Say which correction"),
   undo: z.boolean().default(false),
 });
+/** "I did say that", about words we took for misheard. */
+export const didSaySchema = z.object({ heard: needed(2000, "Say which words") });
 
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
@@ -246,6 +248,37 @@ export const checkModelSchema = z.object({
   ),
   tips: z.array(
     z.object({ id: z.number(), reason: z.string(), verdict: z.enum(["better", "same", "worse"]) }),
+  ),
+});
+
+/** Words that may have been misheard. With a place for real mistakes, fewer of those get excused. */
+export const misheardModelSchema = z.object({
+  odd: z.array(
+    z.object({
+      heard: z.string(),
+      meant: z.string(),
+      reason: z.string(),
+      whose: z.enum(["machine", "learner"]),
+    }),
+  ),
+});
+/** The second opinion on them. */
+export const misheardCheckSchema = z.object({
+  places: z.array(
+    z.object({
+      id: z.number(),
+      wants: z.string(),
+      odd: z.string(),
+      reason: z.string(),
+      verdict: z.enum(["misheard", "said"]),
+    }),
+  ),
+});
+
+/** Whole sentences, after their corrections. */
+export const sentenceModelSchema = z.object({
+  sentences: z.array(
+    z.object({ id: z.number(), reason: z.string(), right: z.boolean(), order: z.string() }),
   ),
 });
 

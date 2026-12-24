@@ -60,6 +60,7 @@ import { SayButton } from "../components/SayButton.tsx";
 import { Onward } from "../features/again.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
+import { Misheard } from "../features/Misheard.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { cardsQuery, practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
@@ -116,6 +117,7 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
       {(review.checkFailed === false || review.corrections.length > 0) && (
         <Fixes talk={talk} corrections={review.corrections} />
       )}
+      <Misheard talk={talk} />
       <Onward talk={talk} guest={guest} />
       <NextStep talk={talk} review={review} guest={guest} />
       {talk.words.length > 0 && <YourWords words={talk.words} turns={talk.turns} />}
@@ -235,7 +237,9 @@ function Fixes({ talk, corrections }: { talk: Talk; corrections: Correction[] })
       <section className="flex flex-col gap-2">
         <SectionTitle>Nothing to fix</SectionTitle>
         <Text tone="secondary">
-          No mistakes worth mentioning. Try a harder scene, or somebody who talks at full speed.
+          {talk.review?.misheard?.length
+            ? "No mistakes worth mentioning in what we understood."
+            : "No mistakes worth mentioning. Try a harder scene, or somebody who talks at full speed."}
         </Text>
       </section>
     );
@@ -245,6 +249,8 @@ function Fixes({ talk, corrections }: { talk: Talk; corrections: Correction[] })
   const mine = saved?.cards.filter((c) => c.source === `talk:${talk.id}` && c.wrong) ?? [];
   const said = talk.turns.filter((turn) => turn.role === "learner").map((turn) => turn.text);
   const sentences = inSentences(said, talk.review!);
+  const { pace, thinking } = talk.metrics!;
+  const spoken = pace !== null || thinking !== null;
   /** The card with the sentence this mistake was made in. */
   const cardOf = ({ right, why }: Correction) => {
     const it = sentences.find((s) => s.fixes.some((fix) => fix.right === right && fix.why === why));
@@ -264,6 +270,7 @@ function Fixes({ talk, corrections }: { talk: Talk; corrections: Correction[] })
           <CorrectionCard
             key={correction.wrong}
             correction={correction}
+            heard={spoken}
             card={cardOf(correction)}
             onDismiss={() => dismiss.mutate({ wrong: correction.wrong })}
           />

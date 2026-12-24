@@ -8,7 +8,8 @@ import { api, post, signedInUser } from "./helpers.ts";
 
 const LINE = "Guten Tag, ich rufe an, weil meine Heizung ist kaputt seit drei Tage.";
 const DATIVE = "seit drei Tage";
-const BOTH = "Guten Tag, ich rufe an, weil meine Heizung kaputt ist seit drei Tagen.";
+/** Not "kaputt ist seit drei Tagen", which is what the two corrections add up to. */
+const BOTH = "Guten Tag, ich rufe an, weil meine Heizung seit drei Tagen kaputt ist.";
 
 async function reviewed(headers: Headers) {
   const start = { kind: "scene", sceneId: "hausverwaltung-heizung-kalt", pace: "patient" };

@@ -199,6 +199,8 @@ export const api = {
   /** "I didn't say that", or taking that back. */
   dismiss: (id: string, wrong: string, undo = false) =>
     request<Talk>(`/talks/${id}/corrections`, post({ wrong, undo })),
+  /** "I did say that": words we took for misheard. */
+  didSay: (id: string, heard: string) => request<Talk>(`/talks/${id}/misheard`, post({ heard })),
   deleteTalk: (id: string) => request<void>(`/talks/${id}`, remove),
 
   cards: () => request<{ cards: Card[] }>("/cards"),
