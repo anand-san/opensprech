@@ -36,7 +36,14 @@ export function useExampleCall({ onEnd }: { onEnd: () => void }) {
   const [line, setLine] = useState<(typeof EXAMPLE_CALL)[number]>();
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => () => audio.current?.pause(), []);
+  useEffect(
+    () => () => {
+      if (!audio.current) return;
+      audio.current.onended = audio.current.onerror = audio.current.ontimeupdate = null;
+      audio.current.pause();
+    },
+    [],
+  );
 
   function stop() {
     audio.current?.pause();
@@ -51,6 +58,11 @@ export function useExampleCall({ onEnd }: { onEnd: () => void }) {
       setLine(undefined);
       onEnd();
     };
+    const broken = () => {
+      setLine(undefined);
+      setFailed(true);
+    };
+    sound.onerror = broken;
     sound.currentTime = 0;
     setFailed(false);
     setLine(EXAMPLE_CALL[0]);
@@ -58,8 +70,7 @@ export function useExampleCall({ onEnd }: { onEnd: () => void }) {
     sound.play().catch((error: unknown) => {
       // Stopped before it began
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setLine(undefined);
-      setFailed(true);
+      broken();
     });
   }
 

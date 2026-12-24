@@ -11,7 +11,7 @@ import type { Gender } from "@/shared/german/decline.ts";
 import { German, GenderShape } from "../art/gender.tsx";
 import { Morph } from "../art/Morph.tsx";
 import { Portrait, stageOf } from "../art/Portrait.tsx";
-import { type EXAMPLE_CALL, useExampleCall } from "./example-call.ts";
+import { EXAMPLE_CALL, useExampleCall } from "./example-call.ts";
 
 interface Act {
   person: Person;
@@ -50,7 +50,7 @@ const ACTS: Act[] = [
     asks: "Haben Sie das Formular dabei?",
     wrong: "Nein, ich habe vergessen es zu Hause.",
     right: "Nein, ich habe es zu Hause vergessen.",
-    why: "With haben, the second verb waits until the very end.",
+    why: "In the past with haben, vergessen goes to the end.",
   },
   {
     person: doorOf("baeckerei-morgens").person,
@@ -141,6 +141,16 @@ export function LiveDemo() {
             </li>
           ))}
         </ul>
+        {call.ready && (
+          <>
+            <p>The example call:</p>
+            <ul lang="de">
+              {EXAMPLE_CALL.map((line) => (
+                <li key={line.at}>{line.de}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </figcaption>
       <div className="relative grid flex-1 grid-cols-[7.5rem_1fr] md:grid-cols-1 md:grid-rows-[1fr_auto]">
         <motion.div
@@ -288,7 +298,7 @@ function CallLine({ line }: { line: (typeof EXAMPLE_CALL)[number] }) {
 }
 
 const GUESSES: { noun: string; gender: Gender; en: string; why: string }[] = [
-  { noun: "Wohnung", gender: "f", en: "flat", why: "Nouns ending in -ung are die." },
+  { noun: "Wohnung", gender: "f", en: "flat", why: "Nearly all nouns ending in -ung are die." },
   {
     noun: "Termin",
     gender: "m",
@@ -302,7 +312,7 @@ const GUESSES: { noun: string; gender: Gender; en: string; why: string }[] = [
     why: "-chen makes a word small, and small ones are always das. Even this one.",
   },
   { noun: "Freiheit", gender: "f", en: "freedom", why: "Every noun ending in -heit is die." },
-  { noun: "Lehrling", gender: "m", en: "apprentice", why: "Every noun ending in -ling is der." },
+  { noun: "Lehrling", gender: "m", en: "apprentice", why: "People ending in -ling are der." },
   { noun: "Zentrum", gender: "n", en: "centre", why: "Most nouns ending in -um are das." },
 ];
 const SHAPES: { gender: Gender; article: string }[] = [

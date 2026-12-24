@@ -159,7 +159,10 @@ function Doors({ start, tapped, onTap, rehearse }: Ways & { rehearse: () => void
   // The people further down are gone then, and with them the place that was tapped
   const turnedAway = start.isError && start.limit !== null;
   useEffect(() => {
-    if (turnedAway) message.current?.scrollIntoView({ block: "center" });
+    if (!turnedAway) return;
+    // The button that had the focus is gone
+    message.current?.focus({ preventScroll: true });
+    message.current?.scrollIntoView({ block: "center" });
   }, [turnedAway]);
 
   function open({ label, to }: (typeof DOORS)[number]) {
@@ -169,7 +172,13 @@ function Doors({ start, tapped, onTap, rehearse }: Ways & { rehearse: () => void
 
   if (start.limit) {
     return (
-      <div id="talk" ref={message} className="flex flex-col items-start gap-4" role="status">
+      <div
+        id="talk"
+        ref={message}
+        tabIndex={-1}
+        className="flex flex-col items-start gap-4 outline-none"
+        role="status"
+      >
         <Text variant="title-2">{start.limit}</Text>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="lg">
