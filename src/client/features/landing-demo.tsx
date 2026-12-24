@@ -209,7 +209,7 @@ export function LiveDemo() {
         )}
       </div>
       {call.ready && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-separator p-4 md:px-7">
+        <div className="flex flex-col items-start gap-1.5 border-t border-separator p-4 md:flex-row md:items-center md:gap-4 md:px-7">
           <Button
             size="sm"
             variant="tinted"
