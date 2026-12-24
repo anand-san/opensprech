@@ -37,8 +37,8 @@ export const ingestRoutes = new Hono<AppEnv>().all("/*", async (c) => {
 
   const headers = new Headers(c.req.raw.headers);
   headers.delete("cookie");
-  // PostHog keys are Bearer phc_/phs_/phx_; drop any other credential.
-  if (!/^Bearer ph[csx]_/.test(headers.get("authorization") ?? "")) {
+  // The browser only has the public project token. Nobody's private key passes through here.
+  if (!headers.get("authorization")?.startsWith("Bearer phc_")) {
     headers.delete("authorization");
   }
   headers.set("X-Forwarded-For", c.req.header("cf-connecting-ip") ?? "");

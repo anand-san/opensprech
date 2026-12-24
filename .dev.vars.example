@@ -16,5 +16,5 @@ POLAR_ACCESS_TOKEN=
 POLAR_WEBHOOK_SECRET=
 
 # Optional: live calls (docs/setup.md, "Live calls"). They cost real money,
-# about 9 cents a minute, locally too. Empty: conversations use the device's voice.
+# about 7 cents a minute, locally too. Empty: conversations use the device's voice.
 VAPI_PRIVATE_KEY=

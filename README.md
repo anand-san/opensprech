@@ -24,7 +24,7 @@ OpenSprech is for people who live in Germany, or are about to, and know more Ger
 
 ## Run it
 
-You need Node 24 and a free Cloudflare account, because the AI models run there, also in development. Nothing has to be configured.
+You need Node 24.22 or newer and a free Cloudflare account, because the AI models run there, also in development. Nothing has to be configured.
 
 ```bash
 npm ci

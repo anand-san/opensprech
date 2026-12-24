@@ -8,7 +8,7 @@
 
 1. For anything bigger than a small fix, open an issue first, so nobody works on something that won't fit.
 2. [AGENTS.md](AGENTS.md) says how things are done here.
-3. Before you open a pull request, run `npm run check && npm test && npm run build && npm run e2e`. None of it needs an account or costs anything.
+3. Before you open a pull request, run `npm run check && npm test && npm run build && npm run e2e` (once before: `npx playwright install chromium`). None of it needs an account or costs anything.
 4. New German forms need a test. If you change a prompt, run `npm run quality` before and after and put both results in the pull request.
 
 What doesn't fit: streaks, points, ads, and scores that sound more certain than they are.

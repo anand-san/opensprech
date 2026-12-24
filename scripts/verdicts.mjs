@@ -12,9 +12,10 @@
  */
 import { readFileSync } from "node:fs";
 
+import { devPort } from "./lib/dev-port.ts";
 import { localDatabase } from "./lib/local-db.mjs";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:5760";
+const BASE = process.env.BASE_URL ?? `http://localhost:${devPort()}`;
 const root = new URL("..", import.meta.url).pathname;
 
 const only = process.argv.slice(2).map(Number);

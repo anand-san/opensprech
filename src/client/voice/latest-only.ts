@@ -16,6 +16,8 @@ const WRITTEN = 800;
 /** Now and then the line ignores the question. By now it would have answered. */
 const ASK_AGAIN = 2800;
 const ASK_AT_MOST = 3;
+/** Talk that never stops is the next table's, and nobody should wait for its end without a sound. */
+const TALKING_AT_MOST = 5;
 /** Between writing an answer and beginning to say it. In test calls it was more for 1190 of 1200 answers. */
 const VOICE_TAKES = 700;
 
@@ -60,17 +62,18 @@ export const latestOnly =
 
     const giveUp = () => {
       waiting = false;
+      stopped = null;
       line?.silence(false);
     };
 
     /** One answer to everything. Unless they're still speaking: then the line answers by itself, usually. */
-    const ask = (times = 1) => {
+    const ask = (times = 1, talked = 0) => {
       asked = true;
-      const talking = unsure !== "" && Date.now() - heardAt < ASK_AGAIN;
+      const talking = unsure !== "" && Date.now() - heardAt < ASK_AGAIN && talked < TALKING_AT_MOST;
       if (!talking) line?.tell(answerAll, "aside", true);
       after(ASK_AGAIN, () => {
-        if (talking) ask(times);
-        else if (times < ASK_AT_MOST) ask(times + 1);
+        if (talking) ask(times, talked + 1);
+        else if (times < ASK_AT_MOST) ask(times + 1, talked);
         else giveUp();
       });
     };

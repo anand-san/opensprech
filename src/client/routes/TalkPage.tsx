@@ -267,7 +267,7 @@ function TalkStage({ talk }: { talk: Talk }) {
       }
       let connecting: LiveCall | undefined;
       try {
-        const room = (await listenAround(stream)) || (carryOn ? FAINT_TALK : 0);
+        const room = (await listenAround(stream)) || (carryOn?.length ? FAINT_TALK : 0);
         if (room) track("live call in a loud room");
         if (gone()) {
           release();

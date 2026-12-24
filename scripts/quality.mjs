@@ -13,9 +13,10 @@
  */
 import { inSentences, openingOf, saidRight } from "../src/shared/german/corrected.ts";
 import { plain } from "../src/shared/german/text.ts";
+import { devPort } from "./lib/dev-port.ts";
 import { localDatabase } from "./lib/local-db.mjs";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:5760";
+const BASE = process.env.BASE_URL ?? `http://localhost:${devPort()}`;
 
 /**
  * `bad`: a piece of the mistake, and what the correction has to contain. None: good German.

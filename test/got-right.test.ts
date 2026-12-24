@@ -54,6 +54,13 @@ describe("wrong the last time, right today", () => {
     none(["Am Montag muss ich arbeiten."]);
   });
 
+  it("isn't praised for the second of two mistakes when only the first is corrected", () => {
+    const before = [{ at, corrections: [fix("ich habe kein Zeit", "ich habe keine Zeit")] }];
+    const said = "Das geht nicht, weil ich habe keine Zeit. Ich sage ab, weil ich habe keine Zeit.";
+    const again = [fix("weil ich habe keine Zeit", "weil ich keine Zeit habe")];
+    expect(gotRight([said], review({ corrections: again }), before)).toBeNull();
+  });
+
   it("is also the same rule, kept twice", () => {
     const first = "Ich rufe an, weil meine Heizung seit drei Tagen kaputt ist.";
     const second = "Es ist dringend, weil wir ein Baby haben.";
@@ -69,6 +76,12 @@ describe("wrong the last time, right today", () => {
     // The reviewer let one slip through: it isn't counted
     none([first, "Es ist dringend, weil wir haben ein Baby."]);
     none([first, "Das geht nicht, weil ich habe gearbeitet und müde war."]);
+    none([first, "Es ist dringend, weil ich das Auto will haben."]);
+    // Wrong in a sentence that was misheard as well, or that they say isn't theirs
+    const wrong = fix("weil es ist kalt", "weil es kalt ist");
+    none([first, second], { misheard: [{ heard: "Kalb", corrections: [wrong] }] });
+    none([first, second], { dismissed: [wrong] });
+    expect(gotRight([first, "Weil ich das Auto haben will."], review(), earlier)?.times).toBe(2);
     // Another word, and one that was wrong today
     none([first, "Ich glaube, dass wir ein Baby haben."]);
     none([first, second, "Und weil es ist kalt."], {

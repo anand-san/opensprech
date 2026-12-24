@@ -165,6 +165,19 @@ describe("when somebody adds something after a pause", () => {
     expect(did).toEqual(["silent", 'say " " instead', "audible"]);
   });
 
+  it("doesn't wait for ever for the next table to be quiet", async () => {
+    const { did, wait, plans, partner, learner } = await stage();
+    plans("Zwei, gern.", 1);
+    learner("nein", false);
+    partner(true);
+    for (let i = 0; i < 30; i++) {
+      await wait(1000);
+      learner(`und dann ${i}`, false);
+    }
+    expect(did.filter((what) => what.startsWith("tell")).length).toBeGreaterThan(0);
+    expect(did.at(-1)).toBe("audible");
+  });
+
   it("does it again when they add something once more", async () => {
     const { did, wait, plans, partner, learner } = await stage();
     plans("Zwei, gern.", 1);

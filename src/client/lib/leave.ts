@@ -1,4 +1,5 @@
 import { resetAnalytics } from "./analytics.ts";
+import { settings } from "./settings.ts";
 
 const PARTING = "opensprech.parting";
 
@@ -14,8 +15,9 @@ export function withStorage<T>(
   }
 }
 
-/** What was written on this device and not handed in. It goes when its writer goes. */
+/** What was written on this device and not handed in, and who their partner is. It goes when they go. */
 function forgetDrafts() {
+  settings.set({ partner: undefined });
   for (const name of ["localStorage", "sessionStorage"] as const) {
     withStorage(name, (store) => {
       for (const key of Object.keys(store))

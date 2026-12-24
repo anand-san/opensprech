@@ -87,6 +87,8 @@ export function gotRight(said: string[], review: Review, earlier: Earlier): GotR
     .flatMap((line) => clearSentences(line, review))
     .filter(({ fixes }) => !fixes.length)
     .map(({ right }) => right)
+    // The same mistake twice is only corrected once
+    .filter((sentence) => !review.corrections.some(({ wrong }) => findWords(sentence, wrong)))
     .filter((sentence) => !review.recast?.some(({ from }) => wordKey(from) === wordKey(sentence)));
   return sameWords(said, clean, earlier) ?? sameRule(review, clean, earlier);
 }
@@ -117,7 +119,10 @@ const VERBS =
  * end. Counts only clauses that end in a verb we know, and have none before it.
  */
 function sameRule(review: Review, clean: string[], earlier: Earlier): GotRight | null {
-  if (review.corrections.some(({ topic }) => topic === "verb-last")) return null;
+  const { corrections: wrongNow, dismissed = [], misheard = [] } = review;
+  // Also where a word was misheard: the verb may have been wrong all the same
+  const doubtful = [...wrongNow, ...dismissed, ...misheard.flatMap((m) => m.corrections)];
+  if (doubtful.some(({ topic }) => topic === "verb-last")) return null;
   for (const { at, corrections } of earlier) {
     for (const { wrong, topic } of corrections) {
       const word = /\b(weil|dass|wenn|ob|obwohl)\b/i.exec(wrong)?.[0].toLowerCase();
@@ -132,7 +137,14 @@ function sameRule(review: Review, clean: string[], earlier: Earlier): GotRight |
               first === word &&
               rest.length >= 3 &&
               VERBS.includes(rest.at(-1)!) &&
-              !rest.slice(0, -2).some((other) => VERBS.includes(other))
+              // "gehen will", "haben will", but not "will haben"
+              !rest
+                .slice(0, -1)
+                .some(
+                  (other, i) =>
+                    VERBS.includes(other) &&
+                    !(i === rest.length - 2 && /^(haben|werden)$/.test(other)),
+                )
             );
           })
           .map((clause) => (wordsIn(sentence).length > MAX_WORDS ? clause : sentence)),

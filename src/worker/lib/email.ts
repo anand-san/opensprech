@@ -19,14 +19,16 @@ interface Message {
 }
 
 export async function sendEmail(message: Message) {
+  const ours = message.to.toLowerCase().endsWith("@example.com");
+  // Whoever asks for one gets none, and neither address nor code belongs in the logs
+  if (env.APP_ENV === "production" && !env.EMAIL_FROM && !ours) {
+    console.log("[email not sent: EMAIL_FROM is empty]");
+    return;
+  }
   // example.com is reserved: nobody receives mail there. Agents sign in as
   // agent@example.com and read the code from the logs (`npm run sign-in`),
   // which keeps working after EMAIL_FROM is set.
-  const reason = !env.EMAIL_FROM
-    ? "EMAIL_FROM is empty"
-    : message.to.toLowerCase().endsWith("@example.com")
-      ? "example.com address"
-      : undefined;
+  const reason = !env.EMAIL_FROM ? "EMAIL_FROM is empty" : ours ? "example.com address" : undefined;
   if (reason) {
     console.log(
       `[email not sent: ${reason}] To ${message.to}: ${message.subject}\n${message.text}`,

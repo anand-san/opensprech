@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import { leave, takeParting } from "@/client/lib/leave.ts";
+import { settings } from "@/client/lib/settings.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -15,8 +16,11 @@ it("leaves and clears local drafts even when the session storage getter throws",
     location: { replace },
   });
   expect(takeParting()).toBeNull();
+  settings.set({ partner: "male", rate: 1.1 });
   leave("Gone");
   expect(removeItem.mock.calls).toEqual([["writing:1"]]);
+  // Nobody else's business. How fast voices speak may stay
+  expect(settings.get()).toMatchObject({ partner: undefined, rate: 1.1 });
   expect(replace).toHaveBeenCalledWith("/");
 });
 

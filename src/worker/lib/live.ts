@@ -195,7 +195,8 @@ export function assistantFor(options: CallOptions): Assistant {
       "Tschüss",
       "Tschau",
       "Ciao",
-      ...(scene.bye ? [scene.bye] : []),
+      // "Das sehe ich mir bis morgen an" isn't a goodbye. For those, the app hangs up itself
+      ...(scene.bye && !/^Bis (morgen|später)$/.test(scene.bye) ? [scene.bye] : []),
     ],
     // In a quiet room Vapi's filter took quiet or foreign-sounding words for noise. In a café
     // it's the other way round: without it, the next table's words end up in the learner's
