@@ -37,6 +37,7 @@ export interface Allowance {
   limit: number;
   /** guest: once and for all, without an account. */
   per: "day" | "week" | "month" | "guest";
+  nextWeek?: string;
 }
 
 /* ── profile and today ─────────────────────────────────────────────────── */
@@ -47,6 +48,7 @@ export type Pace = "patient" | "real";
 
 export interface Profile {
   level: Level;
+  levelKnown: boolean;
   goal: Goal;
   language: LanguageCode;
   pace: Pace;
@@ -74,7 +76,7 @@ export interface Today {
   live: Allowance | null;
   /** Today's date for the learner. */
   day: string;
-  cards: { due: number; total: number };
+  cards: { due: number; total: number; nextDueAt: string | null };
   /** The topic worth drilling next, and why. */
   drill: { topic: TopicId; reason: "mistakes" | "weak" | "new"; mistakes: number };
   /** Somebody who'd like to talk to you again. */
@@ -88,7 +90,12 @@ export interface Today {
   mistake: { id: string; wrong: string; front: string } | null;
   /** Days with something practised, ever. */
   activeDays: number;
-  letters: { id: string; title: string; deadline: string }[];
+  letters: {
+    id: string;
+    title: string;
+    deadline: string;
+    deadlineSource?: LetterAnalysis["deadlineSource"];
+  }[];
   /** How their exam went is written down. */
   examRecorded: boolean;
   /** The last seven days, oldest first. */
@@ -228,6 +235,7 @@ export interface TalkSummary {
   startedAt: string;
   outcome: Review["outcome"] | null;
   corrections: number;
+  checkFailed?: boolean;
 }
 
 /** Events on the stream that POST /api/talks/:id/turn answers with. */
@@ -252,6 +260,7 @@ export interface Review {
   summary: string;
   wentWell: string[];
   corrections: Correction[];
+  checkFailed?: boolean;
   /** "I didn't say that": misheard, says the learner. */
   dismissed?: Correction[];
   /** Right already, but a native speaker would say it differently. */
@@ -311,6 +320,7 @@ export interface Card {
 export interface DueCards {
   cards: Card[];
   due: number;
+  nextDueAt: string | null;
   /** What each button would do, by card id: minutes until it comes back. */
   next: Record<string, Record<"again" | "hard" | "good" | "easy", number>>;
 }
@@ -378,6 +388,7 @@ export interface LetterAnalysis {
   /** In the learner's language. */
   gist: string;
   urgency: "none" | "soon" | "now";
+  deadlineSource?: "printed" | "counted";
   actions: { what: string; by: string | null }[];
   /** Sentences that matter, in plain words. */
   passages: { german: string; meaning: string }[];

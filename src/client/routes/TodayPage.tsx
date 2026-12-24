@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarClock, Check, Shuffle } from "lucide-react";
 import { motion } from "motion/react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -23,12 +23,21 @@ import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
 import { DayStamp } from "../art/Poster.tsx";
 import { Morph } from "../art/Morph.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
+import { SayButton } from "../components/SayButton.tsx";
 import { SpeakIt } from "../components/SpeakIt.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
 import { Return } from "../features/again.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
-import { daysBetween, germanDay, germanWeekday, inDays, shortDay } from "../lib/dates.ts";
+import {
+  daysBetween,
+  germanDay,
+  germanWeekday,
+  inDays,
+  shortDay,
+  nextCards,
+  weekday,
+} from "../lib/dates.ts";
 import { practised, scenesQuery, todayQuery } from "../lib/queries.ts";
 
 /**
@@ -40,6 +49,7 @@ export function TodayPage() {
   if (error && !today) return <LoadError error={error} retry={() => void refetch()} />;
   if (!today) return <PageSkeleton />;
   const lead = leadOf(today);
+  const resume = weeklyReset(today);
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
@@ -55,14 +65,19 @@ export function TodayPage() {
         {today.activeDays >= 3 && <Week today={today} />}
       </header>
       {lead === "open" && <OpenTalk talk={today.openTalk!} />}
-      {lead === "next" && <Return today={today} />}
+      {lead === "cards" && <CardsStep today={today} />}
+      {lead === "drill" && <DrillStep today={today} />}
+      {(lead === "next" || resume) && <Return today={today} resume={resume} />}
+      {resume && !today.next && (
+        <Text tone="secondary">More conversations on {weekday(resume)}.</Text>
+      )}
       {lead === "exam" && <ExamLead today={today} />}
       {lead === "scene" && <Conversation today={today} />}
       <SayItRight today={today} />
       <div className="grid gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
-        {lead !== "scene" && <SceneStep today={today} />}
-        <DrillStep today={today} />
-        <CardsStep today={today} />
+        {lead !== "scene" && !resume && <SceneStep today={today} />}
+        {lead !== "drill" && <DrillStep today={today} />}
+        {lead !== "cards" && <CardsStep today={today} />}
         {!today.letters.length && <LetterStep />}
       </div>
       {lead !== "exam" && <ExamStep today={today} />}
@@ -71,8 +86,14 @@ export function TodayPage() {
   );
 }
 
-export function leadOf(today: Today): "open" | "next" | "exam" | "scene" {
+function weeklyReset(today: Today) {
+  const { used, limit, per, nextWeek } = today.allowance.talk;
+  return per === "week" && used >= limit ? nextWeek : undefined;
+}
+
+export function leadOf(today: Today) {
   if (today.openTalk) return "open";
+  if (weeklyReset(today)) return today.cards.due ? "cards" : "drill";
   if (today.next) return "next";
   const { examId, examDate } = today.profile;
   const days = examDate ? daysBetween(today.day, examDate) : 0;
@@ -207,7 +228,7 @@ function Week({ today }: { today: Today }) {
 function Conversation({ today }: { today: Today }) {
   const [other, setOther] = useState<SceneCard>();
   const start = useStartTalk();
-  const { used, limit, per } = today.allowance.talk;
+  const { used, limit } = today.allowance.talk;
   const { data } = useQuery(scenesQuery);
   const scene = other ?? today.scene;
   const done = today.week.at(-1)?.counts.talk ?? 0;
@@ -268,13 +289,7 @@ function Conversation({ today }: { today: Today }) {
         )}
       </div>
       <StartError error={start.error} />
-      {used >= limit && per === "week" ? (
-        <Text variant="caption">
-          You've had your {limit} conversations this week. There are new ones on Monday.
-        </Text>
-      ) : (
-        <AllowanceNote allowance={today.allowance.talk} one="conversation" many="conversations" />
-      )}
+      <AllowanceNote allowance={today.allowance.talk} one="conversation" many="conversations" />
     </Lead>
   );
 }
@@ -321,7 +336,7 @@ function LetterStep() {
 /** Yesterday's sentence, out loud. From memory it counts as a review. */
 function SayItRight({ today }: { today: Today }) {
   const [said, setSaid] = useState<Today["mistake"]>(null);
-  const [tries, setTries] = useState(0);
+  const revealed = useRef(false);
   const save = useMutation({
     mutationFn: (id: string) => api.reviewCard(id, "good"),
     onSuccess: () => practised("cards"),
@@ -346,14 +361,24 @@ function SayItRight({ today }: { today: Today }) {
               // The first answer shows the sentence. After that it's reading, not remembering
               if (result.correct && !said) {
                 setSaid(card);
-                if (!tries) save.mutate(card.id);
+                if (!revealed.current) save.mutate(card.id);
               }
-              setTries(tries + 1);
+              revealed.current = true;
             }}
           />
-          {!said && (
-            <Button size="lg" variant="plain" tone="neutral" asChild>
-              <Link to="/cards">Show me</Link>
+          {said ? (
+            <SayButton size="lg" text={card.front} />
+          ) : (
+            <Button
+              size="lg"
+              variant="plain"
+              tone="neutral"
+              onClick={() => {
+                revealed.current = true;
+                setSaid(card);
+              }}
+            >
+              Show me
             </Button>
           )}
         </div>
@@ -455,7 +480,7 @@ function DrillStep({ today }: { today: Today }) {
 }
 
 function CardsStep({ today }: { today: Today }) {
-  const { due, total } = today.cards;
+  const { due, total, nextDueAt } = today.cards;
   const done = (today.week.at(-1)?.counts.cards ?? 0) > 0;
   return (
     <StepCard
@@ -472,8 +497,8 @@ function CardsStep({ today }: { today: Today }) {
       text={
         due
           ? "Including the sentences you got wrong."
-          : total
-            ? "They come back right before you'd forget them."
+          : nextDueAt
+            ? nextCards(nextDueAt)
             : "Mistakes and words from your talks land here by themselves."
       }
       art={
@@ -551,7 +576,7 @@ function Deadlines({ today }: { today: Today }) {
             key={letter.id}
             asChild
             title={letter.title}
-            description={`${shortDay(letter.deadline)}, ${inDays(today.day, letter.deadline)}`}
+            description={`${letter.deadlineSource === "counted" ? "Estimated · " : ""}${shortDay(letter.deadline)}, ${inDays(today.day, letter.deadline)}`}
             chevron
           >
             <Link to={`/app/letters/${letter.id}`} />

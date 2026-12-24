@@ -268,6 +268,7 @@ export const letterModelSchema = z.object({
   gist: z.string(),
   urgency: z.enum(["none", "soon", "now"]),
   deadline: z.string().nullable(),
+  deadlineSource: z.enum(["printed", "counted"]),
   actions: z.array(z.object({ what: z.string(), by: z.string().nullable() })),
   passages: z.array(z.object({ german: z.string(), meaning: z.string() })),
   words: z.array(z.object({ de: z.string(), meaning: z.string(), example: z.string() })),

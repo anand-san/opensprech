@@ -17,6 +17,7 @@ import {
 } from "@/design-system";
 import { APP } from "@/shared/app.ts";
 
+import { LoadError } from "../components/bits.tsx";
 import { Brand } from "../components/Brand.tsx";
 import { track } from "../lib/analytics.ts";
 import { authClient } from "../lib/auth.ts";
@@ -30,7 +31,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export function SignInPage() {
   const navigate = useNavigate();
-  const { data: config } = useQuery(configQuery);
+  const { data: config, error, refetch } = useQuery(configQuery);
   const { data: session } = authClient.useSession();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -152,7 +153,8 @@ export function SignInPage() {
           )}
 
           <Card>
-            {!config && <Skeleton className="h-32" />}
+            {error && <LoadError error={error} retry={() => void refetch()} />}
+            {!error && !config && <Skeleton className="h-32" />}
             {config && !emailOn && !googleOn && (
               <EmptyState
                 icon={<LockKeyhole />}

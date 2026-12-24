@@ -23,7 +23,7 @@ export function guessLanguage(): LanguageCode {
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Signs somebody in as a guest, without asking them anything. */
-async function enter(level: Level) {
+async function enter(level = checkedLevel()) {
   const { error } = await authClient.signIn.anonymous();
   if (error) {
     throw new ApiRequestError(
@@ -35,7 +35,7 @@ async function enter(level: Level) {
     );
   }
   const profile = await api.saveProfile({
-    level: checkedLevel() ?? level,
+    ...(level && { level }),
     language: guessLanguage(),
     timezone: timezone(),
     onboarded: true,
@@ -44,15 +44,23 @@ async function enter(level: Level) {
 }
 
 /** Into the app as a guest, to try something other than a conversation. */
-export function useGuestVisit(to: string) {
+export function useGuestVisit(level?: Level) {
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
   return useMutation({
-    mutationFn: async () => {
-      if (!session) await enter("A2");
+    mutationFn: async (to: string) => {
+      if (!session) await enter(level);
+      else if (session.user.isAnonymous && level) await saveLevel(level);
+      return to;
     },
-    onSuccess: () => navigate(to),
+    onSuccess: (to) => navigate(to),
   });
+}
+
+async function saveLevel(level: Level) {
+  const profile = await api.saveProfile({ level });
+  queryClient.setQueryData(profileQuery.queryKey, profile);
+  practised();
 }
 
 export function useGuestTalk() {
@@ -61,8 +69,9 @@ export function useGuestTalk() {
   const isGuest = session?.user.isAnonymous === true;
   const { data: today } = useQuery({ ...todayQuery, enabled: isGuest });
   const start = useMutation({
-    mutationFn: async ({ sceneId, level }: { sceneId: string; level: Level }) => {
+    mutationFn: async ({ sceneId, level }: { sceneId: string; level?: Level }) => {
       if (!session) await enter(level);
+      else if (isGuest && level) await saveLevel(level);
       return api.startTalk({ kind: "scene", sceneId, pace: "patient" });
     },
     onSuccess: (talk) => {

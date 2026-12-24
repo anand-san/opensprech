@@ -14,6 +14,7 @@ import {
 } from "@/design-system";
 import type { Allowance, SceneMode } from "@/shared/api.ts";
 
+import { GuestPreferences } from "../features/GuestPreferences.tsx";
 import { messageOf } from "../lib/api.ts";
 
 /** Text in the learner's own language: Arabic and Persian run right to left. */
@@ -82,6 +83,9 @@ export function PageSkeleton() {
   );
 }
 
+export const CHECK_FAILED =
+  "We couldn't check your German this time. Here's how the conversation went.";
+
 export const MODE_NAMES: Record<SceneMode, string> = {
   "in-person": "Face to face",
   "incoming-call": "They call you",
@@ -114,9 +118,12 @@ export function AllowanceNote({
     guest: "without an account",
   }[allowance.per];
   return (
-    <Text variant="caption" className={cn(className)}>
-      {left === 0 ? `No ${many} left ${span}` : `${left} ${left === 1 ? one : many} left ${span}`}
-    </Text>
+    <>
+      {allowance.per === "guest" && <GuestPreferences />}
+      <Text variant="caption" className={cn(className)}>
+        {left === 0 ? `No ${many} left ${span}` : `${left} ${left === 1 ? one : many} left ${span}`}
+      </Text>
+    </>
   );
 }
 

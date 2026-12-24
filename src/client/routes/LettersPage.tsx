@@ -20,7 +20,7 @@ import {
 } from "@/design-system";
 import type { Letter } from "@/shared/api.ts";
 
-import { AllowanceNote } from "../components/bits.tsx";
+import { AllowanceNote, LoadError } from "../components/bits.tsx";
 import { StartError } from "../features/scenes.tsx";
 import { api, ApiRequestError } from "../lib/api.ts";
 import { daysBetween, inDays, shortDay, today as localToday } from "../lib/dates.ts";
@@ -29,7 +29,7 @@ import { letterQuery, lettersQuery, practised, queryClient, todayQuery } from ".
 
 export function LettersPage() {
   const navigate = useNavigate();
-  const { data } = useQuery(lettersQuery);
+  const { data, error, refetch } = useQuery(lettersQuery);
   const { data: today } = useQuery(todayQuery);
   const [text, setText] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -151,9 +151,10 @@ export function LettersPage() {
         {today && <AllowanceNote allowance={today.allowance.letter} one="letter" many="letters" />}
       </Card>
       <StartError error={explain.error} />
+      {error && <LoadError error={error} retry={() => void refetch()} />}
       {open.length > 0 && <LetterList title="To do" letters={open} day={today?.day} />}
       {done.length > 0 && <LetterList title="Done" letters={done} day={today?.day} />}
-      {data && !letters.length && (
+      {!error && data && !letters.length && (
         <Alert tone="neutral">
           <MailOpen />
           <AlertDescription>
@@ -189,6 +190,7 @@ function LetterList({
               ) : (
                 letter.deadline && (
                   <Badge tone={daysBetween(day, letter.deadline) <= 7 ? "danger" : "neutral"}>
+                    {letter.analysis.deadlineSource === "counted" && "Estimated · "}
                     {inDays(day, letter.deadline)}
                   </Badge>
                 )

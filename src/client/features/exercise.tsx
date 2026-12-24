@@ -34,7 +34,7 @@ const TASKS: Record<Exercise["type"], string> = {
   order: "Put it in order",
   gender: "der, die or das?",
   fix: "Something's wrong. Write it right.",
-  translate: "Say it in German",
+  translate: "Write it in German",
   dictation: "Write what you hear",
 };
 
@@ -516,6 +516,7 @@ function Fix({ exercise, answer, submit }: BodyProps<FixExercise>) {
       </Text>
       {!answer && (
         <>
+          {exercise.en && <Text tone="secondary">{exercise.en}</Text>}
           <GermanField value={text} onChange={setText} />
           <Button
             type="submit"

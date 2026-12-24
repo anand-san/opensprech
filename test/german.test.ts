@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { TOPIC_IDS, TOPICS } from "@/shared/content/topics.ts";
 import { fill, GAP, gapCount, grade, pieces, solution } from "@/shared/exercise.ts";
@@ -280,6 +280,43 @@ describe("content", () => {
         expect(solution(exercise), label).not.toContain(GAP);
       }
     }
+  });
+
+  it.each([
+    [
+      "Der Schlüssel liegt auf dem Tisch.",
+      "Auf dem Tisch liegt der Schlüssel.",
+      "Auf den Tisch liegt der Schlüssel.",
+    ],
+    [
+      "Der Schlüssel liegt auf dem Tisch.",
+      "Auf dem Tisch ist der Schlüssel.",
+      "Auf dem Tisch der Schlüssel ist.",
+    ],
+    [
+      "Ich habe in Indien studiert.",
+      "In Indien habe ich studiert.",
+      "In Indien ich habe studiert.",
+    ],
+    ["Die Wohnung gefällt mir.", "Mir gefällt die Wohnung.", "Mich gefällt die Wohnung."],
+    [
+      "Ich bin müde, weil ich schlecht geschlafen habe.",
+      "Weil ich schlecht geschlafen habe, bin ich müde.",
+      "Weil ich habe schlecht geschlafen, bin ich müde.",
+    ],
+    ["Ich warte auf eine Antwort.", "Auf eine Antwort warte ich.", "Ich warte für eine Antwort."],
+    [
+      "Ich hatte gestern keine Zeit.",
+      "Gestern habe ich keine Zeit gehabt.",
+      "Gestern habe ich nicht Zeit gehabt.",
+    ],
+    ["Weißt du, wo er wohnt?", "Weißt du, wo er lebt?", "Weißt du, wo wohnt er?"],
+  ])("accepts %s and %s without relaxing the grammar", (first, other, wrong) => {
+    const exercise = TOPICS.flatMap((t) => t.exercises).find(
+      (e) => (e.type === "translate" || e.type === "fix") && solution(e) === first,
+    )!;
+    expect(grade(exercise, other).correct).toBe(true);
+    expect(grade(exercise, wrong).correct).toBe(false);
   });
 
   it("only claims gender clues that hold in the lexicon", () => {

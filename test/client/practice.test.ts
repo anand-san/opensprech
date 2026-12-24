@@ -5,6 +5,11 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
 
 import { MOTIF_NAMES } from "@/client/art/ScenePoster.tsx";
+import { nextCards } from "@/client/lib/dates.ts";
+import { ReviewPage } from "@/client/routes/ReviewPage.tsx";
+import { SpeakPage } from "@/client/routes/SpeakPage.tsx";
+import { DOORSTEP } from "@/shared/content/doorstep.ts";
+import { LetterPage } from "@/client/routes/LetterPage.tsx";
 import { api } from "@/client/lib/api.ts";
 import { nextReview } from "@/client/routes/CardsPage.tsx";
 import { ExamPage } from "@/client/routes/ExamPage.tsx";
@@ -62,7 +67,10 @@ it("leads with what's the learner's own", () => {
     next: null,
     examPart: "planen",
     profile: { examId: null, examDate: null },
-    allowance: { exam: { limit: 2, used: 0, per: "month" } },
+    allowance: {
+      talk: { limit: 3, used: 1, per: "week" },
+      exam: { limit: 2, used: 0, per: "month" },
+    },
   };
   const lead = (change: object) => leadOf({ ...plain, ...change } as unknown as Today);
   const exam = { profile: { examId: "goethe-b1", examDate: "2027-02-03" } };
@@ -72,10 +80,24 @@ it("leads with what's the learner's own", () => {
   // Too far away, over, used up, or done for today
   expect(lead({ profile: { examId: "goethe-b1", examDate: "2027-05-01" } })).toBe("scene");
   expect(lead({ profile: { examId: "goethe-b1", examDate: "2026-12-20" } })).toBe("scene");
-  expect(lead({ ...exam, allowance: { exam: { limit: 2, used: 2 } } })).toBe("scene");
+  expect(lead({ ...exam, allowance: { ...plain.allowance, exam: { limit: 2, used: 2 } } })).toBe(
+    "scene",
+  );
   expect(lead({ ...exam, week: [{ day: "2026-12-23", counts: { exam: 1 } }] })).toBe("scene");
   expect(lead({ ...exam, next: {} })).toBe("next");
   expect(lead({ ...exam, next: {}, openTalk: {} })).toBe("open");
+  const full = {
+    ...exam,
+    allowance: {
+      ...plain.allowance,
+      talk: { per: "week", used: 3, limit: 3, nextWeek: "2026-12-28" },
+    },
+    next: {},
+    cards: { due: 2 },
+  };
+  expect(lead(full)).toBe("cards");
+  expect(lead({ ...full, cards: { due: 0 } })).toBe("drill");
+  expect(lead({ ...full, openTalk: {} })).toBe("open");
 });
 
 it("pairs every picture description with an existing motif", () => {
@@ -124,6 +146,8 @@ it("asks about the DTZ level instead of a pass", () => {
     profile: { examId: "dtz", examDate: "2026-12-22" },
     allowance: { exam: { limit: 2, used: 0 } },
   });
+  expect(render(client, ExamPage)).not.toContain("Not known yet");
+  client.setQueryData(["exams"], { readiness: {}, attempts: [], outcomes: {} });
   const html = render(client, ExamPage);
   expect(html).toContain("Did you reach B1 overall?");
   expect(html).not.toContain("Did you pass?");
@@ -176,6 +200,88 @@ it("shows the latest score range on each exam part", () => {
   expect(html.match(/67–83%/g)).toHaveLength(2);
   expect(html).not.toContain("75%");
   expect(html).toContain("Between 0 and 0 percent");
+});
+
+it.each([true, false, undefined])(
+  "only praises a checked conversation when checkFailed is %s",
+  (checkFailed) => {
+    const client = new QueryClient();
+    const summary = {
+      id: "1",
+      status: "done",
+      startedAt: "2026-12-23",
+      title: "Test",
+      motif: "chat",
+      corrections: 0,
+      checkFailed,
+    };
+    client.setQueryData(["talks"], { talks: [summary] });
+    client.setQueryData(["talks", ""], {
+      ...summary,
+      person: DOORSTEP[0]!.person,
+      briefing: { title: "Test" },
+      metrics: { thinking: null, pace: null },
+      words: [],
+      turns: [],
+      review: {
+        summary: "You got an appointment.",
+        checkFailed,
+        corrections: [],
+        wentWell: [],
+        native: [],
+        words: [],
+        outcome: "reached",
+      },
+    });
+    const review = render(client, ReviewPage);
+    expect(review).toContain("You got an appointment.");
+    for (const html of [review, render(client, SpeakPage)]) {
+      expect(html.includes("check your German this time")).toBe(checkFailed === true);
+      expect(html.toLowerCase().includes("nothing to fix")).toBe(checkFailed === false);
+    }
+  },
+);
+
+it("uses the browser's calendar across midnight and year end", () => {
+  const now = new Date(2026, 11, 31, 15);
+  const local = (day: number, hour: number, minute = 0) =>
+    new Date(2026, 11, day, hour, minute).toISOString();
+  expect(nextCards(local(31, 18, 30), now)).toBe("Next ones today at 18:30");
+  expect(nextCards(local(32, 9), now)).toBe("Next ones tomorrow at 9:00");
+  expect(nextCards(local(33, 12), now)).toBe("Next ones on Saturday");
+  expect(nextCards(local(39, 12), now)).toBe("Next ones on 8 Jan");
+});
+
+it("shows each action date and distinguishes counted dates from older printed ones", () => {
+  const client = new QueryClient();
+  const letter = (deadline: string, deadlineSource?: string) => {
+    client.setQueryData(["letters", ""], {
+      deadline,
+      text: "Guten Tag",
+      analysis: {
+        deadlineSource,
+        facts: [],
+        passages: [],
+        words: [],
+        actions: [
+          { what: "Reply", by: "2020-01-02" },
+          { what: "Pay", by: "2020-01-12" },
+          { what: "Call", by: null },
+        ],
+      },
+    });
+    return render(client, LetterPage);
+  };
+  const old = letter("2020-01-01");
+  expect(old).toContain("By 2 January 2020");
+  expect(old).toContain("By 12 January 2020");
+  expect(old).toContain("This date has passed. Contact them today and ask what you can still do.");
+  const past = letter("2020-01-01", "counted");
+  expect(past).toContain("If it reached you later, you may still have time. Contact them today.");
+  expect(past).not.toContain("This date has passed.");
+  expect(letter("2099-01-01", "counted")).toContain(
+    "If it reached you later, you may have a few days more.",
+  );
 });
 
 const card = { id: "1", kind: "word", front: "der Termin" } as Card;

@@ -148,6 +148,7 @@ const ANSWERS: Record<string, unknown> = {
     gist: "You haven't paid the electricity bill from November. They want 84.20 euros, including a 5 euro fee.",
     urgency: "soon",
     deadline: "2027-01-15",
+    deadlineSource: "printed",
     actions: [{ what: "Transfer 84.20 euros", by: "2027-01-15" }],
     passages: [
       {

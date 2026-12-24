@@ -136,7 +136,20 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
   await expect(page).toHaveURL(/\/talk\//);
+  await expect(page.getByText(/Your German: B1 · Explanations in English/)).toBeVisible();
   await screenshot(page, "briefing");
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await page.getByRole("combobox", { name: "Your German" }).click();
+  await page.getByRole("option", { name: "A2" }).click();
+  await page.getByRole("combobox", { name: "Explanations in" }).click();
+  await page.getByRole("option", { name: "Français" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Your German: A2 · Explanations in French/)).toBeVisible();
+  expect(await (await page.request.get("/api/profile")).json()).toMatchObject({
+    level: "A2",
+    language: "fr",
+    levelKnown: true,
+  });
   await talkToTheEnd(page);
   // The story goes on, with an account
   await expect(page.getByRole("link", { name: "Go on with a free account" })).toHaveAttribute(
@@ -154,6 +167,20 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await expect(page.getByRole("link", { name: /2 cards due/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "What happened next" })).toBeVisible();
   await screenshot(page, "today-next");
+
+  const today = await (await page.request.get("/api/today")).json();
+  today.allowance.talk.used = today.allowance.talk.limit;
+  today.mistake = { id: "yesterday", wrong: "Ich habe nicht Zeit.", front: "Ich habe keine Zeit." };
+  await page.route("**/api/today", (route) => route.fulfill({ json: today }));
+  await page.reload();
+  await expect(page.getByText("Continue on Monday")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take the call" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(page.getByRole("button", { name: "Listen: Ich habe keine Zeit." })).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/);
+  await screenshot(page, "today-limit");
+  await page.unroute("**/api/today");
+  await page.reload();
   await page.getByRole("button", { name: "Take the call" }).click();
   await expect(page.getByText("Der Termin hat sich geändert")).toBeVisible();
   await screenshot(page, "briefing-next");
@@ -175,6 +202,40 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await expect(page.getByText(/^Vielen Dank für Ihre Hilfe/)).toBeVisible();
   await screenshot(page, "sheet");
   expect(errors).toEqual([]);
+});
+
+test("a guest starts an exam task without signing in", async ({ page }) => {
+  test.skip(deployed, "Makes a guest account.");
+  await page.goto("/");
+  await page.route("**/api/exams", (route) =>
+    route.fulfill({ status: 400, json: { error: { message: "History unavailable" } } }),
+  );
+  await page.getByRole("button", { name: "Try an exam task" }).click();
+  await expect(page).toHaveURL(/\/app\/exam$/);
+  await expect(page.getByText("History unavailable")).toBeVisible();
+  await expect(page.getByText("Not known yet")).toHaveCount(0);
+  await page.unroute("**/api/exams");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("combobox", { name: "Your exam" })).toBeVisible();
+});
+
+test("a guest can train straight from the level check", async ({ page }) => {
+  test.skip(deployed, "Makes a guest account.");
+  await page.goto("/check");
+  for (let i = 0; i < 12; i++) {
+    await page.getByRole("button", { name: "I don't know" }).click();
+    await page.waitForTimeout(350);
+  }
+  await page
+    .getByRole("button", { name: /^Train / })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/train\//);
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  expect(await (await page.request.get("/api/profile")).json()).toMatchObject({
+    level: "A1",
+    levelKnown: true,
+  });
 });
 
 test("a guest brings a letter", async ({ page }) => {
@@ -419,6 +480,7 @@ test("a learner's first day", async ({ page, request }) => {
     );
   await page.getByRole("button", { name: "Explain it" }).click();
   await expect(page.getByRole("button", { name: "Mark as done" })).toBeVisible();
+  await expect(page.getByText("By 15 January 2027")).toBeVisible();
   await screenshot(page, "letter");
 
   await page.goto("/app/progress");

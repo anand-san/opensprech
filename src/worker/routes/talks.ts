@@ -124,12 +124,20 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const { results } = await env.DB.prepare(
       `SELECT id, kind, title, status, started_at, json_extract(scene, '$.motif') AS motif,
               json_extract(review, '$.outcome') AS outcome,
+              json_extract(review, '$.checkFailed') AS checkFailed,
               COALESCE(json_array_length(review, '$.corrections'), 0) AS corrections
        FROM talk WHERE user_id = ? AND (status = 'done' OR (status = 'active' AND (kind = 'rehearsal'
          OR EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner')))) ORDER BY started_at DESC LIMIT 100`,
     )
       .bind(c.get("user").id)
-      .all<TalkRow & { motif: string; outcome: TalkSummary["outcome"]; corrections: number }>();
+      .all<
+        TalkRow & {
+          motif: string;
+          outcome: TalkSummary["outcome"];
+          checkFailed: number | null;
+          corrections: number;
+        }
+      >();
     const talks: TalkSummary[] = results.map((r) => ({
       id: r.id,
       kind: r.kind,
@@ -139,6 +147,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       startedAt: r.started_at,
       outcome: r.outcome,
       corrections: r.corrections,
+      checkFailed: r.checkFailed === null ? undefined : Boolean(r.checkFailed),
     }));
     return c.json({ talks });
   })
@@ -293,7 +302,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
         scene,
         person: JSON.parse(row.person) as Talk["person"],
         pace: row.pace,
-        level: profile.level,
+        level: profile.levelKnown ? profile.level : scene.level,
         words: (JSON.parse(row.words) as TalkWord[]).map((w) => w.de),
         turns,
         before: await saidBefore(env.DB, user.id, scene),
@@ -366,7 +375,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
               scene,
               JSON.parse(row.person) as Talk["person"],
               row.pace,
-              profile.level,
+              profile.levelKnown ? profile.level : scene.level,
               (JSON.parse(row.words) as TalkWord[]).map((w) => w.de),
               before,
             ),
@@ -421,7 +430,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       messages: [
         {
           role: "system",
-          content: `Someone learning German (level ${profile.level}) is in the middle of a spoken conversation and doesn't know what to say. ME is the learner, THEM the person they talk to.
+          content: `Someone learning German (level ${profile.levelKnown ? profile.level : brief.level}) is in the middle of a spoken conversation and doesn't know what to say. ME is the learner, THEM the person they talk to.
 "asked": what THEM wants to know or hear right now, in a few words.
 "open": what the mission asks for and the two haven't settled yet, in a few words, or "nothing".
 "ideas": exactly 3 different things ME could say next, in natural spoken German they can manage at that level, at most 12 words each, ${brief.register === "Sie" ? "using Sie" : "using du"}.
@@ -556,7 +565,13 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
   const found = scene.exam && findPart(scene.exam.examId, scene.exam.partId);
   const prompt = found && found.part.prompts.find((p) => p.id === scene.exam!.promptId);
   const [review, exam] = await Promise.all([
-    reviewTalk({ userId, scene, turns, level: profile.level, language: profile.language }),
+    reviewTalk({
+      userId,
+      scene,
+      turns,
+      level: profile.levelKnown ? profile.level : scene.level,
+      language: profile.language,
+    }),
     found && prompt
       ? gradeSpeaking({ userId, ...found, prompt, turns, language: profile.language })
       : null,

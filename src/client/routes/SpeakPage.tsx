@@ -25,7 +25,7 @@ import {
 import type { Level, TalkSummary } from "@/shared/api.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
-import { LoadError } from "../components/bits.tsx";
+import { CHECK_FAILED, LoadError } from "../components/bits.tsx";
 import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneTile, StartProblem, useStartTalk } from "../features/scenes.tsx";
 import { shortDay } from "../lib/dates.ts";
@@ -136,7 +136,7 @@ export function SpeakPage() {
             <SelectContent>
               {LEVELS.map((l) => (
                 <SelectItem key={l} value={l}>
-                  {l === mine ? `${l} (yours)` : l}
+                  {l === mine && today?.profile.levelKnown ? `${l} (yours)` : l}
                 </SelectItem>
               ))}
               <SelectItem value="all">All levels</SelectItem>
@@ -192,9 +192,18 @@ const OUTCOMES: Record<
   missed: { tone: "neutral", text: "Not yet" },
 };
 
+function historyDescription(talk: TalkSummary) {
+  const day = shortDay(talk.startedAt);
+  if (talk.status !== "done") return `${day}, still open`;
+  if (talk.checkFailed) return `${day}. ${CHECK_FAILED}`;
+  if (talk.corrections) return `${day}, ${talk.corrections} to fix`;
+  return talk.checkFailed === false ? `${day}, nothing to fix` : day;
+}
+
 function History() {
-  const { data } = useQuery(talksQuery);
+  const { data, error, refetch } = useQuery(talksQuery);
   const [all, setAll] = useState(false);
+  if (error) return <LoadError error={error} retry={() => void refetch()} />;
   const talks = data?.talks ?? [];
   if (!talks.length) return null;
   return (
@@ -208,11 +217,7 @@ function History() {
               <ScenePoster motif={talk.motif} seed={talk.id} className="h-9 w-12 rounded-xs" />
             }
             title={<span lang="de">{talk.title}</span>}
-            description={`${shortDay(talk.startedAt)}${
-              talk.status === "done"
-                ? `, ${talk.corrections === 0 ? "nothing to fix" : `${talk.corrections} to fix`}`
-                : ", still open"
-            }`}
+            description={historyDescription(talk)}
             trailing={
               talk.outcome && (
                 <Badge tone={OUTCOMES[talk.outcome].tone}>{OUTCOMES[talk.outcome].text}</Badge>

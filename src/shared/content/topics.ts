@@ -97,8 +97,8 @@ const order =
   (topic: TopicId): Exercise => ({ type: "order", topic, answer, en, ...extra });
 
 const fix =
-  (wrong: string, answers: string[], why: string) =>
-  (topic: TopicId): Exercise => ({ type: "fix", topic, wrong, answers, why });
+  (wrong: string, answers: string[], why: string, en?: string) =>
+  (topic: TopicId): Exercise => ({ type: "fix", topic, wrong, answers, why, en });
 
 const say =
   (prompt: string, answers: string[], why?: string) =>
@@ -191,7 +191,11 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Du sprecht sehr gut Deutsch.",
-        ["Du sprichst sehr gut Deutsch."],
+        [
+          "Du sprichst sehr gut Deutsch.",
+          "Du sprichst Deutsch sehr gut.",
+          "Deutsch sprichst du sehr gut.",
+        ],
         "sprechen changes e to i with du: du sprichst.",
       ),
     ]),
@@ -230,12 +234,12 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich brauche ein Termin.",
-        ["Ich brauche einen Termin."],
+        ["Ich brauche einen Termin.", "Einen Termin brauche ich."],
         "der Termin is the object, so ein becomes einen.",
       ),
       fix(
         "Ich habe der Schlüssel verloren.",
-        ["Ich habe den Schlüssel verloren."],
+        ["Ich habe den Schlüssel verloren.", "Den Schlüssel habe ich verloren."],
         "der Schlüssel is the object, so der becomes den.",
       ),
       say(
@@ -249,6 +253,18 @@ export const TOPICS: Topic[] = [
           "Ich möchte einen Kaffee, bitte.",
           "Ich hätte gern einen Kaffee, bitte.",
           "Ich hätte gerne einen Kaffee, bitte.",
+          "Ich möchte gern einen Kaffee.",
+          "Ich möchte gerne einen Kaffee.",
+          "Ich hätte bitte gern einen Kaffee.",
+          "Ich hätte bitte gerne einen Kaffee.",
+          "Ich würde gern einen Kaffee trinken.",
+          "Ich würde gerne einen Kaffee trinken.",
+          "Ich würde gern einen Kaffee nehmen.",
+          "Ich würde gerne einen Kaffee nehmen.",
+          "Einen Kaffee hätte ich gern.",
+          "Einen Kaffee hätte ich gerne.",
+          "Ich nehme einen Kaffee, bitte.",
+          "Ich nehme bitte einen Kaffee.",
         ],
         "der Kaffee is what you want, so: einen Kaffee.",
       ),
@@ -301,19 +317,31 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich habe nicht ein Auto.",
-        ["Ich habe kein Auto."],
+        ["Ich habe kein Auto.", "Ein Auto habe ich nicht."],
         "To say there is none, German uses kein, not nicht ein.",
       ),
       fix(
         "Ich verstehe kein.",
-        ["Ich verstehe nicht.", "Ich verstehe das nicht."],
+        [
+          "Ich verstehe nicht.",
+          "Ich verstehe das nicht.",
+          "Das verstehe ich nicht.",
+          "Ich verstehe es nicht.",
+        ],
         "kein needs a noun. The verb alone takes nicht.",
       ),
-      say("I don't have a question.", ["Ich habe keine Frage."], "die Frage, so keine."),
+      say(
+        "I don't have a question. (singular)",
+        ["Ich habe keine Frage.", "Eine Frage habe ich nicht."],
+        "die Frage, so keine.",
+      ),
       say("That is not correct.", [
         "Das ist nicht richtig.",
         "Das stimmt nicht.",
         "Das ist nicht korrekt.",
+        "Das ist falsch.",
+        "Das ist verkehrt.",
+        "Das ist unrichtig.",
       ]),
     ]),
   },
@@ -349,7 +377,7 @@ export const TOPICS: Topic[] = [
         also: ["Wir gehen heute Abend ins Kino.", "Ins Kino gehen wir heute Abend."],
       }),
       order("Dann warte ich auf den Techniker.", "Then I'll wait for the technician.", {
-        also: ["Ich warte dann auf den Techniker."],
+        also: ["Ich warte dann auf den Techniker.", "Auf den Techniker warte ich dann."],
       }),
       order("Leider habe ich am Montag keine Zeit.", "Unfortunately I have no time on Monday.", {
         also: [
@@ -373,18 +401,28 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "In meiner Stadt es gibt einen Hafen.",
-        ["In meiner Stadt gibt es einen Hafen.", "Es gibt in meiner Stadt einen Hafen."],
+        [
+          "In meiner Stadt gibt es einen Hafen.",
+          "Es gibt in meiner Stadt einen Hafen.",
+          "Es gibt einen Hafen in meiner Stadt.",
+          "Einen Hafen gibt es in meiner Stadt.",
+        ],
         "The place is the first element, then the verb: gibt es.",
       ),
       fix(
         "Manchmal ich koche Reis.",
-        ["Manchmal koche ich Reis.", "Ich koche manchmal Reis."],
+        ["Manchmal koche ich Reis.", "Ich koche manchmal Reis.", "Reis koche ich manchmal."],
         "manchmal comes first, so the verb is next.",
       ),
       choose("Ich bin müde, aber ___ noch.", "ich arbeite", ["arbeite ich", "arbeiten ich"], {
         why: "aber doesn't count as an element, so the subject comes first.",
       }),
-      say("Tomorrow I'm not working.", ["Morgen arbeite ich nicht.", "Ich arbeite morgen nicht."]),
+      say("Tomorrow I'm not working.", [
+        "Morgen arbeite ich nicht.",
+        "Ich arbeite morgen nicht.",
+        "Ich werde morgen nicht arbeiten.",
+        "Morgen werde ich nicht arbeiten.",
+      ]),
     ]),
   },
   {
@@ -431,7 +469,7 @@ export const TOPICS: Topic[] = [
       order("Kann ich mit Karte bezahlen?", "Can I pay by card?"),
       fix(
         "Ich kann sprechen Deutsch.",
-        ["Ich kann Deutsch sprechen."],
+        ["Ich kann Deutsch sprechen.", "Deutsch kann ich sprechen."],
         "The second verb goes to the end.",
       ),
       fix("Ich muss zu arbeiten.", ["Ich muss arbeiten."], "After a modal verb there is no zu."),
@@ -445,6 +483,12 @@ export const TOPICS: Topic[] = [
         "Darf ich das Fenster aufmachen?",
         "Kann ich das Fenster öffnen?",
         "Kann ich das Fenster aufmachen?",
+        "Dürfte ich das Fenster öffnen?",
+        "Dürfte ich das Fenster aufmachen?",
+        "Darf ich bitte das Fenster öffnen?",
+        "Darf ich bitte das Fenster aufmachen?",
+        "Darf ich das Fenster bitte öffnen?",
+        "Darf ich das Fenster bitte aufmachen?",
       ]),
     ]),
   },
@@ -485,12 +529,23 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich aufstehe um sechs Uhr.",
-        ["Ich stehe um sechs Uhr auf."],
+        [
+          "Ich stehe um sechs Uhr auf.",
+          "Um sechs Uhr stehe ich auf.",
+          "Ich stehe um sechs auf.",
+          "Um sechs stehe ich auf.",
+          "Ich stehe um 6 Uhr auf.",
+          "Um 6 Uhr stehe ich auf.",
+        ],
         "aufstehen splits: stehe … auf.",
       ),
       fix(
         "Ich habe dich gestern geanruft.",
-        ["Ich habe dich gestern angerufen."],
+        [
+          "Ich habe dich gestern angerufen.",
+          "Gestern habe ich dich angerufen.",
+          "Dich habe ich gestern angerufen.",
+        ],
         "ge goes between the prefix and the verb: angerufen.",
       ),
       choose("Kommst du heute Abend ___?", "mit", ["zu mit", "gemit"], {
@@ -499,7 +554,7 @@ export const TOPICS: Topic[] = [
       choose("Ich ___ das nicht.", "verstehe", ["stehe ver", "verstehen"], {
         why: "ver- never splits off.",
       }),
-      say("When do you get up? (du)", ["Wann stehst du auf?"]),
+      say("When do you get up? (du)", ["Wann stehst du auf?", "Um wie viel Uhr stehst du auf?"]),
     ]),
   },
   {
@@ -536,7 +591,7 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich habe drei Kinds.",
-        ["Ich habe drei Kinder."],
+        ["Ich habe drei Kinder.", "Drei Kinder habe ich."],
         "das Kind, die Kinder. The plural in -s is for borrowed words.",
       ),
     ]),
@@ -825,7 +880,7 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich habe nach Hause gegangen.",
-        ["Ich bin nach Hause gegangen."],
+        ["Ich bin nach Hause gegangen.", "Nach Hause bin ich gegangen."],
         "gehen is movement from A to B, so sein.",
       ),
       fix(
@@ -834,8 +889,13 @@ export const TOPICS: Topic[] = [
         "The participle goes to the very end.",
       ),
       say(
-        "I studied in India.",
-        ["Ich habe in Indien studiert."],
+        "I studied in India. (use studieren)",
+        [
+          "Ich habe in Indien studiert.",
+          "In Indien habe ich studiert.",
+          "Ich studierte in Indien.",
+          "In Indien studierte ich.",
+        ],
         "-ieren verbs take no ge-: studiert.",
       ),
     ]),
@@ -879,17 +939,22 @@ export const TOPICS: Topic[] = [
       gap("Ich komme gerade von ___ Arbeit.", ["der"], { hint: "die Arbeit" }),
       fix(
         "Ich habe mit mein Nachbar gesprochen.",
-        ["Ich habe mit meinem Nachbarn gesprochen."],
+        ["Ich habe mit meinem Nachbarn gesprochen.", "Mit meinem Nachbarn habe ich gesprochen."],
         "mit takes the dative: mein becomes meinem. Nachbar also adds -n.",
       ),
       fix(
         "Die Wohnung gefällt mich.",
-        ["Die Wohnung gefällt mir."],
+        ["Die Wohnung gefällt mir.", "Mir gefällt die Wohnung."],
         "gefallen takes the dative: mir.",
       ),
       say(
         "Can I help you? (formal)",
-        ["Kann ich Ihnen helfen?", "Darf ich Ihnen helfen?"],
+        [
+          "Kann ich Ihnen helfen?",
+          "Darf ich Ihnen helfen?",
+          "Kann ich Ihnen behilflich sein?",
+          "Darf ich Ihnen behilflich sein?",
+        ],
         "helfen takes the dative: Ihnen.",
       ),
     ]),
@@ -933,17 +998,26 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich war gestern in die Stadt.",
-        ["Ich war gestern in der Stadt."],
+        [
+          "Ich war gestern in der Stadt.",
+          "Gestern war ich in der Stadt.",
+          "In der Stadt war ich gestern.",
+        ],
         "war is a position, so dative: in der Stadt.",
       ),
       fix(
         "Der Unterricht findet in die Schule statt.",
-        ["Der Unterricht findet in der Schule statt."],
+        [
+          "Der Unterricht findet in der Schule statt.",
+          "In der Schule findet der Unterricht statt.",
+        ],
         "Wo? The lesson takes place in the school, so use the dative.",
       ),
       say("The key is on the table.", [
         "Der Schlüssel liegt auf dem Tisch.",
         "Der Schlüssel ist auf dem Tisch.",
+        "Auf dem Tisch liegt der Schlüssel.",
+        "Auf dem Tisch ist der Schlüssel.",
       ]),
     ]),
   },
@@ -984,10 +1058,14 @@ export const TOPICS: Topic[] = [
       gap("Wo habt ihr ___ Auto geparkt?", ["euer"], { hint: "ihr" }),
       fix(
         "Meine Bruder wohnt in Pune.",
-        ["Mein Bruder wohnt in Pune."],
+        ["Mein Bruder wohnt in Pune.", "In Pune wohnt mein Bruder."],
         "der Bruder: mein without an ending.",
       ),
-      say("This is my sister.", ["Das ist meine Schwester."]),
+      say("This is my sister.", [
+        "Das ist meine Schwester.",
+        "Das hier ist meine Schwester.",
+        "Dies ist meine Schwester.",
+      ]),
     ]),
   },
   {
@@ -1033,17 +1111,25 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "Ich bin müde, weil ich habe schlecht geschlafen.",
-        ["Ich bin müde, weil ich schlecht geschlafen habe."],
+        [
+          "Ich bin müde, weil ich schlecht geschlafen habe.",
+          "Weil ich schlecht geschlafen habe, bin ich müde.",
+        ],
         "After weil the conjugated verb goes last: geschlafen habe.",
+        "Use weil.",
       ),
       fix(
         "Ich hoffe, dass du hast Zeit.",
-        ["Ich hoffe, dass du Zeit hast."],
+        ["Ich hoffe, dass du Zeit hast.", "Ich hoffe, du hast Zeit."],
         "dass sends the verb to the end.",
       ),
       fix(
         "Wenn ich fertig bin, ich komme.",
-        ["Wenn ich fertig bin, komme ich."],
+        [
+          "Wenn ich fertig bin, komme ich.",
+          "Ich komme, wenn ich fertig bin.",
+          "Wenn ich fertig bin, dann komme ich.",
+        ],
         "The clause fills the first place, so the verb follows the comma.",
       ),
       choose("Er sagt, dass er morgen ___.", "anruft", ["ruft an", "an ruft"], {
@@ -1052,11 +1138,13 @@ export const TOPICS: Topic[] = [
       choose("Ich weiß nicht, ___ sie Zeit hat.", "ob", ["wenn", "dass"], {
         why: "ob means whether. wenn means if or when.",
       }),
-      say("I'm staying at home because I'm sick.", [
+      say("I'm staying at home because I'm sick. (use weil)", [
         "Ich bleibe zu Hause, weil ich krank bin.",
         "Ich bleibe zuhause, weil ich krank bin.",
         "Weil ich krank bin, bleibe ich zu Hause.",
         "Weil ich krank bin, bleibe ich zuhause.",
+        "Ich bleibe daheim, weil ich krank bin.",
+        "Weil ich krank bin, bleibe ich daheim.",
       ]),
     ]),
   },
@@ -1098,12 +1186,12 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich fühle nicht gut.",
-        ["Ich fühle mich nicht gut."],
+        ["Ich fühle mich nicht gut.", "Ich fühle mich nicht wohl."],
         "sich fühlen always needs the pronoun.",
       ),
       fix(
         "Ich freue mir auf den Urlaub.",
-        ["Ich freue mich auf den Urlaub."],
+        ["Ich freue mich auf den Urlaub.", "Auf den Urlaub freue ich mich."],
         "No second object, so accusative: mich.",
       ),
       say("I don't feel well.", [
@@ -1112,6 +1200,9 @@ export const TOPICS: Topic[] = [
         "Mir geht es nicht gut.",
         "Mir geht's nicht gut.",
         "Es geht mir nicht gut.",
+        "Ich fühle mich unwohl.",
+        "Mir ist nicht wohl.",
+        "Ich fühle mich schlecht.",
       ]),
     ]),
   },
@@ -1148,14 +1239,26 @@ export const TOPICS: Topic[] = [
       gap("Im Januar ist es am ___.", ["kältesten"], { hint: "kalt" }),
       choose("Hamburg ist größer ___ Bremen.", "als", ["wie", "dann"], { why: "Different: als." }),
       choose("Sie ist so alt ___ ich.", "wie", ["als", "dass"], { why: "The same: so … wie." }),
-      fix("Das ist mehr billig.", ["Das ist billiger."], "The ending does the work: billiger."),
+      fix(
+        "Das ist mehr billig.",
+        ["Das ist billiger.", "Das ist günstiger.", "Das ist preiswerter."],
+        "Add -er to form the comparative, as in billiger.",
+      ),
       fix(
         "Ich bin älter wie mein Bruder.",
         ["Ich bin älter als mein Bruder."],
         "Different ages, so als. You'll hear wie in the street, but it costs points in an exam.",
       ),
-      say("That is more expensive.", ["Das ist teurer."], "teuer loses an e: teurer."),
-      say("What do you like to eat best? (du)", ["Was isst du am liebsten?"]),
+      say(
+        "That is more expensive.",
+        ["Das ist teurer.", "Das kostet mehr.", "Das ist kostspieliger."],
+        "The comparative of teuer is teurer.",
+      ),
+      say("What do you like to eat best? (du)", [
+        "Was isst du am liebsten?",
+        "Was magst du am liebsten essen?",
+        "Was ist dein Lieblingsessen?",
+      ]),
     ]),
   },
   {
@@ -1206,12 +1309,17 @@ export const TOPICS: Topic[] = [
       say("I had no time yesterday.", [
         "Ich hatte gestern keine Zeit.",
         "Gestern hatte ich keine Zeit.",
+        "Ich habe gestern keine Zeit gehabt.",
+        "Gestern habe ich keine Zeit gehabt.",
+        "Zeit hatte ich gestern nicht.",
       ]),
       say("Were you at the doctor's? (du)", [
         "Warst du beim Arzt?",
         "Bist du beim Arzt gewesen?",
         "Warst du bei der Ärztin?",
         "Bist du bei der Ärztin gewesen?",
+        "Warst du beim Doktor?",
+        "Bist du beim Doktor gewesen?",
       ]),
     ]),
   },
@@ -1582,11 +1690,15 @@ export const TOPICS: Topic[] = [
         "Der Kaffee ist kalter.",
         ["Der Kaffee ist kalt."],
         "After sein the adjective takes no ending.",
+        "The coffee is cold.",
       ),
       say("I have a new job.", [
         "Ich habe einen neuen Job.",
         "Ich habe eine neue Arbeit.",
         "Ich habe eine neue Stelle.",
+        "Ich habe einen neuen Arbeitsplatz.",
+        "Ich habe eine neue Arbeitsstelle.",
+        "Ich habe eine neue Anstellung.",
       ]),
     ]),
   },
@@ -1642,12 +1754,20 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "Der Mann, wer dort steht, ist mein Chef.",
-        ["Der Mann, der dort steht, ist mein Chef."],
+        [
+          "Der Mann, der dort steht, ist mein Chef.",
+          "Der Mann, welcher dort steht, ist mein Chef.",
+          "Mein Chef ist der Mann, der dort steht.",
+          "Der Mann, der da steht, ist mein Chef.",
+        ],
         "Relative pronouns look like the article: der, not wer.",
       ),
       fix(
         "Das Buch, das ich habe gelesen, war gut.",
-        ["Das Buch, das ich gelesen habe, war gut."],
+        [
+          "Das Buch, das ich gelesen habe, war gut.",
+          "Das Buch, welches ich gelesen habe, war gut.",
+        ],
         "The conjugated verb goes to the end of the clause.",
       ),
     ]),
@@ -1700,19 +1820,39 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Ich würde gern ein Termin haben.",
-        ["Ich würde gern einen Termin haben.", "Ich hätte gern einen Termin."],
+        [
+          "Ich würde gern einen Termin haben.",
+          "Ich hätte gern einen Termin.",
+          "Ich hätte gerne einen Termin.",
+          "Ich würde gerne einen Termin haben.",
+          "Gern würde ich einen Termin haben.",
+          "Gerne würde ich einen Termin haben.",
+          "Einen Termin hätte ich gern.",
+          "Einen Termin hätte ich gerne.",
+        ],
         "der Termin is the object: einen. Even better: Ich hätte gern …",
       ),
       fix(
         "Wenn ich Zeit habe, würde ich kommen.",
-        ["Wenn ich Zeit hätte, würde ich kommen.", "Wenn ich Zeit habe, komme ich."],
+        [
+          "Wenn ich Zeit hätte, würde ich kommen.",
+          "Wenn ich Zeit habe, komme ich.",
+          "Ich würde kommen, wenn ich Zeit hätte.",
+          "Ich komme, wenn ich Zeit habe.",
+          "Wenn ich Zeit hätte, käme ich.",
+          "Ich käme, wenn ich Zeit hätte.",
+        ],
         "For an imagined situation, use hätte and würde. For a real possibility, use habe and komme.",
       ),
-      say("Could you help me? (formal)", [
+      say("Could you help me? (formal, Konjunktiv II)", [
         "Könnten Sie mir helfen?",
         "Könnten Sie mir bitte helfen?",
         "Würden Sie mir helfen?",
         "Würden Sie mir bitte helfen?",
+        "Könnten Sie mir helfen, bitte?",
+        "Würden Sie mir helfen, bitte?",
+        "Könnten Sie mir behilflich sein?",
+        "Könnten Sie mir bitte behilflich sein?",
       ]),
     ]),
   },
@@ -1764,15 +1904,26 @@ export const TOPICS: Topic[] = [
         [
           "Ich lerne Deutsch, um in Deutschland zu arbeiten.",
           "Ich lerne Deutsch, um in Deutschland arbeiten zu können.",
+          "Um in Deutschland zu arbeiten, lerne ich Deutsch.",
+          "Um in Deutschland arbeiten zu können, lerne ich Deutsch.",
         ],
         "A purpose with a verb: um … zu.",
+        "Use um … zu.",
       ),
       fix(
         "Ich versuche dich morgen zu anrufen.",
-        ["Ich versuche, dich morgen anzurufen."],
+        [
+          "Ich versuche, dich morgen anzurufen.",
+          "Morgen versuche ich, dich anzurufen.",
+          "Ich versuche morgen, dich anzurufen.",
+        ],
         "Separable verb: anzurufen, in one word.",
       ),
-      say("I'm trying to learn German.", ["Ich versuche, Deutsch zu lernen."]),
+      say("I'm trying to learn German.", [
+        "Ich versuche, Deutsch zu lernen.",
+        "Ich versuche gerade, Deutsch zu lernen.",
+        "Ich bemühe mich, Deutsch zu lernen.",
+      ]),
     ]),
   },
   {
@@ -1822,10 +1973,15 @@ export const TOPICS: Topic[] = [
       gap("Ich nehme ___ einem Kurs teil.", ["an"], { hint: "teilnehmen" }),
       fix(
         "Ich warte für meine Freundin.",
-        ["Ich warte auf meine Freundin."],
+        ["Ich warte auf meine Freundin.", "Auf meine Freundin warte ich."],
         "warten auf, never für.",
       ),
-      say("I'm waiting for an answer.", ["Ich warte auf eine Antwort."]),
+      say("I'm waiting for an answer.", [
+        "Ich warte auf eine Antwort.",
+        "Auf eine Antwort warte ich.",
+        "Ich warte auf eine Rückmeldung.",
+        "Ich warte gerade auf eine Antwort.",
+      ]),
     ]),
   },
   {
@@ -1867,10 +2023,26 @@ export const TOPICS: Topic[] = [
       }),
       fix(
         "Der Brief ist gestern geschickt geworden.",
-        ["Der Brief ist gestern geschickt worden.", "Der Brief wurde gestern geschickt."],
+        [
+          "Der Brief ist gestern geschickt worden.",
+          "Der Brief wurde gestern geschickt.",
+          "Gestern wurde der Brief geschickt.",
+          "Gestern ist der Brief geschickt worden.",
+          "Der Brief wurde gestern verschickt.",
+          "Gestern wurde der Brief verschickt.",
+          "Der Brief ist gestern verschickt worden.",
+          "Gestern ist der Brief verschickt worden.",
+        ],
         "Passive: worden, without ge-.",
       ),
-      say("The door is being opened.", ["Die Tür wird geöffnet.", "Die Tür wird aufgemacht."]),
+      say("The door is being opened. (passive)", [
+        "Die Tür wird geöffnet.",
+        "Die Tür wird aufgemacht.",
+        "Die Tür wird gerade geöffnet.",
+        "Die Tür wird gerade aufgemacht.",
+        "Gerade wird die Tür geöffnet.",
+        "Gerade wird die Tür aufgemacht.",
+      ]),
     ]),
   },
   {
@@ -1905,10 +2077,18 @@ export const TOPICS: Topic[] = [
       gap("Wegen ___ Streiks fährt heute kein Zug.", ["des"], { hint: "der Streik" }),
       fix(
         "Wegen das Wetter bleiben wir zu Hause.",
-        ["Wegen des Wetters bleiben wir zu Hause."],
+        [
+          "Wegen des Wetters bleiben wir zu Hause.",
+          "Wir bleiben wegen des Wetters zu Hause.",
+          "Wegen des Wetters bleiben wir zuhause.",
+          "Wir bleiben wegen des Wetters zuhause.",
+          "Wegen des Wetters bleiben wir daheim.",
+          "Wir bleiben wegen des Wetters daheim.",
+        ],
         "wegen + genitive: des Wetters.",
+        "Use wegen with the genitive.",
       ),
-      say("the end of the week", ["das Ende der Woche"]),
+      say("the end of the week (genitive)", ["das Ende der Woche"]),
     ]),
   },
   {
@@ -1933,7 +2113,9 @@ export const TOPICS: Topic[] = [
     ],
     exercises: list("indirect-questions", [
       order("Können Sie mir sagen, wo der Bahnhof ist?", "Can you tell me where the station is?"),
-      order("Ich weiß nicht, wann der Zug kommt.", "I don't know when the train is coming."),
+      order("Ich weiß nicht, wann der Zug kommt.", "I don't know when the train is coming.", {
+        also: ["Wann der Zug kommt, weiß ich nicht."],
+      }),
       order(
         "Wissen Sie, ob die Apotheke noch offen ist?",
         "Do you know whether the pharmacy is still open?",
@@ -1943,15 +2125,25 @@ export const TOPICS: Topic[] = [
       choose("Können Sie mir sagen, wie ich zum Rathaus ___?", "komme", ["komme ich", "kommen"]),
       fix(
         "Können Sie mir sagen, wo ist die Post?",
-        ["Können Sie mir sagen, wo die Post ist?"],
+        [
+          "Können Sie mir sagen, wo die Post ist?",
+          "Könnten Sie mir sagen, wo die Post ist?",
+          "Können Sie mir bitte sagen, wo die Post ist?",
+          "Können Sie mir sagen, wo sich die Post befindet?",
+        ],
         "Inside another sentence, the verb goes to the end.",
       ),
       fix(
         "Ich weiß nicht, wenn er kommt.",
-        ["Ich weiß nicht, ob er kommt.", "Ich weiß nicht, wann er kommt."],
+        [
+          "Ich weiß nicht, ob er kommt.",
+          "Ich weiß nicht, wann er kommt.",
+          "Wann er kommt, weiß ich nicht.",
+          "Ob er kommt, weiß ich nicht.",
+        ],
         "whether: ob. at what time: wann. wenn doesn't fit here.",
       ),
-      say("Do you know where he lives? (du)", ["Weißt du, wo er wohnt?"]),
+      say("Do you know where he lives? (du)", ["Weißt du, wo er wohnt?", "Weißt du, wo er lebt?"]),
     ]),
   },
   {
@@ -2010,12 +2202,17 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "Es regnet, trotzdem wir gehen raus.",
-        ["Es regnet, trotzdem gehen wir raus."],
-        "trotzdem takes the first place, so the verb follows.",
+        [
+          "Es regnet, trotzdem gehen wir raus.",
+          "Es regnet, wir gehen trotzdem raus.",
+          "Es regnet, trotzdem gehen wir nach draußen.",
+          "Es regnet, wir gehen trotzdem nach draußen.",
+        ],
+        "When trotzdem comes first, the verb follows.",
       ),
       fix(
         "Obwohl ich bin müde, arbeite ich weiter.",
-        ["Obwohl ich müde bin, arbeite ich weiter."],
+        ["Obwohl ich müde bin, arbeite ich weiter.", "Ich arbeite weiter, obwohl ich müde bin."],
         "obwohl sends the verb to the end.",
       ),
     ]),
@@ -2053,12 +2250,18 @@ export const TOPICS: Topic[] = [
       choose("Ich habe einen netten ___.", "Nachbarn", ["Nachbar", "Nachbars"]),
       fix(
         "Ich habe den Polizist gefragt.",
-        ["Ich habe den Polizisten gefragt."],
+        ["Ich habe den Polizisten gefragt.", "Den Polizisten habe ich gefragt."],
         "-ist words add -en: den Polizisten.",
       ),
       fix(
         "Guten Tag, ich möchte mit Herr Klein sprechen.",
-        ["Guten Tag, ich möchte mit Herrn Klein sprechen."],
+        [
+          "Guten Tag, ich möchte mit Herrn Klein sprechen.",
+          "Guten Tag, ich möchte gern mit Herrn Klein sprechen.",
+          "Guten Tag, ich möchte gerne mit Herrn Klein sprechen.",
+          "Guten Tag, ich würde gern mit Herrn Klein sprechen.",
+          "Guten Tag, ich würde gerne mit Herrn Klein sprechen.",
+        ],
         "mit takes the dative: Herrn.",
       ),
     ]),
