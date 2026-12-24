@@ -1,5 +1,5 @@
 /**
- * Can a beginner keep up? Plays every A1 scene as somebody who understands half
+ * Can a beginner keep up? Plays every A1 (or A2) scene as somebody who understands half
  * of it, and counts what makes people give up: long answers, two questions at
  * once, the same question again and again, no help when they're lost, and a
  * character who doesn't let them go. Run it after changing a prompt or a scene:
@@ -7,6 +7,7 @@
  *   npm run dev                       (in another terminal; needs the real AI, not PW_TEST)
  *   npm run beginners                 all scenes, twice
  *   npm run beginners -- cafe pizza   only scenes with that in their name
+ *   LEVEL=A2 npm run beginners        the scenes for A2
  *   SHOW=1 npm run beginners          every conversation, not only what went wrong
  */
 import { readFileSync } from "node:fs";
@@ -15,16 +16,17 @@ import { saysGoodbye } from "../src/shared/german/goodbye.ts";
 import { sameQuestion } from "../src/shared/german/question.ts";
 import { each, newLearner, send } from "./lib/learner.mjs";
 
+const LEVEL = process.env.LEVEL === "A2" ? "A2" : "A1";
 const only = process.argv.slice(2);
 const scenes = JSON.parse(
   readFileSync(new URL("../src/worker/content/scenes.json", import.meta.url), "utf8"),
 ).filter(
   ({ id, level, english }) =>
-    level === "A1" && !english && (!only.length || only.some((part) => id.includes(part))),
+    level === LEVEL && !english && (!only.length || only.some((part) => id.includes(part))),
 );
 
-/** The rule is 16 words. A few more are no drama. */
-const LONG = 20;
+/** A few words more than the rule are no drama. */
+const LONG = LEVEL === "A1" ? 20 : 26;
 const LOST = ["Ich verstehe nicht.", "Wie bitte?", "Was heißt das?"];
 /** idea: what the app suggests. lost: they didn't get it. aside: they say something else instead. */
 const LEARNERS = [
@@ -39,7 +41,7 @@ const questions = (text) =>
   (text.match(/[^.!?]*\?/g) ?? []).filter((question) => words(question) > 2).length;
 
 async function play({ scene, plan, index }) {
-  const call = await newLearner("A1", "en", index);
+  const call = await newLearner(LEVEL, "en", index);
   const start = { kind: "scene", sceneId: scene.id, pace: "patient" };
   const talk = await (await call("/api/talks", send(start))).json();
   if (!talk.id) throw new Error(`${scene.id} didn't start: ${JSON.stringify(talk)}`);

@@ -216,7 +216,7 @@
       "moods": ["gestresst", "ungeduldig"]
     },
     "goal": "Will, dass du das Meeting um 10 Uhr ohne ihn anfängst und dem Team etwas Wichtiges ausrichtest.",
-    "complication": "Die Verbindung bricht immer wieder ab. Er gibt dir schnell drei Punkte durch: neuer Termin für die Präsentation, eine Zahl aus dem Budget, wer die Folien macht. Du musst nachfragen und wiederholen. Dann fragt er, ob du am Anfang selbst kurz den Stand vorstellen kannst.",
+    "complication": "Die Verbindung bricht immer wieder ab. Er gibt dir schnell drei Punkte durch: Die Präsentation ist jetzt am Donnerstag um 14 Uhr, das Budget liegt bei 18.500 Euro, und Sabine macht die Folien. Du musst nachfragen und wiederholen. Dann fragt er, ob du am Anfang selbst kurz den Stand vorstellen kannst.",
     "learnerSituation": "Es ist 9:40 Uhr, du sitzt im Büro. In 20 Minuten ist das Teammeeting. Dein Handy klingelt: der Kollege, der das Meeting leitet.",
     "mission": "Write down the three points and repeat them back. Say clearly what you can take on in the meeting and what you can't.",
     "keyVocab": ["die Verspätung", "ausrichten", "die Präsentation", "die Folie", "das Funkloch"],
@@ -376,7 +376,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Schätzt dich, will aber das Budget nicht überziehen und fragt nach konkreten Gründen.",
-    "complication": "In diesem Jahr sind höchstens drei Prozent drin. Wie du auf acht Prozent kommst, musst du begründen. Erst wenn du zwei konkrete Gründe genannt hast, gibt es dazu eine Alternative: eine Weiterbildung, zwei Tage mehr Urlaub oder eine schriftliche Zusage für das nächste Jahr.",
+    "complication": "In diesem Jahr sind höchstens drei Prozent drin. Wie viel du willst, weiß {er|sie} noch nicht, und deine Zahl musst du begründen. Erst wenn du zwei konkrete Gründe genannt hast, gibt es dazu eine Alternative: eine Weiterbildung, zwei Tage mehr Urlaub oder eine schriftliche Zusage für das nächste Jahr.",
     "learnerSituation": "Du arbeitest seit zwei Jahren in der Firma und hast ein wichtiges Projekt erfolgreich abgeschlossen. Heute ist dein Gehaltsgespräch.",
     "mission": "Ask for eight percent. Give two concrete reasons. If you don't get it, negotiate something else and get it in writing.",
     "keyVocab": [
@@ -1203,7 +1203,7 @@
       "moods": ["freundlich", "gesprächig"]
     },
     "goal": "Will mit dir ein Girokonto eröffnen und dir möglichst noch eine Kreditkarte verkaufen.",
-    "complication": "Das Konto kostet 6,90 Euro im Monat. Dann kommt das Angebot einer Kreditkarte für 40 Euro im Jahr, das du höflich ablehnen musst. Außerdem fehlt deine Steuer-ID, die du noch nicht hast – es wird gefragt, ob du sie nachreichen kannst und ob dein Gehalt auf dieses Konto kommt.",
+    "complication": "Das Konto kostet 6,90 Euro im Monat. Dann kommt das Angebot einer Kreditkarte für 40 Euro im Jahr, ein Nein ist in Ordnung. Außerdem fehlt noch deine Steuer-ID. {Er|Sie} fragt, ob du sie dabeihast. Wenn nicht, kannst du sie nachreichen. Zum Schluss fragt {er|sie}, ob dein Gehalt auf dieses Konto kommt.",
     "learnerSituation": "Du brauchst ein deutsches Konto für dein Gehalt. Du hast einen Termin in der Bankfiliale. Pass und Meldebescheinigung hast du dabei.",
     "mission": "Open an account for your salary. Ask what it costs per month, and turn down politely what you don't need.",
     "keyVocab": [
@@ -1372,7 +1372,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Will herausfinden, was du gelernt hast und wo du arbeiten willst, und dir den richtigen Weg zeigen.",
-    "complication": "Zuerst kommen genaue Fragen: Was hast du gelernt, wie lange, und was hast du seitdem gemacht? Dann heißt es: Wahrscheinlich wird dein Abschluss nur teilweise anerkannt. Was fehlt, kannst du mit einer Anpassungsqualifizierung nachholen, zum Teil neben der Arbeit. Berufserfahrung kann helfen, aber nur mit schriftlichen Nachweisen, zum Beispiel Arbeitszeugnissen. Dass es auch Hilfe bei den Kosten geben kann, erfährst du nur, wenn du danach fragst.",
+    "complication": "Zuerst kommen genaue Fragen: Was hast du gelernt, wie lange, und was hast du seitdem gemacht? Dann heißt es: Wahrscheinlich wird dein Abschluss nur teilweise anerkannt. Was fehlt, kannst du mit einer Anpassungsqualifizierung nachholen, zum Teil neben der Arbeit. Berufserfahrung kann helfen, aber nur mit schriftlichen Nachweisen, zum Beispiel Arbeitszeugnissen. Das Verfahren kostet meistens zwischen 100 und 600 Euro, dazu kommen Übersetzungen. Dass es auch Hilfe bei den Kosten geben kann, erfährst du nur, wenn du danach fragst.",
     "learnerSituation": "Du hast in deinem Heimatland einen Beruf gelernt und mehrere Jahre darin gearbeitet. In Deutschland willst du wieder in deinem Beruf arbeiten. Heute hast du einen Beratungstermin.",
     "mission": "Describe your training and experience clearly. Find out what's missing, what you can do about it, and what it costs.",
     "keyVocab": [
@@ -1406,8 +1406,8 @@
       "ageRange": [30, 60],
       "moods": ["ernst", "genervt"]
     },
-    "goal": "Will nur einen Teil bezahlen, weil der Schaden angeblich zu spät gemeldet wurde.",
-    "complication": "Im Brief steht, der Schaden sei erst nach zehn Tagen gemeldet worden, deshalb werde die Zahlung gekürzt. Entscheidend ist aber, wann du ihn bemerkt hast. Wenn du sagst, dass du im Urlaub warst und dich am Tag nach der Rückkehr gemeldet hast, wird die Sache neu geprüft. Dafür brauchst du einen Beleg für die Reise und Fotos vom Schaden. Eine Zusage gibt es am Telefon nicht.",
+    "goal": "Will nur die Hälfte bezahlen, weil der Schaden angeblich zu spät gemeldet wurde.",
+    "complication": "Im Brief steht, der Schaden sei erst nach zehn Tagen gemeldet worden, deshalb gebe es nur die Hälfte. Dass du im Urlaub warst, weiß {er|sie} nicht. Entscheidend ist, wann du den Schaden bemerkt hast, aber das sagt {er|sie} nicht von sich aus. Wenn du erzählst, dass du im Urlaub warst und dich am Tag nach der Rückkehr gemeldet hast, wird die Sache neu geprüft. Dafür brauchst du einen Beleg für die Reise und Fotos vom Schaden, innerhalb von 14 Tagen per E-Mail. Eine Zusage gibt es am Telefon nicht.",
     "learnerSituation": "Während deines Urlaubs ist die Waschmaschine ausgelaufen, der Teppich und ein Regal sind kaputt. Du hast es sofort nach der Rückkehr gemeldet. Jetzt kommt ein Brief: Die Versicherung will nur die Hälfte zahlen. Du rufst an.",
     "mission": "Explain why it wasn't too late, ask them to look at it again, and find out what they need from you and by when.",
     "keyVocab": ["der Schaden", "etwas melden", "kürzen", "der Beleg", "etwas erneut prüfen"],
@@ -1730,7 +1730,7 @@
       "moods": ["gestresst", "ungeduldig"]
     },
     "goal": "Will dich schnell abkassieren und fragt nach Payback-Karte, Tüte und Kassenbon.",
-    "complication": "Der Joghurt aus dem Angebot wird zum vollen Preis gescannt. Auf deinen Hinweis kommt erst Skepsis, dann der Vorschlag, jemanden zum Regal zu schicken – das dauert, und die Schlange wird länger. Du musst entscheiden: warten, den Joghurt weglegen oder den vollen Preis bezahlen.",
+    "complication": "Der Joghurt wird mit 1,29 € gescannt, und dass er im Angebot sein soll, weiß {er|sie} nicht. Erst wenn du das sagst, kommt Skepsis, dann der Vorschlag, jemanden zum Regal zu schicken – das dauert, und die Schlange wird länger. Du musst entscheiden: warten, den Joghurt weglegen oder den vollen Preis bezahlen.",
     "learnerSituation": "Du legst deinen Einkauf aufs Band. Am Regal stand beim Joghurt ein gelbes Schild: 0,79 € statt 1,29 €. Hinter dir warten fünf Leute.",
     "mission": "The sign on the shelf said 0.79. Tell them politely, and decide how long you're willing to wait.",
     "keyVocab": ["das Angebot", "der Kassenbon", "die Tüte", "der Preis", "das Regal"],
@@ -1788,9 +1788,9 @@
       "moods": ["gestresst", "ungeduldig"]
     },
     "goal": "Will das Essen schnell abliefern und braucht eine genaue Wegbeschreibung.",
-    "complication": "Der Lieferdienst steht vor dem Haus und findet deinen Namen auf keinem Klingelschild. Dass du im Hinterhaus wohnst, im vierten Stock ohne Aufzug, weiß er nicht. Das Hoftor ist zu, du musst sagen, wie man reinkommt. Erst wenn er den Weg verstanden hat, fragt er, ob du ihm entgegenkommen kannst. Die nächste Bestellung wartet schon.",
+    "complication": "Der Lieferdienst steht vor dem Haus und findet deinen Namen auf keinem Klingelschild. Das Hoftor ist zu. Wo genau du wohnst und wie man reinkommt, weiß {er|sie} nicht, das erfährt {er|sie} nur von dir. Erst wenn der Weg klar ist, fragt {er|sie}, ob du ein Stück entgegenkommen kannst. Die nächste Bestellung wartet schon.",
     "learnerSituation": "Du hast vor 40 Minuten Essen bestellt. Dein Handy klingelt, eine unbekannte Nummer.",
-    "mission": "Explain how to get to your door, step by step. You live in the back building, fourth floor.",
+    "mission": "Explain how to get to your door, step by step. You live in the back building, fourth floor, no lift.",
     "keyVocab": ["das Hinterhaus", "der Hof", "das Klingelschild", "der Eingang", "runterkommen"],
     "glosses": {
       "das Hinterhaus": "building at the back",
@@ -2398,9 +2398,9 @@
       "moods": ["gestresst", "freundlich"]
     },
     "goal": "Will den Termin heute verschieben oder eine Lösung finden, wie er trotzdem in die Wohnung kommt.",
-    "complication": "Er steckt noch bei einem anderen Kunden fest und kann erst um 14 statt um 11 Uhr kommen. Du musst aber um 13 Uhr los. Er kann morgen um 7:30 Uhr kommen. Oder kann ihm heute jemand anderes die Tür aufmachen? Außerdem fragt er genau, was mit der Steckdose los ist, damit er das richtige Material mitbringt.",
+    "complication": "Er steckt noch bei einem anderen Kunden fest und kann erst um 14 statt um 11 Uhr kommen. Wenn dir das zu spät ist, kann er morgen um 7:30 Uhr kommen, oder er fragt: „Kann mir heute um 14 Uhr jemand anderes aufmachen?“ Außerdem fragt er genau, was mit der Steckdose los ist, damit er das richtige Material mitbringt.",
     "learnerSituation": "Du hast dir heute extra den Vormittag freigenommen, weil um 11 Uhr ein Elektriker kommen soll – die Steckdose in der Küche funktioniert nicht. Um 10:30 Uhr klingelt dein Handy.",
-    "mission": "Find a time that works for both of you, and explain what's wrong with the socket.",
+    "mission": "You have to leave at 1 pm today. Find a time that works for both of you, and explain what's wrong with the socket.",
     "keyVocab": [
       "die Steckdose",
       "der Elektriker",
@@ -2433,7 +2433,7 @@
       "moods": ["müde", "freundlich"]
     },
     "goal": "Will den tropfenden Wasserhahn reparieren und braucht dafür Infos und deine Hilfe.",
-    "complication": "Er fragt, wo der Haupthahn ist, und will, dass du das Wasser abdrehst. Das macht {er|sie} danach allein weiter. Dann merkt er, dass er das passende Ersatzteil nicht dabeihat, und muss am Freitag wiederkommen – er fragt, ob du da bist. Am Ende sollst du den Arbeitsschein unterschreiben, und er erwähnt, dass kleine Reparaturen manchmal der Mieter zahlt. Ob das bei dir so ist, steht im Mietvertrag, das klärt die Hausverwaltung.",
+    "complication": "Er fragt, wo der Haupthahn ist, und will, dass du das Wasser abdrehst. Die Reparatur macht er dann allein. Dann merkt er, dass er das passende Ersatzteil nicht dabeihat, und muss am Freitag wiederkommen – er fragt, ob du da bist. Am Ende sollst du den Arbeitsschein unterschreiben, und er erwähnt, dass kleine Reparaturen manchmal der Mieter zahlt. Ob das bei dir so ist, steht im Mietvertrag, das klärt die Hausverwaltung.",
     "learnerSituation": "Der Wasserhahn in deiner Küche tropft seit Wochen. Die Hausverwaltung hat einen Handwerker geschickt, und er steht jetzt in deiner Küche.",
     "mission": "Show what's broken, ask when it will be finished, and don't sign before you know what it says.",
     "keyVocab": [
@@ -2503,7 +2503,7 @@
       "moods": ["gesprächig", "hilfsbereit"]
     },
     "goal": "Fragt zuerst nach Handynummer und Geburtsdatum. Will dich dann unbedingt als Kunden behalten und bietet nacheinander einen Rabatt, mehr Datenvolumen und ein neues Handy an.",
-    "complication": "Die Kündigung ist erst zum Ende der Laufzeit im März möglich und muss schriftlich bestätigt werden. Jedes Angebot verlängert den Vertrag um 24 Monate, aber das wird nur gesagt, wenn du fragst.",
+    "complication": "Die Kündigung ist erst zum Ende der Laufzeit am 31. März möglich und muss schriftlich bestätigt werden. Jedes Angebot verlängert den Vertrag um 24 Monate, aber das wird nur gesagt, wenn du fragst.",
     "learnerSituation": "Du zahlst zu viel für deinen Handyvertrag und möchtest kündigen.",
     "mission": "Cancel your contract. Don't accept a new one by accident: ask what each offer does to the contract length. Get the end date and a written confirmation.",
     "keyVocab": ["kündigen", "die Laufzeit", "das Angebot", "die Bestätigung", "verlängern"],
@@ -2677,7 +2677,7 @@
       "moods": ["gut gelaunt", "neugierig"]
     },
     "goal": "Will an deinem Stehtisch bleiben und ein bisschen plaudern, bis die anderen aus der Gruppe da sind.",
-    "complication": "{Er|Sie} fragt, ob am Tisch noch Platz ist und ob du die Tasse behältst oder das Pfand zurückholst. Dann kommt eine klare Empfehlung für die Feuerzangenbowle. Zum Schluss sollst du kurz auf den Glühwein aufpassen. {Er|Sie} will eine Bratwurst holen und bietet an, dir eine mitzubringen.",
+    "complication": "{Er|Sie} fragt, ob am Tisch noch Platz ist und ob du die Tasse behältst oder das Pfand zurückholst. Dann empfiehlt {er|sie} dir die Feuerzangenbowle, die es zwei Stände weiter gibt. Zum Schluss sollst du kurz auf den Glühwein aufpassen. {Er|Sie} will eine Bratwurst holen und bietet an, dir eine mitzubringen.",
     "learnerSituation": "Du stehst allein mit einem Glühwein an einem Stehtisch. Es ist kalt und voll. Jemand mit einer Tasse in der Hand kommt zu deinem Tisch.",
     "mission": "Make small talk with a stranger. Say yes or no to what they offer, and ask something about them.",
     "keyVocab": ["der Glühwein", "das Pfand", "die Tasse", "der Stehtisch", "die Bratwurst"],
@@ -2899,7 +2899,7 @@
       "moods": ["gesprächig", "gut gelaunt"]
     },
     "goal": "Vertritt die Meinung, dass Autos aus der Innenstadt verschwinden sollen, und will deine Meinung mit Begründung hören.",
-    "complication": "Auf jedes Argument kommt ein Gegenargument: Lieferverkehr, ältere Menschen, Geschäfte. Am Ende kommt die Frage, was du zuerst ändern würdest, wenn du im Rathaus das Sagen hättest.",
+    "complication": "Auf jedes Argument kommt ein Gegenargument. Für eine Stadt ohne Autos sprechen weniger Lärm, bessere Luft und mehr Platz. Lieferverkehr, ältere Menschen und Geschäfte sind lösbar: feste Lieferzeiten, bessere Busse, mehr Leute zu Fuß. Bist du auch gegen Autos, fragt {er|sie} zum Test, was dann aus den älteren Menschen und den Geschäften wird. Am Ende kommt die Frage, was du zuerst ändern würdest, wenn du im Rathaus das Sagen hättest.",
     "learnerSituation": "Du sitzt mit Bekannten im Biergarten. Es geht um Autos in der Stadt, und alle schauen dich an.",
     "mission": "Say what you think and give two reasons. Then answer at least one argument against you.",
     "keyVocab": ["die Innenstadt", "verzichten auf", "einerseits", "andererseits", "der Vorteil"],
@@ -3085,7 +3085,7 @@
       "moods": ["freundlich", "hilfsbereit"]
     },
     "goal": "Will deine Anmeldung aufnehmen: Kursnummer, Name, Telefonnummer oder E-Mail.",
-    "complication": "Der Töpferkurs am Donnerstagabend ist voll. Es gibt Platz 3 auf der Warteliste oder einen Wochenendworkshop an zwei Samstagen. Das Material kostet 15 Euro extra, und es kommt die Frage, ob du eine Ermäßigung bekommst.",
+    "complication": "Der Töpferkurs für Anfänger (Nummer 3402, donnerstags von 18:30 bis 21 Uhr, ab dem 14. Januar, 120 Euro) ist voll. Es gibt Platz 3 auf der Warteliste oder einen Wochenendworkshop am 16. und 23. Januar für 90 Euro, auch für Anfänger. Das Material kostet 15 Euro extra, und es kommt die Frage, ob du eine Ermäßigung bekommst.",
     "learnerSituation": "Du willst neben der Arbeit etwas Kreatives machen und rufst bei der Volkshochschule an.",
     "mission": "Call the Volkshochschule to sign up for the beginners' pottery course on Thursday evenings (18:30–21:00), starting 14 January, course number 3402. Ask about the price, whether materials are included and whether complete beginners are welcome.",
     "keyVocab": ["der Kurs", "die Kursnummer", "die Warteliste", "die Ermäßigung", "das Material"],
@@ -3113,8 +3113,8 @@
       "ageRange": [20, 40],
       "moods": ["freundlich", "ungeduldig"]
     },
-    "goal": "Will klären, warum die Lastschrift zurückgekommen ist, und deine neue Bankverbindung aufnehmen.",
-    "complication": "Der Monatsbeitrag von 29 Euro ist nicht angekommen, und für die Rücklastschrift sollst du 7,50 Euro Gebühr zahlen. Fragst du nach, warum so viel, sind auch 4 Euro in Ordnung. Beides wird zusammen vom neuen Konto abgebucht. Bis alles geklärt ist, ist deine Mitgliedskarte gesperrt. Gefragt wird, ob du die neue IBAN am Telefon durchgibst oder vorbeikommst. Am Ende kommt noch das Angebot, auf einen günstigeren Jahresvertrag umzusteigen.",
+    "goal": "Will klären, warum die Lastschrift zurückgekommen ist, und wie du jetzt bezahlst.",
+    "complication": "Der Monatsbeitrag von 29 Euro ist nicht angekommen, und für die Rücklastschrift sollst du 7,50 Euro Gebühr zahlen. Fragst du nach, warum so viel, sind auch 4 Euro in Ordnung. Bis alles geklärt ist, ist deine Mitgliedskarte gesperrt. Dass du ein neues Konto hast, weiß {er|sie} nicht. Erst wenn du es erzählst, kommt die Frage, ob du die neue IBAN am Telefon durchgibst oder vorbeikommst. Beides wird dann zusammen von dort abgebucht. Am Ende kommt noch das Angebot, auf einen günstigeren Jahresvertrag umzusteigen.",
     "learnerSituation": "Du hast vor einem Monat dein Bankkonto gewechselt. Jetzt ruft dein Fitnessstudio an, gerade als du auf den Bus wartest.",
     "mission": "Find out what went wrong with your payment, say why, and sort it out without paying for more than you must.",
     "keyVocab": ["die Lastschrift", "die IBAN", "die Gebühr", "der Vertrag", "die Mitgliedskarte"],
@@ -3586,7 +3586,7 @@
       "moods": ["neugierig", "freundlich"]
     },
     "goal": "Will herausfinden, ob du in die WG passt: Putzplan, Gäste, gemeinsames Kochen, Arbeitszeiten.",
-    "complication": "Er erzählt, dass das Zimmer nicht ab dem 1., sondern erst ab dem 15. frei wird, und dass die Vormieterin ihre Möbel für 250 Euro Ablöse dalassen will. Er will wissen, ob das für dich okay ist, und reagiert auf deine Fragen zu Miete und Nebenkosten.",
+    "complication": "{Er|Sie} erzählt, dass das Zimmer nicht ab dem 1., sondern erst ab dem 15. frei wird, und dass die Vormieterin ihre Möbel für 250 Euro Ablöse dalassen will. {Er|Sie} will wissen, ob das für dich okay ist. Wenn du fragst: Das Zimmer kostet 480 Euro im Monat, alles inklusive, und Küche und Bad putzt jede Woche jemand anderes.",
     "learnerSituation": "Du bist zu einer WG-Besichtigung eingeladen. Das Zimmer hast du schon gesehen, jetzt sitzt du mit jemandem aus der WG in der Küche.",
     "mission": "Make a good impression, but ask your own questions too: rent, cleaning, and when you can move in.",
     "keyVocab": [
@@ -3658,7 +3658,7 @@
       "moods": ["ernst", "neugierig"]
     },
     "goal": "Will herausfinden, ob du zuverlässig bist: Beruf, Einkommen, Haustiere, wie lange du bleiben möchtest.",
-    "complication": "Die Wohnung soll nur an jemanden gehen, der mindestens zwei Jahre bleibt, und die Küche muss für 1.500 Euro übernommen werden. Über den Preis kann man reden, aber nur, wenn du danach fragst.",
+    "complication": "Die Wohnung kostet 780 Euro kalt, mit Nebenkosten und Heizung 1.000 Euro im Monat, Strom und Internet kommen dazu. Sie soll nur an jemanden gehen, der mindestens zwei Jahre bleibt, und die Küche muss für 1.500 Euro übernommen werden. Über den Preis für die Küche kann man reden, aber nur, wenn du danach fragst.",
     "learnerSituation": "Du besichtigst eine Wohnung, die dir sehr gefällt. Viele andere wollen sie auch. Jetzt kannst du mit der Person sprechen, die die Wohnung vermietet.",
     "mission": "Make a good impression, find out what the flat really costs per month, and try to bring down the price for the kitchen.",
     "keyVocab": [
