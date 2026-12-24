@@ -1,4 +1,10 @@
 import { withName } from "@/shared/app.ts";
+import {
+  ARTICLE_LINKS,
+  articlePath,
+  ARTICLES_PATH,
+  ARTICLES_TITLE,
+} from "@/shared/content/article-links.ts";
 import { GUIDE_LINKS, guidePath } from "@/shared/content/guide-links.ts";
 
 /** The same as in index.html. Read from there, it would be a guide's title for whoever came in through one. */
@@ -12,6 +18,8 @@ const TITLES: [path: string, title: string][] = [
   ["/privacy", "Privacy"],
   ["/imprint", "Imprint"],
   ...GUIDE_LINKS.map(({ slug, title }): [string, string] => [guidePath(slug), title]),
+  ...ARTICLE_LINKS.map(({ slug, title }): [string, string] => [articlePath(slug), title]),
+  [ARTICLES_PATH, ARTICLES_TITLE],
   ["/talk", "Conversation"],
   ["/train", "Ten sentences"],
   ["/cards", "Cards"],

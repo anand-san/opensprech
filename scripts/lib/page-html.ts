@@ -7,6 +7,12 @@
  * the whole app included. There, theme.js and art.css hide the front page.
  */
 import { withName } from "../../src/shared/app.ts";
+import {
+  ARTICLE_LINKS,
+  articlePath,
+  ARTICLES_PATH,
+  ARTICLES_TITLE,
+} from "../../src/shared/content/article-links.ts";
 import { FAQ, FRONT_PAGE } from "../../src/shared/content/front.ts";
 import { guidePath, guideTitle } from "../../src/shared/content/guide-links.ts";
 import { GUIDES } from "../../src/shared/content/guides.ts";
@@ -39,7 +45,15 @@ const address = (url: string) => [
   `<meta property="og:url" content="${url}" />`,
 ];
 
-const PAGES = [
+interface PublicPage {
+  path: string;
+  title: string;
+  description: string;
+  /** What it is, for search engines, and since when it's been there. */
+  article?: { type: string | string[]; published?: string };
+}
+
+const PAGES: PublicPage[] = [
   {
     path: "/check",
     title: "German level check, A1 to B2, in two minutes",
@@ -56,6 +70,19 @@ const PAGES = [
     path: guidePath(slug),
     title: guideTitle(slug),
     description,
+    article: { type: ["Article", "LearningResource"] },
+  })),
+  {
+    path: ARTICLES_PATH,
+    title: ARTICLES_TITLE,
+    description:
+      "How to practise speaking German: alone, with somebody else or with an AI, and what one practice call looks like from start to finish.",
+  },
+  ...ARTICLE_LINKS.map(({ slug, title, description, published }) => ({
+    path: articlePath(slug),
+    title,
+    description,
+    article: { type: "BlogPosting", published },
   })),
 ];
 
@@ -69,7 +96,8 @@ export function pageFiles(index: string, origin: string, bodies: ReadonlyMap<str
     if (!body) throw new Error(`Nothing was rendered for ${path}`);
     return body;
   };
-  const files = PAGES.map(({ path, title, description }) => {
+  const publisher = { "@type": "Organization", name: "OpenSprech", url: origin };
+  const files = PAGES.map(({ path, title, description, article }) => {
     const url = `${origin}${path}`;
     let html = swap(index, /<title>[^<]*<\/title>/, `<title>${escape(withName(title))}</title>`);
     for (const [name, content] of [
@@ -85,10 +113,10 @@ export function pageFiles(index: string, origin: string, bodies: ReadonlyMap<str
     }
     html = inHead(html, [
       ...address(url),
-      ...(path.startsWith("/say/")
+      ...(article
         ? [
             facts({
-              "@type": ["Article", "LearningResource"],
+              "@type": article.type,
               headline: title,
               description,
               url,
@@ -96,7 +124,8 @@ export function pageFiles(index: string, origin: string, bodies: ReadonlyMap<str
               inLanguage: "en",
               about: { "@type": "Language", name: "German" },
               isAccessibleForFree: true,
-              publisher: { "@type": "Organization", name: "OpenSprech", url: origin },
+              publisher,
+              ...(article.published && { datePublished: article.published, author: publisher }),
             }),
           ]
         : []),

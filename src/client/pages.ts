@@ -41,6 +41,8 @@ export const PAGES = {
   billing: async () => (await import("./routes/BillingPage.tsx")).BillingPage,
   check: async () => (await import("./routes/CheckPage.tsx")).CheckPage,
   guide: async () => (await import("./routes/GuidePage.tsx")).GuidePage,
+  articles: async () => (await import("./routes/ArticlesPage.tsx")).ArticlesPage,
+  article: async () => (await import("./routes/ArticlePage.tsx")).ArticlePage,
   privacy: async () => (await import("./routes/LegalPages.tsx")).PrivacyPage,
   imprint: async () => (await import("./routes/LegalPages.tsx")).ImprintPage,
 };

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DECKS } from "@/shared/content/decks.ts";
 import { EXAM_DOOR } from "@/shared/content/doorstep.ts";
+import { ARTICLE_AFTER, ARTICLE_LINKS } from "@/shared/content/article-links.ts";
 import { GUIDE_LINKS } from "@/shared/content/guide-links.ts";
 import { GUIDES } from "@/shared/content/guides.ts";
 import { EXAMS, type ExamId, readiness, scoreBands } from "@/shared/content/exams.ts";
@@ -272,5 +273,18 @@ describe("guides", () => {
     for (const { slug, description } of GUIDES) {
       expect(description.length, slug).toBeLessThanOrEqual(155);
     }
+  });
+});
+
+describe("articles", () => {
+  it("fits into search results", () => {
+    for (const { slug, title, description } of ARTICLE_LINKS) {
+      expect(title.length, slug).toBeLessThanOrEqual(60);
+      expect(description.length, slug).toBeLessThanOrEqual(155);
+    }
+  });
+
+  it("follows from every guide", () => {
+    expect(Object.keys(ARTICLE_AFTER).sort()).toEqual(GUIDE_LINKS.map((l) => l.slug).sort());
   });
 });
