@@ -6,6 +6,7 @@
 import type { LiveAnswer, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { overPause } from "@/shared/german/pause.ts";
+import { sameQuestion } from "@/shared/german/question.ts";
 import { type LiveTurnsInput, NOT_UNDERSTOOD } from "@/shared/schemas.ts";
 
 import type { ConversationState, Talking } from "./conversation.ts";
@@ -405,6 +406,7 @@ export class LiveCall implements Talking {
     this.unclaimed = null;
     const said = this.saidIn(this.answer);
     this.set({ live: "" });
+    this.dontNag();
     if (this.speaking.learner) {
       this.set({ phase: "hearing", notice: null });
       return;
@@ -415,6 +417,17 @@ export class LiveCall implements Talking {
       this.after("goodbye", AFTER_GOODBYE, () => this.end());
     }
   }
+
+  /** Whoever didn't answer a question twice won't the third time either. */
+  private dontNag() {
+    const at = this.answer?.at ?? null;
+    if (at === null || at === this.nagged) return;
+    const before = this.log.slice(0, at).filter((turn) => turn.role === "partner");
+    if (!before.slice(-3).some((turn) => sameQuestion(turn.text, this.log[at]!.text))) return;
+    this.nagged = at;
+    this.line?.tell(this.options.answer.asides.twice, "aside", false);
+  }
+  private nagged: number | null = null;
 
   private plans(text: string, turn: number) {
     const now = Date.now();

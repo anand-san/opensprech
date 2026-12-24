@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { SCENES } from "@/worker/lib/scenes.ts";
-import { farewell, reminder, sameQuestion } from "@/worker/lib/talk-prompt.ts";
+import { sameQuestion } from "@/shared/german/question.ts";
+import { farewell, reminder } from "@/worker/lib/talk-prompt.ts";
 
 const partner = (text: string) => ({ role: "partner" as const, text });
 const learner = (text: string) => ({ role: "learner" as const, text });
@@ -17,6 +18,8 @@ describe("reminding the character", () => {
     expect(
       sameQuestion("Haben Sie auch Fieber?", "Haben Sie eine Allergie gegen Medikamente?"),
     ).toBe(false);
+    expect(sameQuestion("Hast du schon ein Buch? Ja oder nein?", "Hast du ein Buch?")).toBe(true);
+    expect(sameQuestion("Ja oder nein?", "Kommst du mit? Ja oder nein?")).toBe(false);
     expect(sameQuestion("Möchten Sie noch etwas?", "Möchten Sie noch ein Brot?")).toBe(false);
     expect(sameQuestion("Gut, dann bis morgen.", "Gut, dann bis morgen.")).toBe(false);
     expect(sameQuestion("Wo wohnst du?", "Mit wem wohnst du?")).toBe(false);

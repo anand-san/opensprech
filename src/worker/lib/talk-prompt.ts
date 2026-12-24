@@ -1,6 +1,7 @@
 /** What the model is told when it plays someone. In German, because it plays in German. */
 import type { Level, Pace, Person, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import { sameQuestion } from "@/shared/german/question.ts";
 import { spokenLanguage } from "@/shared/german/spot.ts";
 import { NOT_UNDERSTOOD } from "@/shared/schemas.ts";
 
@@ -233,36 +234,6 @@ const TO_THE_POINT =
   "Ihr redet schon eine Weile. Dreh dich nicht im Kreis: Bring die Sache mit dieser Antwort zu einem Ergebnis, wenn nötig mit einer Lösung, die du selbst vorschlägst. Ist die Hauptsache geklärt, frag nichts mehr und verabschiede dich mit dieser Antwort, so wie oben unter „Gesprächsende“.";
 const INTRODUCES =
   /\b([Hh]ier (ist|spricht)|[Ii]ch (bin|hei(ß|ss)e)|[Mm]ein [Nn]ame ist)\s+(\p{Lu}[\p{L}-]+)/u;
-const QUESTION_WORD =
-  /(?<!\p{L})((seit|bis|ab) wann|(mit|für|von|bei|an|zu|über) (wem|wen|was)|wie (lange|oft|viel|viele|weit|spät)|wo(hin|her|mit|für|von|zu|ran|rüber)?|wer|wen|wem|wessen|was|wann|wie|warum|wieso|weshalb|welche[rsnm]?)\b/u;
-/** Words that many different questions share. */
-const COMMON =
-  /^(sind|haben|habe|hast|habt|noch|schon|denn|etwas|dann|eigentlich|bitte|nicht|können|könnten|kannst|möchten|möchtest|wollen|willst|ihnen|ihre?n?|deine?n?|jetzt|werden|wirst|welche[rsnm]?|aber|also|genau|gerade|diese[rsnm]?|einen?|einer|dass|oder|wann)$/;
-
-/** Whether two answers end in what's the same question, more or less. */
-export function sameQuestion(one: string, other: string): boolean {
-  const parts = (text: string) => {
-    const question =
-      text
-        .match(/[^.!?]*\?/g)
-        ?.at(-1)
-        ?.toLowerCase() ?? "";
-    const word = question.match(QUESTION_WORD)?.[0] ?? "";
-    const words =
-      question
-        .replace(word, "")
-        .match(/\p{L}{4,}/gu)
-        ?.filter((w) => !COMMON.test(w)) ?? [];
-    // "Termin" and "Termine", "eingezogen" and "Einzug" not quite
-    return { word, topics: new Set(words.map((w) => w.slice(0, 5))) };
-  };
-  const a = parts(one);
-  const b = parts(other);
-  if (a.word !== b.word) return false;
-  const shared = [...a.topics].filter((word) => b.topics.has(word)).length;
-  return shared > 0 && shared / Math.min(a.topics.size, b.topics.size) >= 0.6;
-}
-
 const GERMAN = /\b(deutsch|german)\b/i;
 const NO_GERMAN = /\b(kein|no) (deutsch|german)\b/i;
 const NOT = /\b(kein|keine|nicht|not)\b|n['’]t\b/i;
@@ -488,6 +459,8 @@ export const asidesFor = (scene: Scene) => ({
     "(Dein Gegenüber hat nach einer kurzen Pause noch weitergesprochen. Deine letzte Antwort hat es deshalb nicht gehört. Antworte jetzt einmal auf alles, was es zuletzt gesagt hat, und erwähne die Unterbrechung nicht.)",
   slower:
     "(Dein Gegenüber hat dich nicht verstanden. Sag deinen letzten Satz noch einmal: langsamer, deutlicher und mit einfacheren Wörtern. Sonst nichts.)",
+  twice:
+    "(Diese Frage hast du jetzt zweimal gestellt. Kommt wieder keine Antwort darauf, dann lass sie fallen: Reagiere auf das, was dein Gegenüber stattdessen sagt, nimm an, was am wahrscheinlichsten ist, und mach mit etwas anderem weiter. Nur wenn es dich nicht verstanden hat, bekommt es sie noch einmal, ganz einfach.)",
   closing:
     "(Ihr habt nur noch etwa eine halbe Minute. Bring das Gespräch mit deiner nächsten Antwort freundlich zu Ende und verabschiede dich.)",
 });

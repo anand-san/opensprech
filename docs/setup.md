@@ -65,7 +65,7 @@ Every call is settled when its conversation ends: its real length is counted, an
 
 `AI_MODEL` is `<provider>/<model>`: a provider set up on the AI Gateway named in `AI_GATEWAY`, with its key stored there, and the name that provider gives the model. Anything that speaks OpenAI's chat completions and reads images works. Leave it empty to use Workers AI only.
 
-Compare models before you switch: `AI_MODEL=<provider>/<model> npm run dev`, then `npm run quality` and `npm run verdicts`.
+Compare models before you switch: `AI_MODEL=<provider>/<model> npm run dev`, then `npm run quality`, `npm run verdicts` and `npm run beginners`.
 
 ### Email
 

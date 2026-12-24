@@ -277,9 +277,12 @@ export type LiveAnswer =
       /**
        * Said to the character, not by the learner: they've left, say it slower, time is nearly up.
        * "again" is what the character says when a sentence got lost. "answerAll": they went on
-       * after a pause, so the answer to the first half was stopped.
+       * after a pause, so the answer to the first half was stopped. "twice": a question got no answer.
        */
-      asides: Record<"leaving" | "slower" | "closing" | "again" | "misheard" | "answerAll", string>;
+      asides: Record<
+        "leaving" | "slower" | "closing" | "again" | "misheard" | "answerAll" | "twice",
+        string
+      >;
     }
   | { url: null; reason: "off" | "used" | "busy" };
 

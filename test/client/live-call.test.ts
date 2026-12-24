@@ -20,6 +20,7 @@ const ANSWER = {
     again: "Wie bitte?",
     misheard: "(verhört)",
     answerAll: "(alles)",
+    twice: "(zweimal)",
   },
 };
 
@@ -96,6 +97,20 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("a live call", () => {
+  it("tells them once to stop asking what nobody answers", async () => {
+    const { told, partner, learner } = await opened();
+    await partner("Hallo! Hast du schon ein Buch?");
+    await learner("Ich komme aus Spanien.");
+    await partner("Schön! Wo wohnst du?");
+    await learner("Ich arbeite in einem Hotel.");
+    expect(told).toEqual([]);
+    await partner("Im Hotel! Hast du ein Buch?");
+    expect(told).toEqual(["aside: (zweimal)"]);
+    await learner("Und was machst du?");
+    await partner("Ich arbeite in einem Café.");
+    expect(told).toHaveLength(1);
+  });
+
   describe("before their first sentence is over", () => {
     const roomTalk = (on: (e: LineEvent) => void) => {
       on({ type: "speech", role: "learner", on: true });
