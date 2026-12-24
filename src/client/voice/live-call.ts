@@ -624,10 +624,11 @@ export class LiveCall implements Talking {
   /** Whoever hangs up right after a sentence still finds it in the review. */
   private lastWords() {
     if (this.state.input === "text" || this.speaking.partner || this.listening) return;
-    if (this.unsure) return this.learnerWasHeard(this.unsure, true);
     const since = this.lostSince();
-    if (this.options.listenAgain && since !== null && this.loud >= SYLLABLE)
+    // What the line had understood by then is often only half of it
+    if (this.options.listenAgain && since !== null && (this.unsure || this.loud >= SYLLABLE))
       this.recover(this.listenAgain(since, true));
+    else if (this.unsure) this.learnerWasHeard(this.unsure, true);
   }
 
   /** Before anybody has to say it again, somebody else listens to what the microphone picked up. */
@@ -642,8 +643,9 @@ export class LiveCall implements Talking {
     const until = Math.min(began, (voiceUntil > since ? voiceUntil : this.loudUntil) + AROUND);
     const at = this.learnerTurn() ?? this.reserve();
     const before = this.log[at]!.text;
-    const text = await this.heardIn(since, until);
+    let text = await this.heardIn(since, until);
     const over = this.closed || this.dropped || this.state.phase === "over";
+    if (over) text ||= this.unsure;
     if (attempt !== this.listening || over || this.speaking.partner) {
       // Too late for an answer, but it's what they said. Unless its words have come since,
       // or somebody is listening to a longer stretch of the same

@@ -423,6 +423,22 @@ describe("a live call", () => {
         expect(server.get(1)).toMatchObject({ role: "learner", text: "Ich möchte einen Kaffee." });
       });
 
+      it.each([
+        ["Am Donnerstag kann ich zu Hause sein.", "Am Donnerstag kann ich zu Hause sein."],
+        // Nobody could make it out, so the half is better than nothing
+        ["", "am donnerstag kann ich"],
+      ])("prefers the whole last sentence to its half: %s", async (words, kept) => {
+        const { call, on, server } = await again(words);
+        await speak(call, 1.5);
+        on({ type: "heard", role: "learner", text: "am donnerstag kann ich", final: false });
+        await speak(call, 0.3, 0.01);
+        call.end();
+        const saved = call.saved();
+        await vi.advanceTimersByTimeAsync(3000);
+        await saved;
+        expect(server.get(1)).toMatchObject({ role: "learner", text: kept });
+      });
+
       it("doesn't keep anybody waiting who hangs up without a word", async () => {
         const { call, listenAgain } = await again("Hallo?");
         await speak(call, 2, 0.01);

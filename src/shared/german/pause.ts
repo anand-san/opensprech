@@ -21,7 +21,10 @@ const VERB_ALONE = list(
 );
 
 /** What people put in front while they think. */
-const FILLERS = list("ja nein und aber also okay ok gut dann äh ähm hm naja hallo entschuldigung");
+const FILLERS = list(
+  `ja nein und aber also okay ok gut dann äh ähm hm naja hallo hi hey moin guten tag morgen abend
+   entschuldigung`,
+);
 
 const WHO: Record<string, { verbs: Set<string>; not: Set<string> }> = {
   ich: {
@@ -89,6 +92,11 @@ const ARTICLE =
 /** After "weil ich" the verb is still to come. */
 const CLAUSE =
   /\b(weil|dass|wenn|ob) (ich|du|er|sie|es|wir|ihr|man|der|die|das|den|dem|mein(e|en)?)$/;
+/** "…, weil meine Heizung. Kaputt ist.": the clause waits for its verb, and the next piece ends with one. */
+const WAITING =
+  /\b(weil|dass|wenn|ob|obwohl) ((der|die|das|den|dem|ein|(mein|unser|kein)(e|en)?) )?[\p{L}-]+$/u;
+const VERB_LAST =
+  /^(?!(ich|du|er|sie|es|wir|ihr|man|das|der|die|und|aber|dann|ja|nein) )[^,]* (ist|sind|war|waren|hat|habe|haben|hatte|bin|kann|können|muss|müssen|will|wollen|soll|darf|möchte|geht|kommt|funktioniert|wird|gibt|brauche|braucht)[.!]*$/;
 /** How much of something, so that "2." isn't the second. */
 const COUNTING = /\b(möchte|nehme|brauche|hätte)( ich)?( gerne?)? \d+$/;
 const NOT_COUNTED = list(
@@ -161,6 +169,7 @@ function opening(piece: string, next: string): "verb" | "rest" | "again" | null 
   if (CONJUNCTIONS.has(last)) return ahead === "und" || NEW.has(follows) ? null : "rest";
   if (CLAUSE.test(piece)) return NEW.has(follows) && !asks ? null : "rest";
   if (NEW.has(follows)) return null;
+  if (WAITING.test(piece) && VERB_LAST.test(next.toLowerCase())) return "verb";
   if (words.length === 1 && VERB_ALONE.has(last)) return "rest";
   if (PREPOSITIONS.has(last) || (alone && !answers && ALONE.has(last))) {
     return PRONOUNS.has(follows) && more ? null : "rest";
