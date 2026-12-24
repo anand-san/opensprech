@@ -453,7 +453,10 @@ describe("what Vapi is asked for", () => {
     expect(assistantFor(options)).toMatchObject({
       artifactPlan: { recordingEnabled: false, transcriptPlan: { enabled: false } },
       maxDurationSeconds: 300,
-      transcriber: { provider: "azure", language: "de-DE" },
+      transcriber: {
+        keyterm: expect.arrayContaining(["Frau Klein", "Thermostat"]),
+        fallbackPlan: { transcribers: [{ provider: "azure" }] },
+      },
       voice: { voiceId: "de-DE-Mia:MAI-Voice-2", chunkPlan: { formatPlan: { enabled: false } } },
     });
     expect(assistantFor(options).voice).not.toHaveProperty("speed");

@@ -88,6 +88,21 @@ describe("overPause", () => {
       "Ich wollte fragen, ob Sie noch Termine haben.",
     ],
     [["Ich möchte gern.", "Einen Termin."], "Ich möchte gern einen Termin."],
+    [
+      ["Guten Tag.", "Ich möchte ...", "2 Brötchen und ...", "Einen Kaffee.", "Bitte."],
+      "Guten Tag. Ich möchte 2 Brötchen und einen Kaffee, bitte.",
+    ],
+    [["Ich brauche ...", "2 Brezeln."], "Ich brauche 2 Brezeln."],
+    [["Ich brauche 2 ...", "Brezeln."], "Ich brauche 2 Brezeln."],
+    [["Mein Sohn hat ...", "Fieber."], "Mein Sohn hat Fieber."],
+    [["Kann ich auch einen Kaffee.", "Haben?"], "Kann ich auch einen Kaffee haben?"],
+    [["Ich möchte einen Termin.", "Machen."], "Ich möchte einen Termin machen."],
+    [["Ich hätte gern ein Ciabatta.", "Bitte?"], "Ich hätte gern ein Ciabatta, bitte."],
+    [["Können Sie das wiederholen?", "Bitte."], "Können Sie das wiederholen, bitte?"],
+    [
+      ["Ich kann nicht am Montag.", "Weil ich muss arbeiten."],
+      "Ich kann nicht am Montag, weil ich muss arbeiten.",
+    ],
   ])("makes one sentence of %j", (pieces, sentence) => {
     expect(say(...pieces)).toBe(sentence);
   });
@@ -105,6 +120,14 @@ describe("overPause", () => {
     [["Um 10.", "Oder um 11."]],
     [["Kommst du mit?", "Ich habe Zeit."]],
     [["Moment …", "Ich hab's."]],
+    [["Ich möchte …", "Danke, das ist alles."]],
+    [["Ich brauche …", "Wie heißt das auf Deutsch?"]],
+    [["Ja …", "Brötchen."]],
+    [["…", "Zwei Brötchen."]],
+    [["Ja.", "Weil ich krank bin."]],
+    [["Ich nehme das, bitte.", "Bitte."]],
+    [["Ich habe einen Termin.", "Machen."]],
+    [["Ich möchte zwei Brezeln.", "Brötchen."]],
     [["Wie bitte?", "Oft verstehe ich das nicht."]],
     [["Das nehme ich.", "Danke schön."]],
     [["Dann komme ich.", "Aus welchem Haus?"]],

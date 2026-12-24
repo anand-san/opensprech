@@ -148,6 +148,14 @@ const FINITE = /^(?!sofort|komplett|bunt|direkt|insgesamt).{2,}t$/;
 const HOW =
   /^(oft|viele?|lange|teuer|spät|weit|groß|hoch|alt) (muss|kostet|kosten|dauert|ist|sind|kann|soll|darf|brauche|haben) (?!.*\b(nicht|kein))/;
 
+/** After "…" it takes less: only what is clearly something new stays apart. */
+function carriesOn(piece: string, next: string): boolean {
+  const follows = small(next.split(/\s+/)[0]!);
+  if (NEW.has(follows) || PRONOUNS.has(follows) || NEW_PHRASE.test(next.toLowerCase()))
+    return false;
+  return !FILLERS.has(piece) && !standsAlone(next, /\b(möchte|würde)\b/.test(piece));
+}
+
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const small = (word: string) => word.toLowerCase().replace(/[^\p{L}\d]+$/u, "");
 
@@ -198,18 +206,54 @@ function opening(piece: string, next: string): "verb" | "rest" | "again" | null 
     : null;
 }
 
+/** "Ich möchte …": the machine heard in the voice that more was to come. */
+const TRAILS_OFF = /\s*(\.{3}|…)$/;
+
+/** Verbs that wait at the end: "Kann ich auch einen Kaffee. Haben?" */
+const INFINITIVE = list(
+  `haben sein machen kommen gehen nehmen zahlen bezahlen bekommen sprechen reden fragen buchen
+   bestellen abholen holen kaufen bringen schicken anrufen warten bleiben essen trinken sehen helfen
+   arbeiten wohnen anmelden abmelden ändern verschieben absagen reservieren wechseln umtauschen
+   zurückgeben unterschreiben ausfüllen parken mitnehmen mitbringen lernen schreiben lesen hören`,
+);
+const NEEDS_ONE =
+  /\b(kann|können|könnten?|möchten?|will|wollen|muss|müssen|darf|dürfen|soll|sollen|würden?)\b/;
+/** They never begin anything on their own, unless they answer a question. */
+const DEPENDS = list("weil dass obwohl sondern");
+
+/** What belongs to the sentence before, whatever that one's end looked like. */
+function leftover(before: string, next: string): string | null {
+  const [, open, end] = /^(.*[^.!?…\s])\s*([.?!])$/su.exec(before) ?? [];
+  if (!open) return null;
+  const last = open.split(/[.!?…]\s+/).at(-1)!;
+  const words = small(next);
+  if (words === "bitte" && !/\bbitte\b/i.test(last)) return `${open}, bitte${end}`;
+  if (INFINITIVE.has(words) && NEEDS_ONE.test(last.toLowerCase()) && !VERB_AT_END.test(last)) {
+    return `${open} ${lower(next)}`;
+  }
+  const [first = "", second] = next.split(/\s+/);
+  return end === "." && second && DEPENDS.has(small(first)) && last.includes(" ")
+    ? `${open}, ${lower(next)}`
+    : null;
+}
+const VERB_AT_END = /(^|\s)\p{Ll}+en$/u;
+
 /**
  * The learner's words before and after a pause, as one text. Where it isn't
  * certain that the sentence went on, the full stop stays.
  */
 export function overPause(before: string, next: string): string {
   if (!before || !next) return before || next;
-  const apart = `${before} ${next}`;
+  const trailsOff = TRAILS_OFF.test(before);
+  const apart = `${before.replace(TRAILS_OFF, " …").trim()} ${next}`;
+  const left = leftover(before, next);
+  if (left) return left;
   if (/(^|[.!?]\s)wie[?.]$/i.test(before) && HOW.test(next.toLowerCase())) {
     return `${before.slice(0, -1)} ${lower(next)}`;
   }
-  if (!/[^.]\.$/.test(before)) return apart;
-  const open = before.slice(0, -1);
+  if (!trailsOff && !/[^.]\.$/.test(before)) return apart;
+  const open = trailsOff ? before.replace(TRAILS_OFF, "") : before.slice(0, -1);
+  if (!open) return apart;
   const piece = small(open.split(/[.!?…]\s+/).at(-1)!);
   const [first = "", second = ""] = next.split(/\s+/);
   const countable = (word: string) =>
@@ -217,9 +261,10 @@ export function overPause(before: string, next: string): string {
 
   // "Ich möchte 2. Franzbrötchen." A date keeps its full stop: "am 3. Mai"
   if (/\d$/.test(piece)) {
-    return COUNTING.test(piece) && countable(first) ? `${open} ${next}` : apart;
+    const counted = (trailsOff || COUNTING.test(piece)) && countable(first);
+    return counted ? `${open} ${next}` : apart;
   }
-  const goesOn = opening(piece, next);
+  const goesOn = opening(piece, next) ?? (trailsOff && carriesOn(piece, next) ? "rest" : null);
   if (!goesOn) return apart;
   if (goesOn === "again") return `${open} ${next.slice(first.length + 1)}`;
   const counts = /^\d+\.$/.test(first) && COUNTING.test(`${piece} ${first.slice(0, -1)}`);

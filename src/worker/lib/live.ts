@@ -10,6 +10,7 @@ import { GUEST_LIVE_MINUTES, LIVE_MINUTES_A_DAY, PLANS } from "@/shared/plans.ts
 
 import { getBilling } from "./billing.ts";
 import { localDay } from "./learner.ts";
+import { likelyWords } from "./likely-words.ts";
 import { capture } from "./posthog.ts";
 import type { Scene } from "./scenes.ts";
 import { asidesFor, livePrompt, quietPrompt, talkPrompt } from "./talk-prompt.ts";
@@ -119,6 +120,21 @@ const LISTENING = [
   "super",
 ];
 
+/**
+ * Who writes along. Chosen by what a learner needs, not only by how few words are wrong:
+ * "weil meine Heizung ist kaputt" has to stay as it was said, or the review can't help.
+ * It's told the words that are likely here, which is how it knows "Ciabatta".
+ */
+function hearing({ scene, person, words }: CallOptions): Assistant["transcriber"] {
+  return {
+    provider: "soniox",
+    model: "stt-rt-v6" as "stt-rt-v5",
+    languages: ["de"],
+    customVocabulary: likelyWords(scene, person, words),
+    fallbackPlan: { transcribers: [{ provider: "azure", language: "de-DE" }] },
+  };
+}
+
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
   const { scene, person, pace, level, words, before, turns, patience, rate, noisy, seconds } =
@@ -128,8 +144,7 @@ export function assistantFor(options: CallOptions): Assistant {
   const quietAfter = pace === "patient" ? 25 : 15;
   return {
     name: ONE_CALL,
-    // Azure keeps "weil meine Heizung ist kaputt" as it was said. Others dropped halting answers.
-    transcriber: { provider: "azure", language: "de-DE" },
+    transcriber: hearing(options),
     model: {
       provider: "openai",
       // Newer than the package's list of models
