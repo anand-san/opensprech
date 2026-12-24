@@ -115,6 +115,7 @@ function Sprint({ again }: { again: () => void }) {
       }
     >
       <div className="flex flex-1 flex-col justify-center gap-12">
+        <h1 className="sr-only">One minute of der, die, das</h1>
         <div className="relative flex min-h-36 flex-col items-center justify-center text-center">
           <AnimatePresence mode="popLayout" initial={false}>
             {flash ? (
@@ -190,7 +191,9 @@ function Over({
     <Session value={1} total={1} exit="/app/train">
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-1">
-          <Text variant="display">{right} right</Text>
+          <Text variant="display" as="h1">
+            {right} right
+          </Text>
           <Text tone="secondary">
             {right > record
               ? record

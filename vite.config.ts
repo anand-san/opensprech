@@ -39,9 +39,17 @@ export default defineConfig({
   ],
   // A port per folder, so parallel worktrees never share a dev server.
   server: { port: devPort(), strictPort: true },
-  // The landing bundle (React, Radix, Motion, Better Auth's client) is about
-  // 600 kB, 190 kB gzipped. Signed-in pages and PostHog load separately.
-  build: { chunkSizeWarningLimit: 700 },
+  // The front page loads about 270 kB, compressed: React, the router, Motion and
+  // Better Auth's client. Signed-in pages and PostHog load separately.
+  build: {
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: {
+      // One import path for everything, but the front page shouldn't load the calendar
+      treeshake: {
+        moduleSideEffects: [{ test: /src\/design-system\/.*\.tsx?$/, sideEffects: false }],
+      },
+    },
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
