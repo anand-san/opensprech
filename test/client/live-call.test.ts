@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { Turn } from "@/shared/api.ts";
 import { isBroken, isHangUp, type LineEvent, readMessage } from "@/client/voice/line.ts";
 import {
+  asFarAs,
   joinSpeech,
   LiveCall,
   type LiveCallOptions,
@@ -315,7 +316,15 @@ describe("a live call", () => {
     on({ type: "speech", role: "partner", on: false });
     on({ type: "heard", role: "partner", text: "Der Techniker kommt", final: true });
     await learner("Moment!");
-    expect(said()).toEqual(["p: Der Techniker kommt", "l: Moment!"]);
+    expect(said()).toEqual(["p: Der Techniker kommt …", "l: Moment!"]);
+  });
+
+  it("writes it down as it was written, not as the machine misheard it", () => {
+    const written = "Hallo! Wohnen Sie nebenan, oder weiter oben?";
+    expect(asFarAs(written, "Hallo, wo wohnst?")).toBe("Hallo! Wohnen Sie …");
+    expect(asFarAs(written, "8.")).toBe("Hallo! …");
+    expect(asFarAs(written, "Hallo wohnen Sie neben")).toBe("Hallo! Wohnen Sie nebenan …");
+    expect(asFarAs(written, "Hallo wohnen Sie nebenan oder weiter oben")).toBe(written);
   });
 
   it("hangs up after a goodbye, unless there's more to say", async () => {

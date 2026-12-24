@@ -361,8 +361,17 @@ describe("what Vapi is asked for", () => {
     for (const said of ["Ich möchte.", "Ja, weil", "Ich brauche einen", "Hier ist.", "Äh."]) {
       expect(wait(said), said).toBe(3);
     }
-    for (const said of ["Ich.", "Ja, ich", "Wohne allein. Ich arbeite.", "Und ich suche"]) {
+    for (const said of [
+      "Ich.",
+      "Ja, ich",
+      "Ich. Komme.",
+      "Wohne allein. Ich arbeite.",
+      "Und ich suche",
+    ]) {
       expect(wait(said), said).toBe(2.7);
+    }
+    for (const said of ["Hallo.", "Guten Tag!", "Hallo, guten Morgen."]) {
+      expect(wait(said), said).toBe(2);
     }
     for (const said of ["Das weiß ich.", "Kann ich bezahlen", "Das mache ich."]) {
       expect(wait(said), said).toBeUndefined();

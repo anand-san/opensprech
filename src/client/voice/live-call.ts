@@ -54,6 +54,17 @@ export function joinSpeech(before: string, next: string): string {
   return [before, ...comes.slice(same)].join(" ");
 }
 
+/** What was written, as far as it was heard. Which words those were, the machine often mishears. */
+export function asFarAs(written: string, heard: string): string {
+  const words = written.split(/\s+/);
+  const count = heard.split(/\s+/).length;
+  if (count >= words.length) return written;
+  return `${words
+    .slice(0, count)
+    .join(" ")
+    .replace(/[,;:]$/, "")} …`;
+}
+
 export class LiveCall implements Talking {
   private state: ConversationState;
   private listeners = new Set<() => void>();
@@ -70,7 +81,13 @@ export class LiveCall implements Talking {
   private partnerSince = 0;
   private partnerUntil = 0;
   /** What they're saying: which answer it is, and where it's written down. */
-  private answer: { turn: number; at: number; heard: string; cut: boolean } | null = null;
+  private answer: {
+    turn: number;
+    at: number;
+    written: string;
+    heard: string;
+    cut: boolean;
+  } | null = null;
   /** What was sent to their voice for the coming answer, and how much of it was dropped again. */
   private planned = { turn: -1, text: "", dropped: "" };
   /** Understood, but never confirmed. */
@@ -222,12 +239,17 @@ export class LiveCall implements Talking {
 
   private partnerSays(text: string, turn: number) {
     if (this.answer && this.answer.turn === turn) {
-      const before = this.log[this.answer.at]!.text;
-      this.write(this.answer.at, {
-        text: text.startsWith(before) ? text : joinSpeech(before, text),
-      });
+      const { written } = this.answer;
+      this.answer.written = text.startsWith(written) ? text : joinSpeech(written, text);
+      this.write(this.answer.at, { text: this.answer.written });
     } else {
-      this.answer = { turn, at: this.add("partner", text), heard: "", cut: false };
+      this.answer = {
+        turn,
+        at: this.add("partner", text),
+        written: text,
+        heard: "",
+        cut: false,
+      };
     }
     this.set({ live: this.log[this.answer.at]!.text });
   }
@@ -239,15 +261,21 @@ export class LiveCall implements Talking {
       const { again } = this.options.answer.asides;
       if (this.asked && letters(text) === letters(again)) text = again;
       // The stand-in voice doesn't announce what it says
-      this.answer = { turn: -1, at: this.add("partner", text), heard: text, cut: false };
+      this.answer = {
+        turn: -1,
+        at: this.add("partner", text),
+        written: "",
+        heard: text,
+        cut: false,
+      };
       if (this.speaking.partner) this.set({ live: text });
       return;
     }
     this.answer.heard = joinSpeech(this.answer.heard, text);
+    const { at, written, heard, cut } = this.answer;
+    if (!written) this.write(at, { text: heard });
     // Cut off: only what could be heard was said
-    if (this.answer.cut || this.answer.turn === -1) {
-      this.write(this.answer.at, { text: this.answer.heard });
-    }
+    else if (cut) this.write(at, { text: asFarAs(written, heard) });
   }
 
   private learnerSpeaks(on: boolean) {
