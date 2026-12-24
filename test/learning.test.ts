@@ -990,8 +990,11 @@ describe("the learner", () => {
     await say(guest, talk.id, HEATING);
     const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, guest)));
     expect(done.review?.corrections.length).toBeGreaterThan(0);
-    const second = await json<{ error: { code: string } }>(api("/api/talks", post(SCENE, guest)));
+    const second = await json<{ error: { code: string; message: string } }>(
+      api("/api/talks", post(SCENE, guest)),
+    );
     expect(second.error.code).toBe("guest_limit");
+    expect(second.error.message).toContain("You've used your guest");
     const today = await json<Today>(api("/api/today", { headers: guest }));
     expect(today).toMatchObject({
       guest: true,

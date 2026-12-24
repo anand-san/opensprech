@@ -104,7 +104,8 @@ test("public pages", async ({ page }) => {
         json: {
           error: {
             code: "guest_limit",
-            message: "You've reached the guest limit. Sign in for free to keep going.",
+            message:
+              "Many people are trying Moin without an account today. Sign in for free and start right away.",
           },
         },
       }),

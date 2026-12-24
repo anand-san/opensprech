@@ -144,6 +144,7 @@ const periodKey = (per: Allowance["per"], day: string) =>
     guest: "guest",
   })[per];
 
+const GUEST_TEXT = { talk: "conversation", letter: "letter", exam: "exam task" };
 const LIMIT_TEXT: Record<Metered, string> = {
   talk: "conversations",
   letter: "letters",
@@ -210,10 +211,16 @@ export async function useAllowance(
   }
   if (!claimed[empty.length]!.results.length) {
     if (user.guest) {
+      const used = await db
+        .prepare("SELECT 1 FROM usage WHERE user_id = ? AND kind = ? AND period = ? AND count > 0")
+        .bind(user.id, kind, period)
+        .first();
       throw new HttpError(
         403,
         "guest_limit",
-        "You've reached the guest limit. Sign in for free to keep going.",
+        used
+          ? `You've used your guest ${GUEST_TEXT[kind]}. Sign in for free to keep going.`
+          : "Many people are trying Moin without an account today. Sign in for free and start right away.",
       );
     }
     throw new HttpError(

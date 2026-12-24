@@ -138,11 +138,11 @@ export const letterRoutes = new Hono<AuthedEnv>()
 - "urgency": now = act within a week; soon = there is a deadline or payment; none = only information.
 - "deadline": the most important date to act by, as YYYY-MM-DD, or null. If a period runs from when the letter arrived ("innerhalb eines Monats nach Bekanntgabe"), count it from the date printed on the letter, and say so under actions. Without a printed date use null.
 - "deadlineSource": "counted" if you calculated the deadline from the date on the letter, "printed" if the deadline itself is printed or there is no deadline.
-- "actions": what to do, in order, each with "by" (YYYY-MM-DD or null). Empty if nothing. For a payment: how much, that the money has to arrive by that day, and the number to put in the reference, and make clear it's only for those who haven't paid yet. When something has to be handed in or signed somewhere, say where. If it isn't clear by when, take the earlier day.
+- "actions": what to do, in order, each with "by" (YYYY-MM-DD or null). Empty if nothing. For a payment: how much, that the money has to arrive by that day, and the number to put in the reference, and make clear it's only for those who haven't paid yet. When something has to be handed in or signed somewhere, say where. If it isn't clear by when, take the earlier day. If they want your agreement or a signature under something you'd be bound by, the step is to decide by then: say what you'd be agreeing to, and that you can have it checked first.
 - "passages": up to 4 sentences that matter most, "german" copied word for word, "meaning" in plain words.
 - "words": up to 6 German words worth knowing beyond this letter. Nouns with article. "example" in German, at most 10 words.
 - "facts": amounts, reference numbers, phone numbers, appointments, copied exactly as printed.
-If something is unclear, say so instead of guessing.`,
+If something is unclear, say so instead of guessing. In sentences, write dates the way people do in ${target}, never as YYYY-MM-DD.`,
           },
           { role: "user", content: text },
         ],

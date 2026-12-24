@@ -30,8 +30,9 @@ describe("guest starts", () => {
     }
     const blocked = await guestSession(ip);
     const letter = { text: "x".repeat(80) };
+    // Nobody hears that they used something up when it was others
     expect(await (await api("/api/letters", post(letter, blocked))).json()).toMatchObject({
-      error: { code: "guest_limit" },
+      error: { code: "guest_limit", message: expect.stringContaining("Many people") },
     });
     expect((await start(await guestSession("198.51.100.16"))).status).toBe(201);
     await env.DB.prepare("UPDATE starts SET at = unixepoch() - 86401 WHERE kind = 'guest'").run();
