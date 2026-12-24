@@ -102,9 +102,11 @@ import { withStorage } from "../lib/leave.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
-import { type Dial, dialVapi } from "../voice/line.ts";
+import { LOUDEST } from "../voice/ears.ts";
+import { type Dial, dialVapi, loadLine } from "../voice/line.ts";
 import { LiveCall } from "../voice/live-call.ts";
 import {
+  listenAround,
   Mic as Microphone,
   type MicProblem,
   openMicrophone,
@@ -207,6 +209,11 @@ function TalkStage({ talk }: { talk: Talk }) {
     };
   }, [talk, byTurns, take]);
 
+  // It's big, and until they've read what to do there's time
+  useEffect(() => {
+    if (talk.live) void loadLine().catch(() => {});
+  }, [talk.live]);
+
   const tone = talk.briefing.mode === "outgoing-call" && settings.get().sounds ? dial : undefined;
 
   /** As a call with a natural voice. false: not possible right now. */
@@ -235,14 +242,18 @@ function TalkStage({ talk }: { talk: Talk }) {
     }
     let connecting: LiveCall | undefined;
     try {
-      if (tone) await tone();
+      const room = await listenAround(stream);
+      if (room) track("live call in a loud room");
       if (gone()) {
         release();
         return true;
       }
+      // It rings while the other side gets ready
+      void tone?.();
       const answer = await api.goLive(talk.id, {
         patience: turnsEnd === "button" ? 4 : patience + (talk.pace === "patient" ? 0.4 : 0),
         rate,
+        noisy: room > 0,
       });
       if (gone()) {
         release();
@@ -294,13 +305,17 @@ function TalkStage({ talk }: { talk: Talk }) {
             call.end();
           }
         },
-        listenAgain: async (from, until) => {
-          const wav = recent?.between(from, until);
-          if (!wav) return null;
-          const text = await api.listenAgain(talk.id, wav);
-          track("lost sentence listened to again", { found: text !== "" });
-          return text;
-        },
+        // In a loud room it would write down what others say
+        ...(!room && {
+          listenAgain: async (from, until) => {
+            const wav = recent?.between(from, until);
+            if (!wav) return null;
+            const text = await api.listenAgain(talk.id, wav);
+            track("lost sentence listened to again", { found: text !== "" });
+            return text;
+          },
+        }),
+        room: room * LOUDEST,
         onLoudness: (value) => mouth.set(value),
         turnsEnd,
         dropped: (input) => {

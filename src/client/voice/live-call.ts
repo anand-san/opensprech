@@ -26,6 +26,8 @@ export interface LiveCallOptions {
   listenAgain?: (from: number, until: number) => Promise<string | null>;
   /** auto: the microphone is open throughout. button: only while the learner says so. */
   turnsEnd: "auto" | "button";
+  /** How loud it is around them, on the scale of hears(). Not given: quiet. */
+  room?: number;
 }
 
 /** They picked up, but nothing comes: after this the call counts as broken. */
@@ -36,6 +38,8 @@ const ANSWER_WITHIN = 10;
 const WRAP_UP = 40;
 /** Louder than a quiet room, on the scale of watch(). */
 const SPEECH = 0.3;
+/** In a loud one: this many times what's around them. */
+const ABOVE_ROOM = 2;
 /** Of loud moments, 20 a second. */
 const A_SECOND = 20;
 /** The learner's voice is gone for this long before it counts as a pause. */
@@ -150,7 +154,11 @@ export class LiveCall implements Talking {
   private leaving = false;
   private dropped = false;
 
+  /** From here on it's the learner, and not the room. */
+  private speech: number;
+
   constructor(private options: LiveCallOptions) {
+    this.speech = Math.max(SPEECH, (options.room ?? 0) * ABOVE_ROOM);
     this.byHand = options.turnsEnd === "button";
     this.log = options.turns.map((turn) => ({ ...turn, seconds: null, thinking: null }));
     this.state = {
@@ -451,9 +459,9 @@ export class LiveCall implements Talking {
         voice.until - voice.from < NOISE.shorter * 1000 &&
         now - voice.until > NOISE.alone * 1000;
       if (!voice || noise) this.voice = { from, until: now };
-    } else if (level > SPEECH) this.stretch.loud++;
+    } else if (level > this.speech) this.stretch.loud++;
     if (!this.voice) return;
-    if (level > SPEECH) this.voiced++;
+    if (level > this.speech) this.voiced++;
     if (this.ears.speaking) this.voice.until = now;
     else if (event === "end") this.voice.until = now - PAUSE * 1000;
   }
@@ -526,7 +534,7 @@ export class LiveCall implements Talking {
    */
   hears(level: number) {
     if (!this.state.muted && !this.speaking.partner) this.follow(level);
-    this.quiet = level > SPEECH ? 0 : this.quiet + 1;
+    this.quiet = level > this.speech ? 0 : this.quiet + 1;
     // Knocks and coughs far apart don't add up to a sentence
     if (
       this.state.muted ||
@@ -534,7 +542,7 @@ export class LiveCall implements Talking {
       (this.quiet > 2 * A_SECOND && this.loud < A_SECOND)
     ) {
       this.loud = 0;
-    } else if (level > SPEECH) {
+    } else if (level > this.speech) {
       if (!this.loud++) this.loudSince = Date.now();
       this.loudUntil = Date.now();
       this.expectWords();

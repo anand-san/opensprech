@@ -52,6 +52,8 @@ export interface CallOptions {
   /** Seconds of silence before it's the character's turn. */
   patience: number;
   rate: number;
+  /** It's loud around the learner. */
+  noisy?: boolean;
   seconds: number;
 }
 
@@ -83,7 +85,8 @@ const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
-  const { scene, person, pace, level, words, before, turns, patience, rate, seconds } = options;
+  const { scene, person, pace, level, words, before, turns, patience, rate, noisy, seconds } =
+    options;
   const voice = VOICES[person.gender];
   const speed = between(0.7, rate * (pace === "patient" ? 0.92 : 1), 1.3);
   const quietAfter = pace === "patient" ? 25 : 15;
@@ -130,8 +133,12 @@ export function assistantFor(options: CallOptions): Assistant {
       "Tschau",
       "Ciao",
     ],
-    // Vapi filters noise unless told not to, and took quiet or foreign-sounding words for noise
-    backgroundSpeechDenoisingPlan: { smartDenoisingPlan: { enabled: false } },
+    // In a quiet room Vapi's filter took quiet or foreign-sounding words for noise. In a café
+    // it's the other way round: without it, the next table's words end up in the learner's
+    // mouth, and the call waits for ever for them to finish
+    backgroundSpeechDenoisingPlan: { smartDenoisingPlan: { enabled: noisy === true } },
+    // Sounds alone don't cut anybody off there, words do
+    ...(noisy && { stopSpeakingPlan: { numWords: 1 } }),
     startSpeakingPlan: {
       waitSeconds: 0.4,
       smartEndpointingPlan: { provider: "vapi" },

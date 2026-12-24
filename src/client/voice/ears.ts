@@ -69,6 +69,20 @@ export class Ears {
 /** On the screen, loudness goes from 0 to 1: this many times what's measured. */
 export const LOUDEST = 9;
 
+/** Other people, a café, a television: the call then needs a filter that costs quiet words at home. */
+const LOUD_ROOM = 0.005;
+
+/**
+ * How loud it is around somebody who hasn't been asked anything yet. A click or
+ * a cough doesn't make a loud room, a conversation at the next table does, also
+ * with its pauses. 0: quiet.
+ */
+export function roomLevel(moments: number[]): number {
+  const loud = moments.filter((level) => level > LOUD_ROOM);
+  if (!loud.length || loud.length < moments.length * 0.4) return 0;
+  return loud.reduce((sum, level) => sum + level, 0) / loud.length;
+}
+
 export function loudness(samples: Float32Array): number {
   let sum = 0;
   for (const s of samples) sum += s * s;

@@ -5,7 +5,7 @@ import {
   type ConversationOptions,
   type TurnRequest,
 } from "@/client/voice/conversation.ts";
-import { Ears, type EarsEvent } from "@/client/voice/ears.ts";
+import { Ears, type EarsEvent, roomLevel } from "@/client/voice/ears.ts";
 import { MicError, type MicHandlers, Recent } from "@/client/voice/mic.ts";
 import { takeSentences } from "@/client/voice/speaker.ts";
 import { pitchFor, quality, voiceFor } from "@/client/voice/voices.ts";
@@ -58,6 +58,18 @@ describe("what the microphone picked up on a call", () => {
     pass(60, 0.5);
     expect((await levels(recent.between(0, Date.now()))).seconds).toBeCloseTo(28, 0);
     vi.useRealTimers();
+  });
+});
+
+describe("how loud the room is", () => {
+  const moments = (...levels: number[]) => roomLevel(levels);
+  it("tells a café from a quiet room, a click or a cough", () => {
+    expect(moments()).toBe(0);
+    expect(moments(0.0002, 0.0003, 0.0002, 0.0004, 0.0003)).toBe(0);
+    expect(moments(0.001, 0.09, 0.05, 0.001, 0.001, 0.001, 0.001, 0.001)).toBe(0);
+    expect(moments(0.02, 0.03, 0.01, 0.02, 0.02)).toBeCloseTo(0.02);
+    // Somebody at the next table, pauses included
+    expect(moments(0.02, 0.001, 0.02, 0.002, 0.02, 0.001, 0.02, 0.001)).toBeCloseTo(0.02);
   });
 });
 

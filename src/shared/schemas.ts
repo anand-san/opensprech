@@ -90,6 +90,8 @@ export const goLiveSchema = z.object({
   patience: z.number().min(0.5).max(6).default(1.6),
   /** 1 is how fast the voice normally speaks. */
   rate: z.number().min(0.6).max(1.4).default(1),
+  /** People talk around them, or a television is on. */
+  noisy: z.boolean().default(false),
 });
 export type GoLiveInput = z.input<typeof goLiveSchema>;
 

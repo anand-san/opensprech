@@ -3,7 +3,7 @@
  * turn as a WAV. Nothing is recorded while it isn't listening, and nothing is
  * kept.
  */
-import { Ears, loudness, LOUDEST } from "./ears.ts";
+import { Ears, loudness, LOUDEST, roomLevel } from "./ears.ts";
 import { downsample, RATE, toWav } from "./wav.ts";
 
 const BLOCK = 0.032;
@@ -93,6 +93,33 @@ export class Recent {
       .filter((block) => block.at >= from && block.at <= until)
       .map((block) => block.samples);
     return kept.length ? asWav(kept, this.rate) : null;
+  }
+}
+
+/** The microphone needs a moment before what it picks up counts. */
+const WARM_UP = 3;
+const MOMENTS = 14;
+
+/** Listens around for three quarters of a second: how loud the room is. 0: quiet, or it can't tell. */
+export async function listenAround(stream: MediaStream): Promise<number> {
+  const context = new AudioContext();
+  try {
+    if (context.state === "suspended") void context.resume().catch(() => {});
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    const moments: number[] = [];
+    for (let i = 0; i < WARM_UP + MOMENTS; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 45));
+      analyser.getFloatTimeDomainData(samples);
+      if (i >= WARM_UP) moments.push(loudness(samples));
+    }
+    return roomLevel(moments);
+  } catch {
+    return 0;
+  } finally {
+    void context.close();
   }
 }
 

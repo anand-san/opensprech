@@ -232,6 +232,22 @@ describe("the budget for live calls", () => {
     expect(await calls(user.id)).toMatchObject([{ seconds: 9, cost: 0.0178 }]);
   });
 
+  it("filters the background only where it's loud", async () => {
+    const start = vi.spyOn(fakeVapi, "start");
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const filter = async (body: object) => {
+      await api(`/api/talks/${talk.id}/live`, post(body, headers));
+      const { backgroundSpeechDenoisingPlan: plan, stopSpeakingPlan } = start.mock.lastCall![0];
+      return [plan?.smartDenoisingPlan?.enabled, stopSpeakingPlan?.numWords];
+    };
+    expect(await filter({})).toEqual([false, undefined]);
+    expect(await filter({ noisy: true })).toEqual([true, 1]);
+    expect((await api(`/api/talks/${talk.id}/live`, post({ noisy: "very" }, headers))).status).toBe(
+      400,
+    );
+  });
+
   it("tells Vapi apart what's personal, so it can be deleted", async () => {
     const start = vi.spyOn(fakeVapi, "start");
     const { headers } = await signedInUser();

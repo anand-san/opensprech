@@ -298,7 +298,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
   // The way into a live call. Without one ({ url: null }) the turns below take over
   .post("/:id/live", rateLimit, async (c) => {
     const user = c.get("user");
-    const { patience, rate } = await parseJson(c.req.raw, goLiveSchema);
+    const { patience, rate, noisy } = await parseJson(c.req.raw, goLiveSchema);
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
     if (row.status !== "active") throw over();
     const [turns, profile] = await Promise.all([
@@ -319,6 +319,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
         own: row.kind === "rehearsal",
         patience,
         rate,
+        noisy,
       }),
     );
   })

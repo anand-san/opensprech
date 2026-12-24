@@ -90,12 +90,14 @@ export function readMessage(message: Message): LineEvent | null {
   }
 }
 
+/** Not part of the app's own code: it's as big as all the rest. */
+export const loadLine = () => import("@vapi-ai/web");
+
 /** Joins the call with a microphone that's already open, so nobody is asked twice. */
 export const dialVapi =
   (microphone: MediaStreamTrack): Dial =>
   async (url, on) => {
-    // Loaded only now: it's as big as the rest of the app
-    const module = await import("@vapi-ai/web");
+    const module = await loadLine();
     // A CommonJS package: depending on the bundler the class sits one level deeper
     const Vapi =
       (module.default as unknown as { default?: typeof module.default }).default ?? module.default;
