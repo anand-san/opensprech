@@ -19,6 +19,7 @@ import type {
 } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { checkModelSchema } from "@/shared/schemas.ts";
+import * as scripted from "@/worker/lib/ai-fake.ts";
 import { addDays, strengthAfter, useAllowance, weekOf } from "@/worker/lib/learner.ts";
 import { feminineRole } from "@/worker/lib/people.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
@@ -159,6 +160,14 @@ describe("a conversation", () => {
     expect(saysGoodbye("Tschüss, Frau Klein.")).toBe(true);
     expect(saysGoodbye("Können Sie das bis später fertig machen?")).toBe(false);
     for (const bye of [
+      "Super, dann bis Montag!",
+      "Danke, bis nächste Woche!",
+      "Vielen Dank und bis Freitag!",
+      "Einen schönen Abend noch.",
+      "Ihnen auch noch einen schönen Tag!",
+      "Ich wünsche Ihnen einen schönen Tag.",
+      "Alles klar, dann bis morgen!",
+      "Tschüss, bis Samstag!",
       "Hier bitte. Danke und schönen Tag!",
       "Super, dann noch viel Spaß und bis Montag!",
       "Vielen Dank! Bis nächste Woche.",
@@ -167,6 +176,14 @@ describe("a conversation", () => {
       expect(saysGoodbye(bye), bye).toBe(true);
     }
     for (const more of [
+      "Danke, ich zahle bis Freitag.",
+      "Gut, ich warte bis Montag.",
+      "Okay, ich bleibe bis Freitag.",
+      "Ich hatte noch einen schönen Abend.",
+      "Super, die Frist läuft bis Mittwoch.",
+      "Ich habe noch ein schönes Wochenende.",
+      "Das steht im Gutachten bis Freitag.",
+      "Ich wünsche Ihnen einen schönen Tag?",
       "Bis Montag.",
       "Ich brauche das bis Freitag.",
       "Ich hatte einen schönen Tag.",
@@ -585,6 +602,33 @@ describe("cards", () => {
 
 describe("exams", () => {
   const WRITING = { examId: "goethe-b1", partId: "email-privat", promptId: "neuer-job" };
+
+  it("only tells the grader about corrections that passed the second opinion", async () => {
+    const { headers } = await signedInUser();
+    const text = "Ich habe nicht Zeit. Ich warte seit drei Tage.";
+    const check = vi.spyOn(checkModelSchema, "parse").mockReturnValueOnce({
+      corrections: [
+        { id: 0, reason: "Dative", verdict: "mistake" },
+        { id: 1, reason: "No change", verdict: "fine" },
+      ],
+      tips: [],
+    });
+    const calls = vi.spyOn(scripted, "fakeStructured");
+    try {
+      const attempt = await json<ExamAttempt>(
+        api("/api/exams/writing", post({ ...WRITING, text }, headers)),
+      );
+      expect(attempt.feedback.corrections?.map((c) => c.topic)).toEqual(["dativ"]);
+      const prompt = calls.mock.calls
+        .find(([purpose]) => purpose === "writing grade")?.[1]
+        .at(-1)?.content;
+      expect(prompt).toContain("seit drei Tagen");
+      expect(prompt).not.toContain("Ich habe keine Zeit");
+    } finally {
+      calls.mockRestore();
+      check.mockRestore();
+    }
+  });
 
   it("scores writing, caps what's too short, and shows readiness", async () => {
     const { user, headers } = await signedInUser();

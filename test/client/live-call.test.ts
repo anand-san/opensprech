@@ -133,6 +133,74 @@ describe("a live call", () => {
       expect(told).toEqual(["says: Wie bitte?"]);
     });
 
+    it.each(["loud", "partial", "start"])(
+      "waits again after fresh speech (%s), then recovers if it stops",
+      async (activity) => {
+        const { partner, call, on, told } = await stage();
+        await partner("Hallo?");
+        await speak(call, 2);
+        await speak(call, 4, 0.1);
+        if (activity === "loud") await speak(call, 0.7);
+        if (activity === "partial")
+          on({ type: "heard", role: "learner", text: "Ich wollte", final: false });
+        if (activity === "start") on({ type: "speech", role: "learner", on: true });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(told).toEqual([]);
+        await vi.advanceTimersByTimeAsync(4000);
+        expect(told).toEqual(["says: Wie bitte?"]);
+      },
+    );
+
+    const missed = async () => {
+      const line = await stage();
+      await line.partner("Was fehlt?");
+      line.on({ type: "speech", role: "learner", on: true });
+      await speak(line.call, 2);
+      line.on({ type: "speech", role: "learner", on: false });
+      return line;
+    };
+
+    it.each([
+      { type: "plans", turn: 1, text: "Gut." },
+      { type: "says", turn: 1, text: "Gut." },
+      { type: "heard", role: "partner", text: "Gut", final: false },
+      { type: "heard", role: "partner", text: "Gut.", final: true },
+    ] as const)("leaves an answer on its way alone ($type)", async (event) => {
+      const { on, told } = await missed();
+      on(event);
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(told).toEqual([]);
+    });
+
+    it("also postpones the longer wait for a reply while the learner continues", async () => {
+      const { on, partner, told, call } = await stage();
+      await partner("Hallo?");
+      on({ type: "speech", role: "learner", on: true });
+      await vi.advanceTimersByTimeAsync(2000);
+      on({ type: "speech", role: "learner", on: false });
+      await vi.advanceTimersByTimeAsync(9500);
+      on({ type: "heard", role: "learner", text: "Ich", final: false });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(told).toEqual([]);
+      on({ type: "heard", role: "learner", text: "Ich brauche Hilfe.", final: true });
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(told).toEqual([]);
+      expect(call.getState().phase).toBe("listening");
+    });
+
+    it("forgets both waits when switching to typing or sending text directly", async () => {
+      const typing = await missed();
+      await typing.call.setInput("text");
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(typing.told).toEqual([]);
+      expect(typing.call.getState().phase).toBe("listening");
+      const typed = await missed();
+      await typed.call.say("Die Heizung.");
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(typed.told).toEqual(["learner: Die Heizung.!"]);
+      expect(typed.call.getState().phase).toBe("listening");
+    });
+
     it("leaves a quiet room, a cough and a sentence that arrives alone", async () => {
       const { call, partner, learner, told } = await stage();
       await partner("Hallo?");

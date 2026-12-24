@@ -401,8 +401,8 @@ export async function gradeWriting(input: {
   const count = words(text).length;
   const task = `${taskText(prompt)}\nExpected length: about ${part.words} words.`;
   // Nobody finds every mistake while also grading and writing an answer of their own
-  const [found, { model }] = await Promise.all([
-    structured({
+  async function gradeAnswer() {
+    const found = await structured({
       userId,
       purpose: "writing",
       careful: true,
@@ -418,33 +418,16 @@ ${RULES.replace(/ This is speech written down[^\n]*/, "")}`,
         },
         { role: "user", content: `${task}\n\nLEARNER: ${text}` },
       ],
-    }),
-    structured({
+    });
+    const { corrections } = await secondOpinion({
       userId,
-      purpose: "writing model",
-      careful: true,
-      schema: modelAnswerSchema,
-      maxTokens: 700,
-      messages: [
-        {
-          role: "system",
-          content: `You write sample answers for ${exam.name}, "${part.title}", in German as native speakers really write, that would get full marks at exactly level ${exam.level}: showing what that level can do, and nothing above it. "model" covers every point of the task with a detail of its own and has ${part.words} words, give or take five. Greeting and closing as the reader and the kind of text ask for. After the closing line there's no comma, and the name goes on a line of its own.`,
-        },
-        { role: "user", content: task },
-      ],
-    }),
-  ]);
-  const proposed = keepWritten(found.corrections, text);
-  const mistakes = proposed.map((c) => `- "${c.wrong}", better "${c.right}"`).join("\n");
-  const [{ corrections }, grade] = await Promise.all([
-    secondOpinion({
-      userId,
-      corrections: proposed,
+      corrections: keepWritten(found.corrections, text),
       native: [],
       lines: text.split(/(?<=[.!?])\s+|\n+/),
       written: true,
-    }),
-    structured({
+    });
+    const mistakes = corrections.map((c) => `- "${c.wrong}", better "${c.right}"`).join("\n");
+    const grade = await structured({
       userId,
       purpose: "writing grade",
       careful: true,
@@ -461,6 +444,24 @@ This was written, so spelling and capital letters count too.`,
           role: "user",
           content: `${task} The candidate wrote ${count}.${mistakes ? `\nMistakes a colleague found. Nearly all of them are real, so don't call these passages correct:\n${mistakes}` : ""}\n\nLEARNER: ${text}`,
         },
+      ],
+    });
+    return { corrections, grade };
+  }
+  const [{ corrections, grade }, { model }] = await Promise.all([
+    gradeAnswer(),
+    structured({
+      userId,
+      purpose: "writing model",
+      careful: true,
+      schema: modelAnswerSchema,
+      maxTokens: 700,
+      messages: [
+        {
+          role: "system",
+          content: `You write sample answers for ${exam.name}, "${part.title}", in German as native speakers really write, that would get full marks at exactly level ${exam.level}: showing what that level can do, and nothing above it. "model" covers every point of the task with a detail of its own and has ${part.words} words, give or take five. Greeting and closing as the reader and the kind of text ask for. After the closing line there's no comma, and the name goes on a line of its own.`,
+        },
+        { role: "user", content: task },
       ],
     }),
   ]);

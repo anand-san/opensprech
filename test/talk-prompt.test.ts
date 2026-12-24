@@ -18,6 +18,15 @@ describe("reminding the character", () => {
     ).toBe(false);
     expect(sameQuestion("Möchten Sie noch etwas?", "Möchten Sie noch ein Brot?")).toBe(false);
     expect(sameQuestion("Gut, dann bis morgen.", "Gut, dann bis morgen.")).toBe(false);
+    expect(sameQuestion("Wo wohnst du?", "Mit wem wohnst du?")).toBe(false);
+    expect(sameQuestion("Wo wohnst du?", "Wie lange wohnst du hier?")).toBe(false);
+    expect(
+      sameQuestion("Seit wann ist die Heizung kalt?", "Und seit wann ist die Heizung schon kalt?"),
+    ).toBe(true);
+    expect(sameQuestion("Seit wann ist die Heizung kalt?", "Warum ist die Heizung kalt?")).toBe(
+      false,
+    );
+    expect(sameQuestion("Mit wem sprechen Sie?", "Über wen sprechen Sie?")).toBe(false);
   });
 
   it("speaks up only when it matters", () => {
@@ -28,6 +37,9 @@ describe("reminding the character", () => {
       learner("Was kostet das?"),
     ];
     expect(reminder(asked)).toContain("zweimal");
+    expect(reminder(asked)).toContain("nächsten Stichpunkt");
+    expect(reminder(asked)).not.toContain("nimm an");
+    expect(reminder(asked, { scene: true })).toContain("nimm an");
     expect(reminder(asked.slice(0, 2))).toBeNull();
     expect(reminder([learner("Guten Tag, hier spricht Kim Weber.")])).toContain("Anrede");
     expect(reminder([learner("Ich bin krank.")])).toBeNull();
@@ -37,6 +49,35 @@ describe("reminding the character", () => {
     expect(reminder(first, { strangers: true })).toContain("zum ersten Mal");
     const later = [...first, partner("Gern."), learner("Danke."), partner("Bitte.")];
     expect(reminder(later, { strangers: true })).toBeNull();
+  });
+
+  it("recognises introductions with a capitalised name", () => {
+    for (const intro of [
+      "Ich heiße Kim Müller.",
+      "Hier spricht Kim Müller.",
+      "Mein Name ist Kim Müller.",
+      "Ich bin Kim.",
+    ]) {
+      expect(reminder([learner(intro)])).toContain("Anrede");
+      expect(reminder([learner(intro.replace("Kim", "kim"))])).toBeNull();
+    }
+  });
+
+  it("counts a greeting and nudges as one exchange once the learner answers", () => {
+    const waiting = [partner("Hallo."), partner("Noch da?"), partner("Hören Sie mich?")];
+    expect(reminder(waiting, { scene: true, strangers: true })).toBeNull();
+    const first = [...waiting, learner("Ja."), learner("Die Heizung ist kalt.")];
+    expect(reminder(first, { scene: true, strangers: true })).toContain("zum ersten Mal");
+    expect(reminder(first, { scene: true })).toBeNull();
+    const next = [
+      ...first,
+      partner("Seit wann?"),
+      learner("Gestern."),
+      partner("Hallo?"),
+      partner("Und heute?"),
+      learner("Auch."),
+    ];
+    expect(reminder(next, { scene: true })).toContain("dazwischen");
   });
 
   it("gets a scene to its snag, and later to an end", () => {
@@ -67,5 +108,19 @@ describe("the answer to a goodbye", () => {
   it("leaves a good one as it is", () => {
     const good = "Die Kopien kommen am Montag. Auf Wiederhören.";
     expect(farewell(good, call)).toBe(good);
+  });
+
+  it("keeps an answer after a pause or before a tag question", () => {
+    expect(farewell("Einen Moment, die Kopien kosten zwei Euro. Auf Wiedersehen!", call)).toBe(
+      "Die Kopien kosten zwei Euro. Auf Wiedersehen!",
+    );
+    expect(farewell("Ja, am Freitag, okay? Tschüss!", call)).toBe("Ja, am Freitag. Tschüss!");
+    expect(farewell("Warten Sie bitte kurz. Bleiben Sie dran! Der Termin steht, ja?", call)).toBe(
+      "Der Termin steht. Auf Wiederhören!",
+    );
+    expect(farewell("Bleiben Sie gesund. Tschüss!", call)).toBe("Bleiben Sie gesund. Tschüss!");
+    expect(farewell("Bleiben Sie bitte! Am Montag, passt das?", call)).toBe(
+      "Am Montag. Auf Wiederhören!",
+    );
   });
 });

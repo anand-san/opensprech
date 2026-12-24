@@ -112,8 +112,13 @@ const ROOM_TO_THINK = 8000;
  * the provider, then the provider's name for the model. Anything that speaks
  * OpenAI's chat completions works.
  */
-async function ask(call: Call, options: Record<string, unknown>): Promise<Response> {
+async function ask(
+  call: Call,
+  options: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<Response> {
   await countCall(env.DB, call.userId);
+  const timeout = AbortSignal.timeout(call.careful ? ANSWER_WITHIN.careful : ANSWER_WITHIN.quick);
   // Some models have a slash in their own name
   const [provider, ...model] = env.AI_MODEL.split("/");
   const response = await (env.AI as unknown as Fetcher).fetch(
@@ -135,7 +140,7 @@ async function ask(call: Call, options: Record<string, unknown>): Promise<Respon
         thinking: { type: call.careful ? "adaptive" : "disabled" },
         ...options,
       }),
-      signal: AbortSignal.timeout(call.careful ? ANSWER_WITHIN.careful : ANSWER_WITHIN.quick),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     },
   );
   if (!response.ok) {
@@ -295,17 +300,25 @@ const PATIENCE = 12_000;
  * How long a model thinks varies a lot, up to four times as long for the same
  * question. So when it takes a while, a second try races the first one.
  */
-export function raced<T>(work: () => Promise<T>): Promise<T> {
+export function raced<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    let running = 0;
+    const running = new Set<AbortController>();
     const run = () => {
-      running += 1;
-      work()
-        .then(resolve, (error: unknown) => {
-          running -= 1;
-          if (running === 0) reject(error as Error);
-        })
-        .finally(() => clearTimeout(second));
+      const controller = new AbortController();
+      running.add(controller);
+      work(controller.signal).then(
+        (value) => {
+          clearTimeout(second);
+          running.delete(controller);
+          for (const other of running) other.abort();
+          resolve(value);
+        },
+        (error: unknown) => {
+          clearTimeout(second);
+          running.delete(controller);
+          if (!running.size) reject(error as Error);
+        },
+      );
     };
     const second = setTimeout(run, PATIENCE);
     run();
@@ -324,7 +337,6 @@ export async function structured<T extends z.ZodType>(
   const { $schema: _, ...schema } = z.toJSONSchema(call.schema);
   const name = call.purpose.replace(/\W+/g, "_");
   const messages = withQuoteRule(call.messages);
-  let problem = "";
   const ways = [
     ...(env.AI_MODEL ? [env.AI_MODEL, env.AI_MODEL] : []),
     BACKUP_MODEL,
@@ -333,9 +345,8 @@ export async function structured<T extends z.ZodType>(
   ].slice(0, 3);
   for (const [attempt, model] of ways.entries()) {
     const now = { ...call, messages, temperature: (call.temperature ?? 0.2) + attempt * 0.25 };
-    let text: string;
-    const answer = () =>
-      measured({ ...call, model }, async () => {
+    const answer = async (signal?: AbortSignal) => {
+      const text = await measured({ ...call, model }, async () => {
         const raw = (
           model === BACKUP_MODEL
             ? await run(call.userId, model, {
@@ -349,28 +360,22 @@ export async function structured<T extends z.ZodType>(
                 await ask(
                   { ...now, messages: withSchema(messages, schema) },
                   { response_format: { type: "json_object" } },
+                  signal,
                 )
               ).json()
         ) as ChatResult & { result?: ChatResult };
         const result = raw.result ?? raw;
         return { value: result.choices?.[0]?.message?.content ?? "", usage: result.usage };
       });
-    try {
-      text = await (call.careful && model !== BACKUP_MODEL ? raced(answer) : answer());
-    } catch (error) {
-      if (model === BACKUP_MODEL || isRefusal(error)) throw error;
-      continue;
-    }
-    try {
       return call.schema.parse(JSON.parse(repaired(onlyJson(text))));
+    };
+    try {
+      return await (call.careful && model !== BACKUP_MODEL ? raced(answer) : answer());
     } catch (error) {
-      problem = error instanceof Error ? error.message : String(error);
+      if (isRefusal(error) || (model === BACKUP_MODEL && error instanceof HttpError)) throw error;
     }
   }
-  console.error(
-    `Model answered "${call.purpose}" in the wrong shape three times`,
-    problem.slice(0, 500),
-  );
+  console.error(`Model answered "${call.purpose}" in the wrong shape three times`);
   throw new HttpError(503, "ai_unavailable", "That didn't come through. Please try again.");
 }
 
