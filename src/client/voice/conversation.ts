@@ -106,6 +106,8 @@ export interface ConversationOptions {
   failed?: (error: unknown) => string;
   /** Whether trying again can't help: too long, or the conversation is over. */
   refused?: (error: unknown) => boolean;
+  /** Whether the server is there, but not for this right now: too many requests, signed out. */
+  limited?: (error: unknown) => boolean;
   /** Whether speaking is over for today, and only typing is left. */
   deaf?: (error: unknown) => boolean;
 }
@@ -135,6 +137,8 @@ export class Conversation implements Talking {
   private pending: Promise<void> = Promise.resolve();
   /** In the order it was said. */
   private unsaved: Sending[] = [];
+  /** A typed answer that went back into the box. It may have arrived all the same. */
+  private returned: Sending | null = null;
   private aborter = new AbortController();
 
   constructor(private options: ConversationOptions) {
@@ -198,11 +202,16 @@ export class Conversation implements Talking {
       try {
         await this.flush();
         return true;
-      } catch {
-        this.set({ notice: KEPT });
+      } catch (error) {
+        this.set({ notice: this.kept(error) });
+        if (this.options.limited?.(error)) return false;
       }
     }
     return false;
+  }
+
+  private kept(error: unknown): string {
+    return this.options.limited?.(error) ? this.explain(error) : KEPT;
   }
 
   /** Trying again can't help. */
@@ -328,7 +337,7 @@ export class Conversation implements Talking {
   /** Sends part of a long answer. Nobody replies yet. */
   private async write(input: TurnRequest): Promise<void> {
     this.unsaved.push(sending(input));
-    await this.flush().catch(() => this.set({ notice: KEPT }));
+    await this.flush().catch((error: unknown) => this.set({ notice: this.kept(error) }));
   }
 
   say(text: string): Promise<void> {
@@ -365,12 +374,23 @@ export class Conversation implements Talking {
     const parts = this.pending;
     const saved = Promise.withResolvers<void>();
     this.pending = saved.promise;
-    const mine = sending(input);
+    const { returned } = this;
+    this.returned = null;
+    const same =
+      returned?.input.kind === "text" &&
+      input.kind === "text" &&
+      returned.input.text === input.text;
+    const mine = same ? returned : sending(input);
     /** Kept for later. The reply is asked for separately. */
-    const keep = () =>
-      this.unsaved.push(
-        input.kind === "sound" ? { ...mine, input: { ...input, more: true } } : mine,
-      );
+    const keep = () => {
+      if (input.kind === "sound") this.unsaved.push({ ...mine, input: { ...input, more: true } });
+      else if (input.kind === "text") this.unsaved.push(mine);
+    };
+    const giveBack = () => {
+      if (input.kind !== "text") return;
+      unsent = input.text;
+      this.returned = mine;
+    };
     const exchange = async (request: Sending) => {
       for await (const event of this.deliver(request)) {
         if (event.type === "heard") {
@@ -400,22 +420,27 @@ export class Conversation implements Talking {
         // Not even what came before gets through
         understood = true;
         if (this.closed || input.kind === "sound") keep();
-        else if (input.kind === "text") unsent = input.text;
-        notice = KEPT;
+        else giveBack();
+        ({ notice } = this.state);
       } else if (behind && input.kind === "silence") await answer();
-      else await exchange(mine);
+      else {
+        const again = mine.tried;
+        await exchange(mine);
+        // It had arrived the first time, and only the reply got lost
+        if (again && !live && !notice) await answer();
+      }
     } catch (error) {
       notice = this.explain(error);
       const lost = !acknowledged && !live;
       deaf = input.kind === "sound" && !!this.options.deaf?.(error);
-      if (lost && this.closed && (input.kind === "text" || input.kind === "sound")) keep();
-      else if (lost && input.kind === "text") unsent = input.text;
+      if (lost && this.closed) keep();
+      else if (lost && input.kind === "text") giveBack();
       else if (lost && input.kind === "sound" && !this.hopeless(error)) {
         // Nobody should have to say it all again because of a bad connection
         keep();
         understood = true;
-        notice = KEPT;
-        if (await this.caughtUp()) {
+        notice = this.kept(error);
+        if (!this.options.limited?.(error) && (await this.caughtUp())) {
           notice = null;
           await answer().catch((again: unknown) => (notice = this.explain(again)));
         }

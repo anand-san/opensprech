@@ -536,6 +536,77 @@ describe("a conversation", () => {
     vi.useRealTimers();
   });
 
+  it("asks for the reply it missed when a typed answer had arrived after all", async () => {
+    const sent: { kind: string; id: string; again: boolean }[] = [];
+    let broken = true;
+    const { talk } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* (input, { id, again }) {
+        sent.push({ kind: input.kind, id, again });
+        if (broken) throw new Error("connection lost");
+        if (input.kind === "text") {
+          yield { type: "heard", text: input.text };
+          yield { type: "done", ended: false };
+        } else yield* reply("Um acht.");
+      },
+    });
+    await talk.begin("text");
+    await talk.say("Am Montag.");
+    expect(talk.getState().unsent).toBe("Am Montag.");
+    broken = false;
+    await talk.say("Am Montag.");
+    expect(sent).toMatchObject([
+      { kind: "text", again: false },
+      { kind: "text", again: true, id: sent[0]!.id },
+      { kind: "start" },
+    ]);
+    expect(talk.getState().turns.map((t) => t.text)).toEqual(["Wann?", "Am Montag.", "Um acht."]);
+  });
+
+  it("says so when a limit is reached, and lets them leave with a review", async () => {
+    vi.useFakeTimers();
+    let limit = true;
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* (input) {
+        if (limit) throw new Error("429");
+        if (input.kind === "sound") yield { type: "heard", text: "Am Montag." };
+      },
+      limited: () => true,
+      failed: () => "Too many requests.",
+    });
+    await talk.begin("voice");
+    hear();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(talk.getState()).toMatchObject({ phase: "listening", notice: "Too many requests." });
+    await expect(talk.saved()).rejects.toThrow("429");
+    limit = false;
+    await talk.saved();
+    vi.useRealTimers();
+  });
+
+  it("isn't held up by a nudge that never got through", async () => {
+    vi.useFakeTimers();
+    let offline = true;
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* (input) {
+        if (offline) throw new Error("offline");
+        if (input.kind === "sound") yield { type: "heard", text: "Am Montag." };
+      },
+      nudgeAfter: 5,
+    });
+    await talk.begin("voice");
+    hear();
+    await vi.advanceTimersByTimeAsync(10_000);
+    talk.end();
+    offline = false;
+    const saved = talk.saved();
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(saved).resolves.toBeUndefined();
+    vi.useRealTimers();
+  });
+
   it("keeps the parts of a long answer in order", async () => {
     const { talk, sent, hear } = stage([
       reply("Bitte."),

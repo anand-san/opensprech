@@ -56,6 +56,11 @@ export function isRefused(error: unknown): boolean {
   );
 }
 
+/** The server answers, but takes nothing from them right now. Later it may. */
+export function isLimited(error: unknown): boolean {
+  return error instanceof ApiRequestError && [401, 429].includes(error.status) && !isDeaf(error);
+}
+
 /** Nobody can listen any more today. Typing still works. */
 export function isDeaf(error: unknown): boolean {
   return error instanceof ApiRequestError && error.code === "speech_exhausted";
