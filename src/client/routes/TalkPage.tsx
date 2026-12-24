@@ -364,7 +364,7 @@ function Live({
         )}
         style={{ backgroundColor: background, color: ink }}
       >
-        {!blind && <NameTag talk={talk} state={state} />}
+        {!blind && <NameTag talk={talk} state={state} short={typing} />}
         {state.phase === "ready" && call && <Rings />}
         <motion.div
           initial={{ y: 60, opacity: 0 }}
@@ -405,7 +405,16 @@ function Live({
   );
 }
 
-function NameTag({ talk, state }: { talk: Talk; state: ConversationState }) {
+function NameTag({
+  talk,
+  state,
+  short,
+}: {
+  talk: Talk;
+  state: ConversationState;
+  /** One line for the role, where the face has made room for the keyboard. */
+  short: boolean;
+}) {
   const status = {
     ready: "",
     thinking: "…",
@@ -416,11 +425,15 @@ function NameTag({ talk, state }: { talk: Talk; state: ConversationState }) {
   }[state.phase];
   return (
     <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 px-5 py-3 md:p-8">
-      <div lang="de" className="flex flex-col">
+      <div lang="de" className="flex min-w-0 flex-col">
         <Text as="p" variant="title-2">
           {talk.person.name}
         </Text>
-        <Text as="p" variant="subhead" className="max-w-64 text-balance">
+        <Text
+          as="p"
+          variant="subhead"
+          className={cn("max-w-64 text-balance", short && "max-md:max-w-none max-md:truncate")}
+        >
           {talk.person.role}
         </Text>
       </div>
@@ -764,6 +777,30 @@ function WordTicks({ words, state }: { words: TalkWord[]; state: ConversationSta
 
 /* ── during ─────────────────────────────────────────────────────────────── */
 
+/** What to get done. Once the talking has begun, a phone needs the room for what's said. */
+function Mission({ text, short }: { text: string; short: boolean }) {
+  const [open, setOpen] = useState(false);
+  const cut = short && !open;
+  return (
+    <>
+      <Text variant="subhead" tone="secondary" className={cn(cut && "max-md:line-clamp-2")}>
+        {text}
+      </Text>
+      {short && (
+        <Button
+          variant="link"
+          tone="neutral"
+          className="self-start text-subhead text-ink-secondary md:hidden"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Less" : "All of it"}
+        </Button>
+      )}
+    </>
+  );
+}
+
 function Panel({
   talk,
   state,
@@ -812,6 +849,11 @@ function Panel({
     onReading(helping);
     return () => onReading(false);
   }, [helping, onReading]);
+  // On a small phone a long answer would end up behind the buttons
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (partner) line.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [partner]);
   const ideas = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!helping) return;
@@ -834,11 +876,7 @@ function Panel({
           <Text variant="headline" as="h1" lang={blind ? undefined : "de"}>
             {blind ? "Where are you?" : briefing.title}
           </Text>
-          {!blind && briefing.mission && (
-            <Text variant="subhead" tone="secondary">
-              {briefing.mission}
-            </Text>
-          )}
+          {!blind && briefing.mission && <Mission text={briefing.mission} short={Boolean(mine)} />}
         </div>
         <LeaveButton talk={talk} state={state} leave={leave} />
       </div>
@@ -851,7 +889,10 @@ function Panel({
 
       {talk.words.length > 0 && <WordTicks words={talk.words} state={state} />}
 
-      <div className="flex min-h-40 flex-1 flex-col justify-center gap-4">
+      <div
+        ref={line}
+        className="flex min-h-40 flex-1 scroll-mb-40 flex-col justify-center gap-4 md:scroll-mb-0"
+      >
         {mine && (
           <Text variant="subhead" tone="secondary" lang="de">
             <span className="sr-only">You said: </span>
