@@ -82,6 +82,7 @@ export function openSequel(db: D1Database, userId: string, since: string) {
 
 /** What was said the last time. Gone when the learner has deleted that conversation. */
 export async function saidBefore(db: D1Database, userId: string, scene: Scene): Promise<string> {
+  if (scene.recap) return scene.recap;
   if (!scene.after) return "";
   const { results } = await db
     .prepare(

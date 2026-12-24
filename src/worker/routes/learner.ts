@@ -224,7 +224,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
   .get("/progress", requireUser, async (c) => {
     const userId = c.get("user").id;
     const day = localDay((await getProfile(env.DB, userId)).timezone);
-    const [talks, topics, cards] = await env.DB.batch<Record<string, never>>([
+    const [talks, topics, cards, real] = await env.DB.batch<Record<string, never>>([
       env.DB.prepare(
         "SELECT id, title, started_at, metrics FROM talk WHERE user_id = ? AND status = 'done' AND metrics IS NOT NULL ORDER BY started_at",
       ).bind(userId),
@@ -235,6 +235,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
                 COALESCE(SUM(kind = 'mistake'), 0) AS mistakes,
                 COALESCE(SUM(kind = 'mistake' AND stability >= 21), 0) AS fixed
          FROM card WHERE user_id = ?`,
+      ).bind(userId),
+      env.DB.prepare(
+        "SELECT COUNT(outcome) AS total, COALESCE(SUM(outcome = 'german'), 0) AS german FROM appointment WHERE user_id = ?",
       ).bind(userId),
     ]);
     const done = (
@@ -256,6 +259,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       topics: (topics!.results as unknown as TopicRow[]).map(toTopic),
       cards: cards!.results[0] as unknown as Progress["cards"],
       spokenWords: done.reduce((sum, t) => sum + t.metrics.words, 0),
+      real: real!.results[0] as unknown as Progress["real"],
     };
     return c.json(progress);
   })

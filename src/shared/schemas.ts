@@ -53,11 +53,21 @@ const when = {
 export const appointmentSchema = z.object({ talkId: needed(80, "Pick a rehearsal"), ...when });
 export type AppointmentInput = z.input<typeof appointmentSchema>;
 
+/** How the real one went. */
+export const wentSchema = z.object({
+  outcome: z.enum(["german", "partly", "english"]),
+  /** What they didn't understand there, in any language. */
+  missed: text(600).default(""),
+});
+export type WentInput = z.input<typeof wentSchema>;
+
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
   z.object({ kind: z.literal("next"), talkId: needed(80, "Pick a conversation") }),
   // The same rehearsal once more: same person, same scene
   z.object({ kind: z.literal("again"), talkId: needed(80, "Pick a conversation") }),
+  // What they didn't understand in the real one, with the same person
+  z.object({ kind: z.literal("missed"), appointmentId: needed(80, "Pick an appointment") }),
   z.object({ kind: z.literal("scene"), sceneId: needed(80, "Pick a scene"), pace: paceSchema }),
   z.object({
     kind: z.literal("rehearsal"),

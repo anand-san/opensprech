@@ -58,7 +58,7 @@ import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Onward } from "../features/again.tsx";
-import { TheRealOne } from "../features/appointments.tsx";
+import { TheRealOne } from "../features/the-real-one.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";

@@ -64,7 +64,7 @@ const toAppointment = async (row: AppointmentRow, timezone: string): Promise<App
   id: row.id,
   day: row.day,
   time: row.time,
-  over: isOver(row, timezone),
+  over: row.outcome !== null || isOver(row, timezone),
   file: await calendarPath("appointment", row.id),
   outcome: row.outcome,
   missed: row.missed,
@@ -96,14 +96,57 @@ export async function appointmentOf(
   return row && toAppointment(row, row.timezone);
 }
 
-function insert(db: D1Database, userId: string, id: string, { day, time }: When) {
+function insert(
+  db: D1Database,
+  userId: string,
+  id: string,
+  { day, time }: When,
+  after: string | null = null,
+) {
   const now = new Date().toISOString();
   return db
     .prepare(
-      `INSERT INTO appointment (id, user_id, day, time, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?5)`,
+      `INSERT INTO appointment (id, user_id, day, time, after_id, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)`,
     )
-    .bind(id, userId, day, time, now);
+    .bind(id, userId, day, time, after, now);
+}
+
+/** Talking to them once more about what wasn't understood. */
+export function appointmentAfter(db: D1Database, userId: string, after: string) {
+  const id = crypto.randomUUID();
+  return { id, writes: [insert(db, userId, id, { day: null, time: null }, after)] };
+}
+
+/** What they wrote about it, and the last rehearsal, for the scene that comes of it. */
+export async function missedIn(db: D1Database, userId: string, id: string) {
+  const { missed } = await loadAppointment(db, userId, id);
+  const talk = await db
+    .prepare(
+      "SELECT * FROM talk WHERE appointment_id = ? AND user_id = ? ORDER BY started_at DESC LIMIT 1",
+    )
+    .bind(id, userId)
+    .first<TalkRow>();
+  if (!missed || !talk) throw new HttpError(404, "not_found", "There's nothing to rehearse here.");
+  return { missed, talk };
+}
+
+/** How it went. Returns whether that's news. */
+export async function saveOutcome(
+  db: D1Database,
+  userId: string,
+  id: string,
+  { outcome, missed }: { outcome: NonNullable<Appointment["outcome"]>; missed: string },
+): Promise<boolean> {
+  const before = await loadAppointment(db, userId, id);
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      "UPDATE appointment SET outcome = ?, missed = ?, answered_at = COALESCE(answered_at, ?) WHERE id = ? AND user_id = ?",
+    )
+    .bind(outcome, missed, now, id, userId)
+    .run();
+  return before.outcome !== outcome;
 }
 
 /** Which one a new rehearsal belongs to, and what has to be written down for that. */
@@ -204,7 +247,11 @@ export function comingUp(db: D1Database, userId: string, day: string) {
   return db
     .prepare(
       `${WITH_TALKS}
-       WHERE a.user_id = ? AND a.outcome IS NULL AND a.day >= ?
+       WHERE a.user_id = ? AND a.day >= ? AND (a.outcome IS NULL OR a.missed != '' AND NOT EXISTS (
+         SELECT 1 FROM appointment AS later JOIN talk ON talk.appointment_id = later.id
+         WHERE later.after_id = a.id
+           AND (talk.status = 'done' OR EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner'))
+       ))
        ORDER BY a.day, COALESCE(a.time, '~') LIMIT 20`,
     )
     .bind(userId, addDays(day, -ASKED_DAYS));

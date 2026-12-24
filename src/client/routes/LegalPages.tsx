@@ -78,6 +78,7 @@ export function PrivacyPage() {
           <li>
             The text of your conversations, their reviews, your cards, exam tasks and drill results.
           </li>
+          <li>When the real conversations you rehearse for are, and how they went.</li>
           <li>The text of letters you have explained, and the explanation.</li>
           <li>What you write to us, and whether a review helped you.</li>
           <li>Which plan you have. Card details stay with the payment provider.</li>

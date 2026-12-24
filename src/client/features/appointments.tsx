@@ -1,6 +1,6 @@
 /** The real conversation behind a rehearsal: when it is, and what's ready for it. */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarHeart, Pencil, RotateCcw, ScrollText } from "lucide-react";
+import { Pencil, RotateCcw, ScrollText } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -10,7 +10,6 @@ import {
   AlertDescription,
   Button,
   type ButtonProps,
-  Card,
   DatePicker,
   Dialog,
   DialogContent,
@@ -25,7 +24,7 @@ import {
   ListSection,
   Text,
 } from "@/design-system";
-import type { Appointment, ComingUp, Talk, Today } from "@/shared/api.ts";
+import type { Appointment, ComingUp, Today } from "@/shared/api.ts";
 import { appointmentEvent } from "@/shared/calendar.ts";
 
 import { DateLeaf } from "../art/DateLeaf.tsx";
@@ -39,7 +38,7 @@ import { StartError, useStartTalk } from "./scenes.tsx";
 export type When = Pick<Appointment, "day" | "time">;
 type Dated<T extends When> = T & { day: string };
 
-const hasDay = <T extends When>(it: T): it is Dated<T> => it.day !== null;
+export const hasDay = <T extends When>(it: T): it is Dated<T> => it.day !== null;
 
 /* ── saying when ───────────────────────────────────────────────────────── */
 
@@ -163,7 +162,7 @@ function WhenForm({
 }
 
 /** Nothing without a day, or when it's too late for that. */
-function Calendar({
+export function Calendar({
   today,
   title,
   appointment,
@@ -229,7 +228,15 @@ function Rehearse({ today, appointment }: { today: Today; appointment: ComingUp 
 }
 
 /** What the big card says about it. */
-export function Soon({ today, appointment }: { today: Today; appointment: Dated<ComingUp> }) {
+export function Soon({
+  today,
+  appointment,
+  onOver,
+}: {
+  today: Today;
+  appointment: Dated<ComingUp>;
+  onOver: () => void;
+}) {
   const [changing, setChanging] = useState(false);
   const { sheetId, talk, talkId } = appointment;
   return (
@@ -268,7 +275,7 @@ export function Soon({ today, appointment }: { today: Today; appointment: Dated<
           </Button>
         )}
         <Rehearse today={today} appointment={appointment} />
-        {appointment.day > today.day && (
+        {appointment.day > today.day ? (
           <Calendar
             today={today}
             title={appointment.title}
@@ -277,6 +284,10 @@ export function Soon({ today, appointment }: { today: Today; appointment: Dated<
             variant="plain"
             tone="neutral"
           />
+        ) : (
+          <Button size="lg" variant="plain" tone="neutral" onClick={onOver}>
+            It's behind me
+          </Button>
         )}
       </div>
       {talk === "over" && (
@@ -330,52 +341,5 @@ export function Later({ today }: { today: Today }) {
         onClose={() => setChanging(undefined)}
       />
     </ListSection>
-  );
-}
-
-/* ── in the review ─────────────────────────────────────────────────────── */
-
-export function TheRealOne({ talk }: { talk: Talk }) {
-  const { data: today } = useQuery(todayQuery);
-  const [changing, setChanging] = useState(false);
-  if (talk.kind !== "rehearsal" || !today) return null;
-  const when = talk.appointment ?? { day: null, time: null };
-  return (
-    <section aria-label="The real one">
-      <Card className="flex-row flex-wrap items-center gap-x-5 gap-y-4">
-        {hasDay(when) ? (
-          <DateLeaf day={when.day} className="size-14 rounded-xs" />
-        ) : (
-          <CalendarHeart aria-hidden className="size-9 shrink-0 text-ink-secondary" />
-        )}
-        <div className="flex min-w-48 flex-1 flex-col gap-0.5">
-          <Text variant="title-3" as="h2">
-            {hasDay(when) ? whenText(today.day, when) : "When is the real one?"}
-          </Text>
-          <Text variant="subhead" tone="secondary">
-            {hasDay(when)
-              ? `Your sheet is on your first page${daysBetween(today.day, when.day) > 1 ? " the day before" : ""}.`
-              : "Add the date, and your sheet is on your first page the day before."}
-          </Text>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-          {talk.appointment && (
-            <Calendar today={today} title={talk.briefing.title} appointment={talk.appointment} />
-          )}
-          <Button
-            variant={when.day ? "plain" : "tinted"}
-            tone={when.day ? "neutral" : "accent"}
-            onClick={() => setChanging(true)}
-          >
-            {when.day ? "Change" : "Add the date"}
-          </Button>
-        </div>
-      </Card>
-      <WhenDialog
-        talkId={talk.id}
-        when={changing ? when : null}
-        onClose={() => setChanging(false)}
-      />
-    </section>
   );
 }

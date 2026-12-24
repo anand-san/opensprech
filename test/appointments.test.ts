@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { Appointment, Talk, Today } from "@/shared/api.ts";
+import type { Appointment, Progress, Talk, Today } from "@/shared/api.ts";
 import { isOver } from "@/worker/lib/appointments.ts";
 import { moveLearner } from "@/worker/lib/guests.ts";
 import { addDays, localDay } from "@/worker/lib/learner.ts";
@@ -304,5 +304,107 @@ describe("an appointment", () => {
       .bind(user.id)
       .first<number>("n");
     expect(left).toBe(0);
+  });
+});
+
+describe("how it went", () => {
+  const answer = (headers: Headers, id: string, body: object) =>
+    api(`/api/appointments/${id}/outcome`, { ...post(body, headers), method: "PUT" });
+  const progress = async (headers: Headers) =>
+    (await json<Progress>(api("/api/progress", { headers }))).real;
+  const missed = "Something about Selbstbeteiligung, 300 euros";
+  /** Rehearsed, and yesterday it was. */
+  async function over() {
+    const { user, headers } = await signedInUser();
+    const talk = await rehearsed(headers, { ...REHEARSAL, day: inDays(1) });
+    const { id } = talk.appointment!;
+    await moveTo(id, inDays(-1), "10:30");
+    return { user, headers, talk, id };
+  }
+
+  it("is asked once, and counts as a real conversation", async () => {
+    const { headers, id, talk } = await over();
+    expect(await progress(headers)).toEqual({ total: 0, german: 0 });
+    expect((await today(headers)).appointments).toMatchObject([{ id, over: true, outcome: null }]);
+    expect((await answer(headers, id, { outcome: "partly" })).status).toBe(204);
+    expect((await today(headers)).appointments).toEqual([]);
+    expect(await progress(headers)).toEqual({ total: 1, german: 0 });
+    // They thought about it
+    await answer(headers, id, { outcome: "german" });
+    expect(await progress(headers)).toEqual({ total: 1, german: 1 });
+    const again = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(again.appointment).toMatchObject({ outcome: "german", over: true, missed: "" });
+  });
+
+  it("starts over when it hasn't happened yet", async () => {
+    const { headers, id, talk } = await over();
+    await answer(headers, id, { outcome: "english", missed });
+    await put(headers, { talkId: talk.id, day: inDays(4) });
+    expect((await today(headers)).appointments).toMatchObject([
+      { id, day: inDays(4), over: false, outcome: null, missed: "" },
+    ]);
+    expect(await progress(headers)).toEqual({ total: 0, german: 0 });
+  });
+
+  it("makes the next rehearsal out of what they didn't get", async () => {
+    const { headers, id, talk } = await over();
+    await answer(headers, id, { outcome: "partly", missed: `  ${missed} ` });
+    const waits = async () => (await today(headers)).appointments;
+    expect(await waits()).toMatchObject([{ id, outcome: "partly", missed }]);
+
+    const next = await json<Talk>(start(headers, { kind: "missed", appointmentId: id }));
+    expect(next).toMatchObject({
+      kind: "rehearsal",
+      person: talk.person,
+      pace: "patient",
+      briefing: { place: talk.briefing.place, mode: talk.briefing.mode },
+      appointment: { day: null, outcome: null, missed: "" },
+    });
+    expect(next.appointment!.id).not.toBe(id);
+    // Only looked at, it still waits. Spoken, it doesn't
+    expect(await waits()).toHaveLength(1);
+    await (
+      await api(`/api/talks/${next.id}/turn`, post({ text: "Was heißt das?" }, headers))
+    ).text();
+    expect(await waits()).toEqual([]);
+    // It counts as a conversation like any other
+    expect((await today(headers)).allowance.talk.used).toBe(2);
+  });
+
+  it("keeps what they wrote when the week's conversations are used up", async () => {
+    const { headers, id, talk } = await over();
+    await rehearsed(headers, { kind: "again", talkId: talk.id });
+    await rehearsed(headers, { kind: "again", talkId: talk.id });
+    await answer(headers, id, { outcome: "german", missed });
+    const refused = await start(headers, { kind: "missed", appointmentId: id });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: { code: "plan_limit" } });
+    expect((await today(headers)).appointments).toMatchObject([{ id, missed }]);
+  });
+
+  it("rehearses for the next one after it has happened", async () => {
+    const { headers, id, talk } = await over();
+    await answer(headers, id, { outcome: "german" });
+    const again = await json<Talk>(start(headers, { kind: "again", talkId: talk.id }));
+    expect(again.appointment).toMatchObject({ day: null, outcome: null });
+    expect(again.appointment!.id).not.toBe(id);
+    expect(await progress(headers)).toEqual({ total: 1, german: 1 });
+  });
+
+  it("refuses nonsense, strangers, and rehearsing nothing", async () => {
+    const { headers, id } = await over();
+    const other = await signedInUser();
+    expect((await answer(headers, id, { outcome: "great" })).status).toBe(400);
+    expect((await answer(headers, id, {})).status).toBe(400);
+    expect((await answer(headers, id, { outcome: "german", missed: "a".repeat(601) })).status).toBe(
+      400,
+    );
+    expect((await answer(other.headers, id, { outcome: "german" })).status).toBe(404);
+    expect((await answer(new Headers(), id, { outcome: "german" })).status).toBe(401);
+    const nothing = { kind: "missed", appointmentId: id };
+    expect((await start(headers, nothing)).status).toBe(404);
+    await answer(headers, id, { outcome: "german", missed });
+    expect((await start(other.headers, nothing)).status).toBe(404);
+    expect((await today(other.headers)).allowance.talk.used).toBe(0);
   });
 });

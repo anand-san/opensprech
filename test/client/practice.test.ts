@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
 
 import { MOTIF_NAMES } from "@/client/art/ScenePoster.tsx";
-import { nextCards } from "@/client/lib/dates.ts";
+import { nextCards, whenText } from "@/client/lib/dates.ts";
 import { ReviewPage } from "@/client/routes/ReviewPage.tsx";
 import { SpeakPage } from "@/client/routes/SpeakPage.tsx";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
@@ -100,6 +100,30 @@ it("leads with what's the learner's own", () => {
   expect(lead(full)).toBe("cards");
   expect(lead({ ...full, cards: { due: 0 } })).toBe("drill");
   expect(lead({ ...full, openTalk: {} })).toBe("open");
+
+  // Their real appointment comes before everything, the day before and on the day
+  const on = (day: string, change: object = {}) => ({
+    ...full,
+    openTalk: {},
+    appointments: [{ day, time: null, over: false, ...change }],
+  });
+  expect(lead(on("2026-12-23"))).toBe("appointment");
+  expect(lead(on("2026-12-24"))).toBe("appointment");
+  expect(lead(on("2026-12-25"))).toBe("open");
+  expect(lead(on("2026-12-23", { time: "09:00", over: true }))).toBe("open");
+  expect(lead(on("2026-12-22", { over: true }))).toBe("open");
+});
+
+it("says when it is the way people do", () => {
+  const when = (day: string, time: string | null = null) => whenText("2026-12-23", { day, time });
+  expect(when("2026-12-24", "10:30")).toBe("Tomorrow, 10:30");
+  expect(when("2026-12-23", "09:05")).toBe("Today, 9:05");
+  expect(when("2026-12-23", "00:15")).toBe("Today, 0:15");
+  expect(when("2026-12-22")).toBe("Yesterday");
+  expect(when("2026-12-29", "14:00")).toBe("Tuesday, 14:00");
+  // From a week away on, a weekday alone could be any
+  expect(when("2026-12-30")).toBe("Wednesday 30 December");
+  expect(when("2026-12-18")).toBe("Friday 18 December");
 });
 
 it("pairs every picture description with an existing motif", () => {

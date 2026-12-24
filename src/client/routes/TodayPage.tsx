@@ -30,6 +30,7 @@ import { api, messageOf } from "../lib/api.ts";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
 import { Return } from "../features/again.tsx";
 import { Later, Soon, soonest } from "../features/appointments.tsx";
+import { Afterwards } from "../features/how-it-went.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
 import {
   daysBetween,
@@ -47,9 +48,13 @@ import { practised, scenesQuery, todayQuery } from "../lib/queries.ts";
  * somebody who's back, the exam part that's next. Only then a new scene.
  */
 export function TodayPage() {
-  const { data: today, error, refetch } = useQuery(todayQuery);
-  if (error && !today) return <LoadError error={error} retry={() => void refetch()} />;
-  if (!today) return <PageSkeleton />;
+  const { data, error, refetch } = useQuery(todayQuery);
+  // They know before the clock does that it's over
+  const [over, setOver] = useState<string>();
+  if (error && !data) return <LoadError error={error} retry={() => void refetch()} />;
+  if (!data) return <PageSkeleton />;
+  const appointments = data.appointments.map((a) => (a.id === over ? { ...a, over: true } : a));
+  const today = { ...data, appointments };
   const lead = leadOf(today);
   const soon = soonest(today);
   const resume = weeklyReset(today);
@@ -67,13 +72,14 @@ export function TodayPage() {
         {/* Before that it's a row of empty boxes */}
         {today.activeDays >= 3 && <Week today={today} />}
       </header>
+      <Afterwards today={today} />
       {lead === "appointment" && soon && (
         <Lead
           name="Your appointment"
           label={<span lang="de">{soon.title}</span>}
           picture={<DateLeaf poster day={soon.day} className="size-full max-h-64 md:max-h-none" />}
         >
-          <Soon today={today} appointment={soon} />
+          <Soon today={today} appointment={soon} onOver={() => setOver(soon.id)} />
         </Lead>
       )}
       {lead === "open" && <OpenTalk talk={today.openTalk!} />}

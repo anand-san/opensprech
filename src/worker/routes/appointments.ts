@@ -3,15 +3,17 @@
  *
  * GET /api/appointments/:id
  * PUT /api/appointments   when it is, for the rehearsal it belongs to; day null: no date
+ * PUT /api/appointments/:id/outcome   how it went, and what they didn't understand there
  */
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 
-import { appointmentSchema } from "@/shared/schemas.ts";
+import { appointmentSchema, wentSchema } from "@/shared/schemas.ts";
 
-import { loadComingUp, setWhen, whenOf } from "../lib/appointments.ts";
+import { loadComingUp, saveOutcome, setWhen, whenOf } from "../lib/appointments.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile } from "../lib/learner.ts";
+import { capture } from "../lib/posthog.ts";
 import { loadTalk } from "../lib/talks.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
@@ -32,4 +34,11 @@ export const appointmentRoutes = new Hono<AuthedEnv>()
     }
     const { timezone } = await getProfile(env.DB, userId);
     return c.json(await setWhen(env.DB, talk, whenOf(input, timezone)));
+  })
+  .put("/:id/outcome", rateLimit, async (c) => {
+    const userId = c.get("user").id;
+    const input = await parseJson(c.req.raw, wentSchema);
+    const news = await saveOutcome(env.DB, userId, c.req.param("id"), input);
+    if (news) capture("real conversation", userId, { outcome: input.outcome });
+    return c.body(null, 204);
   });
