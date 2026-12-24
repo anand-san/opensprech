@@ -121,13 +121,14 @@ const LISTENING = [
 ];
 
 /**
- * Who writes along. Chosen by what a learner needs, not only by how few words are wrong:
- * "weil meine Heizung ist kaputt" has to stay as it was said, or the review can't help.
- * It's told the words that are likely here, which is how it knows "Ciabatta".
+ * Who writes along. It understood strong accents best of twelve, half a second after the
+ * last word, and leaves "weil ich muss arbeiten" as it was said. It's told the words that are
+ * likely here, which is how it knows "Ciabatta".
  */
 function hearing({ scene, person, words }: CallOptions): Assistant["transcriber"] {
   return {
     provider: "soniox",
+    // Newer than the package's list of models
     model: "stt-rt-v6" as "stt-rt-v5",
     languages: ["de"],
     customVocabulary: likelyWords(scene, person, words),
@@ -228,7 +229,7 @@ export function assistantFor(options: CallOptions): Assistant {
           },
         ],
       }),
-      // Azure puts a full stop at every pause, so the first of these is the one that counts
+      // There's a full stop at almost every pause, so the first of these is the one that counts
       transcriptionEndpointingPlan: {
         onPunctuationSeconds: between(0.2, patience - 1, 3),
         onNoPunctuationSeconds: between(1, patience + 0.2, 3),

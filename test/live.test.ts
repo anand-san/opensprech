@@ -454,7 +454,7 @@ describe("what Vapi is asked for", () => {
       artifactPlan: { recordingEnabled: false, transcriptPlan: { enabled: false } },
       maxDurationSeconds: 300,
       transcriber: {
-        keyterm: expect.arrayContaining(["Frau Klein", "Thermostat"]),
+        customVocabulary: expect.arrayContaining(["Frau Klein", "Thermostat"]),
         fallbackPlan: { transcribers: [{ provider: "azure" }] },
       },
       voice: { voiceId: "de-DE-Mia:MAI-Voice-2", chunkPlan: { formatPlan: { enabled: false } } },
