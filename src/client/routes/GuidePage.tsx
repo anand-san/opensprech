@@ -1,7 +1,8 @@
 /** What to say in one situation, for anybody who finds it: no account, nothing to load. */
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
-import { cn, Text } from "@/design-system";
+import { Button, cn, Text } from "@/design-system";
+import { ARTICLE_AFTER, articlePath, articleTitle } from "@/shared/content/article-links.ts";
 import { guideTitle } from "@/shared/content/guide-links.ts";
 import { type Guide, type GuidePart, GUIDES } from "@/shared/content/guides.ts";
 
@@ -76,6 +77,14 @@ export function GuidePage() {
           </Text>
           <PracticeStart practice={guide.practice} start={start} />
         </section>
+        <Text className="print:hidden">
+          Read on:{" "}
+          <Button variant="link" asChild>
+            <Link to={articlePath(ARTICLE_AFTER[guide.slug])}>
+              {articleTitle(ARTICLE_AFTER[guide.slug])}
+            </Link>
+          </Button>
+        </Text>
       </article>
     </PublicPage>
   );

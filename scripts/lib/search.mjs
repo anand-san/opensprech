@@ -1,7 +1,19 @@
+import {
+  ARTICLE_LINKS,
+  articlePath,
+  ARTICLES_PATH,
+} from "../../src/shared/content/article-links.ts";
 import { GUIDE_LINKS, guidePath } from "../../src/shared/content/guide-links.ts";
 
 /** What search engines get to see. Everything else needs an account or belongs to one person. */
-const PAGES = ["/", "/check", ...GUIDE_LINKS.map(({ slug }) => guidePath(slug)), "/privacy"];
+const PAGES = [
+  "/",
+  "/check",
+  ...GUIDE_LINKS.map(({ slug }) => guidePath(slug)),
+  ARTICLES_PATH,
+  ...ARTICLE_LINKS.map(({ slug }) => articlePath(slug)),
+  "/privacy",
+];
 const PRIVATE = ["/api/", "/app", "/talk/", "/cards", "/train/", "/sprint", "/welcome"];
 
 export const robots = (origin) =>

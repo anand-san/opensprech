@@ -10,6 +10,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router";
 
 import { queryClient } from "./lib/queries.ts";
+import { ArticlePage } from "./routes/ArticlePage.tsx";
+import { ArticlesPage } from "./routes/ArticlesPage.tsx";
 import { GuidePage } from "./routes/GuidePage.tsx";
 import { LandingPage } from "./routes/LandingPage.tsx";
 import { PrivacyPage } from "./routes/LegalPages.tsx";
@@ -17,6 +19,8 @@ import { PrivacyPage } from "./routes/LegalPages.tsx";
 const PAGES: [path: string, page: ComponentType][] = [
   ["/", LandingPage],
   ["/say/:slug", GuidePage],
+  ["/blog", ArticlesPage],
+  ["/blog/:slug", ArticlePage],
   ["/privacy", PrivacyPage],
 ];
 

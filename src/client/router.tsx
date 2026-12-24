@@ -104,6 +104,8 @@ export const router = createBrowserRouter([
       },
       { path: "/check", ...lazy(PAGES.check) },
       { path: "/say/:slug", ...lazy(PAGES.guide) },
+      { path: "/blog", ...lazy(PAGES.articles) },
+      { path: "/blog/:slug", ...lazy(PAGES.article) },
       {
         path: "/privacy",
         ...lazy(PAGES.privacy),

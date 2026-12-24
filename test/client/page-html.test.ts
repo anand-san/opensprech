@@ -1,6 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { titleOf } from "@/client/lib/title.ts";
+import { ARTICLE_LINKS } from "@/shared/content/article-links.ts";
 import { FAQ } from "@/shared/content/front.ts";
 import { GUIDES } from "@/shared/content/guides.ts";
 
@@ -17,6 +18,8 @@ it("writes every public page as a file search engines can read", () => {
     "check.html",
     "privacy.html",
     ...GUIDES.map((g) => `say/${g.slug}.html`),
+    "blog.html",
+    ...ARTICLE_LINKS.map((a) => `blog/${a.slug}.html`),
   ]);
   for (const { fileName, source } of pages.files) {
     const path = `/${fileName.replace(".html", "")}`;
@@ -31,6 +34,11 @@ it("writes every public page as a file search engines can read", () => {
     expect(source).toContain(`<title>${titleOf(path)}</title>`);
   }
   expect(page("say/doctor.html")).toContain('"@type":["Article","LearningResource"]');
+  const article = page("blog/practise-speaking-german-alone.html");
+  expect(article).toContain('"@type":"BlogPosting"');
+  expect(article).toContain('"datePublished":"2026-12-25"');
+  // Nobody's name: we write as OpenSprech
+  expect(article).toContain('"author":{"@type":"Organization","name":"OpenSprech"');
 });
 
 it("puts the front page and its answers into index.html", () => {

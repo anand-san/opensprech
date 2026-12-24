@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { Button, Text, cn } from "@/design-system";
 import { HAS_OPERATOR, SOURCE_CODE } from "@/shared/app.ts";
+import { ARTICLES_PATH } from "@/shared/content/article-links.ts";
 import { GUIDE_LINKS, guidePath } from "@/shared/content/guide-links.ts";
 
 import { authClient } from "../lib/auth.ts";
@@ -55,9 +56,10 @@ export function PublicPage({ children, className }: { children: ReactNode; class
             OpenSprech has no connection to the Goethe-Institut, telc or BAMF. The people you talk
             to are played by an AI.
           </Text>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+          <nav aria-label="About" className="flex flex-wrap gap-x-5 gap-y-2">
             {[
               { to: "/check", label: "Level check" },
+              { to: ARTICLES_PATH, label: "Articles" },
               { to: "/privacy", label: "Privacy" },
               ...(HAS_OPERATOR ? [{ to: "/imprint", label: "Imprint" }] : []),
             ].map((link) => (
