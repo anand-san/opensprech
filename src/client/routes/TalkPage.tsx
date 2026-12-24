@@ -247,7 +247,7 @@ function TalkStage({ talk }: { talk: Talk }) {
       } catch {
         if (gone()) return true;
         toast("We couldn't use your microphone. You can type instead.");
-        await current.current?.begin("text");
+        await (carryOn ? take(byTurns(turns)) : current.current)?.begin("text");
         return true;
       }
       const { patience, turns: turnsEnd, rate } = settings.get();
@@ -282,6 +282,7 @@ function TalkStage({ talk }: { talk: Talk }) {
           const title = NO_CALL[answer.reason];
           if (title)
             toast(title, { description: "You're talking with your device's voice instead." });
+          if (carryOn) take(byTurns(turns));
           return false;
         }
         const dial = await dialler(answer.url, stream);
