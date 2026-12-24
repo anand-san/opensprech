@@ -1,20 +1,17 @@
 /** What to say in one situation, for anybody who finds it: no account, nothing to load. */
-import { ArrowRight, Check, Copy } from "lucide-react";
-import { Fragment, type ReactNode, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { Alert, AlertDescription, Button, cn, Text } from "@/design-system";
-import { EXAM_DOOR } from "@/shared/content/doorstep.ts";
+import { cn, Text } from "@/design-system";
 import { guideTitle } from "@/shared/content/guide-links.ts";
 import { type Guide, type GuidePart, GUIDES } from "@/shared/content/guides.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
+import { CopyText } from "../components/CopyText.tsx";
 import { PublicPage } from "../components/PublicPage.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { TakeAlong } from "../components/TakeAlong.tsx";
 import { useGuestTalk } from "../features/guest.ts";
-import { messageOf } from "../lib/api.ts";
-import { authClient } from "../lib/auth.ts";
+import { PracticeStart } from "../features/practice-start.tsx";
 import { NotFoundPage } from "./NotFoundPage.tsx";
 
 export function GuidePage() {
@@ -38,9 +35,9 @@ export function GuidePage() {
             {guideTitle(guide.slug)}
           </Text>
           <Text tone="secondary">{guide.intro}</Text>
-          <Start practice={guide.practice} start={start} announce>
+          <PracticeStart practice={guide.practice} start={start} announce>
             <TakeAlong text={asText(guide)} />
-          </Start>
+          </PracticeStart>
         </header>
         {guide.parts.map((part) => (
           <Part key={part.title} part={part} />
@@ -57,7 +54,7 @@ export function GuidePage() {
             <Text variant="subhead" tone="secondary">
               {guide.message.en}
             </Text>
-            <CopyMessage text={guide.message.de} />
+            <CopyText text={guide.message.de} label="Copy the message" />
           </section>
         )}
         {guide.slips && <Slips slips={guide.slips} />}
@@ -77,7 +74,7 @@ export function GuidePage() {
             {guide.practice.text} You talk to an AI that plays the other person, and afterwards you
             see what to fix.
           </Text>
-          <Start practice={guide.practice} start={start} />
+          <PracticeStart practice={guide.practice} start={start} />
         </section>
       </article>
     </PublicPage>
@@ -119,27 +116,6 @@ function Part({ part }: { part: GuidePart }) {
   );
 }
 
-/** Only the message, into the app they write it in. */
-function CopyMessage({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="tinted"
-      className="self-start print:hidden"
-      onClick={() =>
-        void navigator.clipboard.writeText(text).then(
-          () => setCopied(true),
-          // No access to the clipboard: the text is on the page
-          () => {},
-        )
-      }
-    >
-      {copied ? <Check /> : <Copy />}
-      {copied ? "Copied" : "Copy the message"}
-    </Button>
-  );
-}
-
 function Slips({ slips }: { slips: NonNullable<Guide["slips"]> }) {
   return (
     <section className="flex flex-col gap-3">
@@ -167,70 +143,6 @@ function Slips({ slips }: { slips: NonNullable<Guide["slips"]> }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-/** The way into the conversation: on top, for whoever came to practise, and again below the sentences. */
-function Start({
-  practice,
-  start,
-  announce = false,
-  children,
-}: {
-  practice: Guide["practice"];
-  start: ReturnType<typeof useGuestTalk>;
-  /** Both show why it didn't start. Screen readers should hear it once. */
-  announce?: boolean;
-  children?: ReactNode;
-}) {
-  const { data: session } = authClient.useSession();
-  const exams = "exams" in practice.start ? practice.start.exams : [];
-  const [exam, ...others] = exams;
-  const limit = exam ? start.examLimit : start.limit;
-  const begin = (id = exam?.id) => {
-    if (id) start.mutate({ exam: EXAM_DOOR[id] });
-    else if ("sceneId" in practice.start) start.mutate({ sceneId: practice.start.sceneId });
-  };
-  return (
-    <div className="flex flex-col items-start gap-3 print:hidden">
-      {limit ? (
-        <Text role={announce ? "status" : undefined}>{limit}</Text>
-      ) : (
-        start.error && (
-          <Alert tone="danger" role={announce ? "alert" : "none"}>
-            <AlertDescription>{messageOf(start.error)}</AlertDescription>
-          </Alert>
-        )
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        {limit ? (
-          <Button size="lg" asChild>
-            <Link to="/sign-in">Sign in for free</Link>
-          </Button>
-        ) : (
-          <Button size="lg" loading={start.isPending} onClick={() => begin()}>
-            {practice.action}
-            <ArrowRight />
-          </Button>
-        )}
-        {children}
-      </div>
-      {!limit && !session && <Text variant="subhead">Five minutes, free, no account.</Text>}
-      {!limit && exam && (
-        <Text variant="subhead" as="p">
-          The task is in the format of {exam.name}. Start one for{" "}
-          {others.map(({ id, name }, i) => (
-            <Fragment key={id}>
-              {i > 0 && " or "}
-              <Button variant="link" disabled={start.isPending} onClick={() => begin(id)}>
-                {name}
-              </Button>
-            </Fragment>
-          ))}
-          .
-        </Text>
-      )}
-    </div>
   );
 }
 
