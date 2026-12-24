@@ -107,7 +107,8 @@ export async function listenAround(stream: MediaStream): Promise<number> {
     context = new AudioContext();
     if (context.state === "suspended") {
       const late = new Promise((resolve) => setTimeout(resolve, 300));
-      await Promise.race([context.resume(), late]);
+      // It may still fail after we've stopped waiting
+      await Promise.race([context.resume().catch(() => {}), late]);
     }
     if (context.state !== "running") return 0;
     const source = context.createMediaStreamSource(stream);

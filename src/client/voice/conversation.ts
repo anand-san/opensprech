@@ -439,7 +439,7 @@ export class Conversation implements Talking {
         const again = mine.tried;
         await exchange(mine);
         // It had arrived the first time, and only the reply got lost
-        if (again && !live && !notice) await answer();
+        if (again && !live && !notice && !this.closed) await answer();
       }
     } catch (error) {
       notice = this.explain(error);
@@ -452,7 +452,7 @@ export class Conversation implements Talking {
         keep();
         understood = true;
         notice = this.kept(error);
-        if (!this.options.limited?.(error) && (await this.caughtUp())) {
+        if (!this.options.limited?.(error) && (await this.caughtUp()) && !this.closed) {
           notice = null;
           await answer().catch((again: unknown) => (notice = this.explain(again)));
         }

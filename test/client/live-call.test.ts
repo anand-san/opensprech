@@ -761,10 +761,154 @@ describe("a live call", () => {
     expect(said()).toEqual(["p: Was ist denn los?", "l: es ist sehr kalt", "p: Seit wann?"]);
   });
 
+  describe("when they talk at the same time", () => {
+    const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    const begins = (on: (e: LineEvent) => void, text: string, turn: number) => {
+      on({ type: "speech", role: "partner", on: true });
+      on({ type: "says", text, turn });
+    };
+    const cut = (on: (e: LineEvent) => void) => {
+      on({ type: "interrupted" });
+      on({ type: "speech", role: "partner", on: false });
+    };
+
+    it("adds a late confirmation to the answer that was cut off, not to the next", async () => {
+      const { on, said, learner, server, call } = await stage();
+      await learner("Das ist alles.");
+      begins(on, "Alles klar, dann ein Brötchen und ein Kaffee. Wie möchten Sie zahlen?", 1);
+      await wait(1300);
+      cut(on);
+      // Until it's confirmed, the time says how far they got
+      expect(said()).toEqual(["l: Das ist alles.", "p: Alles klar …"]);
+      on({ type: "speech", role: "partner", on: true });
+      await wait(200);
+      on({ type: "heard", role: "partner", text: "Alles klar dann.", final: true });
+      on({ type: "says", text: "Ja, Sie können bar bezahlen.", turn: 2 });
+      const all = ["l: Das ist alles.", "p: Alles klar, dann …", "p: Ja, Sie können bar bezahlen."];
+      expect(said()).toEqual(all);
+      await wait(2000);
+      on({ type: "speech", role: "partner", on: false });
+      await call.saved();
+      expect([...server.values()].map((t) => t.text)).toEqual(all.map((line) => line.slice(3)));
+    });
+
+    it("forgets an answer that nobody got to hear", async () => {
+      const { on, said, learner, server, call } = await stage();
+      await learner("Nein, das ist alles.");
+      begins(on, "Gern, das macht drei Euro.", 1);
+      await wait(200);
+      cut(on);
+      expect(said()).toEqual(["l: Nein, das ist alles."]);
+      on({ type: "heard", role: "partner", text: "Gern", final: true });
+      await learner("Kann ich bar bezahlen?");
+      begins(on, "Ja, natürlich.", 2);
+      await wait(1000);
+      const all = ["l: Nein, das ist alles. Kann ich bar bezahlen?", "p: Ja, natürlich."];
+      expect(said()).toEqual(all);
+      await call.saved();
+      expect([...server.values()].map((t) => t.text)).toEqual(all.map((line) => line.slice(3)));
+    });
+
+    it("also when the interruption is reported before the answer", async () => {
+      const { on, said, learner } = await stage();
+      await learner("Danke.");
+      on({ type: "plans", text: "Gern. Sonst noch etwas?", turn: 1 });
+      on({ type: "speech", role: "partner", on: true });
+      on({ type: "interrupted" });
+      on({ type: "says", text: "Gern. Sonst noch etwas?", turn: 1 });
+      on({ type: "speech", role: "partner", on: false });
+      expect(said()).toEqual(["l: Danke."]);
+    });
+
+    it("doesn't save an answer before it's certain that it was heard", async () => {
+      const { on, learner, server, call } = await stage();
+      await learner("Danke.");
+      begins(on, "Gern.", 1);
+      await wait(100);
+      await call.saved();
+      expect([...server.values()].map((t) => t.text)).toEqual(["Danke."]);
+      await wait(1000);
+      expect([...server.values()].map((t) => t.text)).toEqual(["Danke.", "Gern."]);
+    });
+
+    it("writes the learner's words once when they're confirmed after the answer began", async () => {
+      const { on, said, partner } = await stage();
+      await partner("Darf es noch etwas sein?");
+      on({ type: "speech", role: "learner", on: true });
+      on({ type: "heard", role: "learner", text: "danke kann ich", final: false });
+      on({ type: "speech", role: "learner", on: false });
+      on({ type: "speech", role: "partner", on: true });
+      await wait(200);
+      cut(on);
+      on({ type: "heard", role: "learner", text: "danke kann ich mal", final: false });
+      on({ type: "heard", role: "learner", text: "Danke, kann ich bar bezahlen?", final: true });
+      expect(said()).toEqual(["p: Darf es noch etwas sein?", "l: Danke, kann ich bar bezahlen?"]);
+    });
+
+    it("but keeps a new sentence that begins with the same word", async () => {
+      const { on, said, partner, learner } = await stage();
+      await partner("Möchten Sie einen Kaffee?");
+      on({ type: "speech", role: "learner", on: true });
+      on({ type: "heard", role: "learner", text: "ja", final: false });
+      on({ type: "speech", role: "learner", on: false });
+      await partner("Gern.", 0.7);
+      await learner("Ja, mit Milch.", 0.5);
+      expect(said()).toEqual([
+        "p: Möchten Sie einen Kaffee?",
+        "l: ja",
+        "p: Gern.",
+        "l: Ja, mit Milch.",
+      ]);
+    });
+
+    it("shows an answer once when they say it twice, in other words", async () => {
+      const { on, said, learner } = await stage();
+      await learner("Nein, alles klar.");
+      const one = "Alles klar, dann ein Brötchen und ein Kaffee. Wie möchten Sie bezahlen?";
+      const two = "Alles klar, ein Brötchen und ein Kaffee. Möchten Sie bar zahlen?";
+      on({ type: "plans", text: one, turn: 1 });
+      await wait(1000);
+      begins(on, one, 1);
+      await wait(300);
+      on({ type: "plans", text: two, turn: 1 });
+      on({ type: "says", text: `${one} ${two}`, turn: 1 });
+      expect(said()).toEqual(["l: Nein, alles klar.", `p: ${two}`]);
+    });
+
+    it("shows both when the second one says something else", async () => {
+      const { on, said, learner } = await stage();
+      await learner("Meine Heizung ist kaputt.");
+      on({ type: "plans", text: "Ich höre.", turn: 1 });
+      await wait(1000);
+      begins(on, "Ich höre.", 1);
+      await wait(600);
+      on({ type: "plans", text: "Haben Sie sie schon entlüftet?", turn: 1 });
+      on({ type: "says", text: "Ich höre. Haben Sie sie schon entlüftet?", turn: 1 });
+      expect(said().at(-1)).toBe("p: Ich höre. Haben Sie sie schon entlüftet?");
+    });
+
+    it("leaves out answers that were dropped twice, however the pieces are joined", async () => {
+      const { on, said, learner } = await stage();
+      on({ type: "plans", text: "Praxis Sendling,", turn: 1 });
+      on({ type: "plans", text: " guten Tag.", turn: 1 });
+      await learner("Ich habe Kopfschmerzen.");
+      on({ type: "plans", text: "Guten Tag, Praxis Sendling.", turn: 1 });
+      await learner("Seit drei Tagen.");
+      on({ type: "plans", text: "Waren Sie schon einmal bei uns?", turn: 1 });
+      begins(
+        on,
+        "Praxis Sendling, guten Tag. Guten Tag, Praxis Sendling. Waren Sie schon einmal bei uns?",
+        1,
+      );
+      expect(said().at(-1)).toBe("p: Waren Sie schon einmal bei uns?");
+    });
+  });
+
   it("only keeps what was heard of a sentence that was cut off", async () => {
     const { on, said, learner } = await stage();
     on({ type: "speech", role: "partner", on: true });
     on({ type: "says", text: "Der Techniker kommt morgen zwischen acht und zwölf.", turn: 0 });
+    await vi.advanceTimersByTimeAsync(1500);
     on({ type: "interrupted" });
     on({ type: "speech", role: "partner", on: false });
     on({ type: "heard", role: "partner", text: "Der Techniker kommt", final: true });

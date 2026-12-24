@@ -115,6 +115,15 @@ describe("reminding the character", () => {
       "Bitte auf Deutsch nicht auf Englisch!",
       "Can we please not speak English and use German instead?",
       "Können wir Deutsch statt Englisch sprechen?",
+      "Können wir nicht auf Deutsch statt auf Englisch sprechen?",
+      "Can't we speak German instead of English?",
+      "Can't we switch from English to German?",
+      "Please no more English, I want to practise German.",
+      "Bitte nicht nur Englisch, ich möchte Deutsch üben.",
+      "Please don't switch to English, I want to practise German.",
+      "Can we please speak German, because I don't want to practice English anymore?",
+      "Please answer in German even if I speak English.",
+      "Ich möchte bitte Englisch nicht sprechen, sondern Deutsch.",
     ])
       expect(says(line), line).toContain("nur noch auf Deutsch");
     for (const line of [

@@ -83,6 +83,42 @@ const BEGUN =
   "(^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann|hallo|hi|hey|moin|guten tag|entschuldigung)[ ,]+)*(ich|wir|ich[\\s.,…]+[a-zäöüß]+e)[\\s.,…]*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
+/** What people say while they listen. It isn't meant as an interruption. */
+const LISTENING = [
+  "ja",
+  "ja ja",
+  "ja genau",
+  "ja okay",
+  "ja gut",
+  "ja klar",
+  "genau",
+  "okay",
+  "ok",
+  "okay gut",
+  "ok gut",
+  "gut",
+  "mhm",
+  "mm",
+  "hm",
+  "hmm",
+  "aha",
+  "ah",
+  "ah ja",
+  "ah okay",
+  "ach so",
+  "achso",
+  "oh",
+  "äh",
+  "ähm",
+  "stimmt",
+  "richtig",
+  "klar",
+  "alles klar",
+  "verstehe",
+  "ich verstehe",
+  "super",
+];
+
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
   const { scene, person, pace, level, words, before, turns, patience, rate, noisy, seconds } =
@@ -133,8 +169,8 @@ export function assistantFor(options: CallOptions): Assistant {
     // it's the other way round: without it, the next table's words end up in the learner's
     // mouth, and the call waits for ever for them to finish
     backgroundSpeechDenoisingPlan: { smartDenoisingPlan: { enabled: noisy === true } },
-    // Sounds alone don't cut anybody off there, words do
-    ...(noisy && { stopSpeakingPlan: { numWords: 1 } }),
+    // A cough, a chair or a "mhm" doesn't cut anybody off, words do
+    stopSpeakingPlan: { numWords: 1, acknowledgementPhrases: LISTENING },
     startSpeakingPlan: {
       waitSeconds: 0.4,
       smartEndpointingPlan: { provider: "vapi" },

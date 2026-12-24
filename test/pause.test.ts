@@ -10,6 +10,21 @@ describe("overPause", () => {
   it.each([
     [["Ich.", "War noch nie bei ihnen."], "Ich war noch nie bei ihnen."],
     [["Ich.", "Wohne in der Lindenstraße."], "Ich wohne in der Lindenstraße."],
+    [["Ich hoffe, dass ein.", "Termin frei ist."], "Ich hoffe, dass ein Termin frei ist."],
+    [["Ich komme nicht, weil kein.", "Bus kommt."], "Ich komme nicht, weil kein Bus kommt."],
+    [["Das passt, weil morgen.", "Feiertag ist."], "Das passt, weil morgen Feiertag ist."],
+    [
+      ["Ich rufe an, weil meine Heizung.", "Kaputt ist."],
+      "Ich rufe an, weil meine Heizung kaputt ist.",
+    ],
+    [["Ich möchte.", "Einen Termin machen."], "Ich möchte einen Termin machen."],
+    [["Ich möchte.", "Einen Kaffee sofort, bitte."], "Ich möchte einen Kaffee sofort, bitte."],
+    [["Ich möchte.", "Der Zug fährt um acht."], "Ich möchte. Der Zug fährt um acht."],
+    [["Ich möchte.", "Mein Mann arbeitet hier."], "Ich möchte. Mein Mann arbeitet hier."],
+    [
+      ["Ich heiße.", "Ach, ich habe meinen Namen vergessen."],
+      "Ich heiße. Ach, ich habe meinen Namen vergessen.",
+    ],
     [["Guten Tag.", "Ich.", "Zahle mit Karte."], "Guten Tag. Ich zahle mit Karte."],
     [["Mit.", "Karte, bitte."], "Mit Karte, bitte."],
     [

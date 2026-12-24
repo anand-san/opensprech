@@ -408,7 +408,8 @@ export const talkRoutes = new Hono<AuthedEnv>()
       }
       // A silent last chunk can still finish an answer we wrote down earlier.
       const last = turns.at(-1);
-      const answer = said.kind === "sound" && last?.role === "learner" ? last.text : said.text;
+      const written = said.kind === "sound" || said.kind === "start";
+      const answer = written && last?.role === "learner" ? last.text : said.text;
       if (said.more || (said.kind === "sound" && !answer)) {
         await send({ type: "done", ended: false });
         return;
@@ -453,7 +454,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
         await saveReply(env.DB, row.id, {
           position: position + 1,
           text: spoken,
-          askedAgain: said.kind === "start",
+          askedAgain: said.kind === "start" || retry,
         }).catch(turnError);
         // One goodbye before the learner said anything would be the model misfiring
         const ended = going || (saysGoodbye(spoken) && turns.some((t) => t.role === "learner"));

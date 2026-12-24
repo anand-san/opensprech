@@ -238,14 +238,24 @@ describe("the budget for live calls", () => {
     const talk = await startTalk(headers);
     const filter = async (body: object) => {
       await api(`/api/talks/${talk.id}/live`, post(body, headers));
-      const { backgroundSpeechDenoisingPlan: plan, stopSpeakingPlan } = start.mock.lastCall![0];
-      return [plan?.smartDenoisingPlan?.enabled, stopSpeakingPlan?.numWords];
+      return start.mock.lastCall![0].backgroundSpeechDenoisingPlan?.smartDenoisingPlan?.enabled;
     };
-    expect(await filter({})).toEqual([false, undefined]);
-    expect(await filter({ noisy: true })).toEqual([true, 1]);
+    expect(await filter({})).toBe(false);
+    expect(await filter({ noisy: true })).toBe(true);
     expect((await api(`/api/talks/${talk.id}/live`, post({ noisy: "very" }, headers))).status).toBe(
       400,
     );
+  });
+
+  it("lets words interrupt the character, but no cough and no mhm", async () => {
+    const start = vi.spyOn(fakeVapi, "start");
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await api(`/api/talks/${talk.id}/live`, post({}, headers));
+    const plan = start.mock.lastCall![0].stopSpeakingPlan!;
+    expect(plan.numWords).toBe(1);
+    expect(plan.acknowledgementPhrases).toEqual(expect.arrayContaining(["ja", "mhm", "okay"]));
+    expect(plan.acknowledgementPhrases).not.toContain("nein");
   });
 
   it("asks for the answer again that nobody could make out", async () => {

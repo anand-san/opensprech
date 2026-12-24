@@ -62,7 +62,7 @@ const NEW = list(
    moment tschüss tschüs leider also genau stimmt super alles vielen schönen warte warten
    können kann könnte könnten haben hat habe hätten ist sind war gibt geht passt reicht macht muss
    müssen darf dürfen soll sollen möchten nehmen wollen wissen sagen kennen kostet
-   was wie wo wann warum wer wohin woher welche welcher welches wieso`,
+   was wie wo wann warum wer wohin woher welche welcher welches wieso oh ach na hm hmm naja`,
 );
 const NEW_PHRASE =
   /^(in ordnung|auf wieder|bis (gleich|dann|morgen|später|bald|nachher)|(einen|kleinen) moment|(in|bei|aus|an|auf|zu|für|mit|von) welche|(das|die|der|es) (ist|sind|war|geht|passt|reicht|kostet|macht|stimmt|dauert|wars?|wär)\b)/;
@@ -91,10 +91,12 @@ const ARTICLE =
   /\b((für|in|mit|von|auf|an|bei|zu|aus|nach|vor|seit|wegen) (der|die|den|dem|das|(ein|mein)(e|en|em|er)?)|(und|oder) (ein|mein)(e|en)?|(noch|auch|möchte|nehme|brauche|gerne?) (ein|mein))$/;
 /** After "weil ich" the verb is still to come. */
 const CLAUSE =
-  /\b(weil|dass|wenn|ob) (ich|du|er|sie|es|wir|ihr|man|der|die|das|den|dem|mein(e|en)?)$/;
+  /\b(weil|dass|wenn|ob|obwohl) (ich|du|er|sie|es|wir|ihr|man|der|die|das|den|dem|(ein|kein|mein|dein|sein|unser)(e|en|em|er)?)$/;
 /** "…, weil meine Heizung. Kaputt ist.": the clause waits for its verb, and the next piece ends with one. */
 const WAITING =
-  /\b(weil|dass|wenn|ob|obwohl) ((der|die|das|den|dem|ein|(mein|unser|kein)(e|en)?) )?[\p{L}-]+$/u;
+  /\b(weil|dass|wenn|ob|obwohl) ((der|die|das|den|dem|(ein|mein|unser|kein)(e|en)?) )?[\p{L}-]+$/u;
+/** "…, weil morgen. Feiertag ist.": what follows may be a noun. */
+const NO_NOUN_YET = / (weil|dass|wenn|ob|obwohl) (heute|morgen|jetzt|bald|hier|dort)$/;
 const VERB_LAST =
   /^(?!(ich|du|er|sie|es|wir|ihr|man|das|der|die|und|aber|dann|ja|nein) )[^,]* (ist|sind|war|waren|hat|habe|haben|hatte|bin|kann|können|muss|müssen|will|wollen|soll|darf|möchte|geht|kommt|funktioniert|wird|gibt|brauche|braucht)[.!]*$/;
 /** How much of something, so that "2." isn't the second. */
@@ -136,8 +138,12 @@ function standsAlone(next: string, wants: boolean): boolean {
     return Object.values(WHO).some(({ verbs }) => verbs.has(word)) || VERB_ALONE.has(word);
   });
   const follows = /^\S+ (?:\p{Ll}+ ){0,2}[\p{Lu}\d][\p{L}\d-]* (\p{Ll}+)/u.exec(main)?.[1];
-  return verb || (!wants && follows !== undefined && !ALONG.has(follows));
+  if (verb || follows === undefined || ALONG.has(follows)) return verb;
+  // "Der Zug fährt um acht", but not "einen Kaffee sofort"
+  return !wants || (/^\p{Lu}\S* \p{Lu}/u.test(main) && FINITE.test(follows));
 }
+
+const FINITE = /^(?!sofort|komplett|bunt|direkt|insgesamt).{2,}t$/;
 
 const HOW =
   /^(oft|viele?|lange|teuer|spät|weit|groß|hoch|alt) (muss|kostet|kosten|dauert|ist|sind|kann|soll|darf|brauche|haben) (?!.*\b(nicht|kein))/;
@@ -176,7 +182,9 @@ function opening(piece: string, next: string): "verb" | "rest" | "again" | null 
   if (CONJUNCTIONS.has(last)) return ahead === "und" || NEW.has(follows) ? null : "rest";
   if (CLAUSE.test(piece)) return NEW.has(follows) && !asks ? null : "rest";
   if (NEW.has(follows)) return null;
-  if (WAITING.test(piece) && VERB_LAST.test(next.toLowerCase())) return "verb";
+  if (WAITING.test(piece) && VERB_LAST.test(next.toLowerCase())) {
+    return NO_NOUN_YET.test(piece) ? "rest" : "verb";
+  }
   if (words.length === 1 && VERB_ALONE.has(last)) return "rest";
   if (PREPOSITIONS.has(last) || (alone && !answers && ALONE.has(last))) {
     return PRONOUNS.has(follows) && more ? null : "rest";

@@ -46,6 +46,16 @@ const A_SECOND = 20;
 const PAUSE = 0.6;
 /** A knock or a cough, unless more follows soon. */
 const NOISE = { shorter: 0.35, alone: 2 };
+/** Whoever is cut off this soon was hardly heard: the sound starts a third of a second late. */
+const HARDLY_HEARD = 0.6;
+/** What was heard of them is confirmed within this time, often when the next answer has begun. */
+const CONFIRMED_WITHIN = 1600;
+/** Words a second, for as long as nobody has confirmed how far they got. */
+const PACE = 2.4;
+/** The line notices up to this much later that somebody talks over the character. */
+const NOTICED_AFTER = 2500;
+/** An answer is planned in one go. What follows later is a second one to the same words. */
+const SAME_PLAN = 350;
 /** Words usually arrive one and a half seconds after they were said. */
 const LOST_AFTER = 4.5;
 /**
@@ -111,14 +121,32 @@ export function withoutEnd(all: string, end: string): string {
 }
 
 /** What was written, as far as it was heard. Which words those were, the machine often mishears. */
-export function asFarAs(written: string, heard: string): string {
+export function asFarAs(written: string, heard: string | number): string {
   const words = written.split(/\s+/);
-  const count = heard.split(/\s+/).length;
+  const count = typeof heard === "number" ? heard : heard.split(/\s+/).length;
   if (count >= words.length) return written;
   return `${words
     .slice(0, count)
     .join(" ")
     .replace(/[,;:]$/, "")} …`;
+}
+
+/** What comes after this beginning, however the pieces were put together. null: it begins differently. */
+function restAfter(all: string, beginning: string): string | null {
+  const wanted = beginning.replace(/\s+/g, "");
+  let at = 0;
+  for (const letter of wanted) {
+    while (/\s/.test(all[at] ?? "")) at++;
+    if (all[at++] !== letter) return null;
+  }
+  return all.slice(at).trim();
+}
+
+/** The same answer in other words: "Ein Kaffee, gut. Bar oder Karte?", "Gut, ein Kaffee. Zahlen Sie bar?" */
+function sameAnswer(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((text) => new Set(wordsOf(text).filter((w) => w.length > 3)));
+  const both = [...a!].filter((word) => b!.has(word)).length;
+  return both >= 2 && both >= Math.min(a!.size, b!.size) / 2;
 }
 
 /** noise: only because of what others say. Another call, with a filter, helps. */
@@ -129,6 +157,18 @@ export type Dropped = "line" | "noise";
  * In 59 calls from quiet rooms there were never more than three, next to a café about a hundred.
  */
 const STRANGERS = { words: 8, after: 3, quieter: 0.4 };
+
+/** Something the character says: which answer it is, and where it's written down. */
+interface Answer {
+  turn: number;
+  /** null: cut off before anybody heard it. */
+  at: number | null;
+  written: string;
+  heard: string;
+  since: number;
+  /** When they were interrupted. */
+  cut: number | null;
+}
 
 export class LiveCall implements Talking {
   private state: ConversationState;
@@ -149,18 +189,16 @@ export class LiveCall implements Talking {
   private learnerSince = 0;
   private partnerSince = 0;
   private partnerUntil = 0;
-  /** What they're saying: which answer it is, and where it's written down. */
-  private answer: {
-    turn: number;
-    at: number;
-    written: string;
-    heard: string;
-    cut: boolean;
-  } | null = null;
+  /** What they're saying. */
+  private answer: Answer | null = null;
+  /** The last one that was interrupted. */
+  private cutOff: Answer | null = null;
   /** What was sent to their voice for the coming answer, and how much of it was dropped again. */
-  private planned = { turn: -1, text: "", dropped: "" };
+  private planned = { turn: -1, text: "", dropped: "", at: 0 };
   /** Understood, but never confirmed. */
   private unsure = "";
+  /** Written down before the line was sure: it may still send the same words, or more of them. */
+  private guessed: { at: number; before: string; text: string; when: number } | null = null;
   private byHand: boolean;
   private leaving = false;
   private dropped = false;
@@ -264,10 +302,7 @@ export class LiveCall implements Talking {
         else this.learnerSpeaks(event.on);
         return;
       case "plans":
-        if (event.turn !== this.planned.turn) {
-          this.planned = { turn: event.turn, text: "", dropped: "" };
-        }
-        this.planned.text += event.text;
+        this.plans(event.text, event.turn);
         return;
       case "says":
         this.partnerSays(this.withoutDropped(event.text, event.turn), event.turn);
@@ -277,11 +312,9 @@ export class LiveCall implements Talking {
         else this.learnerWasHeard(event.text, event.final);
         return;
       case "interrupted":
-        if (this.answer) {
-          this.answer.cut = true;
-          this.writeAnswer();
-        }
-        this.talkedOver = this.alreadySpeaking ?? this.partnerSince;
+        this.cutShort();
+        this.talkedOver =
+          this.alreadySpeaking ?? Math.max(this.partnerSince, Date.now() - NOTICED_AFTER);
         return;
       case "over":
         if (event.dropped) this.drop();
@@ -293,7 +326,7 @@ export class LiveCall implements Talking {
     this.speaking.partner = on;
     if (on) {
       // They answer what they understood, also when nobody confirmed it
-      if (this.unsure && !this.speaking.learner) this.learnerWasHeard(this.unsure, true);
+      if (this.unsure && !this.speaking.learner) this.guess(this.unsure);
       this.answered();
       this.early = 0;
       this.cancel("silence", "answer", "goodbye");
@@ -305,7 +338,10 @@ export class LiveCall implements Talking {
       this.timed();
       this.recover(this.fillIn());
       this.talkedOver = null;
-      this.alreadySpeaking = this.ears.speaking ? this.stretch.from : null;
+      // Not the sentence they're being answered to
+      this.alreadySpeaking = this.ears.speaking
+        ? Math.max(this.stretch.from, this.wordsAt - WORDS_TAKE)
+        : null;
       this.forgetVoice();
       this.partnerSince = Date.now();
       this.answer = null;
@@ -319,7 +355,7 @@ export class LiveCall implements Talking {
     }
     this.partnerUntil = Date.now();
     this.unclaimed = null;
-    const said = this.answer ? this.log[this.answer.at]!.text : "";
+    const said = this.saidIn(this.answer);
     this.set({ live: "" });
     if (this.speaking.learner) {
       this.set({ phase: "hearing", notice: null });
@@ -332,6 +368,20 @@ export class LiveCall implements Talking {
     }
   }
 
+  private plans(text: string, turn: number) {
+    const now = Date.now();
+    const { planned } = this;
+    if (turn !== planned.turn) this.planned = { turn, text, dropped: "", at: now };
+    else {
+      // The rest of a sentence came when the first answer was already on its way. Then
+      // they say both, but nobody needs to read it twice
+      const second = this.speaking.partner && now - planned.at > SAME_PLAN;
+      if (second && sameAnswer(planned.text, text)) planned.dropped = planned.text;
+      planned.text += text;
+      planned.at = now;
+    }
+  }
+
   /**
    * The learner paused, an answer was written, then they went on: Vapi writes a
    * new one but announces both. Only the second is ever heard.
@@ -339,57 +389,103 @@ export class LiveCall implements Talking {
   private withoutDropped(text: string, turn: number): string {
     const { dropped } = this.planned;
     if (turn !== this.planned.turn || !dropped) return text;
-    const plain = (value: string) => value.replace(/\s+/g, " ").trim();
-    const [all, gone] = [plain(text), plain(dropped)];
-    return (all.startsWith(gone) && all.slice(gone.length).trim()) || text;
+    return restAfter(text, dropped) || text;
   }
 
   private partnerSays(text: string, turn: number) {
-    if (this.answer && this.answer.turn === turn) {
+    const { answer } = this;
+    if (answer && answer.turn === turn) {
       // What comes after the cut is never heard
-      if (this.answer.cut) return;
-      const { written } = this.answer;
-      this.answer.written = text.startsWith(written) ? text : joinSpeech(written, text);
-      this.write(this.answer.at, { text: this.answer.written });
-    } else {
-      this.answer = {
-        turn,
-        at: this.add("partner", text),
-        written: text,
-        heard: "",
-        cut: false,
-      };
+      if (answer.cut || answer.at === null) return;
+      const { written } = answer;
+      const goesOn = text.startsWith(written) || sameAnswer(written, text);
+      answer.written = goesOn ? text : joinSpeech(written, text);
+      this.write(answer.at, { text: answer.written });
+      this.set({ live: answer.written });
+      return;
     }
-    this.set({ live: this.log[this.answer.at]!.text });
+    this.answer = this.newAnswer({ turn, written: text });
+    this.set({ live: text });
+  }
+
+  private newAnswer(answer: { turn: number; written: string; heard?: string }): Answer {
+    const { heard = "", written } = answer;
+    const at = this.add("partner", written || heard);
+    return { ...answer, heard, at, since: this.partnerSince, cut: null };
+  }
+
+  private saidIn(answer: Answer | null): string {
+    return answer && answer.at !== null ? this.log[answer.at]!.text : "";
+  }
+
+  private cutShort() {
+    // Now and then that's reported before what they were going to say
+    if (!this.answer && this.speaking.partner) {
+      const { turn } = this.planned;
+      this.answer = { turn, at: null, written: "", heard: "", since: this.partnerSince, cut: null };
+    }
+    const { answer } = this;
+    if (!answer || answer.cut) return;
+    answer.cut = Date.now();
+    this.cutOff = answer;
+    const spoken = (answer.cut - answer.since) / 1000;
+    if (!answer.heard && spoken < HARDLY_HEARD) this.unsay(answer);
+    else this.writeAnswer(answer);
+  }
+
+  /** Nobody heard it, so the learner is still in the middle of their own turn. */
+  private unsay(answer: Answer) {
+    const { at } = answer;
+    if (at === null) return;
+    answer.at = null;
+    if (at === this.log.length - 1) {
+      this.log.pop();
+      this.unsaved.delete(at);
+      this.show();
+    } else this.write(at, { text: "" });
   }
 
   private partnerWasHeard(text: string, final: boolean) {
     if (!final) return;
+    const { cutOff } = this;
+    if (cutOff && cutOff !== this.answer && this.isFrom(cutOff, text)) {
+      cutOff.heard = joinSpeech(cutOff.heard, text);
+      this.writeAnswer(cutOff);
+      return;
+    }
     if (!this.answer) {
       const letters = (value: string) => value.toLowerCase().replace(/[^\p{L}]/gu, "");
       const { again } = this.options.answer.asides;
       if (this.asked && letters(text) === letters(again)) text = again;
       // The stand-in voice doesn't announce what it says
-      this.answer = {
-        turn: -1,
-        at: this.add("partner", text),
-        written: "",
-        heard: text,
-        cut: false,
-      };
+      this.answer = this.newAnswer({ turn: -1, written: "", heard: text });
       if (this.speaking.partner) this.set({ live: text });
       return;
     }
     this.answer.heard = joinSpeech(this.answer.heard, text);
-    this.writeAnswer();
+    this.writeAnswer(this.answer);
+  }
+
+  /** The words of an interrupted answer, when the next one may have begun. */
+  private isFrom(cutOff: Answer, text: string): boolean {
+    const now = Date.now();
+    if (now - cutOff.cut! > CONFIRMED_WITHIN) return false;
+    // The new one can't have been heard yet
+    if (!this.speaking.partner || now - this.partnerSince < WORDS_TAKE) return true;
+    const rest = wordsOf(cutOff.written).slice(wordsOf(cutOff.heard).length);
+    const said = wordsOf(text);
+    return placeOf(rest.slice(0, said.length), said) === 0;
   }
 
   /** Cut off: only what could be heard was said. */
-  private writeAnswer() {
-    if (!this.answer?.heard) return;
-    const { at, written, heard, cut } = this.answer;
+  private writeAnswer({ at, written, heard, since, cut }: Answer) {
+    if (at === null) return;
     if (!written) this.write(at, { text: heard });
-    else if (cut) this.write(at, { text: asFarAs(written, heard) });
+    else if (cut) {
+      const spoken = (cut - since) / 1000 - HARDLY_HEARD / 2;
+      const far = heard || Math.max(1, Math.round(spoken * PACE));
+      this.write(at, { text: asFarAs(written, far) });
+    }
   }
 
   private learnerSpeaks(on: boolean) {
@@ -453,8 +549,37 @@ export class LiveCall implements Talking {
     this.drop("noise");
   }
 
+  /** They're being answered, so that's what they said, also when the line isn't sure yet. */
+  private guess(text: string) {
+    const at = this.learnerTurn();
+    const before = at === null ? "" : this.log[at]!.text;
+    this.learnerWasHeard(text, true);
+    const last = this.log.at(-1);
+    if (last?.role === "learner")
+      this.guessed = { at: last.position, before, text, when: Date.now() };
+  }
+
+  /** true: that was only what's written down already, or now is. */
+  private confirms(text: string): boolean {
+    const { guessed } = this;
+    if (!guessed || Date.now() - guessed.when > LATE_WORDS) return false;
+    // Something new that begins the same way: "Ja. … Ja, gern."
+    if (this.learnerSince > guessed.when) return false;
+    const [had, words] = [wordsOf(guessed.text), wordsOf(text)];
+    const same = Math.min(had.length, words.length);
+    if (!same || placeOf(words.slice(0, same), had.slice(0, same)) !== 0) return false;
+    if (words.length >= had.length)
+      this.write(guessed.at, { text: joinSpeech(guessed.before, text, overPause) });
+    return true;
+  }
+
   private learnerWasHeard(text: string, final: boolean) {
     if (text !== this.unsure && this.someoneElse()) return this.callAgain();
+    if (this.confirms(text)) {
+      this.unsure = "";
+      if (final) this.guessed = null;
+      return;
+    }
     const nothingSince = Math.max(this.learnerSince, this.stretch.from) < this.recoveredAt;
     if (nothingSince && Date.now() - this.recoveredAt < LATE_WORDS) return;
     // The line was slower than the browser's own ears: these words are written down already
@@ -482,6 +607,7 @@ export class LiveCall implements Talking {
     const more = this.stretch.from > soundUntil;
     this.unsure = "";
     this.owed = "";
+    if (!more) this.talkedOver = null;
     this.cancel("unheard");
     this.loud = more ? this.stretch.loud : 0;
     this.loudSince = more ? this.stretch.from : null;
@@ -673,8 +799,7 @@ export class LiveCall implements Talking {
     const from = this.voice && this.voice.from > this.wordsAt ? this.voice.from : this.loudSince;
     if (!from) return null;
     // Before that it's the character's own voice, unless the learner talked over it
-    const { talkedOver } = this;
-    if (talkedOver !== null && talkedOver > this.wordsAt) return talkedOver - AROUND;
+    if (this.talkedOver !== null) return this.talkedOver - AROUND;
     return Math.max(from - AROUND, this.partnerUntil);
   }
 
@@ -729,7 +854,8 @@ export class LiveCall implements Talking {
     const times = before ? null : this.times();
     let text = await this.heardIn(since, until);
     const over = this.closed || this.dropped || this.state.phase === "over";
-    if (over && wordsOf(this.unsure).length > wordsOf(text ?? "").length) text = this.unsure;
+    const stillThere = over && this.learnerTurn() === at;
+    if (stillThere && wordsOf(this.unsure).length > wordsOf(text ?? "").length) text = this.unsure;
     if (attempt !== this.listening || over || this.speaking.partner) {
       // Too late for an answer, but it's what they said. Unless its words have come since,
       // or somebody is listening to a longer stretch of the same
@@ -772,6 +898,7 @@ export class LiveCall implements Talking {
     this.forgetVoice();
     this.loud = 0;
     this.loudSince = null;
+    this.talkedOver = null;
     this.speaking.learner = false;
     if (!owed) return this.yourTurn();
     this.line?.tell(owed, "learner", true);
@@ -830,6 +957,7 @@ export class LiveCall implements Talking {
     this.early = 0;
     this.loud = 0;
     this.loudSince = null;
+    this.talkedOver = null;
     this.speaking.learner = false;
     this.set({ saying: "" });
     if (this.asked) {
@@ -862,12 +990,16 @@ export class LiveCall implements Talking {
 
   private changed(position: number) {
     this.unsaved.add(position);
+    this.show();
+    this.after("save", 0.8, () => void this.store().catch(() => {}));
+  }
+
+  private show() {
     this.set({
       turns: this.log
         .filter((turn) => turn.text)
         .map(({ role, text }, i) => ({ position: i, role, text })),
     });
-    this.after("save", 0.8, () => void this.store().catch(() => {}));
   }
 
   /** Resolves when the server has everything that was said so far. */
@@ -879,13 +1011,21 @@ export class LiveCall implements Talking {
     }
   }
 
+  /** An answer that may turn out to be cut off before anybody heard it. */
+  private get justBegun(): number | null {
+    const { answer } = this;
+    if (!answer || answer.cut || !this.speaking.partner) return null;
+    return Date.now() - answer.since < HARDLY_HEARD * 1000 ? answer.at : null;
+  }
+
   private store(): Promise<void> {
     this.saving = this.saving
       .catch(() => {})
       .then(async () => {
-        for (let attempt = 0; this.unsaved.size > 0; attempt++) {
-          const positions = [...this.unsaved];
-          this.unsaved.clear();
+        for (let attempt = 0; ; attempt++) {
+          const positions = [...this.unsaved].filter((at) => at !== this.justBegun);
+          if (!positions.length) return;
+          for (const position of positions) this.unsaved.delete(position);
           const turns = positions.map((at) => this.log[at]!).filter((turn) => turn.text);
           try {
             if (turns.length) await this.options.save(turns);
@@ -976,6 +1116,8 @@ export class LiveCall implements Talking {
     this.early = 0;
     this.loud = 0;
     this.loudSince = null;
+    this.talkedOver = null;
+    this.guessed = null;
     this.unsure = "";
     this.forgetVoice();
     this.speaking.learner = false;

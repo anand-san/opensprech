@@ -226,12 +226,19 @@ const WISH =
 const WHY_NOT =
   /\b(können|könnten|wollen) wir nicht\b|\b(can|could)n['’]?t we\b|\bwhy (don|can)['’]?t\b/i;
 const ENGLISH = /\b(englisch|english)\b/i;
+/** "German instead of English" */
+const RATHER_THAN =
+  /\b(statt|anstatt|als|von|from|over|than|instead of)( (auf|in|to|speaking))* (englisch|english)\b/gi;
 const NOT_ENGLISH =
-  /(\b(nicht|not|kein|no|statt|anstatt|als|von|from|over|than|instead of)|n['’]t)( (auf|in|mehr|speak|use|talk|want|like|to))* (englisch|english)\b/gi;
+  /(\b(nicht|not|kein|no)|n['’]t)( (auf|in|mehr|more|nur|only|so|viel|much|immer|always|speak|use|talk|switch|answer|reply|practi[sc]e|want|like|to))* (englisch|english)\b|\b(englisch|english)( bitte| mehr)* nicht\b/gi;
+
+const CLAUSES =
+  /[.,;:!?–—]|\b(?:aber|sondern|und|weil|denn|obwohl|auch wenn|but|and|because|so that|even (?:if|though))\b/i;
 
 /** "Ich möchte bitte nicht auf Deutsch sprechen", "Ich kann kein Deutsch, bitte Englisch". */
 const refuses = (text: string): boolean =>
-  text.split(/[.,;:!?–—]|\b(?:aber|sondern|und|weil|denn|but|and|because|so)\b/i).some((clause) => {
+  text.split(CLAUSES).some((all) => {
+    const clause = all.replace(RATHER_THAN, "");
     const asks = WHY_NOT.test(clause);
     const said = asks ? clause : clause.replace(NOT_ENGLISH, "");
     if (ENGLISH.test(said)) return WISH.test(said);
