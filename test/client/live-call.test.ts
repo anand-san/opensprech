@@ -855,6 +855,25 @@ describe("a live call that goes wrong", () => {
     );
   });
 
+  it("carries on after a gap without writing over what's there", async () => {
+    const { partner, learner, server, call } = await stage({
+      turns: [
+        { position: 0, role: "partner", text: "Guten Tag!" },
+        { position: 2, role: "partner", text: "Hallo?" },
+      ],
+    });
+    await partner("Sind Sie noch da?");
+    await learner("Ja, ich bin da.");
+    await call.saved();
+    expect(new Set(server.keys())).toEqual(new Set([3, 4]));
+    expect(call.getState().turns.map((turn) => turn.text)).toEqual([
+      "Guten Tag!",
+      "Hallo?",
+      "Sind Sie noch da?",
+      "Ja, ich bin da.",
+    ]);
+  });
+
   it("carries on after what was said before", async () => {
     const turns: Turn[] = [
       { position: 0, role: "partner", text: "Wann?" },

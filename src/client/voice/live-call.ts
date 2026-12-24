@@ -125,7 +125,9 @@ export class LiveCall implements Talking {
   private state: ConversationState;
   private listeners = new Set<() => void>();
   private line: Line | null = null;
-  private log: LiveTurn[];
+  private log: LiveTurn[] = [];
+  /** Where this call begins. What was said before belongs to an earlier one. */
+  private first: number;
   private unsaved = new Set<number>();
   /** Sound that's still being listened to, for the transcript at least. */
   private recovering = new Set<Promise<void>>();
@@ -160,7 +162,12 @@ export class LiveCall implements Talking {
   constructor(private options: LiveCallOptions) {
     this.speech = Math.max(SPEECH, (options.room ?? 0) * ABOVE_ROOM);
     this.byHand = options.turnsEnd === "button";
-    this.log = options.turns.map((turn) => ({ ...turn, seconds: null, thinking: null }));
+    for (const turn of options.turns) {
+      // A place that was kept and never filled leaves a gap
+      while (this.log.length < turn.position) this.reserve();
+      this.log.push({ ...turn, seconds: null, thinking: null });
+    }
+    this.first = this.log.length;
     this.state = {
       phase: "ready",
       turns: options.turns,
@@ -490,15 +497,14 @@ export class LiveCall implements Talking {
   private timed() {
     const last = this.log.at(-1);
     const times = this.times();
-    if (!times || last?.role !== "learner" || last.position < this.options.turns.length) return;
+    if (!times || last?.role !== "learner" || last.position < this.first) return;
     this.write(last.position, times);
   }
 
   /** Where the learner's words belong: the turn they're in the middle of, or none yet. */
   private learnerTurn(): number | null {
     const last = this.log.at(-1);
-    if (last?.role === "learner")
-      return last.position < this.options.turns.length ? null : last.position;
+    if (last?.role === "learner") return last.position < this.first ? null : last.position;
     // The answer has begun, but these words came before it
     const earlier = this.log.at(-2);
     const late = this.speaking.partner && this.learnerSince < this.partnerSince;
@@ -689,13 +695,13 @@ export class LiveCall implements Talking {
   /** When only half a sentence arrived, the other half still belongs in the review. */
   private async fillIn() {
     const last = this.log.at(-1);
-    const { listenAgain, turns } = this.options;
+    const { listenAgain } = this.options;
     if (!listenAgain || !this.voice || last?.role !== "learner" || !last.text) return;
     const { position, text } = last;
     const had = wordsOf(text);
     const seconds = this.voiced / A_SECOND;
     if (
-      position < turns.length ||
+      position < this.first ||
       seconds < HALF_HEARD.seconds ||
       had.length >= seconds * HALF_HEARD.wordsASecond
     )
