@@ -10,6 +10,7 @@ import { GUEST_LIVE_MINUTES, LIVE_MINUTES_A_DAY, PLANS } from "@/shared/plans.ts
 
 import { getBilling } from "./billing.ts";
 import { localDay } from "./learner.ts";
+import { likelyWords } from "./likely-words.ts";
 import { capture } from "./posthog.ts";
 import type { Scene } from "./scenes.ts";
 import { asidesFor, livePrompt, quietPrompt, talkPrompt } from "./talk-prompt.ts";
@@ -81,6 +82,8 @@ const GREETING = "^((hallo|hi|hey|moin|servus|grüß gott|guten? (tag|morgen|abe
  */
 const BEGUN =
   "(^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann|hallo|hi|hey|moin|guten tag|entschuldigung)[ ,]+)*(ich|wir|ich[\\s.,…]+[a-zäöüß]+e)[\\s.,…]*$";
+const DIGIT =
+  "(\\d|null|eins|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|zig|ßig|zehn)[\\s.,…]*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
 /** What people say while they listen. It isn't meant as an interruption. */
@@ -119,6 +122,31 @@ const LISTENING = [
   "super",
 ];
 
+/**
+ * Who writes along. It understood strong accents best of twelve, half a second after the
+ * last word, and leaves "weil ich muss arbeiten" as it was said. It's told the words that are
+ * likely here, which is how it knows "Ciabatta".
+ */
+function hearing({ scene, person, words }: CallOptions): Assistant["transcriber"] {
+  return {
+    provider: "soniox",
+    // Newer than the package's list of models
+    model: "stt-rt-v6" as "stt-rt-v5",
+    languages: ["de"],
+    customVocabulary: likelyWords(scene, person, words),
+    contextGeneral: [
+      { key: "topic", value: "Rollenspiel zum Deutschüben" },
+      { key: "speaker", value: "lernt Deutsch, ausländischer Akzent, macht Grammatikfehler" },
+      // Else "einen Kaffee" turns into "1 Kaffee", and nobody knows which article they used
+      {
+        key: "number format",
+        value: "numbers as words, never digits: ein, eine, einen, zwei, drei",
+      },
+    ],
+    fallbackPlan: { transcribers: [{ provider: "azure", language: "de-DE" }] },
+  };
+}
+
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
 export function assistantFor(options: CallOptions): Assistant {
   const { scene, person, pace, level, words, before, turns, patience, rate, noisy, seconds } =
@@ -128,8 +156,7 @@ export function assistantFor(options: CallOptions): Assistant {
   const quietAfter = pace === "patient" ? 25 : 15;
   return {
     name: ONE_CALL,
-    // Azure keeps "weil meine Heizung ist kaputt" as it was said. Others dropped halting answers.
-    transcriber: { provider: "azure", language: "de-DE" },
+    transcriber: hearing(options),
     model: {
       provider: "openai",
       // Newer than the package's list of models
@@ -207,13 +234,13 @@ export function assistantFor(options: CallOptions): Assistant {
             type: "both",
             assistantRegex: "nummer|geburtsdatum|iban|buchstabier",
             assistantRegexOptions: anyCase,
-            customerRegex: "\\d[\\s.,]*$",
+            customerRegex: DIGIT,
             customerRegexOptions: anyCase,
             timeoutSeconds: between(1.2, patience + 0.5, 4),
           },
         ],
       }),
-      // Azure puts a full stop at every pause, so the first of these is the one that counts
+      // There's a full stop at almost every pause, so the first of these is the one that counts
       transcriptionEndpointingPlan: {
         onPunctuationSeconds: between(0.2, patience - 1, 3),
         onNoPunctuationSeconds: between(1, patience + 0.2, 3),
