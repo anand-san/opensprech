@@ -95,7 +95,9 @@ test("public pages", async ({ page }) => {
   // What to say, one situation per page
   await page.getByRole("link", { name: "Calling the doctor" }).click();
   await expect(page).toHaveURL("/say/doctor");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Calling the doctor in German");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /^Doctor's appointment in German/,
+  );
   await expect(page.getByText("Sind Sie gesetzlich oder privat versichert?")).toBeVisible();
   await screenshot(page, "guide");
 
@@ -137,8 +139,8 @@ test("public pages", async ({ page }) => {
     await expect(page.getByRole("link", { name: "Sign in for free" })).toBeInViewport();
     expect(errors.pop()).toContain("403");
     await page.goto("/say/heating");
-    await page.getByRole("button", { name: "Practise this call" }).click();
-    await expect(page.getByRole("link", { name: "Sign in for free" })).toBeInViewport();
+    await page.getByRole("button", { name: "Practise this call" }).first().click();
+    await expect(page.getByRole("link", { name: "Sign in for free" }).first()).toBeInViewport();
     expect(errors.pop()).toContain("403");
   }
 
@@ -297,7 +299,7 @@ test("a guest can type without a microphone and delete their data", async ({ pag
     };
   });
   await page.goto("/say/heating");
-  await page.getByRole("button", { name: "Practise this call" }).click();
+  await page.getByRole("button", { name: "Practise this call" }).first().click();
   await page.getByRole("button", { name: "Call", exact: true }).click();
   await expect(
     page.getByText("We couldn't use your microphone. You can type instead."),

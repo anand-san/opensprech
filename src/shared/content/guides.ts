@@ -23,8 +23,8 @@ export interface GuidePart {
 }
 
 export interface Guide {
+  /** Its title is in guide-links.ts. */
   slug: GuideSlug;
-  title: string;
   /** For search engines and link previews. */
   description: string;
   intro: string;
@@ -44,7 +44,6 @@ const hear = (de: string, en: string, note?: string) => ({
 export const GUIDES: Guide[] = [
   {
     slug: "doctor",
-    title: "Calling the doctor in German",
     description:
       "What to say when you book a doctor's appointment by phone in Germany, what they'll ask back, and what to do when you don't understand.",
     intro:
@@ -137,7 +136,6 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "heating",
-    title: "Heating broken: calling the landlord in German",
     description:
       "A phone script and a short message in German for reporting broken heating to your landlord, and how to answer when they say it'll take a while.",
     intro:
@@ -222,7 +220,6 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "anmeldung",
-    title: "Anmeldung: the German you need at the Bürgeramt",
     description:
       "What the clerk asks when you register your address in Germany, what the words mean, and what to answer.",
     intro:
@@ -308,7 +305,6 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "stay-in-german",
-    title: "They answer in English: how to stay in German",
     description:
       "You speak German, they switch to English. Friendly sentences that bring people back to German, in the café, at work and with friends.",
     intro:

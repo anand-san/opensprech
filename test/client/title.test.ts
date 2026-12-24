@@ -9,7 +9,12 @@ it("names the page, not only the app", () => {
   expect(titleOf("/app")).toBe("Today · OpenSprech");
   expect(titleOf("/app/talk/1/sheet")).toBe("Review · OpenSprech");
   expect(titleOf("/talk/1")).toBe("Conversation · OpenSprech");
-  expect(titleOf("/say/doctor")).toBe("Calling the doctor · OpenSprech");
+  // The same as in the page's HTML, so it doesn't change once the app has loaded
+  expect(titleOf("/say/heating")).toBe(
+    "Heating broken: calling the landlord in German · OpenSprech",
+  );
+  // Search results cut longer ones off
+  expect(titleOf("/say/doctor")).toBe("Doctor's appointment in German: what to say on the phone");
   expect(titleOf("/application")).toBe(FRONT);
 });
 

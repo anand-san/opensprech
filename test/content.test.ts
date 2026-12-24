@@ -216,4 +216,11 @@ describe("guides", () => {
       expect(real?.motif, scene.id).toBe(scene.motif);
     }
   });
+
+  it("fits into search results", () => {
+    for (const { slug, title } of GUIDE_LINKS) expect(title.length, slug).toBeLessThanOrEqual(60);
+    for (const { slug, description } of GUIDES) {
+      expect(description.length, slug).toBeLessThanOrEqual(155);
+    }
+  });
 });

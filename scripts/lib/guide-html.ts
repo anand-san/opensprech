@@ -3,7 +3,8 @@
  * engines and link previews don't wait for the app. React replaces the text in
  * #root with the real page.
  */
-import { guidePath } from "../../src/shared/content/guide-links.ts";
+import { withName } from "../../src/shared/app.ts";
+import { guidePath, guideTitle } from "../../src/shared/content/guide-links.ts";
 import { type Guide, GUIDES } from "../../src/shared/content/guides.ts";
 
 const escape = (text: string) =>
@@ -16,7 +17,7 @@ const escape = (text: string) =>
 const body = (guide: Guide) =>
   [
     '<main class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-12">',
-    `<h1 class="text-title-1">${escape(guide.title)}</h1>`,
+    `<h1 class="text-title-1">${escape(guideTitle(guide.slug))}</h1>`,
     `<p>${escape(guide.intro)}</p>`,
     ...guide.parts.flatMap((part) => [
       `<h2 class="text-title-2">${escape(part.title)}</h2>`,
@@ -51,9 +52,9 @@ function swap(html: string, pattern: RegExp, replacement: string): string {
 export function guideFiles(index: string, origin: string): { fileName: string; source: string }[] {
   return GUIDES.map((guide) => {
     const path = guidePath(guide.slug);
-    const title = escape(guide.title);
+    const title = guideTitle(guide.slug);
     const description = escape(guide.description);
-    let html = swap(index, /<title>[^<]*<\/title>/, `<title>${title} · OpenSprech</title>`);
+    let html = swap(index, /<title>[^<]*<\/title>/, `<title>${escape(withName(title))}</title>`);
     html = swap(
       html,
       /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
@@ -62,7 +63,7 @@ export function guideFiles(index: string, origin: string): { fileName: string; s
     html = swap(
       html,
       /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
-      `<meta property="og:title" content="${title}" />`,
+      `<meta property="og:title" content="${escape(title)}" />`,
     );
     html = swap(
       html,

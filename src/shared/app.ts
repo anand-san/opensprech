@@ -5,6 +5,12 @@ export const APP = {
   supportEmail: "",
 } as const;
 
+/** A page's title with the app's name after it, as long as search results show all of it. */
+export function withName(title: string): string {
+  const full = `${title} · ${APP.name}`;
+  return full.length <= 60 ? full : title;
+}
+
 /** The licence (AGPL) asks for this link: whoever uses the app can get its source. Change it in your copy. */
 export const SOURCE_CODE = "https://github.com/anand-san/opensprech";
 

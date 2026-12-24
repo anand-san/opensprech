@@ -9,7 +9,9 @@ it("writes every guide as a page search engines can read", () => {
   const files = guideFiles(index, "https://example.com");
   expect(files.map((f) => f.fileName)).toEqual(GUIDES.map((g) => `say/${g.slug}.html`));
   const { source } = files[0]!;
-  expect(source).toContain("<title>Calling the doctor in German · OpenSprech</title>");
+  expect(source).toContain(
+    "<title>Doctor's appointment in German: what to say on the phone</title>",
+  );
   expect(source).toContain('<link rel="canonical" href="https://example.com/say/doctor" />');
   expect(source).toContain("Sind Sie gesetzlich oder privat versichert?");
   // Still the app

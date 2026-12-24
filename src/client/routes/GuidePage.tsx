@@ -1,8 +1,10 @@
 /** What to say in one situation, for anybody who finds it: no account, nothing to load. */
 import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { Alert, AlertDescription, Button, cn, Text } from "@/design-system";
+import { guideTitle } from "@/shared/content/guide-links.ts";
 import { type Guide, type GuidePart, GUIDES } from "@/shared/content/guides.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
@@ -17,6 +19,7 @@ import { NotFoundPage } from "./NotFoundPage.tsx";
 export function GuidePage() {
   const { slug } = useParams();
   const guide = GUIDES.find((g) => g.slug === slug);
+  const start = useGuestTalk();
   if (!guide) return <NotFoundPage />;
   return (
     <PublicPage>
@@ -31,10 +34,12 @@ export function GuidePage() {
             className="h-28 w-37 rounded-card print:hidden"
           />
           <Text variant="title-1" as="h1">
-            {guide.title}
+            {guideTitle(guide.slug)}
           </Text>
           <Text tone="secondary">{guide.intro}</Text>
-          <TakeAlong text={asText(guide)} />
+          <Start guide={guide} start={start} announce>
+            <TakeAlong text={asText(guide)} />
+          </Start>
         </header>
         {guide.parts.map((part) => (
           <Part key={part.title} part={part} />
@@ -61,7 +66,16 @@ export function GuidePage() {
             <Text key={text}>{text}</Text>
           ))}
         </section>
-        <Practise guide={guide} />
+        <section className="surface-accent flex flex-col items-start gap-4 rounded-card bg-surface p-6 text-ink md:p-8 print:hidden">
+          <Text variant="title-2" as="h2">
+            Now say it to somebody
+          </Text>
+          <Text>
+            {guide.scene.text} You talk to an AI that plays the other person, and afterwards you see
+            what to fix.
+          </Text>
+          <Start guide={guide} start={start} />
+        </section>
       </article>
     </PublicPage>
   );
@@ -102,32 +116,37 @@ function Part({ part }: { part: GuidePart }) {
   );
 }
 
-function Practise({ guide }: { guide: Guide }) {
-  const start = useGuestTalk();
+/** The way into the conversation: on top, for whoever came to practise, and again below the sentences. */
+function Start({
+  guide,
+  start,
+  announce = false,
+  children,
+}: {
+  guide: Guide;
+  start: ReturnType<typeof useGuestTalk>;
+  /** Both show why it didn't start. Screen readers should hear it once. */
+  announce?: boolean;
+  children?: ReactNode;
+}) {
   const { data: session } = authClient.useSession();
   return (
-    <section className="surface-accent flex flex-col items-start gap-4 rounded-card bg-surface p-6 text-ink md:p-8 print:hidden">
-      <Text variant="title-2" as="h2">
-        Now say it to somebody
-      </Text>
-      <Text>
-        {guide.scene.text} You talk to an AI that plays the other person, and afterwards you see
-        what to fix.
-      </Text>
+    <div className="flex flex-col items-start gap-3 print:hidden">
       {start.limit ? (
-        <>
-          <Text role="status">{start.limit}</Text>
+        <Text role={announce ? "status" : undefined}>{start.limit}</Text>
+      ) : (
+        start.error && (
+          <Alert tone="danger" role={announce ? "alert" : "none"}>
+            <AlertDescription>{messageOf(start.error)}</AlertDescription>
+          </Alert>
+        )
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {start.limit ? (
           <Button size="lg" asChild>
             <Link to="/sign-in">Sign in for free</Link>
           </Button>
-        </>
-      ) : (
-        <>
-          {start.error && (
-            <Alert tone="danger">
-              <AlertDescription>{messageOf(start.error)}</AlertDescription>
-            </Alert>
-          )}
+        ) : (
           <Button
             size="lg"
             loading={start.isPending}
@@ -136,16 +155,17 @@ function Practise({ guide }: { guide: Guide }) {
             {guide.scene.action}
             <ArrowRight />
           </Button>
-          {!session && <Text variant="subhead">Five minutes, no account needed.</Text>}
-        </>
-      )}
-    </section>
+        )}
+        {children}
+      </div>
+      {!session && !start.limit && <Text variant="subhead">Five minutes, free, no account.</Text>}
+    </div>
   );
 }
 
 const asText = (guide: Guide) =>
   [
-    guide.title,
+    guideTitle(guide.slug),
     ...guide.parts.map((part) =>
       [
         part.title,

@@ -1,11 +1,29 @@
-/** The guides (guides.ts) by name only: the front page links to them without loading them. */
+/** The guides (guides.ts) by name only: the front page and the tab's title need these without loading the rest. */
 export const GUIDE_LINKS = [
-  { slug: "doctor", label: "Calling the doctor" },
-  { slug: "heating", label: "Calling the landlord" },
-  { slug: "anmeldung", label: "Registering your address" },
-  { slug: "stay-in-german", label: "When they answer in English" },
+  {
+    slug: "doctor",
+    label: "Calling the doctor",
+    title: "Doctor's appointment in German: what to say on the phone",
+  },
+  {
+    slug: "heating",
+    label: "Calling the landlord",
+    title: "Heating broken: calling the landlord in German",
+  },
+  {
+    slug: "anmeldung",
+    label: "Registering your address",
+    title: "Anmeldung: the German you need at the Bürgeramt",
+  },
+  {
+    slug: "stay-in-german",
+    label: "When they answer in English",
+    title: "They answer in English: how to stay in German",
+  },
 ] as const;
 
 export type GuideSlug = (typeof GUIDE_LINKS)[number]["slug"];
 
 export const guidePath = (slug: GuideSlug) => `/say/${slug}`;
+
+export const guideTitle = (slug: GuideSlug) => GUIDE_LINKS.find((l) => l.slug === slug)!.title;
