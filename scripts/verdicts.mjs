@@ -10,15 +10,12 @@
  * When a verdict was unfair, add the conversation to verdicts.json before
  * changing the prompt.
  */
-import { globSync, readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+
+import { localDatabase } from "./lib/local-db.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:5760";
 const root = new URL("..", import.meta.url).pathname;
-const [file] = globSync(`${root}.cloudflare/state/v3/d1/**/*.sqlite`).filter(
-  (path) => !path.endsWith("metadata.sqlite"),
-);
-if (!file) throw new Error("No local database yet. Run `npm run dev` and open the app once.");
 
 const only = process.argv.slice(2).map(Number);
 const cases = JSON.parse(readFileSync(`${root}scripts/verdicts.json`, "utf8"))
@@ -65,8 +62,8 @@ const talks = await Promise.all(
   }),
 );
 
-// Everything at once and before the reviews: the server writes to this file as well
-const db = new DatabaseSync(file, { timeout: 5000 });
+// Everything at once and before the reviews
+const db = localDatabase();
 const add = db.prepare(
   "INSERT INTO turn (id, talk_id, position, role, text) VALUES (?, ?, ?, ?, ?)",
 );
