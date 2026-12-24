@@ -13,6 +13,7 @@
     "provision": "node scripts/provision.mjs",
     "logs": "node scripts/logs.mjs",
     "db": "node scripts/db.mjs",
+    "numbers": "node scripts/numbers.mjs",
     "sign-in": "node scripts/sign-in.mjs",
     "test": "vp test run",
     "test:watch": "vp test",
