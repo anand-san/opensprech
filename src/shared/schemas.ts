@@ -61,8 +61,8 @@ export const reminderSchema = z.object({ day: z.iso.date(), time: when.time });
 /** How the real one went. */
 export const wentSchema = z.object({
   outcome: z.enum(["german", "partly", "english"]),
-  /** What they didn't understand there, in any language. */
-  missed: text(600).default(""),
+  /** What they didn't understand there, in any language. Left out: it stays as it was. */
+  missed: text(600).optional(),
 });
 export type WentInput = z.input<typeof wentSchema>;
 

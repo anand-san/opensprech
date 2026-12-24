@@ -113,7 +113,7 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
         label="When is it?"
         value={when}
         onChange={setWhen}
-        hint="If you know it already. Your sentences are ready the day before."
+        hint="If you know it already. You can practise right away either way."
       />
       <PaceChoice value={pace} onChange={setChosen} />
       <StartError error={start.error} />

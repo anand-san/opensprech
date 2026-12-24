@@ -149,7 +149,7 @@ function WhenForm({
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
-          The day before, your sheet and this rehearsal wait on your first page.
+          The day before, you'll find your sheet and this rehearsal under Today.
         </DialogDescription>
       </DialogHeader>
       <WhenFields label="Day" value={value} onChange={setValue} />

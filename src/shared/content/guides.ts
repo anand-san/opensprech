@@ -118,7 +118,10 @@ export const GUIDES: Guide[] = [
             "Da kann ich leider nicht. Geht es auch an einem anderen Tag?",
             "I'm afraid I can't make it then. Would another day work?",
           ),
-          say("Können Sie das bitte langsamer sagen?", "Could you say that more slowly, please?"),
+          say(
+            "Können Sie bitte etwas langsamer sprechen?",
+            "Could you speak a little more slowly, please?",
+          ),
           say("Also am Donnerstag um 9 Uhr 30, richtig?", "So Thursday at 9:30, right?"),
           say(
             "Ich muss meinen Termin leider verschieben.",
@@ -214,7 +217,7 @@ export const GUIDES: Guide[] = [
     message: {
       title: "The message afterwards",
       text: "By email or letter. Keep a copy.",
-      de: "Sehr geehrte Damen und Herren,\n\nseit dem [Datum] funktioniert die Heizung in meiner Wohnung nicht. In den Räumen sind es nur noch [15] Grad. Bitte lassen Sie die Heizung bis zum [Datum] reparieren und nennen Sie mir einen Termin.\n\nMit freundlichen Grüßen\n[Name, Adresse]",
+      de: "Sehr geehrte Damen und Herren,\n\nseit dem [Datum] funktioniert die Heizung in meiner Wohnung nicht. In der Wohnung sind es nur noch [15] Grad. Bitte lassen Sie die Heizung bis zum [Datum] reparieren und teilen Sie mir einen Termin mit.\n\nMit freundlichen Grüßen\n[Name, Adresse, Telefonnummer]",
       en: "The heating in my flat hasn't worked since [date]. It's only [15] degrees in the rooms. Please have the heating repaired by [date] and give me an appointment.",
     },
     goodToKnow: [
@@ -284,7 +287,10 @@ export const GUIDES: Guide[] = [
             "Die Bestätigung habe ich leider noch nicht. Kann ich sie nachreichen?",
             "I'm afraid I don't have the confirmation yet. Can I hand it in later?",
           ),
-          say("Können Sie das bitte langsamer sagen?", "Could you say that more slowly, please?"),
+          say(
+            "Können Sie bitte etwas langsamer sprechen?",
+            "Could you speak a little more slowly, please?",
+          ),
           say(
             "Das Wort kenne ich nicht. Können Sie es mir erklären?",
             "I don't know that word. Can you explain it to me?",
@@ -437,7 +443,7 @@ export const GUIDES: Guide[] = [
           ),
           hear("Wollen wir im Park feiern?", "Shall we celebrate in the park?"),
           say(
-            "Den Park finde ich nicht so gut, weil es regnen könnte.",
+            "Im Park finde ich es nicht so gut, weil es regnen könnte.",
             "I'm not so keen on the park, because it might rain.",
           ),
           hear("Treffen wir uns um zwei?", "Shall we meet at two?"),
@@ -492,9 +498,9 @@ export const GUIDES: Guide[] = [
     ],
     slips: [
       {
-        wrong: "Der Park passt nicht, weil es könnte regnen.",
-        right: "Der Park passt nicht, weil es regnen könnte.",
-        why: "After „weil“ and „dass“, the conjugated verb goes to the very end.",
+        wrong: "Im Park geht es nicht, weil es könnte regnen.",
+        right: "Im Park geht es nicht, weil es regnen könnte.",
+        why: "After „weil“ and „dass“, the conjugated verb goes to the end of that part of the sentence.",
       },
       { wrong: "Du bist recht.", right: "Du hast recht.", why: "In German, you have right." },
       {
@@ -504,10 +510,10 @@ export const GUIDES: Guide[] = [
       },
     ],
     goodToKnow: [
-      "It takes about three minutes in Goethe B1 and about six in the DTZ. Goethe B1 gives you 15 minutes to prepare all three parts, telc B1 gives you 20. In the DTZ there's no time to prepare.",
+      "It takes about three minutes in Goethe B1 and about six in the DTZ. Before the speaking exam, Goethe B1 gives you 15 minutes to prepare, telc B1 gives you 20. In the DTZ there's no time to prepare.",
       "Don't recite something you've learned by heart. React to what the other person has just said.",
       "Settle on „du“ or „Sie“ with your partner before it starts: „Wollen wir uns duzen?“ (Shall we say „du“?)",
-      "If your DTZ is on or after 1 November 2026: for B1 you need B1 in speaking, B1 in either writing or listening and reading, and at least A2 in the other. So nothing makes up for the speaking.",
+      "For B1 in the DTZ you need B1 in speaking, so nothing makes up for it. You also need B1 in either writing or listening and reading. If your exam is on or after 1 November 2026, you need at least A2 in the other one too.",
       "OpenSprech has no connection to the Goethe-Institut, telc or BAMF. The tasks here are our own.",
     ],
     practice: {
@@ -574,7 +580,7 @@ export const GUIDES: Guide[] = [
             "Some people ask. You don't have to say.",
           ),
           say(
-            "Das möchte ich lieber für mich behalten. Aber ich melde mich, sobald ich mehr weiß.",
+            "Das möchte ich lieber für mich behalten. Aber ich sage Bescheid, sobald ich weiß, wie lange ich ausfalle.",
             "I'd rather keep that to myself. But I'll get in touch as soon as I know more.",
           ),
           hear(
@@ -630,10 +636,10 @@ export const GUIDES: Guide[] = [
       },
     ],
     goodToKnow: [
-      "When do you need a doctor's note? Usually when you're ill for more than three days, and weekends count. Your company may want one from the first day, so look into your contract.",
-      "With public insurance there's nothing to hand in: the practice sends the sick note to your insurance company, and your employer gets it from there. You still have to tell them, and say how long it's for. With private insurance you usually get it on paper and pass it on yourself.",
-      "What you've got is your business. The exception is a few very contagious diseases, such as measles.",
-      "If the practice knows you and it isn't serious, some doctors write a sick note over the phone.",
+      "When do you need a doctor's note? Usually when you're ill for more than three days, and weekends count. Your company may want one from the first day, so check your contract and the company's rules.",
+      "With public insurance there's usually nothing to hand in: the practice sends the sick note to your insurance company, and your employer gets it from there. You still have to tell them, and say how long it's for. With private insurance you usually get it on paper and pass it on yourself.",
+      "What you've got is normally your business. With some very contagious diseases it's different, above all if you work with children, patients or food. Ask your doctor then.",
+      "If the practice knows you and it isn't serious, some doctors write a first sick note over the phone, for up to five days.",
       "This page helps with the German. For your rights, ask the works council („Betriebsrat“) or a union.",
     ],
     practice: {

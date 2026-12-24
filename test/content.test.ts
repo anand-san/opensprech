@@ -129,7 +129,12 @@ describe("words to listen for", () => {
 
   it("go on with the story", () => {
     const heating = SCENES.find((s) => s.id === "hausverwaltung-heizung-kalt")!;
-    const next = { ...heating, id: "next", keyVocab: ["die Schraube"], after: heating.id };
+    const next = {
+      ...heating,
+      id: `${heating.id}/done`,
+      keyVocab: ["die Schraube"],
+      after: "a-talk",
+    };
     expect(likelyWords(next, { name: "Katrin Neumann" })).toEqual(
       expect.arrayContaining(["Schraube", "Thermostat"]),
     );

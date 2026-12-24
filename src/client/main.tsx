@@ -42,7 +42,9 @@ const render = () =>
 
 // Public pages come with their text (scripts/lib/page-html.ts). It stays until
 // the code of the page is there, so nobody sees a blank one in between.
-if (router.state.initialized) render();
+const elsewhere = "elsewhere" in document.documentElement.dataset;
+const hasText = root.querySelector(elsewhere ? ":scope > :not([data-front-page])" : ":scope > *");
+if (router.state.initialized || !hasText) render();
 else {
   const stop = router.subscribe((state) => {
     if (!state.initialized) return;

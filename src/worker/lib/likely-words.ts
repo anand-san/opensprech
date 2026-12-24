@@ -21,6 +21,6 @@ export function likelyWords(
   const own = [...practised, ...scene.keyVocab]
     .map((word) => word.replace(/^(der|die|das|sich) /, ""))
     .filter((word) => word.length <= 30 && !/\bkein/i.test(word));
-  const usual = WORDS[scene.id] ?? WORDS[scene.after ?? ""] ?? [];
+  const usual = WORDS[scene.id.split("/")[0]!] ?? [];
   return [...new Set([person.name, ...own, ...usual])].slice(0, MOST);
 }

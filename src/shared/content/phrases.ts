@@ -47,14 +47,14 @@ export const PHRASES: Phrase[] = [
   phrase(
     "again",
     "A2",
-    "Das habe ich nicht verstanden. Können Sie das anders sagen?",
+    "Das habe ich nicht verstanden. Können Sie das bitte einfacher sagen?",
     "I didn't understand that. Can you say it another way?",
     "Sie",
   ),
   phrase(
     "again",
     "A2",
-    "Das habe ich nicht verstanden. Kannst du das anders sagen?",
+    "Das habe ich nicht verstanden. Kannst du das bitte einfacher sagen?",
     "I didn't understand that. Can you say it another way?",
     "du",
   ),
@@ -126,7 +126,7 @@ export const PHRASES: Phrase[] = [
   phrase(
     "no",
     "B2",
-    "Damit bin ich nicht einverstanden. Welche anderen Möglichkeiten gibt es?",
+    "Das passt für mich so nicht. Welche anderen Möglichkeiten gibt es?",
     "I don't agree with that. What other options are there?",
   ),
 
@@ -166,7 +166,7 @@ export const PHRASES: Phrase[] = [
     "Sie",
   ),
 
-  phrase("goodbye", "A1", "Danke dir! Bis bald, tschüss!", "Thank you! See you soon, bye!", "du"),
+  phrase("goodbye", "A1", "Danke dir! Tschüss, bis bald!", "Thank you! See you soon, bye!", "du"),
 ];
 
 const ORDER: Level[] = ["A1", "A2", "B1", "B2"];

@@ -25,8 +25,17 @@ export function guessLanguage(): LanguageCode {
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Who's here. A tap can be faster than the page finding out, and a guest account would sign them out. */
-export async function sessionNow({ data, isPending }: ReturnType<typeof authClient.useSession>) {
-  return isPending ? (await authClient.getSession()).data : data;
+export async function sessionNow({
+  data,
+  error,
+  isPending,
+}: Pick<ReturnType<typeof authClient.useSession>, "data" | "error" | "isPending">) {
+  if (data || !(isPending || error)) return data;
+  const now = await authClient.getSession();
+  // Not knowing who's here isn't the same as nobody being here
+  if (now.error)
+    throw new ApiRequestError(now.error.status, "offline", "That didn't start. Try again.");
+  return now.data;
 }
 
 /** Signs somebody in as a guest, without asking them anything. */

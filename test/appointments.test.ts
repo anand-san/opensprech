@@ -420,6 +420,12 @@ describe("how it went", () => {
     await rehearsed(headers, { kind: "missed", appointmentId: id });
     expect((await today(headers)).appointments).toEqual([]);
     const other = "And something about a Kündigungsfrist";
+    // Another answer alone leaves the words as they are
+    await answer(headers, id, { outcome: "english" });
+    const kept = await env.DB.prepare("SELECT outcome, missed FROM appointment WHERE id = ?")
+      .bind(id)
+      .first();
+    expect(kept).toEqual({ outcome: "english", missed });
     await answer(headers, id, { outcome: "partly", missed: other });
     expect((await today(headers)).appointments).toMatchObject([{ id, missed: other }]);
     const review = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));

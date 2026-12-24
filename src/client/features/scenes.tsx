@@ -23,7 +23,7 @@ import type { Pace, SceneCard, StartTalkInput } from "@/shared/api.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { LevelBadge, MODE_NAMES } from "../components/bits.tsx";
-import { api, isLimit, messageOf } from "../lib/api.ts";
+import { ApiRequestError, api, isLimit, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 import { enter, sessionNow } from "./guest.ts";
@@ -72,17 +72,19 @@ export function StartError({ error }: { error: Error | null }) {
     <Alert tone={limit ? "accent" : "danger"}>
       <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="flex-1">{messageOf(error)}</span>
-        {limit && <PlanLink />}
+        {limit && (
+          <PlanLink guest={error instanceof ApiRequestError && error.code === "guest_limit"} />
+        )}
       </AlertDescription>
     </Alert>
   );
 }
 
-export function PlanLink() {
+export function PlanLink({ guest = false }: { guest?: boolean }) {
   const { data } = useQuery(todayQuery);
   return (
     <Button size="sm" asChild>
-      {data?.guest ? (
+      {guest || data?.guest ? (
         <Link to="/sign-in">Create a free account</Link>
       ) : (
         <Link to="/app/billing">See Plus</Link>

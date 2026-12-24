@@ -41,7 +41,7 @@ interface Asked {
 
 function useSave({ appointment }: Asked, onSaved?: () => void) {
   return useMutation({
-    mutationFn: (input: { outcome: Outcome; missed: string }) =>
+    mutationFn: (input: { outcome: Outcome; missed?: string }) =>
       api.saveWent(appointment.id, input),
     onSuccess: () => {
       practised("talks");
@@ -90,7 +90,7 @@ export function HowDidItGo({
             loading={save.isPending && save.variables.outcome === answer.outcome}
             onClick={() =>
               save.mutate(
-                { outcome: answer.outcome, missed: appointment.missed },
+                { outcome: answer.outcome },
                 {
                   onSuccess: () => {
                     onAnswer();

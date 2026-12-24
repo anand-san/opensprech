@@ -53,8 +53,8 @@ export function TheRealOne({ talk }: { talk: Talk }) {
         title={hasDay(when) ? whenText(today.day, when) : "When is the real one?"}
         text={
           hasDay(when)
-            ? `Your sheet is on your first page${daysBetween(today.day, when.day) > 1 ? " the day before" : ""}.`
-            : "Add the date, and your sheet is on your first page the day before."
+            ? `You'll find your sheet under Today${daysBetween(today.day, when.day) > 1 ? " the day before" : ""}.`
+            : "Add the date, and you'll find your sheet under Today the day before."
         }
       >
         {appointment && <Calendar {...{ today, title, appointment }} />}

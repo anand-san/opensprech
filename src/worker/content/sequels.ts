@@ -37,7 +37,7 @@ const HEATING_BILL: SequelText = {
   place: "Am Telefon – Hausverwaltung",
   goal: "Will, dass du die Rechnung für die Reparatur bezahlst.",
   complication:
-    "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die du laut Mietvertrag bezahlst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht, dass das nur für Dinge wie Wasserhähne und Schalter gilt, nicht für die Heizung, und nur bis 100 Euro. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
+    "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die du laut Mietvertrag bezahlen sollst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht, dass das nur für Dinge wie Wasserhähne und Schalter gilt, nicht für die Heizung, und nur bis 100 Euro. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
   learnerSituation:
     "Deine Heizung läuft endlich wieder. Aber heute lag ein Brief von der Hausverwaltung im Briefkasten: Du sollst 140 Euro für die Reparatur bezahlen. Du rufst {namen} an.",
   mission:
@@ -46,7 +46,7 @@ const HEATING_BILL: SequelText = {
   vocab: [
     ["die Rechnung", "bill"],
     ["der Mietvertrag", "rental contract"],
-    ["die Grenze", "limit"],
+    ["die Obergrenze", "upper limit"],
     ["zuständig sein", "to be responsible"],
     ["etwas zurücknehmen", "to take something back"],
   ],
@@ -343,7 +343,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "Am Rheinufer war kein Platz mehr, deshalb sind alle in einen Park gegangen. {Er|Sie} erklärt den Weg ein bisschen durcheinander. Außerdem fehlt noch etwas zu trinken.",
       learnerSituation:
-        "Es ist Samstagnachmittag, und {name} ruft an. Im Hintergrund hörst du Musik: Heute ist das Grillen.",
+        "Es ist Samstagnachmittag, und {name} ruft an. Im Hintergrund hörst du Musik: Heute wird gegrillt.",
       mission:
         "They're at the barbecue and asking about you. Say whether you're coming. If you are, make sure you know where to go.",
       teaser:
@@ -367,7 +367,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "Es kostet 25 Euro mehr als gedacht, weil {er|sie} noch etwas an der Schaltung gemacht hat, ohne dich vorher anzurufen. Wenn du ruhig sagst, dass du das nicht gut findest, kommt {er|sie} dir mit dem Preis entgegen. Heute macht {er|sie} um 18 Uhr zu, und morgen ist die Werkstatt geschlossen.",
       learnerSituation:
-        "Dein Fahrrad ist seit ein paar Tagen in der Werkstatt. Jetzt ruft {name} aus der Werkstatt dich an.",
+        "Dein Fahrrad ist seit ein paar Tagen in der Werkstatt. Jetzt ruft dich {name} aus der Werkstatt an.",
       mission:
         "Your bike is ready, but there's a catch. Find out what was done, say what you think of it, and arrange when you pick it up.",
       teaser: "{name} from the bike shop is calling. The good news first.",
@@ -387,7 +387,7 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} nennt drei Preise: nur den Platten flicken 20 Euro, Platten und Bremsen 55 Euro, alles zusammen mit der Kette 85 Euro. Ohne ein klares Ja von dir fängt {er|sie} nicht an. {Er|Sie} redet schnell, weil Kunden warten.",
       learnerSituation:
-        "Es ist noch nicht klar, was an deinem Fahrrad repariert werden soll. Jetzt ruft {name} aus der Werkstatt dich an und will es genau wissen.",
+        "Es ist noch nicht klar, was an deinem Fahrrad repariert werden soll. Jetzt ruft dich {name} aus der Werkstatt an und will es genau wissen.",
       mission: "Decide what gets repaired and what it may cost, and ask when it will be ready.",
       teaser: "{name} from the bike shop is calling, and needs a clear answer.",
       vocab: [
@@ -407,7 +407,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Späti in Berlin-Neukölln",
       goal: "Muss schnell das Auto wegfahren und will, dass du so lange auf den Laden aufpasst.",
       complication:
-        "{Er|Sie} erklärt alles in Eile: nichts verkaufen, niemanden hinter die Theke lassen, Kunden sollen kurz warten. {Er|Sie} vergisst zu sagen, was du machst, wenn das Telefon klingelt. Wenn du nicht willst, versteht {er|sie} das, fragt aber noch einmal.",
+        "{Er|Sie} erklärt alles in Eile: nichts verkaufen, niemanden hinter die Theke lassen, Kunden sollen kurz warten. {Er|Sie} vergisst zu sagen, was du machen sollst, wenn das Telefon klingelt. Wenn du nicht willst, versteht {er|sie} das, fragt aber noch einmal.",
       learnerSituation:
         "Du bist wieder in deinem Späti. {name} kennt dich inzwischen. Heute wirkt {er|sie} nervös und schaut immer wieder aus dem Fenster.",
       mission:
@@ -497,7 +497,7 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Kaffee im Erdgeschoss",
       mode: "in-person",
       place: "Küche im Erdgeschoss, bei deinem Gegenüber zu Hause",
-      goal: "Will mit dir Kaffee trinken und dich bitten, {ihm|ihr} zu zeigen, wie man die eigene Enkelin per Video anruft.",
+      goal: "Will mit dir Kaffee trinken und dich bitten, {ihm|ihr} zu zeigen, wie man jemanden per Video anruft: {Er|Sie} möchte {seine|ihre} Enkelin sehen.",
       complication:
         "{Er|Sie} versteht die Wörter nicht, die man dafür benutzt: App, Link, Kamera freigeben. {Er|Sie} will alles Schritt für Schritt hören und schreibt mit. Zwischendurch erzählt {er|sie}, wie das Haus früher war.",
       learnerSituation:
@@ -519,7 +519,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Treppenhaus in München-Schwabing",
       goal: "Will, dass dein Fahrrad heute aus dem Hausflur verschwindet.",
       complication:
-        "Im Fahrradkeller ist Platz. Wenn du keinen Schlüssel hast und freundlich bist, leiht {er dir seinen|sie dir ihren}. {Er|Sie} sagt, dass eine Nachbarin gestern fast über das Rad gefallen ist.",
+        "Im Fahrradkeller ist Platz. Wenn du keinen Schlüssel hast und freundlich bist, leiht {er dir seinen|sie dir ihren}. {Er|Sie} sagt, dass eine Nachbarin gestern fast über das Rad gestolpert ist.",
       learnerSituation:
         "Ein paar Tage später kommst du nach Hause. Dein Fahrrad steht im Hausflur, und {name} aus dem Erdgeschoss wartet schon daneben. Deinen Kellerschlüssel hast du immer noch nicht gefunden.",
       mission:
@@ -537,7 +537,7 @@ export const SEQUELS: Record<string, Sequel> = {
 
   wohnungsbesichtigung: {
     done: {
-      title: "Du bist unter den letzten zwei",
+      title: "Du bist unter den letzten beiden",
       mode: "incoming-call",
       place: "Am Telefon",
       goal: "Muss sich zwischen dir und einer anderen Person entscheiden und will wissen, warum {er|sie} dich nehmen soll.",
@@ -585,7 +585,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Hausarztpraxis in Hamburg-Altona",
       goal: "Will wissen, was sich seit dem letzten Besuch verändert hat, und dich noch einmal untersuchen.",
       complication:
-        "{Er|Sie} fragt, ob du dich wirklich ausgeruht hast und was du genommen hast. {Er|Sie} möchte eine Blutprobe nehmen und schreibt dich bis Mittwoch krank. Ab wann du wieder Sport machen darfst, sagt {er|sie} nur, wenn du fragst.",
+        "{Er|Sie} fragt, ob du dich wirklich ausgeruht hast und was du genommen hast. {Er|Sie} möchte dir Blut abnehmen und schreibt dich bis Mittwoch krank. Ab wann du wieder Sport machen darfst, sagt {er|sie} nur, wenn du fragst.",
       learnerSituation:
         "Es ist Montag. Du hustest immer noch und schläfst schlecht. Du sitzt wieder bei {namen} im Sprechzimmer.",
       mission:
@@ -628,7 +628,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Kita in Leipzig, beim Abholen",
       goal: "Will dir erzählen, wie es deinem Sohn inzwischen geht, und dich für das Sommerfest gewinnen.",
       complication:
-        "{Er|Sie} sucht noch Eltern: einen Kuchen backen, eine Stunde am Grill stehen oder am Abend aufräumen. Am liebsten hätte {er|sie} dich beim Aufräumen, denn das will niemand.",
+        "{Er|Sie} sucht noch Eltern, die helfen: einen Kuchen backen, eine Stunde am Grill stehen oder am Abend aufräumen. Am liebsten hätte {er|sie} dich beim Aufräumen, denn das will niemand.",
       learnerSituation:
         "Einige Wochen später holst du deinen Sohn von der Kita ab. {name} kommt mit einer Liste auf dich zu. Am Tag vom Sommerfest hast du nur bis 17 Uhr Zeit.",
       mission:
@@ -865,7 +865,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Ist noch nicht überzeugt und will hören, wie du mit einem schwierigen Fall umgehen würdest.",
       complication:
-        "{Er|Sie} beschreibt einen Fall: Eine Kundin ist verärgert, die Kollegin ist krank, und um 17 Uhr ist Abgabe. {Er|Sie} unterbricht dich mit Rückfragen. Am Ende bietet {er|sie} dir einen Probetag an.",
+        "{Er|Sie} beschreibt einen Fall: Eine Kundin ist verärgert, die Kollegin ist krank, und um 17 Uhr muss alles fertig sein. {Er|Sie} unterbricht dich mit Rückfragen. Am Ende bietet {er|sie} dir einen Probetag an.",
       learnerSituation:
         "Ein paar Tage nach dem Vorstellungsgespräch ruft {name} dich an. Eine Frage ist noch offen.",
       mission:
@@ -874,7 +874,7 @@ export const SEQUELS: Record<string, Sequel> = {
       vocab: [
         ["Prioritäten setzen", "to set priorities"],
         ["jemanden vertreten", "to stand in for somebody"],
-        ["die Abgabe", "deadline, submission"],
+        ["der Abgabetermin", "deadline"],
         ["in so einem Fall", "in a case like that"],
         ["der Probetag", "trial day"],
       ],

@@ -131,10 +131,11 @@ export async function saveOutcome(
   db: D1Database,
   userId: string,
   id: string,
-  { outcome, missed }: { outcome: NonNullable<Appointment["outcome"]>; missed: string },
+  input: { outcome: NonNullable<Appointment["outcome"]>; missed?: string | undefined },
   timezone: string,
 ): Promise<boolean> {
   const before = await loadAppointment(db, userId, id);
+  const { outcome, missed = before.missed } = input;
   const now = new Date().toISOString();
   const moved = () =>
     new HttpError(409, "moved", "This appointment has changed. Reload the page to see when it is.");
