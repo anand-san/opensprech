@@ -4,15 +4,23 @@ import { type ReactNode, useState } from "react";
 import { Badge, Card, Tabs, TabsContent, TabsList, TabsTrigger, Text } from "@/design-system";
 import { type PaidPlanSlug, PLANS, type PlanSlug } from "@/shared/plans.ts";
 
+const SOON = [
+  "More live calls with natural voices",
+  ...PLANS.plus.features.filter((feature) => !feature.includes("minutes")),
+];
+
 /**
  * Free and Plus side by side. Plus comes by the month or the year: one plan,
  * two ways to pay. `action` renders each card's button.
  */
 export function PlanCards({
   current,
+  soon = false,
   action,
 }: {
   current?: PlanSlug | undefined;
+  /** Plus can't be bought yet: no price, and nothing we might not keep. */
+  soon?: boolean;
   action: (plan: PlanSlug) => ReactNode;
 }) {
   const [paid, setPaid] = useState<PaidPlanSlug>(current === "year" ? "year" : "plus");
@@ -31,22 +39,36 @@ export function PlanCards({
           yours={current === "plus" || current === "year"}
           text={PLANS.plus.description}
         />
-        <Tabs value={paid} onValueChange={(value) => setPaid(value as PaidPlanSlug)}>
-          <TabsList aria-label="How to pay" className="w-full sm:w-72">
-            <TabsTrigger value="plus">Monthly</TabsTrigger>
-            <TabsTrigger value="year">Yearly</TabsTrigger>
-          </TabsList>
-          <TabsContent value={paid} tabIndex={-1} className="flex flex-col gap-1">
-            <Price price={plan.price} period={plan.period} />
-            <Text variant="subhead">
-              {paid === "year"
-                ? "That's €5.75 a month, 42% less than paying monthly."
-                : "Cancel any time. It runs until the end of the month you paid for."}
+        {soon ? (
+          <>
+            <Text as="p" variant="title-1">
+              Opens soon
             </Text>
-          </TabsContent>
-        </Tabs>
-        <Features list={PLANS.plus.features} />
-        <div className="mt-auto">{action(paid)}</div>
+            <Features list={SOON} />
+            <Text variant="headline" className="mt-auto">
+              Everything on the free plan works today.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Tabs value={paid} onValueChange={(value) => setPaid(value as PaidPlanSlug)}>
+              <TabsList aria-label="How to pay" className="w-full sm:w-72">
+                <TabsTrigger value="plus">Monthly</TabsTrigger>
+                <TabsTrigger value="year">Yearly</TabsTrigger>
+              </TabsList>
+              <TabsContent value={paid} tabIndex={-1} className="flex flex-col gap-1">
+                <Price price={plan.price} period={plan.period} />
+                <Text variant="subhead">
+                  {paid === "year"
+                    ? "That's €5.75 a month, 42% less than paying monthly."
+                    : "Cancel any time. It runs until the end of the month you paid for."}
+                </Text>
+              </TabsContent>
+            </Tabs>
+            <Features list={PLANS.plus.features} />
+            <div className="mt-auto">{action(paid)}</div>
+          </>
+        )}
       </Card>
     </div>
   );

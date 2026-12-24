@@ -24,13 +24,20 @@ import type { Pace, SceneCard, StartTalkInput } from "@/shared/api.ts";
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { LevelBadge, MODE_NAMES } from "../components/bits.tsx";
 import { api, isLimit, messageOf } from "../lib/api.ts";
+import { authClient } from "../lib/auth.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
+import { enter, sessionNow } from "./guest.ts";
 
 /** Starts a conversation and goes there. `blind`: without saying who or what about. */
 export function useStartTalk({ blind = false }: { blind?: boolean } = {}) {
   const navigate = useNavigate();
+  const known = authClient.useSession();
   return useMutation({
-    mutationFn: (input: StartTalkInput) => api.startTalk(input),
+    mutationFn: async (input: StartTalkInput) => {
+      // From the front page, before anybody has signed in
+      if (!(await sessionNow(known))) await enter();
+      return api.startTalk(input);
+    },
     onSuccess: (talk) => {
       queryClient.setQueryData(talkQuery(talk.id).queryKey, talk);
       practised();

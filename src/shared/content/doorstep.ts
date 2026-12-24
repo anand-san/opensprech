@@ -51,7 +51,42 @@ export const DOORSTEP: {
       seed: 53,
     },
   },
+  {
+    sceneId: "hausarzt-neuer-termin",
+    level: "A2",
+    title: "Ein Termin beim Hausarzt",
+    text: "You need a doctor this week. They're hardly taking anyone new.",
+    person: {
+      name: "Jana Kowalski",
+      role: "Mitarbeiterin an der Anmeldung der Hausarztpraxis",
+      gender: "female",
+      age: 31,
+      mood: "gestresst",
+      seed: 24,
+    },
+  },
+  {
+    sceneId: "buergeramt-anmeldung",
+    level: "B1",
+    title: "Anmeldung im Bürgeramt",
+    text: "You've waited weeks for this appointment, and two dates don't match.",
+    person: {
+      name: "Thomas Albrecht",
+      role: "Sachbearbeiter im Bürgeramt",
+      gender: "male",
+      age: 60,
+      mood: "müde",
+      seed: 67,
+    },
+  },
 ];
+
+/** The person who waits in a scene on the front page. */
+export function doorOf(sceneId: string) {
+  const door = DOORSTEP.find((d) => d.sceneId === sceneId);
+  if (!door) throw new Error(`Nobody waits in ${sceneId}`);
+  return door;
+}
 
 /** Until somebody says which exam they're taking. */
 export const EXAM_OF_LEVEL: Record<Level, ExamId> = {

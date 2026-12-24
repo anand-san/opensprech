@@ -66,7 +66,7 @@ export function useRecorder(onDone: (wav: Blob) => void) {
       setState("idle");
       setProblem(
         error instanceof MicError && error.problem === "denied"
-          ? "The microphone is blocked. Allow it in the browser's address bar."
+          ? "The microphone is blocked. Allow it in your browser's settings."
           : "No microphone that this browser can use.",
       );
     }
