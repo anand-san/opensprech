@@ -1366,7 +1366,7 @@
     },
     "goal": "Will deine Bestellung schnell abarbeiten, weil hinter dir eine lange Schlange steht.",
     "complication": "Die Franzbrötchen sind schon ausverkauft. Es kommen schnelle Rückfragen: was du stattdessen willst, ob es noch etwas sein darf. Ein Brötchen kostet 60 Cent, süße Teilchen etwa zwei Euro. Und Kartenzahlung geht erst ab 5 Euro.",
-    "stock": "Brötchen, Brot, Brezeln, Croissants, Rosinenschnecken und Apfelkuchen, dazu Kaffee zum Mitnehmen für zwei Euro fünfzig.",
+    "stock": "Brötchen für fünfzig Cent, Brezeln für einen Euro, Croissants und Rosinenschnecken für zwei Euro, Apfelkuchen für drei Euro und Brot für vier Euro. Dazu Kaffee zum Mitnehmen für zwei Euro fünfzig, mit oder ohne Milch, und Papiertüten umsonst.",
     "learnerSituation": "Es ist kurz vor 8 Uhr. Du bist dran und willst zwei Brötchen und ein Franzbrötchen kaufen. Du hast nur deine Karte dabei, kein Bargeld.",
     "mission": "Buy your breakfast. If something is sold out, choose something else, and find a way to pay.",
     "keyVocab": [
@@ -1402,7 +1402,7 @@
     },
     "goal": "Will deine Bestellung aufnehmen und wissen, ob du Milch und Zucker zum Kaffee möchtest.",
     "complication": "Der Käsekuchen ist leider aus. Es gibt noch Apfelkuchen und Schokoladenkuchen. Bezahlt wird erst, wenn du nach der Rechnung fragst. Dann kommt die Frage, ob du bar oder mit Karte zahlst.",
-    "stock": "Kaffee, Cappuccino, Tee, heiße Schokolade, Wasser und Apfelsaft. Dazu Apfelkuchen, Schokoladenkuchen und Croissants. Ein Kaffee kostet drei Euro, ein Stück Kuchen vier Euro, ein Croissant zwei Euro fünfzig.",
+    "stock": "Kaffee, Cappuccino, Tee, heiße Schokolade, Wasser und Apfelsaft. Dazu Apfelkuchen, Schokoladenkuchen und Croissants. Milch und Zucker gibt es dazu. Ein Kaffee kostet drei Euro, ein Stück Kuchen vier Euro, ein Croissant zwei Euro fünfzig.",
     "learnerSituation": "Du sitzt im Café und hast Lust auf einen Kaffee und ein Stück Käsekuchen.",
     "mission": "Order a coffee and a piece of cake, and pay at the end.",
     "keyVocab": ["der Kaffee", "der Kuchen", "das Stück", "bar", "die Rechnung"],
