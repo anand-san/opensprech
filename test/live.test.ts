@@ -348,11 +348,24 @@ describe("what Vapi is asked for", () => {
     const wait = (said: string, pace: "patient" | "real" = options.pace) =>
       rules(2, pace)!.find((r) => r.type === "customer" && new RegExp(r.regex!, "i").test(said))
         ?.timeoutSeconds;
-    for (const said of ["Ja.", "Nein, danke.", "Wie bitte?", "Danke sehr.", "Was kostet das?"]) {
+    for (const said of [
+      "Ja.",
+      "Nein, danke.",
+      "Wie bitte?",
+      "Danke sehr.",
+      "Ich verstehe.",
+      "Was kostet das?",
+    ]) {
       expect(wait(said), said).toBe(0.3);
     }
     for (const said of ["Ich möchte.", "Ja, weil", "Ich brauche einen", "Hier ist.", "Äh."]) {
       expect(wait(said), said).toBe(3);
+    }
+    for (const said of ["Ich.", "Ja, ich", "Wohne allein. Ich arbeite.", "Und ich suche"]) {
+      expect(wait(said), said).toBe(2.7);
+    }
+    for (const said of ["Das weiß ich.", "Kann ich bezahlen", "Das mache ich."]) {
+      expect(wait(said), said).toBeUndefined();
     }
     for (const said of ["Ich habe am Montag Zeit.", "Meine Heizung ist kalt.", "Und Sie."]) {
       expect(wait(said), said).toBeUndefined();
@@ -362,6 +375,8 @@ describe("what Vapi is asked for", () => {
     expect(wait("Was kostet das?", "patient")).toBe(0.3);
     // Somebody who says themselves when they're done
     expect(rules(4)).toBeUndefined();
+    // Vapi refuses the whole call if RE2 can't read one of them
+    expect(JSON.stringify(rules(2))).not.toMatch(/\(\?[=!<]|\\\\[1-9]/);
   });
 
   it("doesn't filter quiet words out as noise", () => {

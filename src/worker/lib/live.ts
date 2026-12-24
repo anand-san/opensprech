@@ -64,12 +64,16 @@ export function recentTurns(turns: CallOptions["turns"]) {
  * How long a pause may last, by what was said before it. The first that fits counts:
  * a question gets its answer at once, "ich möchte …" gets time. After "Ja." a
  * beginner is often still looking for the rest ("Ja. … Ein Kaffee, bitte.").
+ * Vapi reads these with RE2: with a lookahead or a backreference, no call starts at all.
  */
 const QUESTION = "\\?\\s*$";
 const SHORT =
-  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte)[\\s,.!?]*)+$";
+  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte|(ich )?verstehe|ich danke)[\\s,.!?]*)+$";
 const UNFINISHED =
   "(^|\\s)(und|oder|aber|weil|dass|denn|wenn|ob|also|äh|ähm|hm|für|von|im|am|in|zur|zum|beim|ohne|dem|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|kein|keine|keinen|sehr|(ich|wir) (möchten?|haben?|hab|bin|sind|will|wollen|kann|können|muss|müssen|brauchen?|war|waren)|(aber|weil|dass|wenn|ob) (ich|wir|er|sie|es|du|das)|und (ich|wir|er|es|das)|es gibt|hier (ist|spricht)|heiße|name ist)[\\s.,…]*$";
+/** Only a subject, or a subject and its verb: "Ich arbeite … in einem Hotel." Beginners search most right there. */
+const BEGUN =
+  "((^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann)[ ,]+)*(ich|wir)|(^|[\\s.,!?…])ich [a-zäöüß]+e)[\\s.,…]*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
@@ -141,6 +145,12 @@ export function assistantFor(options: CallOptions): Assistant {
             regex: UNFINISHED,
             regexOptions: anyCase,
             timeoutSeconds: between(1.5, patience + 1, 5),
+          },
+          {
+            type: "customer",
+            regex: BEGUN,
+            regexOptions: anyCase,
+            timeoutSeconds: between(1.5, patience + 0.7, 5),
           },
           // Numbers come in pieces: "0176 … 555 … 0123"
           {
