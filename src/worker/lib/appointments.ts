@@ -1,5 +1,6 @@
 /** The real conversation behind a rehearsal: when it is, and what belongs to it. */
 import type { Appointment, ComingUp, SceneMode } from "@/shared/api.ts";
+import { momentOf } from "@/shared/calendar.ts";
 
 import { calendarPath } from "./calendar.ts";
 import { HttpError } from "./errors.ts";
@@ -29,22 +30,10 @@ const LASTS = 2 * 3600_000;
 /** Longer after that, nobody is asked any more. */
 const ASKED_DAYS = 14;
 
-const localTime = (timezone: string, at: Date) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone: timezone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(at);
-
 export function isOver({ day, time }: When, timezone: string, now = new Date()): boolean {
   if (!day) return false;
-  if (day < localDay(timezone, now)) return true;
-  const before = new Date(now.getTime() - LASTS);
-  return (
-    time !== null &&
-    `${day} ${time}` <= `${localDay(timezone, before)} ${localTime(timezone, before)}`
-  );
+  if (!time) return day < localDay(timezone, now);
+  return now.getTime() >= momentOf(day, time, timezone).getTime() + LASTS;
 }
 
 /** A time needs a day, and a day has to be still to come. */
@@ -143,15 +132,33 @@ export async function saveOutcome(
   userId: string,
   id: string,
   { outcome, missed }: { outcome: NonNullable<Appointment["outcome"]>; missed: string },
+  timezone: string,
 ): Promise<boolean> {
   const before = await loadAppointment(db, userId, id);
   const now = new Date().toISOString();
-  await db
-    .prepare(
-      "UPDATE appointment SET outcome = ?, missed = ?, answered_at = COALESCE(answered_at, ?) WHERE id = ? AND user_id = ?",
-    )
-    .bind(outcome, missed, now, id, userId)
-    .run();
+  const moved = () =>
+    new HttpError(409, "moved", "This appointment has changed. Reload the page to see when it is.");
+  // Another tab has moved it, or taken the date away
+  if (!before.day || before.day > localDay(timezone)) throw moved();
+  const [saved] = await db.batch([
+    db
+      .prepare(
+        `UPDATE appointment SET outcome = ?, missed = ?, answered_at = COALESCE(answered_at, ?)
+         WHERE id = ? AND user_id = ? AND updated_at = ?`,
+      )
+      .bind(outcome, missed, now, id, userId, before.updated_at),
+    // An earlier rehearsal was about something else
+    ...(missed && missed !== before.missed
+      ? [
+          db
+            .prepare(
+              "UPDATE appointment SET after_id = NULL WHERE after_id = ? AND user_id = ? AND changes() = 1",
+            )
+            .bind(id, userId),
+        ]
+      : []),
+  ]);
+  if (!saved!.meta.changes) throw moved();
   return before.outcome !== outcome;
 }
 
@@ -218,7 +225,9 @@ export async function setWhen(db: D1Database, talk: TalkRow, { day, time }: When
     )
     .bind(day, time, now, talk.appointment_id, talk.user_id)
     .run();
-  return appointmentOf(db, talk);
+  const saved = await appointmentOf(db, talk);
+  if (!saved) throw new HttpError(404, "not_found", "This appointment isn't here any more.");
+  return saved;
 }
 
 /**

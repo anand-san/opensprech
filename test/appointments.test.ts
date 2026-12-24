@@ -2,9 +2,10 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Appointment, Progress, Talk, Today } from "@/shared/api.ts";
-import { isOver } from "@/worker/lib/appointments.ts";
+import { isOver, setWhen } from "@/worker/lib/appointments.ts";
 import { moveLearner } from "@/worker/lib/guests.ts";
 import { addDays, localDay } from "@/worker/lib/learner.ts";
+import { loadTalk } from "@/worker/lib/talks.ts";
 
 import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
@@ -118,6 +119,9 @@ describe("when an appointment is over", () => {
     expect(over("2026-12-30", "10:30", "2026-12-30T11:29:00Z")).toBe(false);
     expect(over("2026-12-30", "10:30", "2026-12-30T11:30:00Z")).toBe(true);
     expect(over("2026-12-30", "23:30", "2026-12-30T22:45:00Z")).toBe(false);
+    // Not at midnight either
+    expect(over("2026-12-30", "23:30", "2026-12-30T23:05:00Z")).toBe(false);
+    expect(over("2026-12-30", "23:30", "2026-12-31T00:30:00Z")).toBe(true);
     expect(isOver({ day: null, time: null }, "Europe/Berlin")).toBe(false);
   });
 
@@ -408,5 +412,39 @@ describe("how it went", () => {
     await answer(headers, id, { outcome: "german", missed });
     expect((await start(other.headers, nothing)).status).toBe(404);
     expect((await today(other.headers)).allowance.talk.used).toBe(0);
+  });
+
+  it("keeps something new they didn't get, after an earlier one was rehearsed", async () => {
+    const { headers, id, talk } = await over();
+    await answer(headers, id, { outcome: "partly", missed });
+    await rehearsed(headers, { kind: "missed", appointmentId: id });
+    expect((await today(headers)).appointments).toEqual([]);
+    const other = "And something about a Kündigungsfrist";
+    await answer(headers, id, { outcome: "partly", missed: other });
+    expect((await today(headers)).appointments).toMatchObject([{ id, missed: other }]);
+    const review = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(review.appointment?.missed).toBe(other);
+  });
+
+  it("isn't written down for one that was moved in another tab", async () => {
+    const { headers, id, talk } = await over();
+    for (const day of [inDays(7), null]) {
+      await put(headers, { talkId: talk.id, day });
+      expect((await answer(headers, id, { outcome: "german", missed })).status).toBe(409);
+      const { appointment } = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+      expect(appointment).toMatchObject({ day, over: false, outcome: null, missed: "" });
+    }
+    expect(await progress(headers)).toEqual({ total: 0, german: 0 });
+  });
+
+  it("says so when it was deleted in another tab", async () => {
+    const { user, headers, id, talk } = await over();
+    const row = await loadTalk(env.DB, user.id, talk.id);
+    await remove(headers, talk.id);
+    expect((await answer(headers, id, { outcome: "german" })).status).toBe(404);
+    // The other tab had already looked the rehearsal up
+    await expect(setWhen(env.DB, row, { day: inDays(2), time: null })).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

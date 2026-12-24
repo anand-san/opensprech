@@ -23,6 +23,8 @@ import {
   ListItem,
   ListSection,
   Text,
+  cn,
+  focusRing,
 } from "@/design-system";
 import type { Appointment, ComingUp, Today } from "@/shared/api.ts";
 import { appointmentEvent } from "@/shared/calendar.ts";
@@ -61,7 +63,9 @@ export function WhenFields({
           value={value.day ? `${value.day}T00:00:00.000Z` : ""}
           minDate={new Date()}
           placeholder="Pick a day"
-          onChange={(date) => onChange({ ...value, day: date ? date.slice(0, 10) : null })}
+          onChange={(date) =>
+            onChange(date ? { ...value, day: date.slice(0, 10) } : { day: null, time: null })
+          }
         />
       </Field>
       <Field label="Time" id="when-time">
@@ -326,24 +330,34 @@ export function Later({ today }: { today: Today }) {
         {later.map((appointment) => {
           const { id, day, title, sheetId, talk, talkId } = appointment;
           const far = daysBetween(today.day, day) > 1;
+          const to = sheetId ? `/app/talk/${sheetId}` : talk === "over" ? null : `/talk/${talkId}`;
           return (
             <ListItem
               key={id}
-              asChild
               leading={<DateLeaf day={day} className="size-9! rounded-xs" />}
-              title={<span lang="de">{title}</span>}
+              title={
+                // Without a link nothing was said in it, so there's no page to open
+                to ? (
+                  <Link to={to} lang="de" className={cn("block rounded-xs", focusRing)}>
+                    {title}
+                  </Link>
+                ) : (
+                  <span lang="de">{title}</span>
+                )
+              }
               description={`${whenText(today.day, appointment)}${far ? `, ${inDays(today.day, day)}` : ""}`}
-              chevron
-            >
-              {sheetId ? (
-                <Link to={`/app/talk/${sheetId}`} />
-              ) : talk === "over" ? (
-                // Nothing was said in it, so there's no page to open. The date is still theirs to change
-                <button type="button" onClick={() => setChanging(appointment)} />
-              ) : (
-                <Link to={`/talk/${talkId}`} />
-              )}
-            </ListItem>
+              trailing={
+                <Button
+                  variant="plain"
+                  tone="neutral"
+                  icon
+                  aria-label={`Change the date: ${title}`}
+                  onClick={() => setChanging(appointment)}
+                >
+                  <Pencil />
+                </Button>
+              }
+            />
           );
         })}
       </List>

@@ -1,7 +1,7 @@
 /** After the real conversation: how it went, and what comes of what they didn't understand there. */
 import { useMutation } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { Alert, AlertDescription, Button, Card, Field, Text, Textarea } from "@/design-system";
@@ -48,6 +48,21 @@ function useSave({ appointment }: Asked, onSaved?: () => void) {
       onSaved?.();
     },
   });
+}
+
+/** A second tap changes nothing, unless the first one failed. */
+function useOnce() {
+  const busy = useRef(false);
+  return async (run: () => Promise<unknown>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await run();
+    } catch {
+      // The mutations themselves show what went wrong
+      busy.current = false;
+    }
+  };
 }
 
 /**
@@ -117,6 +132,7 @@ function AndWhatNot({
   const [missed, setMissed] = useState(asked.appointment.missed);
   const start = useStartTalk();
   const save = useSave(asked);
+  const once = useOnce();
   const room = hasRoom(asked.today);
   const text = missed.trim();
   return (
@@ -131,15 +147,13 @@ function AndWhatNot({
       )}
       <form
         className="flex flex-col gap-4"
-        onSubmit={async (event) => {
+        onSubmit={(event) => {
           event.preventDefault();
-          try {
+          void once(async () => {
             await save.mutateAsync({ outcome, missed: text });
             if (!room) return onDone();
             await start.mutateAsync({ kind: "missed", appointmentId: asked.appointment.id });
-          } catch {
-            // Both say below what went wrong
-          }
+          });
         }}
       >
         <Field
@@ -172,11 +186,15 @@ function AndWhatNot({
           <Button
             variant="plain"
             tone="neutral"
+            disabled={save.isPending || start.isPending}
             onClick={() =>
-              // What they wrote down before isn't true any more
-              asked.appointment.missed || save.isSuccess
-                ? save.mutate({ outcome, missed: "" }, { onSuccess: onDone })
-                : onDone()
+              void once(async () => {
+                // What they wrote down before isn't true any more
+                if (asked.appointment.missed || save.isSuccess) {
+                  await save.mutateAsync({ outcome, missed: "" });
+                }
+                onDone();
+              })
             }
           >
             I got everything
@@ -194,6 +212,7 @@ export function StillOpen(asked: Asked) {
   const { today, appointment } = asked;
   const start = useStartTalk();
   const save = useSave(asked);
+  const once = useOnce();
   if (!appointment.outcome || !appointment.missed) return null;
   const { id, outcome, missed } = appointment;
   return (
@@ -204,7 +223,10 @@ export function StillOpen(asked: Asked) {
           <Button
             variant="tinted"
             loading={start.isPending}
-            onClick={() => start.mutate({ kind: "missed", appointmentId: id })}
+            disabled={save.isPending}
+            onClick={() =>
+              void once(() => start.mutateAsync({ kind: "missed", appointmentId: id }))
+            }
           >
             <RotateCcw />
             Rehearse that
@@ -219,6 +241,7 @@ export function StillOpen(asked: Asked) {
         <Button
           variant="plain"
           tone="neutral"
+          disabled={start.isPending}
           loading={save.isPending}
           onClick={() => save.mutate({ outcome, missed: "" })}
         >

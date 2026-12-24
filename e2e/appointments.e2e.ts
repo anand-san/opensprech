@@ -75,7 +75,17 @@ test("a rehearsal with a date", async ({ page }) => {
     .fill("I have to call my insurance because of water damage in the kitchen.");
   await page.getByRole("tab", { name: "On the phone" }).click();
   await expect(page.getByLabel("Time")).toBeDisabled();
-  await page.getByLabel("When is it?").click();
+  // Today can be picked. Tapped again it's gone, and the time with it
+  const pick = page.getByLabel("When is it?");
+  const cell = page.locator('[role="gridcell"][data-today="true"]');
+  await pick.click();
+  await cell.click();
+  await page.getByLabel("Time").fill("23:45");
+  await pick.click();
+  await cell.click();
+  await expect(page.getByLabel("Time")).toBeDisabled();
+  await expect(page.getByLabel("Time")).toHaveValue("");
+  await pick.click();
   const tomorrow = new Date(`${day(1)}T12:00:00`);
   if (tomorrow.getDate() === 1) {
     await page.getByRole("button", { name: /next month/i }).click();
@@ -150,6 +160,10 @@ test("a rehearsal with a date", async ({ page }) => {
   await expect(lead).toHaveCount(0);
   await expect(page.getByText(/, 9:05, in 6 days/)).toBeVisible();
   await screenshot(page, "today-later");
+  await page.getByRole("button", { name: /^Change the date/ }).click();
+  await page.getByLabel("Time").fill("11:15");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/, 11:15, in 6 days/)).toBeVisible();
 
   await call(page, "PUT", "/appointments", { talkId: id, day: null });
   await page.reload();
@@ -203,8 +217,17 @@ test("how the real one went", async ({ page }) => {
     .getByLabel("What did they say that you didn't get?")
     .fill("Something about Selbstbeteiligung, and 300 euros");
   await screenshot(page, "what-did-they-say");
-  await went.getByRole("button", { name: "Rehearse that" }).click();
+  let started = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/api/talks")) started += 1;
+  });
+  // Tapped twice, it's still one conversation
+  await went.getByRole("button", { name: "Rehearse that" }).evaluate((button: HTMLElement) => {
+    button.click();
+    button.click();
+  });
   await expect(page).toHaveURL(/\/talk\//);
+  expect(started).toBe(1);
   expect(page.url()).not.toContain(id);
 
   // Not said a word yet, so it still waits
