@@ -15,6 +15,7 @@ import {
 import { TOPIC_IDS } from "@/shared/content/topics.ts";
 import { genderOf, wordKey } from "@/shared/german/text.ts";
 import { seeded } from "@/shared/random.ts";
+import { likelyWords } from "@/worker/lib/likely-words.ts";
 import { inSeason, SCENES } from "@/worker/lib/scenes.ts";
 import { chooseScene } from "@/worker/routes/learner.ts";
 
@@ -108,6 +109,29 @@ describe("scenes", () => {
       expect(now.includes("einladung-zum-grillen"), day).toBe(barbecue);
       expect(now).not.toContain("silvester-einladung");
     }
+  });
+});
+
+describe("words to listen for", () => {
+  it("has some for every scene, and none that turn a sentence around", () => {
+    for (const scene of SCENES) {
+      const words = likelyWords(scene, { name: "Katrin Neumann" });
+      expect(words.length, scene.id).toBeGreaterThan(14);
+      expect(words.length, scene.id).toBeLessThanOrEqual(40);
+      expect(words[0]).toBe("Katrin Neumann");
+      expect(words.filter((word) => word.length > 30 || /\bkein/i.test(word))).toEqual([]);
+    }
+    const bakery = SCENES.find((s) => s.id === "baeckerei-morgens")!;
+    const heard = likelyWords(bakery, { name: "Murat Demir" });
+    expect(heard).toEqual(expect.arrayContaining(["Ciabatta", "Franzbrötchen", "Kartenzahlung"]));
+  });
+
+  it("go on with the story", () => {
+    const heating = SCENES.find((s) => s.id === "hausverwaltung-heizung-kalt")!;
+    const next = { ...heating, id: "next", keyVocab: ["die Schraube"], after: heating.id };
+    expect(likelyWords(next, { name: "Katrin Neumann" })).toEqual(
+      expect.arrayContaining(["Schraube", "Thermostat"]),
+    );
   });
 });
 
