@@ -30,6 +30,11 @@ export const GUIDE_LINKS = [
     label: "Calling in sick",
     title: "How to call in sick in German, by phone or message",
   },
+  {
+    slug: "job-interview",
+    label: "A job interview",
+    title: "Job interview in German: questions and answers",
+  },
 ] as const;
 
 export type GuideSlug = (typeof GUIDE_LINKS)[number]["slug"];

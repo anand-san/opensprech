@@ -581,7 +581,7 @@ export const GUIDES: Guide[] = [
           ),
           say(
             "Das möchte ich lieber für mich behalten. Aber ich sage Bescheid, sobald ich weiß, wie lange ich ausfalle.",
-            "I'd rather keep that to myself. But I'll get in touch as soon as I know more.",
+            "I'd rather keep that to myself. But I'll let you know as soon as I know how long I'll be away.",
           ),
           hear(
             "Denken Sie bitte an die Krankschreibung. Wir brauchen sie ab dem ersten Tag.",
@@ -647,6 +647,133 @@ export const GUIDES: Guide[] = [
       motif: "briefcase",
       action: "Practise this call",
       text: "You have a fever, and there's a report due tomorrow. Your team lead wants to know who can finish it.",
+    },
+  },
+  {
+    slug: "job-interview",
+    description:
+      "The questions that come up in nearly every job interview in Germany, answers you can make your own, and what to say when you don't understand.",
+    intro:
+      "The questions are nearly the same everywhere, so you can prepare for them. Put your own job and your own numbers into these answers, and say them out loud until they sound like you.",
+    parts: [
+      {
+        title: "The first minutes",
+        lines: [
+          hear("Haben Sie gut zu uns gefunden?", "Did you find us all right?"),
+          say("Ja, danke. Das war ganz einfach.", "Yes, thank you. It was easy."),
+          hear("Erzählen Sie doch mal etwas über sich.", "Tell me a bit about yourself."),
+          say(
+            "Gern. Ich bin gelernte Elektrikerin und arbeite seit drei Jahren im Kundendienst.",
+            "Sure. I'm a trained electrician and have worked in customer service for three years.",
+            "A man says „gelernter Elektriker“.",
+          ),
+        ],
+      },
+      {
+        title: "Why you, and why them",
+        lines: [
+          hear("Warum möchten Sie zu uns?", "Why do you want to join us?"),
+          say(
+            "Ich suche eine neue Aufgabe, und an dieser Stelle reizt mich der direkte Kontakt mit Kunden.",
+            "I'm looking for something new, and what appeals to me about this job is the direct contact with customers.",
+          ),
+          hear("Was sind Ihre Stärken?", "What are your strengths?"),
+          say(
+            "Ich arbeite sorgfältig und bleibe ruhig, auch wenn es stressig wird.",
+            "I work carefully and stay calm, even when things get stressful.",
+          ),
+          hear("Und woran arbeiten Sie noch?", "And what are you still working on?"),
+          say(
+            "Am Telefon spreche ich noch nicht so sicher Deutsch. Deshalb übe ich das jede Woche.",
+            "I'm not that confident on the phone in German yet. That's why I practise it every week.",
+            "Something true, and what you do about it.",
+          ),
+          hear(
+            "In Ihrem Lebenslauf sehe ich eine Lücke von sechs Monaten.",
+            "I see a gap of six months in your CV.",
+          ),
+          say(
+            "In der Zeit bin ich nach Deutschland gezogen und habe einen Deutschkurs gemacht.",
+            "During that time I moved to Germany and took a German course.",
+          ),
+        ],
+      },
+      {
+        title: "Money and dates",
+        lines: [
+          hear("Welche Gehaltsvorstellung haben Sie?", "What salary do you have in mind?"),
+          say(
+            "Ich stelle mir 42.000 Euro brutto im Jahr vor.",
+            "I have 42,000 euros a year before tax in mind.",
+            "Say: zweiundvierzigtausend. They usually mean the whole year, before tax.",
+          ),
+          hear("Ab wann könnten Sie bei uns anfangen?", "When could you start?"),
+          say(
+            "Ich habe drei Monate Kündigungsfrist, also ab dem ersten April.",
+            "I have three months' notice, so from the first of April.",
+          ),
+        ],
+      },
+      {
+        title: "When you need a moment",
+        lines: [
+          say(
+            "Könnten Sie die Frage bitte noch einmal stellen? Ich möchte sie richtig verstehen.",
+            "Could you ask that question again, please? I want to understand it properly.",
+          ),
+          say("Darf ich kurz überlegen?", "May I think for a moment?"),
+          say(
+            "Das Wort kenne ich leider nicht. Meinen Sie …?",
+            "I'm afraid I don't know that word. Do you mean …?",
+          ),
+        ],
+      },
+      {
+        title: "Your questions",
+        text: "There's always a moment for them. Bring two.",
+        lines: [
+          hear("Haben Sie noch Fragen an uns?", "Do you have any questions for us?"),
+          say(
+            "Wie sieht bei Ihnen ein typischer Arbeitstag aus?",
+            "What does a typical working day look like here?",
+          ),
+          say("Mit wem würde ich zusammenarbeiten?", "Who would I be working with?"),
+          say("Bis wann kann ich mit einer Antwort rechnen?", "When can I expect an answer?"),
+          say(
+            "Vielen Dank für das Gespräch. Ich freue mich auf Ihre Rückmeldung.",
+            "Thank you for the interview. I look forward to hearing from you.",
+          ),
+        ],
+      },
+    ],
+    slips: [
+      {
+        wrong: "Ich bin ein Elektriker.",
+        right: "Ich bin Elektriker.",
+        why: "No article before a job.",
+      },
+      {
+        wrong: "Ich habe seit drei Jahren hier gearbeitet.",
+        right: "Ich arbeite seit drei Jahren hier.",
+        why: "It's still going on, so German uses the present.",
+      },
+      {
+        wrong: "Ich möchte Teamleiterin bekommen.",
+        right: "Ich möchte Teamleiterin werden.",
+        why: "„Bekommen“ means to get.",
+      },
+    ],
+    goodToKnow: [
+      "Say „Sie“, also if the job advert says „du“, unless they offer it: „Wollen wir uns duzen?“",
+      "A question about pregnancy or whether you want children isn't allowed. You don't have to answer it truthfully.",
+      "Did they invite you? Then the company usually pays for the journey, unless it said beforehand that it won't. Ask before you book: „Übernehmen Sie die Fahrtkosten?“",
+      "Short sentences are easier to follow than long ones, for them and for you. Being understood matters more than getting every ending right.",
+    ],
+    practice: {
+      start: { sceneId: "vorstellungsgespraech" },
+      motif: "briefcase",
+      action: "Practise this interview",
+      text: "They ask about the gap in your CV and your salary, and they want to hear your questions too.",
     },
   },
 ];
