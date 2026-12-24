@@ -204,7 +204,7 @@
       "moods": ["ernst", "gestresst"]
     },
     "goal": "Will wissen, wie lange du ausfällst und wer deine Aufgaben übernimmt.",
-    "complication": "Nach den Genesungswünschen geht es um den Bericht, der morgen beim Kunden sein muss. Kannst du die Datei noch schicken oder jemandem aus dem Team erklären, wo sie liegt? Warst du schon beim Arzt? In der Firma ist ab dem ersten Tag eine Krankschreibung nötig.",
+    "complication": "Nach den Genesungswünschen geht es um den Bericht, der morgen beim Kunden sein muss. Kannst du die Datei noch schicken oder jemandem aus dem Team erklären, wo sie liegt? Gehst du heute zum Arzt? In der Firma braucht man ab dem ersten Tag eine Krankschreibung. Sie wird elektronisch abgerufen, du sollst nur Bescheid geben, wie lange sie gilt. Nach der Krankheit selbst wird nie gefragt, das darf man in Deutschland nicht.",
     "learnerSituation": "Es ist 8:15 Uhr, du hast 38,5 Grad Fieber. Du rufst deine Teamleitung an, um dich krankzumelden.",
     "mission": "Call your team lead before 9:00. You woke up with a fever and won't come in today, probably not tomorrow either. You'll see a doctor this morning. Tomorrow's client report is 80% done; offer to tell your colleague Jonas where the file is.",
     "keyVocab": ["die Krankmeldung", "das Fieber", "die Abgabe", "die Datei", "vertreten"],
@@ -268,7 +268,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Schätzt dich, will aber das Budget nicht überziehen und fragt nach konkreten Gründen.",
-    "complication": "In diesem Jahr sind höchstens drei Prozent drin. Wenn du gut argumentierst, gibt es Alternativen: eine Weiterbildung, mehr Urlaub oder eine schriftliche Zusage für das nächste Jahr.",
+    "complication": "In diesem Jahr sind höchstens drei Prozent drin. Wie du auf acht Prozent kommst, musst du begründen. Erst wenn du zwei konkrete Gründe genannt hast, gibt es dazu eine Alternative: eine Weiterbildung, zwei Tage mehr Urlaub oder eine schriftliche Zusage für das nächste Jahr.",
     "learnerSituation": "Du arbeitest seit zwei Jahren in der Firma und hast ein wichtiges Projekt erfolgreich abgeschlossen. Heute ist dein Gehaltsgespräch.",
     "mission": "Ask for eight percent. Give two concrete reasons. If you don't get it, negotiate something else and get it in writing.",
     "keyVocab": [
@@ -462,7 +462,7 @@
     "category": "Behörden & Bank",
     "mode": "incoming-call",
     "title": "Die Krankenkasse ruft an",
-    "summary": "Your new health insurer calls: they still need a photo for your card and proof of your previous insurance.",
+    "summary": "Your new health insurer calls: they still need a photo for your card and want to know how you were insured before.",
     "place": "Am Telefon – Servicecenter deiner Krankenkasse",
     "register": "Sie",
     "character": {
@@ -472,7 +472,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Will deine Mitgliedschaft abschließen und braucht dafür noch Informationen und Unterlagen.",
-    "complication": "Für die Gesundheitskarte fehlt ein Passfoto – hochladen in der App oder per Post schicken. Dann kommt die Frage, wie du vorher versichert warst und ob du einen Nachweis davon hast. Zum Schluss wirst du nach dem Namen der Firma und deinem ersten Arbeitstag gefragt.",
+    "complication": "Für die Gesundheitskarte fehlt ein Passfoto: bis Freitag in der App hochladen oder per Post schicken, nicht per E-Mail. Dann kommt die Frage, bei welcher Krankenkasse du vorher warst. Um die Kündigung dort kümmert sich die neue Kasse. Nur wer vorher privat oder im Ausland versichert war, braucht einen Nachweis. Zum Schluss wirst du nach dem Namen der Firma und deinem ersten Arbeitstag gefragt, das geht gleich am Telefon.",
     "learnerSituation": "Du hast dich vor zwei Wochen online bei einer Krankenkasse angemeldet. Jetzt klingelt dein Handy, während du im Supermarkt bist.",
     "mission": "Find out what they still need, and how and by when you can send it.",
     "keyVocab": [
@@ -740,7 +740,7 @@
       "moods": ["genervt", "hilfsbereit"]
     },
     "goal": "Will den Automaten wieder zum Laufen bringen und klären, wie viele Flaschen du noch hast.",
-    "complication": "Der Automat ist voll und muss geleert werden, das dauert etwa 15 Minuten. Zwei deiner Flaschen haben kein Pfandlogo und werden gar nicht angenommen. Du sollst entscheiden: warten, später wiederkommen oder dir jetzt schon den Bon für die eingeworfenen Flaschen ausdrucken lassen.",
+    "complication": "Der Automat ist voll. Ihn zu leeren dauert etwa 15 Minuten, das passiert erst nach dem Gespräch. Den Bon für die Flaschen, die schon drin sind, gibt es sofort, und das Geld dafür an der Kasse. Zwei Flaschen in deiner Tüte haben kein Pfandlogo, die nimmt der Automat gar nicht. Du sollst entscheiden: warten oder mit dem Rest später wiederkommen.",
     "learnerSituation": "Du stehst mit einer großen Tüte voller Flaschen am Pfandautomaten. Nach zehn Flaschen blinkt ein rotes Licht und nichts geht mehr. Du hast auf die Klingel für Hilfe gedrückt.",
     "mission": "Explain what happened, and make sure you get the money for your bottles.",
     "keyVocab": ["das Pfand", "der Pfandbon", "der Automat", "die Flasche", "die Dose"],
@@ -827,7 +827,7 @@
       "moods": ["gestresst", "ungeduldig"]
     },
     "goal": "Will das Essen schnell abliefern und braucht eine genaue Wegbeschreibung.",
-    "complication": "Der Lieferdienst steht schon vor dem Vorderhaus, aber du wohnst im Hinterhaus, im vierten Stock ohne Aufzug. Dein Klingelschild ist nicht zu finden und das Hoftor ist zu. Kannst du runterkommen? Die nächste Bestellung wartet schon.",
+    "complication": "Der Lieferdienst steht vor dem Haus und findet deinen Namen auf keinem Klingelschild. Dass du im Hinterhaus wohnst, im vierten Stock ohne Aufzug, weiß er nicht. Das Hoftor ist zu, du musst sagen, wie man reinkommt. Erst wenn er den Weg verstanden hat, fragt er, ob du ihm entgegenkommen kannst. Die nächste Bestellung wartet schon.",
     "learnerSituation": "Du hast vor 40 Minuten Essen bestellt. Dein Handy klingelt, eine unbekannte Nummer.",
     "mission": "Explain how to get to your door, step by step. You live in the back building, fourth floor.",
     "keyVocab": ["das Hinterhaus", "der Hof", "das Klingelschild", "der Eingang", "runterkommen"],
@@ -856,7 +856,7 @@
       "moods": ["freundlich", "gestresst"]
     },
     "goal": "Will die Reservierung aufnehmen: Datum, Uhrzeit, Personenzahl, Name und Telefonnummer.",
-    "complication": "Samstag um 19:30 Uhr ist alles ausgebucht. Angeboten werden 18:00 Uhr (aber nur bis 20:00 Uhr) oder 21:15 Uhr. Wenn du nachfragst, ist auch um 20:15 Uhr noch ein Tisch frei. Dazu kommt die Frage, ob drinnen oder auf der Terrasse, und der Hinweis, dass man bei Gruppen ab vier Personen bis Freitag absagen muss.",
+    "complication": "Samstag um 19:30 Uhr ist alles ausgebucht. Angeboten werden 18:00 Uhr (aber nur bis 20:00 Uhr) oder 21:15 Uhr. Wenn du nach etwas dazwischen fragst, ist auch um 20:15 Uhr noch ein Tisch frei. Dazu kommt die Frage, ob drinnen oder auf der Terrasse, und der Hinweis, dass man Tische ab vier Personen bis Freitag absagen muss, sonst kostet es zehn Euro pro Person.",
     "learnerSituation": "Du rufst in einem Restaurant an, um für Samstagabend einen Tisch zu reservieren.",
     "mission": "Call the restaurant and reserve a table for 4 people this Saturday at 19:30 for a friend's birthday. If 19:30 isn't possible, anything between 19:00 and 20:30 works. Give your name and mobile number.",
     "keyVocab": ["die Reservierung", "der Tisch", "ausgebucht", "die Person", "die Handynummer"],
@@ -1050,9 +1050,9 @@
       "moods": ["ernst", "hilfsbereit"]
     },
     "goal": "Fragt ruhig und bestimmt: Wo ist der Notfall? Was ist passiert? Wie viele Verletzte? Atmet die Person? Und bittet dich, nicht aufzulegen.",
-    "complication": "Du sollst prüfen, ob die Person atmet, und jemanden zur Straße schicken, der den Rettungswagen einweist.",
+    "complication": "Du sollst prüfen, ob die Person atmet, und jemanden zur Straße schicken, der den Rettungswagen einweist. Den Ort wiederholt man dir zur Sicherheit und sagt gleich, dass Hilfe unterwegs ist. Sind alle Fragen beantwortet, hört man schon den Rettungswagen, und das Gespräch endet.",
     "learnerSituation": "Eine ältere Frau ist im Park vor dir zusammengebrochen. Du wählst 112.",
-    "mission": "This is practice, not a real call. You're in the Stadtpark at the main entrance on Goethestraße. An older woman has collapsed. She is breathing but not answering.",
+    "mission": "This is practice, not a real call. You're in the Stadtpark at the main entrance on Goethestraße. An older woman has collapsed. She is breathing but not answering. Other people are standing around.",
     "keyVocab": ["der Notfall", "der Rettungswagen", "atmen", "bewusstlos", "der Eingang"],
     "glosses": {
       "der Notfall": "emergency",
@@ -1492,7 +1492,7 @@
       "moods": ["gut gelaunt", "freundlich"]
     },
     "goal": "Möchte mit dir ins Kino gehen und einen Tag, eine Uhrzeit und einen Treffpunkt ausmachen.",
-    "complication": "Am Freitag geht es nicht, nur am Samstag oder Sonntag. Der Film läuft um 18 Uhr und um 20:30 Uhr.",
+    "complication": "Der Film läuft nur um 18 Uhr und um 20:30 Uhr. Am Samstag und am Sonntag geht es, an allen anderen Tagen nicht.",
     "learnerSituation": "Dein Handy klingelt. Jemand aus deinem Deutschkurs ruft an.",
     "mission": "Agree on a day, a time and a place to meet. Repeat them at the end.",
     "keyVocab": ["das Kino", "der Film", "sich treffen", "um halb neun", "das Wochenende"],
@@ -1932,8 +1932,8 @@
       "ageRange": [35, 65],
       "moods": ["gesprächig", "gut gelaunt"]
     },
-    "goal": "Will plaudern (woher du kommst, wie lange du schon hier bist) und dich pünktlich ans Ziel bringen.",
-    "complication": "Wegen des Marathons sind viele Straßen gesperrt. Du hast die Wahl zwischen einem Umweg über die Autobahn und einem kurzen Fußweg. Der Umweg dauert etwa 15 Minuten länger und kostet mehr. Wenn du jetzt aussteigst, sind es noch zehn Minuten zu Fuß. Am Ende funktioniert das Kartengerät nicht richtig.",
+    "goal": "Will ein bisschen plaudern (woher du kommst, wie lange du schon hier bist) und dich gut ans Ziel bringen.",
+    "complication": "Wegen des Marathons sind viele Straßen gesperrt. Du hast die Wahl zwischen einem Umweg über die Autobahn und einem kurzen Fußweg. Der Umweg dauert etwa 15 Minuten länger und kostet mehr. Wenn du jetzt aussteigst, sind es noch zehn Minuten zu Fuß. Dann kommt gleich die Ankunft, und das Kartengerät funktioniert nicht: Hast du Bargeld, oder haltet ihr noch an einem Geldautomaten?",
     "learnerSituation": "Du sitzt hinten im Taxi und musst in 30 Minuten bei einem Termin im Westend sein.",
     "mission": "Get to your appointment on time. Ask what each way costs and how long it takes, then decide.",
     "keyVocab": ["die Umleitung", "gesperrt", "der Umweg", "die Quittung", "das Kartengerät"],
@@ -2026,7 +2026,7 @@
       "moods": ["ernst", "ungeduldig"]
     },
     "goal": "Will dein Ticket sehen und prüfen, ob es gültig ist und wirklich dir gehört.",
-    "complication": "Die App lädt sehr langsam, und einen Screenshot akzeptiert er nicht. Weil das Deutschlandticket personalisiert ist, will er zusätzlich einen Lichtbildausweis sehen. Er erwähnt die 60 Euro für Fahren ohne gültigen Fahrschein, gibt dir aber Zeit, wenn du ruhig erklärst.",
+    "complication": "Die App lädt sehr langsam, und einen Screenshot akzeptiert er nicht. Weil das Deutschlandticket personalisiert ist, will er zusätzlich einen Lichtbildausweis sehen. Er erwähnt die 60 Euro für Fahren ohne gültigen Fahrschein, gibt dir aber Zeit, wenn du ruhig erklärst. Lädt die App nach dem zweiten Versuch immer noch nicht, schreibt er deine Daten auf. Du kannst das Ticket dann in den nächsten Tagen im Kundenzentrum zeigen und zahlst nur eine kleine Gebühr.",
     "learnerSituation": "Zwei Stationen nach dem Einsteigen kommen Kontrolleure in den Wagen. Du hast ein Deutschlandticket in der App, aber dein Handy hat schlechtes Netz.",
     "mission": "You have a ticket, but your phone won't show it. Explain, stay calm, and find out what you have to do.",
     "keyVocab": ["die Fahrkarte", "der Ausweis", "das Deutschlandticket", "gültig", "das Netz"],
@@ -2119,7 +2119,7 @@
       "moods": ["hilfsbereit", "gestresst"]
     },
     "goal": "Will dir dein Paket geben und dich danach um einen Gefallen bitten.",
-    "complication": "Er hat heute drei Pakete angenommen und findet deins nicht sofort. Er fragt nach deinem Namen, dem Absender und wie groß das Paket ist. Dann bittet er dich, nächste Woche ein Paket für ihn anzunehmen, weil er verreist – aber du bist tagsüber selbst bei der Arbeit.",
+    "complication": "Er hat heute drei Pakete angenommen und findet deins nicht sofort. Er fragt nach deinem Namen, dem Absender und wie groß das Paket ist. Dann bittet er dich, nächste Woche ein Paket für ihn anzunehmen, weil er verreist. Dass du tagsüber bei der Arbeit bist, weiß er nicht. Wenn du nicht kannst, lässt er es an eine Packstation schicken.",
     "learnerSituation": "In deinem Briefkasten lag eine Karte von DHL: Dein Paket wurde beim Nachbarn im 2. Stock abgegeben. Du klingelst bei ihm.",
     "mission": "Get your parcel. Describe it, and be honest if you can't do what your neighbour asks.",
     "keyVocab": [

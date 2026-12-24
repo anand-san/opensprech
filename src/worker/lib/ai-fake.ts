@@ -110,6 +110,8 @@ const ANSWERS: Record<string, unknown> = {
       "Liebe Anna,\n\nich bin endlich umgezogen! Der Umzug war anstrengend, aber alles hat gut geklappt.\n\nLiebe Grüße",
   },
   help: {
+    asked: "since when the heating has been cold",
+    open: "when someone comes",
     ideas: [
       {
         de: "Meine Heizung funktioniert seit gestern nicht.",

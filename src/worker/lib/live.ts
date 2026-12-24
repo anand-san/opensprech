@@ -93,6 +93,7 @@ export function assistantFor(options: CallOptions): Assistant {
           role: "system",
           content: livePrompt(
             talkPrompt(scene, person, pace, level, words, before),
+            scene,
             turns.length > 0,
           ),
         },
@@ -329,7 +330,7 @@ export async function goLive(
     // Without this note nobody would count the call or delete it at Vapi. If it can't be
     // written, the browser never gets the address either, and the call ends by itself.
     await note().catch(note);
-    return { url, seconds: reserved.seconds, asides: asidesFor(options.scene.register) };
+    return { url, seconds: reserved.seconds, asides: asidesFor(options.scene) };
   } catch (error) {
     // Out of credit, too many calls at once, or Vapi is down. The conversation goes on without it
     console.error("Live call failed to start", error);

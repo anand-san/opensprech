@@ -34,8 +34,20 @@ describe("reminding the character", () => {
     expect(reminder([])).toBeNull();
     const first = [partner("Was kann ich für Sie tun?"), learner("Etwas gegen Husten, bitte.")];
     expect(reminder(first)).toBeNull();
-    expect(reminder(first, true)).toContain("zum ersten Mal");
-    expect(reminder([...first, partner("Gern."), learner("Danke.")], true)).toBeNull();
+    expect(reminder(first, { strangers: true })).toContain("zum ersten Mal");
+    const later = [...first, partner("Gern."), learner("Danke."), partner("Bitte.")];
+    expect(reminder(later, { strangers: true })).toBeNull();
+  });
+
+  it("gets a scene to its snag, and later to an end", () => {
+    const after = (answers: number) =>
+      Array.from({ length: answers }, (_, i) => [partner(`Satz ${i}.`), learner("Gut.")]).flat();
+    expect(reminder(after(2), { scene: true })).toBeNull();
+    expect(reminder(after(3), { scene: true })).toContain("dazwischen");
+    expect(reminder(after(5), { scene: true })).toBeNull();
+    expect(reminder(after(8), { scene: true })).toContain("Ergebnis");
+    // An exam has its own order
+    expect(reminder(after(8))).toBeNull();
   });
 });
 

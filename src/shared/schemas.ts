@@ -232,6 +232,9 @@ export const writingModelSchema = languageModelSchema.pick({ corrections: true }
 export const modelAnswerSchema = z.object({ model: z.string() });
 
 export const helpModelSchema = z.object({
+  /** Written first, so that the ideas fit. Nobody sees them. */
+  asked: z.string(),
+  open: z.string(),
   ideas: z.array(z.object({ de: z.string(), meaning: z.string() })),
 });
 
