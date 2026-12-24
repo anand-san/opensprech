@@ -36,7 +36,7 @@ export const dialNobody: Dial = async (_url, on) => {
       say({ type: "speech", role, on: false });
       say({ type: "heard", role, text, final: true });
       // Time to tap something before the learner goes on
-      await pause(role === "partner" ? 1800 : 900);
+      await pause(role === "partner" && turn > 0 ? 1800 : 900);
     }
     say({ type: "over", dropped: false });
   })();
