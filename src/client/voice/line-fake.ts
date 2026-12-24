@@ -43,6 +43,7 @@ export const dialNobody: Dial = async (_url, on) => {
   return {
     mute: () => {},
     tell: () => {},
+    silence: () => {},
     // "Wie bitte?", and the learner says it again
     say: (text) => {
       const last = script.slice(0, at + 1).findLast(([role]) => role === "learner");

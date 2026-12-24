@@ -19,6 +19,7 @@ const ANSWER = {
     closing: "(Schluss)",
     again: "Wie bitte?",
     misheard: "(verhört)",
+    answerAll: "(alles)",
   },
 };
 
@@ -33,6 +34,7 @@ async function stage(options: Partial<LiveCallOptions> = {}) {
     tell: (text: string, as: string, answer: boolean) =>
       void told.push(`${as}: ${text}${answer ? "!" : ""}`),
     say: (text: string) => void told.push(`says: ${text}`),
+    silence: () => {},
     hangUp: () => void (line.up = false),
   };
   const server = new Map<number, LiveTurn>();
@@ -1309,6 +1311,7 @@ describe("the learner's side of a live call", () => {
         return {
           mute: () => {},
           say: () => {},
+          silence: () => {},
           hangUp: () => {},
           tell: (text) => void told.push(text),
         };

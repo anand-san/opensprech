@@ -405,6 +405,8 @@ export const asidesFor = (scene: Scene) => ({
   misheard:
     "(Den letzten Satz deines Gegenübers hast du falsch verstanden: So wurde er nicht gesagt. Vergiss ihn und deine Antwort darauf, auch wenn du schon etwas zugesagt oder notiert hast. Es gilt nur, was dein Gegenüber jetzt sagt.)",
   leaving: leaving(scene),
+  answerAll:
+    "(Dein Gegenüber hat nach einer kurzen Pause noch weitergesprochen. Deine letzte Antwort hat es deshalb nicht gehört. Antworte jetzt einmal auf alles, was es zuletzt gesagt hat, und erwähne die Unterbrechung nicht.)",
   slower:
     "(Dein Gegenüber hat dich nicht verstanden. Sag deinen letzten Satz noch einmal: langsamer, deutlicher und mit einfacheren Wörtern. Sonst nichts.)",
   closing:

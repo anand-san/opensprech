@@ -80,7 +80,7 @@ import {
   pressable,
   springs,
 } from "@/design-system";
-import type { Pace, Talk, TalkWord, Turn } from "@/shared/api.ts";
+import type { LiveAnswer, Pace, Talk, TalkWord, Turn } from "@/shared/api.ts";
 import { usesEntry } from "@/shared/german/used.ts";
 import { canReview } from "@/shared/review.ts";
 
@@ -112,6 +112,7 @@ import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts
 import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
 import { LOUDEST } from "../voice/ears.ts";
+import { latestOnly } from "../voice/latest-only.ts";
 import { type Dial, dialVapi, warmLine } from "../voice/line.ts";
 import { LiveCall } from "../voice/live-call.ts";
 import {
@@ -161,10 +162,13 @@ function TalkLoader() {
 }
 
 /** The scripted line of the dev server's fake mode (e2e). Not part of the built app. */
-const dialler = async (url: string, stream: MediaStream): Promise<Dial> =>
+const dialler = async (
+  { url, asides }: Extract<LiveAnswer, { url: string }>,
+  stream: MediaStream,
+): Promise<Dial> =>
   import.meta.env.DEV && url === "fake:"
     ? (await import("../voice/line-fake.ts")).dialNobody
-    : dialVapi(stream.getAudioTracks()[0]!);
+    : latestOnly(dialVapi(stream.getAudioTracks()[0]!), asides.answerAll);
 
 const NO_CALL = {
   off: null,
@@ -286,7 +290,7 @@ function TalkStage({ talk }: { talk: Talk }) {
           if (carryOn) take(byTurns(turns));
           return false;
         }
-        const dial = await dialler(answer.url, stream);
+        const dial = await dialler(answer, stream);
         if (gone()) {
           release();
           return true;

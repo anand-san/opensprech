@@ -25,8 +25,10 @@ export interface Line {
   mute(on: boolean): void;
   /** Tells the character something: typed by the learner, or an aside nobody said. */
   tell(text: string, as: "learner" | "aside", answer: boolean): void;
-  /** Has the character say exactly this, now. */
-  say(text: string): void;
+  /** Has the character say exactly this, now. instead: in place of what they're saying. */
+  say(text: string, instead?: boolean): void;
+  /** They go on speaking, but nobody hears it. */
+  silence(on: boolean): void;
   hangUp(): void;
 }
 
@@ -180,8 +182,13 @@ export const dialVapi =
           triggerResponseEnabled: answer,
         });
       },
-      say: (text) => {
-        if (!over) call.say(text);
+      say: (text, instead = false) => {
+        if (!over) call.say(text, false, instead, instead);
+      },
+      // Not its volume: iPhones don't let a page change that
+      silence: (on) => {
+        const player = call.getAudioPlayer();
+        if (player) player.muted = on;
       },
       hangUp: () => {
         const running = !over;

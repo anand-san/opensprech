@@ -260,9 +260,10 @@ export type LiveAnswer =
       seconds: number;
       /**
        * Said to the character, not by the learner: they've left, say it slower, time is nearly up.
-       * "again" is what the character says when a sentence got lost.
+       * "again" is what the character says when a sentence got lost. "answerAll": they went on
+       * after a pause, so the answer to the first half was stopped.
        */
-      asides: Record<"leaving" | "slower" | "closing" | "again" | "misheard", string>;
+      asides: Record<"leaving" | "slower" | "closing" | "again" | "misheard" | "answerAll", string>;
     }
   | { url: null; reason: "off" | "used" | "busy" };
 
