@@ -36,6 +36,16 @@ test("one tap leads from a guide into its scene", async ({ page }) => {
   await expect(page.getByText("Ein Termin beim Hausarzt")).toBeVisible();
 });
 
+test("the message to send is one tap away", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/say/calling-in-sick");
+  await page.getByRole("button", { name: "Copy the message" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^Guten Morgen, Frau \[Weber\],\n\nich bin leider krank/,
+  );
+});
+
 test("the exam guide leads into a planning task, in the format you pick", async ({ page }) => {
   test.skip(deployed, "Makes a guest account.");
   await page.goto("/say/gemeinsam-etwas-planen");

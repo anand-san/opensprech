@@ -523,4 +523,124 @@ export const GUIDES: Guide[] = [
       text: "Somebody in your German course is moving away, and the two of you plan the goodbye party.",
     },
   },
+  {
+    slug: "calling-in-sick",
+    description:
+      "What to say when you call in sick at work in Germany, what they'll ask back, a short message to send, and when you need a doctor's note.",
+    intro:
+      "Call before your working day starts. It takes a minute: you're ill, how long it might take, and what can't wait. You don't have to say what you've got.",
+    parts: [
+      {
+        title: "How you open",
+        lines: [
+          say(
+            "Guten Morgen, hier ist … Ich bin krank und kann heute leider nicht kommen.",
+            "Good morning, this is … I'm ill and can't come in today, I'm afraid.",
+          ),
+          say(
+            "Ich gehe heute zum Arzt und melde mich danach noch einmal.",
+            "I'm seeing a doctor today and will get in touch again afterwards.",
+          ),
+          say(
+            "Ich möchte mich krankmelden. Können Sie Frau Weber bitte Bescheid geben?",
+            "I'd like to call in sick. Could you let Ms Weber know, please?",
+            "For when somebody else picks up.",
+          ),
+        ],
+      },
+      {
+        title: "What they'll ask, and what you answer",
+        lines: [
+          hear(
+            "Oh, das tut mir leid. Wie lange fallen Sie denn aus?",
+            "Oh, I'm sorry. How long will you be away?",
+          ),
+          say(
+            "Das weiß ich noch nicht. Ich sage Ihnen nach dem Arzttermin Bescheid.",
+            "I don't know yet. I'll let you know after I've seen the doctor.",
+          ),
+          say(
+            "Voraussichtlich bis einschließlich Mittwoch.",
+            "Probably up to and including Wednesday.",
+          ),
+          hear("Liegt heute etwas Dringendes an?", "Is there anything urgent today?"),
+          say(
+            "Um zehn habe ich einen Termin mit einem Kunden. Kann den jemand übernehmen?",
+            "I'm meeting a customer at ten. Can somebody take that over?",
+          ),
+          hear(
+            "Was haben Sie denn?",
+            "What have you got?",
+            "Some people ask. You don't have to say.",
+          ),
+          say(
+            "Das möchte ich lieber für mich behalten. Aber ich melde mich, sobald ich mehr weiß.",
+            "I'd rather keep that to myself. But I'll get in touch as soon as I know more.",
+          ),
+          hear(
+            "Denken Sie bitte an die Krankschreibung. Wir brauchen sie ab dem ersten Tag.",
+            "Please remember the sick note. We need one from the first day.",
+          ),
+          hear("Dann gute Besserung!", "Get well soon, then!"),
+          say("Vielen Dank. Auf Wiederhören!", "Thank you very much. Goodbye!"),
+        ],
+      },
+      {
+        title: "After you've seen the doctor",
+        lines: [
+          say(
+            "Ich bin bis einschließlich Freitag krankgeschrieben.",
+            "I'm signed off sick up to and including Friday.",
+            "„Bis Freitag“ leaves open whether you're back on Friday.",
+          ),
+          say(
+            "Sie können die Krankschreibung elektronisch abrufen.",
+            "You can get the sick note electronically.",
+            "With public insurance. More about that below.",
+          ),
+          say("Am Montag bin ich voraussichtlich wieder da.", "I expect to be back on Monday."),
+          say(
+            "Ich bin leider noch nicht wieder gesund. Meine Krankschreibung wurde bis einschließlich Mittwoch verlängert.",
+            "I'm afraid I'm not well yet. My sick note has been extended up to and including Wednesday.",
+          ),
+        ],
+      },
+    ],
+    message: {
+      title: "As a message",
+      text: "If writing is all right at your company. If you don't know, call.",
+      de: "Guten Morgen, Frau [Weber],\n\nich bin leider krank und kann heute nicht arbeiten. Ich gehe zum Arzt und melde mich danach bei Ihnen.\n\nViele Grüße\n[Name]",
+      en: "Good morning, Ms [Weber], I'm afraid I'm ill and can't work today. I'm going to the doctor and will get in touch afterwards. Best wishes, [name]",
+    },
+    slips: [
+      {
+        wrong: "Ich bin kalt.",
+        right: "Ich bin erkältet.",
+        why: "That's having a cold. When you're freezing: „Mir ist kalt.“",
+      },
+      {
+        wrong: "Ich bin schlecht.",
+        right: "Mir ist schlecht.",
+        why: "You feel like throwing up. „Ich bin schlecht“ means you're bad at something.",
+      },
+      {
+        wrong: "Der Arzt hat mich krankgemeldet.",
+        right: "Der Arzt hat mich krankgeschrieben.",
+        why: "„Krankmelden“ is what you do when you tell your company. „Krankschreiben“ is what the doctor does.",
+      },
+    ],
+    goodToKnow: [
+      "When do you need a doctor's note? Usually when you're ill for more than three days, and weekends count. Your company may want one from the first day, so look into your contract.",
+      "With public insurance there's nothing to hand in: the practice sends the sick note to your insurance company, and your employer gets it from there. You still have to tell them, and say how long it's for. With private insurance you usually get it on paper and pass it on yourself.",
+      "What you've got is your business. The exception is a few very contagious diseases, such as measles.",
+      "If the practice knows you and it isn't serious, some doctors write a sick note over the phone.",
+      "This page helps with the German. For your rights, ask the works council („Betriebsrat“) or a union.",
+    ],
+    practice: {
+      start: { sceneId: "krankmeldung-beim-teamleiter" },
+      motif: "briefcase",
+      action: "Practise this call",
+      text: "You have a fever, and there's a report due tomorrow. Your team lead wants to know who can finish it.",
+    },
+  },
 ];

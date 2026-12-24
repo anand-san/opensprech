@@ -25,6 +25,11 @@ export const GUIDE_LINKS = [
     label: "The B1 speaking exam",
     title: "Gemeinsam etwas planen: what to say in the B1 exam",
   },
+  {
+    slug: "calling-in-sick",
+    label: "Calling in sick",
+    title: "How to call in sick in German, by phone or message",
+  },
 ] as const;
 
 export type GuideSlug = (typeof GUIDE_LINKS)[number]["slug"];

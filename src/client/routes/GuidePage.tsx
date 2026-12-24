@@ -1,6 +1,6 @@
 /** What to say in one situation, for anybody who finds it: no account, nothing to load. */
-import { ArrowRight } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { ArrowRight, Check, Copy } from "lucide-react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { Alert, AlertDescription, Button, cn, Text } from "@/design-system";
@@ -57,6 +57,7 @@ export function GuidePage() {
             <Text variant="subhead" tone="secondary">
               {guide.message.en}
             </Text>
+            <CopyMessage text={guide.message.de} />
           </section>
         )}
         {guide.slips && <Slips slips={guide.slips} />}
@@ -115,6 +116,27 @@ function Part({ part }: { part: GuidePart }) {
         })}
       </ul>
     </section>
+  );
+}
+
+/** Only the message, into the app they write it in. */
+function CopyMessage({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="tinted"
+      className="self-start print:hidden"
+      onClick={() =>
+        void navigator.clipboard.writeText(text).then(
+          () => setCopied(true),
+          // No access to the clipboard: the text is on the page
+          () => {},
+        )
+      }
+    >
+      {copied ? <Check /> : <Copy />}
+      {copied ? "Copied" : "Copy the message"}
+    </Button>
   );
 }
 
