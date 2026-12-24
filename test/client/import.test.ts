@@ -22,6 +22,29 @@ describe("bringing your own words", () => {
     expect(readCards(anki)).toEqual([card('der "Chef"', "boss")]);
   });
 
+  it("reads what Excel and Anki really export", () => {
+    const excel =
+      '\uFEFFGerman,Meaning,Example\r\nder Termin,appointment - urgent,"Ich habe\r\neinen Termin."\r\nja; doch,yes';
+    expect(readCards(excel)).toEqual([
+      card("der Termin", "appointment - urgent", "Ich habe einen Termin."),
+      card("ja; doch", "yes"),
+    ]);
+    expect(readCards("\uFEFF#separator:tab\nder Flur\thall<br>way &amp; corridor")).toEqual([
+      card("der Flur", "hall way & corridor"),
+    ]);
+    // ü as u and two dots, as in files from a Mac
+    expect(readCards("die Tu\u0308r; door")).toEqual([card("die Tür", "door")]);
+    expect(readCards('5" Rohr; pipe\nder Hahn; tap')).toEqual([
+      card('5" Rohr', "pipe"),
+      card("der Hahn", "tap"),
+    ]);
+  });
+
+  it("survives odd JSON", () => {
+    expect(readCards("null")).toEqual([]);
+    expect(readCards('[null, {"de": "der Weg"}, 3]')).toEqual([card("der Weg")]);
+  });
+
   it("reads the words of the first Moin", () => {
     expect(
       readCards(

@@ -244,7 +244,10 @@ function TalkStage({ talk }: { talk: Talk }) {
         turns: talk.turns,
         dial: async (url, on) => {
           const line = await dial(url, on);
-          const unwatch = watchLevel(stream, (value) => level.set(value));
+          const unwatch = watchLevel(stream, (value) => {
+            level.set(value);
+            call.hears(value);
+          });
           return {
             ...line,
             hangUp: () => {

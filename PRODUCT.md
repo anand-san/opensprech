@@ -29,7 +29,7 @@ Moin does. You talk to somebody, out loud, in a situation that doesn't go to pla
 
 ## Plans
 
-Without an account: 1 conversation, 5 minutes of it as a live call. Looking is free: a conversation counts once you've said something. Free: 3 conversations a week, 30 minutes of live calls, 2 letters and 2 exam tasks a month, all drills and cards. Plus: €9.90 a month or €69 a year, with 200 minutes of live calls a month, for the months before the exam, the move or the new job. When the minutes run out, conversations go on in turns with the device's voice.
+Without an account: 1 conversation, 5 minutes of it as a live call. Looking is free: a conversation counts once you've said something. Free: 3 conversations a week, 30 minutes of live calls, 2 letters and 5 exam tasks a month (every part once), all drills and cards. Plus: €9.90 a month or €69 a year, with 200 minutes of live calls a month, for the months before the exam, the move or the new job. When the minutes run out, conversations go on in turns with the device's voice.
 
 ## Not yet
 

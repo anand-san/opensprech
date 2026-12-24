@@ -78,6 +78,40 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("a live call", () => {
+  it("says so when a sentence never became words", async () => {
+    const { call, partner, learner, on } = await stage();
+    const lost = "That didn't come through. Say it again, a little louder?";
+    const speak = async (seconds: number, level = 0.6) => {
+      for (let i = 0; i < seconds * 20; i++) {
+        call.hears(level);
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+    await partner("Haben Sie Bargeld?");
+    // The other end noticed nothing at all
+    await speak(2);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(call.getState()).toMatchObject({ phase: "listening", notice: lost });
+    await learner("Hier, bitte.");
+    expect(call.getState().notice).toBeNull();
+    // It noticed a voice, but no words
+    await partner("Danke. Noch etwas?");
+    on({ type: "speech", role: "learner", on: true });
+    await vi.advanceTimersByTimeAsync(2000);
+    on({ type: "speech", role: "learner", on: false });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(call.getState()).toMatchObject({ phase: "listening", notice: lost });
+    // A quiet room, and a sentence that's still being understood
+    await partner("Hallo?");
+    await speak(3, 0.1);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(call.getState().notice).not.toBe(lost);
+    await speak(1.5);
+    await learner("Nein, danke.");
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(call.getState().notice).not.toBe(lost);
+  });
+
   it("follows who's speaking and writes everything down", async () => {
     const { call, server, partner, learner, said, line } = await stage();
     expect(call.getState()).toMatchObject({ phase: "thinking", sound: "call" });

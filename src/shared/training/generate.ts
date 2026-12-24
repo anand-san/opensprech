@@ -236,6 +236,8 @@ const genitive: Generator = (random) => {
     random,
   );
   const nouns = noun.weak || noun.g === "f" ? [nounForm(noun, "gen")] : genitives(noun);
+  // Both are right: des Nachbarn, des Nachbars
+  if (noun.de === "Nachbar") nouns.push("Nachbars");
   return {
     type: "gap",
     topic: "genitive",

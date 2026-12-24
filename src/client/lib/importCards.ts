@@ -14,18 +14,36 @@ function fromJson(source: string): ImportedCard[] | null {
   } catch {
     return null;
   }
-  const list = Array.isArray(data)
-    ? data
-    : ((data as { words?: unknown; cards?: unknown }).words ?? (data as { cards?: unknown }).cards);
+  const file = data as { words?: unknown; cards?: unknown } | null;
+  const list = Array.isArray(data) ? data : (file?.words ?? file?.cards);
   if (!Array.isArray(list)) return [];
-  return (list as Record<string, unknown>[]).map((item) => ({
+  const items = list.filter((item): item is Record<string, unknown> => Boolean(item));
+  return items.map((item) => ({
     front: text(item.front ?? item.de ?? item.word ?? item.german ?? item.term),
     back: text(item.back ?? item.en ?? item.meaning ?? item.english ?? item.translation),
     example: text(item.example ?? item.sentence),
   }));
 }
 
-/** One line of CSV, with quoted cells. */
+const ENTITIES: Record<string, string> = {
+  "&nbsp;": " ",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&amp;": "&",
+};
+
+/** Anki writes its cards in HTML. */
+const plainCell = (cell: string) =>
+  cell
+    .replace(/<(br|\/?div|\/?p|\/?li)\b[^>]*>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity]!)
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** One row, with quoted cells. */
 function cells(line: string, separator: string): string[] {
   const out: string[] = [];
   let cell = "";
@@ -43,26 +61,52 @@ function cells(line: string, separator: string): string[] {
       cell = "";
     } else cell += c;
   }
-  return [...out, cell].map((part) => part.replace(/<[^>]+>/g, "").trim());
+  return [...out, cell].map(plainCell);
 }
 
-export function readCards(source: string): ImportedCard[] {
-  const json = fromJson(source);
-  const cards =
-    json ??
-    source
-      .split(/\r?\n/)
-      .filter((line) => line.trim() && !line.startsWith("#"))
-      .map((line) => {
-        const separator = ["\t", ";", "|"].find((s) => line.includes(s));
-        const parts = separator
-          ? cells(line, separator)
-          : / [-–=] /.test(line)
-            ? line.split(/ [-–=] /).map((part) => part.trim())
-            : cells(line, ",");
-        const [front = "", back = "", example = ""] = parts;
-        return { front, back, example };
-      });
+const DASH = / [-–=] /;
+const quotes = (line: string) => line.split('"').length - 1;
+
+/** A quoted cell can go on over a few lines. */
+function rowsOf(source: string): string[] {
+  const lines = source.split(/\r?\n/);
+  const rows: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    let row = lines[i]!;
+    if (quotes(row) % 2) {
+      const end = lines.slice(i + 1, i + 10).findIndex((line) => quotes(line) % 2);
+      if (end >= 0) row = lines.slice(i, (i += end + 1) + 1).join("\n");
+    }
+    if (row.trim() && !row.startsWith("#")) rows.push(row);
+  }
+  return rows;
+}
+
+function fromRows(source: string): ImportedCard[] {
+  const rows = rowsOf(source);
+  // One file, one separator. Lists written by hand can mix them
+  const usual = (has: (row: string) => boolean) => rows.filter(has).length * 2 >= rows.length;
+  const marks = ["\t", ";", "|"];
+  const separator = marks.find((s) => usual((row) => row.includes(s)));
+  const dashes = usual((row) => DASH.test(row));
+  return rows.map((row) => {
+    const mark =
+      separator && row.includes(separator) ? separator : marks.find((s) => row.includes(s));
+    const parts =
+      mark && (!usual((r) => r.includes(",")) || separator)
+        ? cells(row, mark)
+        : DASH.test(row) && (dashes || !row.includes(","))
+          ? row.split(DASH).map(plainCell)
+          : cells(row, ",");
+    const [front = "", back = "", example = ""] = parts;
+    return { front, back, example };
+  });
+}
+
+export function readCards(file: string): ImportedCard[] {
+  // Excel puts a mark in front, and some systems write ä as a and two dots
+  const source = file.replace(/^\uFEFF/, "").normalize("NFC");
+  const cards = fromJson(source) ?? fromRows(source);
   const seen = new Set<string>();
   return cards
     .filter(({ front }) => {

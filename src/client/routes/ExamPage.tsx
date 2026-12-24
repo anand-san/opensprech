@@ -64,7 +64,7 @@ export function ExamPage() {
     <>
       <PageHeader
         title="Exam"
-        description={exam.rule}
+        description={`${exam.rule} Here you practise the speaking and the writing.`}
         actions={
           <Select
             value={examId}
@@ -83,10 +83,10 @@ export function ExamPage() {
           </Select>
         }
       />
+      <When today={today} onChange={(examDate) => save.mutate({ examId, examDate })} />
       <Ready exam={exam} data={data} />
       <Parts exam={exam} data={data} />
       <AllowanceNote allowance={today.allowance.exam} one="exam task" many="exam tasks" />
-      <When today={today} onChange={(examDate) => save.mutate({ examId, examDate })} />
       <Outcome key={exam.id} exam={exam} data={data} today={today} />
       <Attempts exam={exam} data={data} />
       <Text variant="caption" className="max-w-prose">

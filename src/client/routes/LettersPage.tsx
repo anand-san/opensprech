@@ -61,7 +61,7 @@ export function LettersPage() {
     event.preventDefault();
     setOver(false);
     const file = event.dataTransfer.files[0];
-    if (file) explain.mutate(file);
+    if (file && !explain.isPending) explain.mutate(file);
   }
 
   const letters = data?.letters ?? [];

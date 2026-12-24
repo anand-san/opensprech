@@ -35,6 +35,7 @@ import { Brand } from "../components/Brand.tsx";
 import { PageSkeleton } from "../components/bits.tsx";
 import { identify, resetAnalytics } from "../lib/analytics.ts";
 import { authClient } from "../lib/auth.ts";
+import { forgetDrafts } from "../lib/drafts.ts";
 import { dueQuery, profileQuery } from "../lib/queries.ts";
 import { warmUpWhenIdle } from "../pages.ts";
 
@@ -168,6 +169,7 @@ function AccountMenu() {
 
   async function signOut() {
     await authClient.signOut();
+    forgetDrafts();
     resetAnalytics();
     queryClient.clear();
     void navigate("/", { replace: true });

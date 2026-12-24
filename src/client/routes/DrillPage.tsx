@@ -3,6 +3,7 @@ import { Check, RotateCcw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import { toast } from "sonner";
 
 import { Button, Text, springs } from "@/design-system";
 import { TOPIC_BY_ID, type TopicId } from "@/shared/content/topics.ts";
@@ -11,7 +12,7 @@ import { topicSession } from "@/shared/training/session.ts";
 
 import { Session } from "../components/Session.tsx";
 import { ExerciseView } from "../features/exercise.tsx";
-import { api } from "../lib/api.ts";
+import { api, messageOf } from "../lib/api.ts";
 import { practised } from "../lib/queries.ts";
 import { RequireLearner } from "./AppLayout.tsx";
 
@@ -35,6 +36,10 @@ function Drill({ topic, again }: { topic: TopicId; again: () => void }) {
   const save = useMutation({
     mutationFn: (result: boolean[]) => api.saveDrill({ topic, answers: result }),
     onSuccess: () => practised(),
+    onError: (error, result) =>
+      toast.error(messageOf(error), {
+        action: { label: "Save again", onClick: () => save.mutate(result) },
+      }),
   });
 
   function next(correct: boolean) {

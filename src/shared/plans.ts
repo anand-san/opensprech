@@ -37,12 +37,12 @@ export const PLANS = {
       "30 minutes of live calls a month with natural voices",
       "Every feature, every drill, all your cards",
       "2 letters explained a month",
-      "2 exam tasks scored a month",
+      "5 exam tasks scored a month: every part once",
     ],
     limits: {
       talk: { count: 3, per: "week" },
       letter: { count: 2, per: "month" },
-      exam: { count: 2, per: "month" },
+      exam: { count: 5, per: "month" },
     },
     liveMinutes: 30,
   },
@@ -53,10 +53,10 @@ export const PLANS = {
     description: "For the months when it matters.",
     features: [
       "200 minutes of live calls a month with natural voices",
-      "Talk as much as you like, up to 20 times a day",
+      "20 conversations a day",
       "Rehearse every appointment and call before you have it",
-      "Exam tasks whenever you want, up to 20 a day",
-      "Every letter explained, up to 15 a day",
+      "20 exam tasks scored a day",
+      "15 letters explained a day",
     ],
     // Fair use: far above what a person can do in a day, low enough to stop a script
     limits: {

@@ -114,7 +114,8 @@ const ROOM_TO_THINK = 8000;
  */
 async function ask(call: Call, options: Record<string, unknown>): Promise<Response> {
   await countCall(env.DB, call.userId);
-  const [provider, model] = env.AI_MODEL.split("/");
+  // Some models have a slash in their own name
+  const [provider, ...model] = env.AI_MODEL.split("/");
   const response = await (env.AI as unknown as Fetcher).fetch(
     `https://workers-binding.ai/ai-gateway/gateways/${env.AI_GATEWAY}/${provider}/chat/completions`,
     {
@@ -127,7 +128,7 @@ async function ask(call: Call, options: Record<string, unknown>): Promise<Respon
         "cf-aig-metadata": JSON.stringify({ app: env.APP_NAME, environment: env.APP_ENV }),
       },
       body: JSON.stringify({
-        model,
+        model: model.join("/"),
         messages: call.messages,
         max_completion_tokens: call.maxTokens + (call.careful ? ROOM_TO_THINK : 0),
         temperature: call.temperature ?? 0.7,
@@ -148,11 +149,13 @@ async function ask(call: Call, options: Record<string, unknown>): Promise<Respon
 /** This model doesn't stick to a JSON schema by itself, so it's part of the instructions. */
 function withSchema(messages: Message[], schema: object): Message[] {
   const rule = `\n\nAnswer with JSON only, matching this schema:\n${JSON.stringify(schema)}`;
-  return messages.map((message, i) =>
-    i === 0 && typeof message.content === "string"
-      ? { ...message, content: message.content + rule }
-      : message,
-  );
+  const [first, ...rest] = messages;
+  // With a photo, the instructions are one part of several
+  const content =
+    typeof first!.content === "string"
+      ? first!.content + rule
+      : [...first!.content, { type: "text" as const, text: rule.trim() }];
+  return [{ ...first!, content }, ...rest];
 }
 
 /** What was asked too often stays refused. Everything else that goes wrong, the backup can do. */

@@ -48,7 +48,8 @@ export function SpeakPage() {
   const shown = scenes.filter(
     (s) =>
       (shownLevel === "all" || s.level === shownLevel) &&
-      (category === "all" || s.category === category),
+      (category === "all" ||
+        (category === "phone" ? s.mode !== "in-person" : s.category === category)),
   );
 
   // You don't choose who speaks to you on the train either. Calls you make
@@ -85,13 +86,12 @@ export function SpeakPage() {
           </Button>
         }
       />
-      <Card variant="accent" className="gap-4 p-6 md:flex-row md:items-center">
-        <CalendarHeart aria-hidden className="size-10 shrink-0" />
+      <Card variant="accent" className="gap-4 p-5 md:flex-row md:items-center md:p-6">
+        <CalendarHeart aria-hidden className="size-10 shrink-0 max-md:hidden" />
         <div className="flex flex-1 flex-col gap-1">
           <Text variant="title-2">Something real coming up?</Text>
           <Text>
-            An appointment, a phone call, a talk with your landlord. Describe it and rehearse it
-            here first. Is it about a letter?{" "}
+            Describe the appointment or the call, and have it here first. Is it about a letter?{" "}
             <Link
               to="/app/letters"
               className={cn("rounded-xs underline underline-offset-4", focusRing)}
@@ -111,13 +111,13 @@ export function SpeakPage() {
             aria-label="Theme"
             className="-mx-4 flex gap-2 md:flex-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
           >
-            {["all", ...categories].map((name) => (
+            {["all", "phone", ...categories].map((name) => (
               <button
                 key={name}
                 type="button"
                 aria-pressed={category === name}
                 onClick={() => setCategory(name)}
-                lang={name === "all" ? "en" : "de"}
+                lang={name === "all" || name === "phone" ? "en" : "de"}
                 className={cn(
                   "h-9 shrink-0 rounded-full px-3.5 text-subhead font-medium transition-colors",
                   category === name ? "bg-ink text-canvas" : "bg-fill text-ink hover:bg-fill-hover",
@@ -125,7 +125,7 @@ export function SpeakPage() {
                   pressable,
                 )}
               >
-                {name === "all" ? "Everything" : name}
+                {name === "all" ? "Everything" : name === "phone" ? "On the phone" : name}
               </button>
             ))}
           </div>

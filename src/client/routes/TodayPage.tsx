@@ -283,12 +283,13 @@ function Conversation({ today }: { today: Today }) {
 function SceneStep({ today }: { today: Today }) {
   const start = useStartTalk();
   const { scene } = today;
+  const done = (today.week.at(-1)?.counts.talk ?? 0) > 0;
   return (
     <StepCard
       onClick={() => start.mutate({ kind: "scene", sceneId: scene.id, pace: today.profile.pace })}
       busy={start.isPending}
-      done={(today.week.at(-1)?.counts.talk ?? 0) > 0}
-      label="Talk"
+      done={done}
+      label={done ? "Talked today. Once more?" : "Talk"}
       title={<span lang="de">{scene.title}</span>}
       text={start.error ? messageOf(start.error) : scene.summary}
       art={
@@ -429,11 +430,12 @@ function DrillStep({ today }: { today: Today }) {
   const topic = TOPIC_BY_ID.get(today.drill.topic);
   if (!topic) return null;
   const { mistakes, reason } = today.drill;
+  const done = (today.week.at(-1)?.counts.drill ?? 0) > 0;
   return (
     <StepCard
       to={`/app/train/${topic.id}`}
-      done={(today.week.at(-1)?.counts.drill ?? 0) > 0}
-      label="Train"
+      done={done}
+      label={done ? "Trained today. Once more?" : "Train"}
       title={topic.title}
       text={
         reason === "mistakes"

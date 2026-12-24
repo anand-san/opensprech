@@ -186,7 +186,12 @@ function Writing({ exam, part, prompt }: { exam: Exam; part: ExamPart; prompt: E
             >
               {words} of about {wanted} words
             </Text>
-            <Button type="submit" size="lg" loading={submit.isPending} disabled={words < 5}>
+            <Button
+              type="submit"
+              size="lg"
+              loading={submit.isPending}
+              disabled={words < 5 || text.trim().length < 20}
+            >
               Hand it in
             </Button>
           </div>

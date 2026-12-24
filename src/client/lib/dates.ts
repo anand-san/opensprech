@@ -1,5 +1,5 @@
-/** Dates as people say them. Days are YYYY-MM-DD and belong to no time zone. */
-const at = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00`);
+/** Dates as people say them. Days are YYYY-MM-DD and belong to no time zone. Moments do. */
+const at = (day: string) => new Date(day.length > 10 ? day : `${day}T12:00:00`);
 const DAY = 86_400_000;
 
 export function daysBetween(from: string, to: string): number {

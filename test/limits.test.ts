@@ -116,6 +116,13 @@ describe("daily limits", () => {
     expect(await cards(headers)).toHaveLength(200);
   });
 
+  it("doesn't count cards that are there already", async () => {
+    const headers = await guestSession("198.51.100.26");
+    expect((await add(headers, 200)).status).toBe(201);
+    expect(await (await add(headers, 200)).json()).toEqual({ added: 0, skipped: 200 });
+    expect((await add(headers, 201)).status).toBe(403);
+  });
+
   it("counts only new cards and doesn't refund deletions", async () => {
     const { user, headers } = await signedInUser();
     await env.DB.prepare("INSERT INTO usage VALUES (?, 'card', date('now'), 998)")

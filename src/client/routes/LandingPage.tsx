@@ -388,6 +388,7 @@ function Languages() {
 
 function Prices() {
   const { data: session } = authClient.useSession();
+  const account = session && !session.user.isAnonymous;
   const { data: config } = useQuery(configQuery);
   // Until it's known, the button is there: it's right wherever payments are on
   const onSale = config?.payments.enabled ?? true;
@@ -414,7 +415,7 @@ function Prices() {
               variant={plan === "free" ? "tinted" : "filled"}
               asChild
             >
-              <Link to={session ? "/app/billing" : "/sign-in"}>
+              <Link to={account ? "/app/billing" : "/sign-in"}>
                 {plan === "free" ? "Create an account" : "Get Plus"}
               </Link>
             </Button>
@@ -460,7 +461,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What's free?",
-    a: "One conversation and one letter without an account, so you can see whether it helps. With a free account you get three every week, 30 minutes a month as live calls, two letters and two exam tasks a month, and every drill and card without a limit.",
+    a: "One conversation and one letter without an account, so you can see whether it helps. With a free account you get three every week, 30 minutes a month as live calls, two letters and five exam tasks a month, and every drill and card without a limit.",
   },
   {
     q: "Can I cancel?",

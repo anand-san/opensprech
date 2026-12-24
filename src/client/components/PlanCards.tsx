@@ -15,7 +15,7 @@ export function PlanCards({
   current?: PlanSlug | undefined;
   action: (plan: PlanSlug) => ReactNode;
 }) {
-  const [paid, setPaid] = useState<PaidPlanSlug>(current === "plus" ? "plus" : "year");
+  const [paid, setPaid] = useState<PaidPlanSlug>(current === "year" ? "year" : "plus");
   const plan = PLANS[paid];
   return (
     <div className="grid gap-4 md:grid-cols-[2fr_3fr]">

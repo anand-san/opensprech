@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import {
@@ -40,6 +40,7 @@ export function BillingPage() {
   const [params, setParams] = useSearchParams();
   const { data: config } = useQuery(configQuery);
   const { data: billing, isPending } = useQuery(billingQuery);
+  const { data: session } = authClient.useSession();
   const [redirecting, setRedirecting] = useState<PlanSlug | "portal">();
 
   const refresh = useMutation({
@@ -88,7 +89,7 @@ export function BillingPage() {
     <>
       <PageHeader
         title="Your plan"
-        description="Talk as much as you like for the months that matter. Payments are handled by Polar."
+        description="Free for as long as you like. Plus for the months when it matters."
         actions={
           current && current !== "free" ? (
             <Button variant="tinted" loading={redirecting === "portal"} onClick={manage}>
@@ -120,13 +121,17 @@ export function BillingPage() {
                 USAGE.map(({ key, name }) => {
                   const { used, limit, per } = today.allowance[key];
                   return (
-                    <ListItem key={key} title={name} trailing={`${used} of ${limit} this ${per}`} />
+                    <ListItem
+                      key={key}
+                      title={name}
+                      trailing={`${used} of ${limit} used this ${per}`}
+                    />
                   );
                 })}
               {today?.live && (
                 <ListItem
                   title="Live calls"
-                  trailing={`${today.live.used} of ${today.live.limit} minutes ${today.live.per === "guest" ? "without an account" : "this month"}`}
+                  trailing={`${today.live.used} of ${today.live.limit} minutes used ${today.live.per === "guest" ? "without an account" : "this month"}`}
                 />
               )}
               {billing.currentPeriodEnd && (
@@ -144,7 +149,11 @@ export function BillingPage() {
         current={current}
         action={(plan) =>
           // Changing between paid plans happens in Polar's portal, so nobody pays twice
-          plan === "free" || current !== "free" ? null : (
+          plan === "free" || current !== "free" ? null : session?.user.isAnonymous ? (
+            <Button className="w-full" asChild>
+              <Link to="/sign-in">Sign in for free first</Link>
+            </Button>
+          ) : (
             <Button
               className="w-full disabled:opacity-85"
               disabled={!paymentsOn || !config?.payments.plans.includes(plan)}

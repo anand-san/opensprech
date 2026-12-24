@@ -37,6 +37,7 @@ import { save as saveFile } from "../art/Poster.tsx";
 import { PageSkeleton } from "../components/bits.tsx";
 import { resetAnalytics } from "../lib/analytics.ts";
 import { api, messageOf } from "../lib/api.ts";
+import { forgetDrafts } from "../lib/drafts.ts";
 import { authClient } from "../lib/auth.ts";
 import { today } from "../lib/dates.ts";
 import { practised, profileQuery, queryClient } from "../lib/queries.ts";
@@ -331,6 +332,7 @@ function Data() {
       }
     },
     onSuccess: () => {
+      forgetDrafts();
       resetAnalytics();
       client.clear();
       toast("Your account and everything in it is gone");

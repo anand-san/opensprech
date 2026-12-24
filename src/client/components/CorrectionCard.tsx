@@ -1,18 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { Undo2 } from "lucide-react";
 import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
-import {
-  Badge,
-  Button,
-  Card,
-  Text,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/design-system";
+import { Badge, Button, Card, Text, cn } from "@/design-system";
 import type { Card as Flashcard, Correction, SpeechCheck } from "@/shared/api.ts";
 import { isTopicId, topicTitle } from "@/shared/content/topics.ts";
 
@@ -94,6 +85,19 @@ export function CorrectionCard({
             {/* A new sentence, not the old one with its words on the move */}
             <Morph key={wrong} wrong={wrong} right={right} corrected={corrected} />
           </Text>
+          {step === "look" && (
+            <Text
+              variant="subhead"
+              tone="secondary"
+              aria-hidden={!corrected}
+              className={cn("transition-opacity duration-300", !corrected && "opacity-0")}
+            >
+              {speech ? "You said: " : "You wrote: "}
+              <s lang="de" className="decoration-die decoration-1">
+                {wrong}
+              </s>
+            </Text>
+          )}
           {step !== "recall" && <Explained tone="secondary">{why}</Explained>}
         </div>
         <div className="flex flex-wrap items-start gap-x-1 gap-y-2 md:max-w-64 md:justify-end">
@@ -106,27 +110,20 @@ export function CorrectionCard({
             />
           )}
           {step !== "recall" && <SayButton text={right} />}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="sm"
-                variant="plain"
-                tone="neutral"
-                icon
-                aria-pressed={!corrected}
-                aria-label={step === "recall" ? "Show me" : "Show what I said"}
-                className={corrected ? "text-ink-secondary" : "text-die-ink"}
-                onClick={() => {
-                  // Peeking is fine, it just doesn't count as remembering
-                  if (step === "recall") setTries(tries + 1);
-                  setCorrected(!corrected);
-                }}
-              >
-                <Undo2 />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{corrected ? "What I said" : "Corrected"}</TooltipContent>
-          </Tooltip>
+          {step === "recall" && !corrected && (
+            <Button
+              size="sm"
+              variant="plain"
+              tone="neutral"
+              onClick={() => {
+                // Peeking is fine, it just doesn't count as remembering
+                setTries(tries + 1);
+                setCorrected(true);
+              }}
+            >
+              Show me
+            </Button>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {weight === "blocks" && <Badge tone="danger">People may misunderstand</Badge>}

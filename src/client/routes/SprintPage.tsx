@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
+import { toast } from "sonner";
 
 import { Button, Text, cn, focusRing, pressable, springs } from "@/design-system";
 import { ARTICLE, type Gender } from "@/shared/german/decline.ts";
@@ -12,7 +13,7 @@ import { shuffle } from "@/shared/random.ts";
 import { German, GenderShape } from "../art/gender.tsx";
 import { Key, Session, useKeys } from "../components/Session.tsx";
 import { GENDERS } from "../features/exercise.tsx";
-import { api } from "../lib/api.ts";
+import { api, messageOf } from "../lib/api.ts";
 import { practised } from "../lib/queries.ts";
 import { settings } from "../lib/settings.ts";
 import { right as ding, wrong as buzz } from "../voice/sounds.ts";
@@ -53,6 +54,10 @@ function Sprint({ again }: { again: () => void }) {
   const save = useMutation({
     mutationFn: saveSprint,
     onSuccess: () => practised(),
+    onError: (error, result) =>
+      toast.error(messageOf(error), {
+        action: { label: "Save again", onClick: () => save.mutate(result) },
+      }),
   });
 
   useEffect(() => {

@@ -3,7 +3,7 @@ import { Hono } from "hono";
 
 import { getBilling, paymentsEnabled, refreshBilling } from "../lib/billing.ts";
 import { HttpError } from "../lib/errors.ts";
-import { requireUser } from "../middleware.ts";
+import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
 
 /**
@@ -16,7 +16,7 @@ import type { AuthedEnv } from "../types.ts";
 export const billingRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .get("/", async (c) => c.json(await getBilling(env.DB, c.get("user").id)))
-  .post("/refresh", async (c) => {
+  .post("/refresh", rateLimit, async (c) => {
     if (!paymentsEnabled()) {
       throw new HttpError(503, "payments_off", "Payments aren't set up in this environment.");
     }

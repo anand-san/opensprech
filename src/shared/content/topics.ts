@@ -889,7 +889,7 @@ export const TOPICS: Topic[] = [
       ),
       say(
         "Can I help you? (formal)",
-        ["Kann ich Ihnen helfen?"],
+        ["Kann ich Ihnen helfen?", "Darf ich Ihnen helfen?"],
         "helfen takes the dative: Ihnen.",
       ),
     ]),
@@ -1055,6 +1055,8 @@ export const TOPICS: Topic[] = [
       say("I'm staying at home because I'm sick.", [
         "Ich bleibe zu Hause, weil ich krank bin.",
         "Ich bleibe zuhause, weil ich krank bin.",
+        "Weil ich krank bin, bleibe ich zu Hause.",
+        "Weil ich krank bin, bleibe ich zuhause.",
       ]),
     ]),
   },
@@ -1109,6 +1111,7 @@ export const TOPICS: Topic[] = [
         "Ich fühle mich nicht wohl.",
         "Mir geht es nicht gut.",
         "Mir geht's nicht gut.",
+        "Es geht mir nicht gut.",
       ]),
     ]),
   },
@@ -1708,6 +1711,8 @@ export const TOPICS: Topic[] = [
       say("Could you help me? (formal)", [
         "Könnten Sie mir helfen?",
         "Könnten Sie mir bitte helfen?",
+        "Würden Sie mir helfen?",
+        "Würden Sie mir bitte helfen?",
       ]),
     ]),
   },

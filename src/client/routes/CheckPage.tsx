@@ -182,8 +182,13 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           <Text variant="headline">What to look at first</Text>
           <ul className="flex flex-col divide-y divide-separator border-y border-separator">
             {result.weak.slice(0, 4).map((topic) => (
-              <li key={topic} className="py-2.5">
+              <li key={topic} className="flex items-center justify-between gap-3 py-2.5">
                 <Text>{topicTitle(topic)}</Text>
+                <Button variant="link" className="text-subhead" asChild>
+                  <Link to={`/train/${topic}`}>
+                    Train<span className="sr-only"> {topicTitle(topic)}</span>
+                  </Link>
+                </Button>
               </li>
             ))}
           </ul>

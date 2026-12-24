@@ -81,9 +81,18 @@ export const cardRoutes = new Hono<AuthedEnv>()
   .post("/", rateLimit, async (c) => {
     const userId = c.get("user").id;
     const input = await parseJson(c.req.raw, addCardsSchema);
-    const fresh = [
-      ...new Map(input.cards.map((card) => [`${card.kind}:${wordKey(card.front)}`, card])).values(),
-    ].filter((card) => wordKey(card.front));
+    const wanted = new Map<string, (typeof input.cards)[number]>(
+      input.cards.map((card) => [`${card.kind}:${wordKey(card.front)}`, card]),
+    );
+    const { results: known } = await env.DB.prepare(
+      `SELECT kind || ':' || key AS id FROM card
+       WHERE user_id = ? AND key IN (SELECT value FROM json_each(?))`,
+    )
+      .bind(userId, JSON.stringify([...wanted.values()].map((card) => wordKey(card.front))))
+      .all<{ id: string }>();
+    // Bringing the same list again doesn't count against anything
+    for (const { id } of known) wanted.delete(id);
+    const fresh = [...wanted.values()].filter((card) => wordKey(card.front));
     const max = isGuest(c.get("user")) ? 200 : MAX_CARDS;
     const counts = await env.DB.prepare(
       `SELECT COUNT(*) AS total,

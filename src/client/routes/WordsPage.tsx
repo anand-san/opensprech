@@ -497,8 +497,17 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const add = useMutation({
     mutationFn: async () => {
       let added = 0;
-      for (let i = 0; i < cards.length; i += 500) {
-        added += (await api.addCards({ source: "import", cards: cards.slice(i, i + 500) })).added;
+      try {
+        for (let i = 0; i < cards.length; i += 500) {
+          added += (await api.addCards({ source: "import", cards: cards.slice(i, i + 500) })).added;
+        }
+      } catch (error) {
+        // What went in before that stays
+        if (added) {
+          practised("cards");
+          toast(`${added} of ${cards.length} cards added`);
+        }
+        throw error;
       }
       return added;
     },
@@ -539,7 +548,13 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
             type="file"
             accept=".csv,.tsv,.txt,.json"
             onChange={(event) => {
-              void event.target.files?.[0]?.text().then(setText);
+              const file = event.target.files?.[0];
+              // So the same file can be picked again after a change
+              event.target.value = "";
+              if (!file) return;
+              if (file.size > 2_000_000) {
+                toast.error("That file is too big. Split it into parts of up to 2 MB.");
+              } else void file.text().then(setText);
             }}
           />
         </Field>
