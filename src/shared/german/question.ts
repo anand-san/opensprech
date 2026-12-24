@@ -8,23 +8,24 @@ const COMMON =
 const JUST_ADDED = /^\s*(ja oder nein|ja|nein|oder( nicht| doch)?|okay|ok|richtig|stimmt'?s)\?$/i;
 
 /** "Termin" and "Termine", "Buch" and "Kursbuch". "eingezogen" and "Einzug" not quite. */
-const sameThing = (one: string, other: string) =>
-  one.slice(0, 5) === other.slice(0, 5) || one.endsWith(other) || other.endsWith(one);
+const sameThing = (one: string, other: string) => {
+  const [a, b] = [one.toLowerCase(), other.toLowerCase()];
+  if (a.slice(0, 5) === b.slice(0, 5)) return true;
+  // Only nouns: "essen" isn't in "vergessen"
+  return /^\p{Lu}/u.test(one) && /^\p{Lu}/u.test(other) && (a.endsWith(b) || b.endsWith(a));
+};
 
 /** Whether two answers end in what's the same question, more or less. */
 export function sameQuestion(one: string, other: string): boolean {
   const parts = (text: string) => {
-    const question =
-      text
-        .match(/[^.!?]*\?/g)
-        ?.findLast((asked) => !JUST_ADDED.test(asked))
-        ?.toLowerCase() ?? "";
-    const word = question.match(QUESTION_WORD)?.[0] ?? "";
+    const question = text.match(/[^.!?]*\?/g)?.findLast((asked) => !JUST_ADDED.test(asked)) ?? "";
+    const found = question.toLowerCase().match(QUESTION_WORD);
+    const word = found?.[0] ?? "";
+    const at = found?.index ?? 0;
     const words =
-      question
-        .replace(word, "")
+      `${question.slice(0, at)} ${question.slice(at + word.length)}`
         .match(/\p{L}{4,}/gu)
-        ?.filter((w) => !COMMON.test(w)) ?? [];
+        ?.filter((w) => !COMMON.test(w.toLowerCase())) ?? [];
     return { word, topics: [...new Set(words)] };
   };
   const a = parts(one);
@@ -33,3 +34,26 @@ export function sameQuestion(one: string, other: string): boolean {
   const shared = a.topics.filter((one) => b.topics.some((other) => sameThing(one, other))).length;
   return shared > 0 && shared / Math.min(a.topics.length, b.topics.length) >= 0.6;
 }
+
+/** "Ich verstehe Sie" isn't one, neither is "Wie bitte kommt man zum Bahnhof?", and "Ein einfacher Kaffee, bitte" least of all. */
+const LOST = new RegExp(
+  [
+    "\\bwie bitte\\s*([?.!,]|$)",
+    // Not "Wir verstehen uns nicht" or "Ich verstehe nicht, warum du nicht fragst"
+    "\\bversteh(e|en)?( (dich|sie|das|es|den|die|wort|satz|frage|leider|noch|immer|gar|auch|ganz|wirklich|so|gut|alles))* (nicht(?!,? (warum|wieso|weshalb|dass|nur))|nichts|kein wort)\\b",
+    "(?<!\\b(mich|uns) )\\b(nicht|nichts) verstanden",
+    "\\bwas (heißt|bedeutet)(?! das für)",
+    "\\bnoch ?(ein)?mal,? bitte\\s*([.?!]|$)",
+    "\\bbitte noch ?(ein)?mal\\s*([.?!]|$)",
+    "^noch ?(ein)?mal[.?!]*$",
+    "\\b(können|könnten|kannst|könntest) (sie|du) [^.?!]*(wiederholen|noch ?(ein)?mal sagen)",
+    "\\b(langsamer|einfacher),? (bitte|sagen|sprechen|reden|erklären)",
+    "\\bbitte (etwas |ein bisschen )?(langsamer|einfacher)",
+    "^(etwas )?(langsamer|einfacher)[.?!]*$",
+    "^((das|es) (ist|war|geht) )?((mir|ein bisschen|etwas|viel) )*zu schnell",
+    "\\b(don|didn)['’]?t understand",
+    "\\bwhat does .+ mean",
+  ].join("|"),
+  "i",
+);
+export const isLost = (text: string) => LOST.test(text);

@@ -440,7 +440,7 @@ function SayItRight({ today }: { today: Today }) {
           </Text>
         )}
         <div className="flex flex-col items-start">
-          <CardMeaning id={card.id} meaning={card.back} />
+          <CardMeaning key={card.id} id={card.id} meaning={card.back} />
         </div>
         <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
           <SpeakIt

@@ -6,7 +6,7 @@
 import type { LiveAnswer, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { overPause } from "@/shared/german/pause.ts";
-import { sameQuestion } from "@/shared/german/question.ts";
+import { isLost, sameQuestion } from "@/shared/german/question.ts";
 import { type LiveTurnsInput, NOT_UNDERSTOOD } from "@/shared/schemas.ts";
 
 import type { ConversationState, Talking } from "./conversation.ts";
@@ -421,9 +421,14 @@ export class LiveCall implements Talking {
   /** Whoever didn't answer a question twice won't the third time either. */
   private dontNag() {
     const at = this.answer?.at ?? null;
-    if (at === null || at === this.nagged) return;
+    if (at === null || at === this.nagged || this.answer?.cut || this.speaking.learner) return;
+    const text = this.log[at]!.text;
+    // Said again because they asked for it, or because the line lost their answer
+    const said = this.log[at - 1];
+    if (said?.role !== "learner" || !said.text || isLost(said.text)) return;
+    if (text === this.options.answer.asides.again) return;
     const before = this.log.slice(0, at).filter((turn) => turn.role === "partner");
-    if (!before.slice(-3).some((turn) => sameQuestion(turn.text, this.log[at]!.text))) return;
+    if (!before.slice(-3).some((turn) => sameQuestion(turn.text, text))) return;
     this.nagged = at;
     this.line?.tell(this.options.answer.asides.twice, "aside", false);
   }

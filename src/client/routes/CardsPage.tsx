@@ -423,7 +423,7 @@ function MistakeFace({ card, turned }: { card: Card; turned: boolean }) {
           className="justify-center"
         />
       </Text>
-      <CardMeaning id={card.id} meaning={card.back} />
+      <CardMeaning key={card.id} id={card.id} meaning={card.back} />
       {turned && (
         <motion.div
           initial={{ opacity: 0 }}

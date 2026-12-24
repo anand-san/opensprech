@@ -1,7 +1,7 @@
 /** What the model is told when it plays someone. In German, because it plays in German. */
 import type { Level, Pace, Person, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
-import { sameQuestion } from "@/shared/german/question.ts";
+import { isLost, sameQuestion } from "@/shared/german/question.ts";
 import { spokenLanguage } from "@/shared/german/spot.ts";
 import { NOT_UNDERSTOOD } from "@/shared/schemas.ts";
 
@@ -203,27 +203,6 @@ const TOO_HARD =
   "Dein Gegenüber hat dich nicht verstanden. Sag dasselbe noch einmal in zwei ganz kurzen Sätzen mit einfachen Wörtern, und erklär das schwere Wort, statt es zu wiederholen. Nenn dabei, worum es geht, und stell deine Frage noch einmal.";
 const STILL_TOO_HARD =
   "Dein Gegenüber versteht dich immer noch nicht. Mach es jetzt ganz leicht: eine kurze Frage, auf die Ja oder Nein reicht, oder zwei Dinge zur Auswahl.";
-/** "Ich verstehe Sie" isn't one, neither is "Wie bitte kommt man zum Bahnhof?", and "Ein einfacher Kaffee, bitte" least of all. */
-const LOST = new RegExp(
-  [
-    "\\bwie bitte\\s*([?.!,]|$)",
-    // Not "Wir verstehen uns nicht" or "Ich verstehe nicht, warum du nicht fragst"
-    "\\bversteh(e|en)?( (dich|sie|das|es|den|die|wort|satz|frage|leider|noch|immer|gar|auch|ganz|wirklich|so|gut|alles))* (nicht(?!,? (warum|wieso|weshalb|dass|nur))|nichts|kein wort)\\b",
-    "(?<!\\b(mich|uns) )\\b(nicht|nichts) verstanden",
-    "\\bwas (heißt|bedeutet)(?! das für)",
-    "\\bnoch ?(ein)?mal,? bitte\\s*([.?!]|$)",
-    "\\bbitte noch ?(ein)?mal\\s*([.?!]|$)",
-    "^noch ?(ein)?mal[.?!]*$",
-    "\\b(können|könnten|kannst|könntest) (sie|du) [^.?!]*(wiederholen|noch ?(ein)?mal sagen)",
-    "\\b(langsamer|einfacher),? (bitte|sagen|sprechen|reden|erklären)",
-    "\\bbitte (etwas |ein bisschen )?(langsamer|einfacher)",
-    "^(etwas )?(langsamer|einfacher)[.?!]*$",
-    "^((das|es) (ist|war|geht) )?((mir|ein bisschen|etwas|viel) )*zu schnell",
-    "\\b(don|didn)['’]?t understand",
-    "\\bwhat does .+ mean",
-  ].join("|"),
-  "i",
-);
 const NO_TITLE =
   "Ob dein Gegenüber ein Mann oder eine Frau ist, weißt du nicht: Nenn den ganzen Namen oder keinen, ohne Anrede davor.";
 const FIRST_HEARD =
@@ -314,7 +293,8 @@ const ordered = (turns: Pick<Turn, "role" | "text">[]) =>
   `Bisher hat dein Gegenüber gesagt: ${turns
     .filter((turn) => turn.role === "learner")
     .slice(0, -1)
-    .map((turn) => `„${turn.text}“`)
+    .slice(-12)
+    .map((turn) => `„${turn.text.replace(/[()„“"]/g, "").slice(0, 200)}“`)
     .join(
       " ",
     )} Was es davon bestellt hat und was da ist, hast du notiert. Frag nicht noch einmal, ob es das möchte.`;
@@ -341,11 +321,11 @@ export function reminder(
   const lost = turns
     .filter((turn) => turn.role === "learner")
     .toReversed()
-    .findIndex((turn) => !LOST.test(turn.text));
+    .findIndex((turn) => !isLost(turn.text));
   const unclear = last?.role !== "learner" ? 0 : lost === -1 ? answers : lost;
   const stuck = beginner && unclear > 0;
   const got = beginner
-    ? answers - turns.filter((turn) => turn.role === "learner" && LOST.test(turn.text)).length
+    ? answers - turns.filter((turn) => turn.role === "learner" && isLost(turn.text)).length
     : answers;
   const notes = [
     stuck && (unclear > 1 ? STILL_TOO_HARD : TOO_HARD),

@@ -21,6 +21,8 @@ describe("reminding the character", () => {
     expect(sameQuestion("Hast du schon ein Buch? Ja oder nein?", "Hast du ein Buch?")).toBe(true);
     expect(sameQuestion("Hast du ein Buch dabei?", "Hast du schon ein Kursbuch?")).toBe(true);
     expect(sameQuestion("Haben Sie ein Konto?", "Haben Sie ein Rezept?")).toBe(false);
+    expect(sameQuestion("Haben Sie das Wort, wo?", "Wo haben Sie das Wort?")).toBe(true);
+    expect(sameQuestion("Essen Sie heute?", "Haben Sie vergessen?")).toBe(false);
     expect(sameQuestion("Ja oder nein?", "Kommst du mit? Ja oder nein?")).toBe(false);
     expect(sameQuestion("Möchten Sie noch etwas?", "Möchten Sie noch ein Brot?")).toBe(false);
     expect(sameQuestion("Gut, dann bis morgen.", "Gut, dann bis morgen.")).toBe(false);

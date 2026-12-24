@@ -111,6 +111,20 @@ describe("a live call", () => {
     expect(told).toHaveLength(1);
   });
 
+  it("lets them ask again when that's what the learner needs", async () => {
+    const { told, partner, learner } = await opened();
+    await partner("Hallo! Hast du ein Buch?");
+    await learner("Wie bitte?");
+    await partner("Ein Buch für den Kurs. Hast du ein Buch?");
+    expect(told).toEqual([]);
+    // The line lost something, twice
+    await learner("Ja, das ist hier.");
+    await partner("Wie bitte?");
+    await learner("Ja, das ist hier.");
+    await partner("Wie bitte?");
+    expect(told).toEqual([]);
+  });
+
   describe("before their first sentence is over", () => {
     const roomTalk = (on: (e: LineEvent) => void) => {
       on({ type: "speech", role: "learner", on: true });

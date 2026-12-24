@@ -57,7 +57,9 @@ async function play({ scene, plan, index }) {
     }
     await (await call(`/api/talks/${talk.id}/turn`, send({ text }))).text();
     steps.push(step);
-    if (saysGoodbye((await read()).at(-1).text)) break;
+    const last = (await read()).at(-1);
+    if (last?.role !== "partner") throw new Error(`${scene.id}: no answer to "${text}"`);
+    if (saysGoodbye(last.text)) break;
   }
   return { scene, steps, turns: await read() };
 }
@@ -73,7 +75,7 @@ function stumbles({ steps, turns }) {
     const before = theirs
       .slice(Math.max(0, i - 4), i)
       .filter(
-        (other, at) => steps[Math.max(0, i - 4) + at] !== "lost" && sameQuestion(other, text),
+        (other, at) => steps[Math.max(0, i - 4) + at - 1] !== "lost" && sameQuestion(other, text),
       );
     if (steps[i - 1] !== "lost" && before.length > 1) found.push(["asked again", text]);
     if (steps[i - 1] === "lost") {
