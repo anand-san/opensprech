@@ -133,7 +133,7 @@ export function assistantFor(options: CallOptions): Assistant {
             type: "customer",
             regex: SHORT,
             regexOptions: anyCase,
-            timeoutSeconds: pace === "patient" ? 0.9 : 0.3,
+            timeoutSeconds: pace === "patient" ? 1.4 : 0.3,
           },
           {
             type: "customer",

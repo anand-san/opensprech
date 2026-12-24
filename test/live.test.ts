@@ -358,7 +358,7 @@ describe("what Vapi is asked for", () => {
       expect(wait(said), said).toBeUndefined();
     }
     // "Ja. … Ein Kaffee, bitte." A question is over when it's over
-    expect(wait("Ja.", "patient")).toBe(0.9);
+    expect(wait("Ja.", "patient")).toBe(1.4);
     expect(wait("Was kostet das?", "patient")).toBe(0.3);
     // Somebody who says themselves when they're done
     expect(rules(4)).toBeUndefined();
