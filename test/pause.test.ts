@@ -41,6 +41,11 @@ describe("overPause", () => {
       ["Ich habe angerufen, weil das.", "Wasser ist kalt."],
       "Ich habe angerufen, weil das Wasser ist kalt.",
     ],
+    [
+      ["Ich möchte.", "2 Brötchen und.", "Ein.", "Croissant."],
+      "Ich möchte 2 Brötchen und ein Croissant.",
+    ],
+    [["Ich.", "Zahle mit.", "Karte."], "Ich zahle mit Karte."],
   ])("makes one sentence of %j", (pieces, sentence) => {
     expect(say(...pieces)).toBe(sentence);
   });
@@ -62,6 +67,7 @@ describe("overPause", () => {
     [["Das nehme ich.", "Danke schön."]],
     [["Dann komme ich.", "Aus welchem Haus?"]],
     [["Hallo.", "Ich."]],
+    [["Ich kaufe heute ein.", "Brot haben wir noch."]],
     [["Das nehme ich.", "Ich brauche auch Milch."]],
     [["Ich weiß das.", "Das ist kein Problem."]],
     [["Ich gehe mit.", "Mit wem denn sonst?"]],

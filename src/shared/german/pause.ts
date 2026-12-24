@@ -50,6 +50,8 @@ const THING = /^(\d+|zwei|drei|vier|fünf|(ein|kein|mein)(e|en)?|den|das|die)$/;
 const OPENINGS: [so: RegExp, next: RegExp][] = [
   [/\b(ich möchte|ich hätte gerne?|ich würde gerne?|ich heiße|mein name ist)$/, ANYTHING],
   [/\b(nehme|brauche|suche|möchte|hätte) ich( gerne?)?$/, THING],
+  [/\b(und|oder) (ein|eine|einen)$|\b(noch|auch|möchte|nehme|brauche|gerne?) ein$/, ANYTHING],
+  [/\b(zahle|bezahle|zahlen|bezahlen|spreche|sprechen|rede|telefoniere) mit$/, ANYTHING],
   [/\bich (komme|arbeite|wohne|lebe|studiere)$/, /^(aus|in|im|bei|beim|als)$/],
   [
     /\b(weil|dass|wenn|für|in|mit|von|auf|an|bei) (der|die|das|den|dem|(ein|mein)(e|en|em|er)?)$/,
