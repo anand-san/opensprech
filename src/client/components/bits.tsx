@@ -1,4 +1,5 @@
 /** Small pieces several screens share. */
+import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -15,11 +16,18 @@ import {
 import type { Allowance, SceneMode } from "@/shared/api.ts";
 
 import { messageOf } from "../lib/api.ts";
+import { profileQuery, queryClient } from "../lib/queries.ts";
+
+/** So that a screen reader picks the right voice. */
+function useOwnLanguage() {
+  const { data } = useQuery({ ...profileQuery, enabled: false }, queryClient);
+  return data?.language;
+}
 
 /** Text in the learner's own language: Arabic and Persian run right to left. */
 export function Explained({ children, ...props }: TextProps & { children: ReactNode }) {
   return (
-    <Text dir="auto" {...props}>
+    <Text dir="auto" lang={useOwnLanguage()} {...props}>
       {typeof children === "string" ? <Mixed text={children} /> : children}
     </Text>
   );

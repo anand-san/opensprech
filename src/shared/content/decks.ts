@@ -227,7 +227,7 @@ ausfallen | to be cancelled | Der Zug um 14 Uhr fällt leider aus.
 die Rückfahrt | return journey | Ich brauche auch ein Ticket für die Rückfahrt.
 der Ersatzverkehr | replacement service | Zwischen Bonn und Köln gibt es Ersatzverkehr mit Bussen.
 verpassen | to miss | Beeil dich, sonst verpassen wir den Bus!
-Ist hier noch frei? | Is this seat taken? | Entschuldigung, ist hier noch frei?
+Ist hier noch frei? | Is this seat free? | Entschuldigung, ist hier noch frei?
 geradeaus | straight ahead | Gehen Sie immer geradeaus bis zur Ampel.
 abbiegen | to turn | An der Kreuzung müssen Sie links abbiegen.
 in der Nähe | nearby | Gibt es hier in der Nähe eine Apotheke?`,

@@ -40,8 +40,11 @@ export function ExamResult({ feedback }: { feedback: ExamFeedback }) {
         {(Object.keys(CRITERIA) as Criterion[]).map((id) => (
           <li key={id} className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-3">
-              <Text variant="headline" lang="de">
-                {CRITERIA[id].de}
+              <Text variant="headline">
+                <span lang="de">{CRITERIA[id].de}</span>{" "}
+                <Text as="span" variant="caption">
+                  {CRITERIA[id].name}
+                </Text>
               </Text>
               <Text variant="caption">{BAND_WORDS[feedback.bands[id]]}</Text>
             </div>

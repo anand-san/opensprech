@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { toWav } from "@/client/voice/wav.ts";
 import type { Card, Talk } from "@/shared/api.ts";
 import { allowances, useAllowance } from "@/worker/lib/learner.ts";
-import { GUEST_BUDGET } from "@/worker/lib/plans.ts";
+import { GUEST_BUDGET, GUEST_EXTRAS_A_DAY } from "@/worker/lib/plans.ts";
 import { fakeVapi } from "@/worker/lib/vapi.ts";
 import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
@@ -82,6 +82,28 @@ describe("guest starts", () => {
     } finally {
       forget.mockRestore();
     }
+  });
+});
+
+describe("what guests can do without starting anything", () => {
+  it("counts by address, so new guests don't start over", async () => {
+    const look = (headers: Headers) => api("/api/words/lookup", post({ word: "Heizung" }, headers));
+    const guest = await guestSession("203.0.113.77");
+    expect((await look(guest)).status).toBe(200);
+    const { address } = (await env.DB.prepare(
+      "SELECT address FROM starts WHERE kind = 'extra'",
+    ).first<{
+      address: string;
+    }>())!;
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2)
+       INSERT INTO starts (kind, address) SELECT 'extra', ?1 FROM n`,
+    )
+      .bind(address, GUEST_EXTRAS_A_DAY)
+      .run();
+    expect((await look(guest)).status).toBe(429);
+    expect((await look(await guestSession("203.0.113.77"))).status).toBe(429);
+    expect((await look((await signedInUser()).headers)).status).toBe(200);
   });
 });
 

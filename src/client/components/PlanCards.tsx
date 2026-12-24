@@ -6,7 +6,7 @@ import { type PaidPlanSlug, PLANS, type PlanSlug } from "@/shared/plans.ts";
 
 const SOON = [
   "More live calls with natural voices",
-  ...PLANS.plus.features.filter((feature) => !feature.includes("minutes")),
+  "Far more conversations, exam tasks and letters",
 ];
 
 /**

@@ -225,7 +225,10 @@ export const api = {
   lookup: (word: string, sentence?: string) =>
     request<WordEntry>("/words/lookup", post({ word, sentence })),
   checkSpeech: (target: string, wav: Blob) =>
-    request<SpeechCheck>(`/speech/check?${new URLSearchParams({ target })}`, blob(wav)),
+    request<SpeechCheck>("/speech/check", {
+      ...blob(wav),
+      headers: { "content-type": wav.type, "x-sentence": encodeURIComponent(target) },
+    }),
   saveDrill: (input: DrillResultInput) => request<void>("/training", post(input)),
 
   exams: () => request<ExamsResponse>("/exams"),

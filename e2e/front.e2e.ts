@@ -22,7 +22,7 @@ test("the first screen says what it is, what it costs and shows a correction", a
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("Practise speaking German")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Free, five minutes, no account. Speak or type.")).toBeInViewport({
+  await expect(page.getByText("Try one for free, no account. Speak or type.")).toBeInViewport({
     ratio: 1,
   });
   const doors = page.getByRole("group", { name: "What do you have to say in German this week?" });
@@ -91,7 +91,7 @@ test("somebody describes their own conversation without an account", async ({ pa
   await page.getByRole("button", { name: "Something else" }).click();
   const dialog = page.getByRole("dialog", { name: "Rehearse a real conversation" });
   await expect(dialog.getByLabel("What's coming up?")).toHaveValue("");
-  await expect(dialog.getByText("Free, five minutes, no account. Speak or type.")).toBeVisible();
+  await expect(dialog.getByText("Try one for free, no account. Speak or type.")).toBeVisible();
   await shot(page, "front-rehearse");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

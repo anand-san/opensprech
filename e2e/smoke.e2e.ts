@@ -203,7 +203,7 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   today.mistake = { id: "yesterday", wrong: "Ich habe nicht Zeit.", front: "Ich habe keine Zeit." };
   await page.route("**/api/today", (route) => route.fulfill({ json: today }));
   await page.reload();
-  await expect(page.getByText("Continue on Monday")).toBeVisible();
+  await expect(page.getByText("Your next free conversation: Monday")).toBeVisible();
   await expect(page.getByRole("button", { name: "Take the call" })).toHaveCount(0);
   await page.getByRole("button", { name: "Show me" }).click();
   await expect(page.getByRole("button", { name: "Listen: Ich habe keine Zeit." })).toBeVisible();

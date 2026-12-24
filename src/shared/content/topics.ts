@@ -576,7 +576,11 @@ export const TOPICS: Topic[] = [
             ["-(e)n", "most die words", "die Frage, die Frage**n**"],
             ["-e, often with umlaut", "many der words", "der Zug, die Z**ü**g**e**"],
             ["-er with umlaut", "many short das words", "das Haus, die H**ä**us**er**"],
-            ["no ending", "-er, -en, -el, -chen", "das Brötchen, die Brötchen"],
+            [
+              "no ending",
+              "der and das words in -er, -en, -el, -chen",
+              "das Brötchen, die Brötchen",
+            ],
             ["-s", "words from other languages", "das Handy, die Handy**s**"],
           ],
         },
@@ -2065,7 +2069,7 @@ export const TOPICS: Topic[] = [
       choose("Innerhalb ___ Woche bekommen Sie eine Antwort.", "einer", ["eine", "eines"]),
       gap("Am Ende des ___ bekomme ich mein Gehalt.", ["Monats|Monates"], { hint: "der Monat" }),
       gap("Die Farbe des ___ gefällt mir.", ["Kleides|Kleids"], { hint: "das Kleid" }),
-      gap("Wegen ___ Streiks fährt heute kein Zug.", ["des"], { hint: "der Streik" }),
+      gap("Wegen ___ Streiks fährt heute kein Zug.", ["des|eines"], { hint: "der Streik" }),
       fix(
         "Wegen das Wetter bleiben wir zu Hause.",
         [

@@ -5,7 +5,7 @@ export const FRONT_PAGE = {
   what: "Practise speaking German",
   how: "with an AI that plays the landlord, the doctor or the examiner. Then see what to fix in your own sentences.",
   question: "What do you have to say in German this week?",
-  free: "Free, five minutes, no account. Speak or type.",
+  free: "Try one for free, no account. Speak or type.",
 } as const;
 
 /** Conversations people dread. Tapping one starts its rehearsal. */
@@ -23,11 +23,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Why not just talk to ChatGPT?",
-    a: "You can, and for a chat it's good. But you have to think of the situation, ask for corrections and keep track of them yourself. Here somebody picks up, and something always goes wrong, as it does in real life. Nobody interrupts you to correct you. Afterwards you get at most three things to fix, and they come back as cards, as drills and in later conversations.",
+    a: "You can, and for a chat it's good. But you have to think of the situation, ask for corrections and keep track of them yourself. Here somebody picks up, and something always goes wrong, as it does in real life. Nobody interrupts you to correct you. Afterwards you see the three most important things to fix first, and they come back as cards and in drills.",
   },
   {
     q: "How do I know the corrections are right?",
-    a: "Each one quotes what you said, and a second check removes corrections when your German was right. It can still be wrong, or mishear you. Then tap “I didn't say that”, and it's gone. We test it with mistakes we plant ourselves.",
+    a: "Each one quotes what you said, and a second check removes corrections when your German was right. It can still be wrong, or mishear you. Then tap “I didn't say that”, and it's gone. We test it with conversations that have mistakes in them on purpose.",
   },
   {
     q: "What happens to my voice?",
@@ -55,7 +55,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What's free?",
-    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get three conversations every week, 30 minutes a month as live calls, two letters and five exam tasks a month, and every drill and card without a limit.",
+    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get three conversations every week, 30 minutes a month as live calls (after that you take turns with your device's voice), two letters and five exam tasks a month, and every drill and card without a limit.",
   },
 ];
 

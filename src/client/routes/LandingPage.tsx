@@ -587,8 +587,8 @@ function Languages() {
           The why, in your language
         </Text>
         <Text tone="secondary">
-          You speak German. Corrections and translations come in the language you know best. The
-          buttons are in English.
+          You speak German. Corrections and translations come in the language you know best. The app
+          itself is in English.
         </Text>
         <Text variant="subhead" tone="secondary">
           {LANGUAGE_CODES.map((code, i) => (

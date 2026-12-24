@@ -242,7 +242,13 @@ const genitive: Generator = (random) => {
     type: "gap",
     topic: "genitive",
     sentence: frame.text.replace("{n}", "___"),
-    answers: [[definite("gen", noun.g)], nouns],
+    // "Wegen einer Rechnung" is just as right. The other sentences are about a certain one
+    answers: [
+      frame.text.startsWith("Wegen")
+        ? [definite("gen", noun.g), indefinite("gen", noun.g)]
+        : [definite("gen", noun.g)],
+      nouns,
+    ],
     hint: the(noun),
     why: `${frame.because}. ${upper(the(noun))}: ${CASE_RULE.gen[noun.g]}${noun.g === "f" ? "" : `, and the noun takes an ending: ${nouns[0]}`}.`,
   };

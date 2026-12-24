@@ -20,12 +20,12 @@ Copy `deployment.example.json` to `deployment.json` and fill in what you use. Gi
 | `POSTHOG_TOKEN`        | Public token of your [PostHog](#posthog) project                                                       |
 | `POLAR_LIVE`           | `sandbox`, or `production` to take real money. See [Payments](#payments)                               |
 | `POLAR_PRODUCTS`       | Product IDs per plan, for the sandbox and for production                                               |
-| `SECRETS_STORE_ID`     | Your account's Secrets Store, for previews only                                                        |
+| `SECRETS_STORE_ID`     | Your account's Secrets Store, for previews only. Without it there are no previews                      |
 | `PREVIEW_DATABASE_ID`  | Filled in by `npm run provision`                                                                       |
 
 ## First deployment
 
-Run `npm run provision`. It creates the preview database, the production Worker with its database, domain and secrets, and waits until the app answers. Running it again changes nothing that exists. Later versions go out with `npm run deploy`.
+Run `npm run provision`. It creates the production Worker with its database, domain and secrets, and waits until the app answers. With `SECRETS_STORE_ID` set, it prepares [previews](#previews) too. Running it again changes nothing that exists. Later versions go out with `npm run deploy`.
 
 ## Before you open it to people
 

@@ -14,14 +14,17 @@ import { drillResultSchema, lookupSchema, wordModelSchema } from "@/shared/schem
 import { structured, transcribe } from "../lib/ai.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile, localDay, recordActivity, recordDrill } from "../lib/learner.ts";
+import { countGuestExtra } from "../lib/plans.ts";
 import { capture } from "../lib/posthog.ts";
+import { asLearner } from "../lib/user.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
 
 export const wordRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .post("/lookup", rateLimit, async (c) => {
-    const userId = c.get("user").id;
+    const { id: userId, guest } = asLearner(c.get("user"));
+    if (guest) await countGuestExtra(env.DB, userId);
     const { word, sentence } = await parseJson(c.req.raw, lookupSchema);
     const { language } = await getProfile(env.DB, userId);
     const target = LANGUAGES[language].name;
@@ -80,13 +83,24 @@ export async function recording(request: Request) {
   return wav;
 }
 
+/** In a header, because addresses end up in logs, and this is often something they said. */
+function sentenceToSay(headers: Headers): string | undefined {
+  try {
+    return decodeURIComponent(headers.get("x-sentence") ?? "");
+  } catch {
+    return undefined;
+  }
+}
+
 export const speechRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
   .post("/check", rateLimit, async (c) => {
-    const target = c.req.query("target")?.trim().slice(0, 300);
+    const target = sentenceToSay(c.req.raw.headers)?.trim().slice(0, 300);
     if (!target) throw new HttpError(400, "invalid_body", "There's nothing to compare with.");
     const wav = await recording(c.req.raw);
-    const { text } = await transcribe(c.get("user").id, wav);
+    const { id: userId, guest } = asLearner(c.get("user"));
+    if (guest) await countGuestExtra(env.DB, userId);
+    const { text } = await transcribe(userId, wav);
     const words = matchSpoken(target, text);
     const result: SpeechCheck = {
       heard: text,

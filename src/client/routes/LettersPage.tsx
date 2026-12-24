@@ -182,7 +182,7 @@ function LetterList({
           <ListItem
             key={letter.id}
             asChild
-            title={letter.title}
+            title={<span dir="auto">{letter.title}</span>}
             description={letter.sender || shortDay(letter.createdAt)}
             trailing={
               letter.done ? (

@@ -1,6 +1,7 @@
 import type { Metered } from "@/shared/plans.ts";
 import { env } from "cloudflare:workers";
 
+import { HttpError } from "./errors.ts";
 import { secret } from "./secrets.ts";
 
 /** Avoid keeping another copy of an email or IP address. */
@@ -16,6 +17,37 @@ export async function addressKey(address: string) {
 export const GUEST_BUDGET = { all: 600, address: 30 };
 
 /** A guest has one session. Count starts against the address that opened it. */
+/** Words looked up and sentences checked by all guests at one address in a day. */
+export const GUEST_EXTRAS_A_DAY = 300;
+
+/**
+ * What guests can do without starting anything. A script can make itself new
+ * guests, so this counts by address.
+ */
+export async function countGuestExtra(db: D1Database, userId: string): Promise<void> {
+  const ip = await db
+    .prepare("SELECT ipAddress FROM session WHERE userId = ?")
+    .bind(userId)
+    .first<string>("ipAddress");
+  const key = await addressKey(ip ?? "unknown");
+  const [, counted] = await db.batch([
+    db.prepare("DELETE FROM starts WHERE kind = 'extra' AND at <= unixepoch() - 86400"),
+    db
+      .prepare(
+        `INSERT INTO starts (kind, address) SELECT 'extra', ?1
+         WHERE (SELECT COUNT(*) FROM starts WHERE kind = 'extra' AND address = ?1) < ?2`,
+      )
+      .bind(key, GUEST_EXTRAS_A_DAY),
+  ]);
+  if (!counted!.meta.changes) {
+    throw new HttpError(
+      429,
+      "guest_limit",
+      "That's as much as works without an account today. Sign in for free to go on.",
+    );
+  }
+}
+
 export async function useGuestAllowance(
   db: D1Database,
   userId: string,

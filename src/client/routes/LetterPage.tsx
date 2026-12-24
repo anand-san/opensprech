@@ -276,9 +276,13 @@ function Reply({ letter }: { letter: Letter }) {
         </Button>
       </form>
       {reply && (
-        <div className="flex flex-col gap-3 border-t border-separator pt-4" lang="de">
-          <Text variant="headline">{reply.subject}</Text>
-          <Text className="whitespace-pre-wrap">{reply.body}</Text>
+        <div className="flex flex-col gap-3 border-t border-separator pt-4">
+          <Text variant="headline" lang="de">
+            {reply.subject}
+          </Text>
+          <Text className="whitespace-pre-wrap" lang="de">
+            {reply.body}
+          </Text>
           <Explained variant="subhead" tone="secondary" className="border-l-4 border-das pl-3">
             {reply.meaning}
           </Explained>
@@ -292,7 +296,6 @@ function Reply({ letter }: { letter: Letter }) {
             tone="neutral"
             size="sm"
             className="self-start"
-            lang="en"
             onClick={() =>
               void navigator.clipboard
                 .writeText(`${reply.subject}\n\n${reply.body}`)

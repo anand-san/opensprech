@@ -242,6 +242,7 @@ function When({ today, onChange }: { today: Today; onChange: (day: string | null
       </div>
       <DatePicker
         className="md:w-64"
+        aria-label="Exam date"
         value={examDate ? `${examDate}T00:00:00.000Z` : ""}
         placeholder="Pick a date"
         onChange={(date) => onChange(date ? date.slice(0, 10) : null)}

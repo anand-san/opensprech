@@ -463,7 +463,8 @@ export function SecondCall() {
           Right after
         </Text>
         <Text variant="title-2" as="p" lang="de">
-          Das geht nicht, weil ich bis fünf <span className="text-success">arbeite</span>.
+          Das geht nicht, weil ich bis fünf{" "}
+          <span className="text-success underline underline-offset-4">arbeite</span>.
         </Text>
         <Text variant="subhead" tone="secondary">
           After weil, the verb goes to the end. It's on your cards now, and in your next drill.

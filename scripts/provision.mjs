@@ -13,11 +13,11 @@
 // 3. The first production deploy, when the Worker doesn't exist yet: creates
 //    the database, the custom domain (DNS record and certificate) and the
 //    secrets (a fresh BETTER_AUTH_SECRET, the optional ones empty). Later
-//    deploys come from Workers Builds, and production secrets are changed with
+//    versions go out with `npm run deploy`. Change production secrets with
 //    `npx cf workers secrets update <NAME> --worker <name> --text <value>`.
 // 4. Waits until https://<DOMAIN>/api/health answers.
 //
-// What's left for a person (connecting Workers Builds) is printed at the end.
+// Steps 1 and 2 only run with SECRETS_STORE_ID set.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,85 +45,90 @@ if (!whoami.json?.authenticated) {
   process.exit(1);
 }
 
-// 1. Preview database
 const previewDb = `${app}-preview`;
-let previewDbId = deployment.PREVIEW_DATABASE_ID;
-if (previewDbId) {
-  console.log(`✓ Preview database: ${previewDb} (${previewDbId})`);
-} else {
-  const existing = cfOrExit(["d1", "list"], "list D1 databases").json ?? [];
-  const found = existing.find((db) => db.name === previewDb);
-  if (found) {
-    previewDbId = found.uuid;
-  } else {
-    const created = cfOrExit(["d1", "create", "--name", previewDb], `create ${previewDb}`);
-    previewDbId = created.json?.uuid;
-    if (!previewDbId) {
-      console.error(`Created ${previewDb}, but couldn't read its ID:\n${created.text}`);
-      process.exit(1);
-    }
-  }
-  saveSetting("PREVIEW_DATABASE_ID", previewDbId);
-  console.log(`✓ Preview database: ${previewDb}, ID written to deployment.json`);
-}
+if (storeId) preparePreviews();
+else console.log("– No previews: SECRETS_STORE_ID is empty in deployment.json.");
 
-// 2. Preview secrets
-const secretName = `${app}-preview`;
-const secrets =
-  cfOrExit(
-    ["secrets-store", "secrets", "list", "--store-id", storeId],
-    "list Secrets Store secrets",
-  ).json ?? [];
-const existingSecret = secrets.find((s) => s.name === secretName);
-if (existingSecret && !process.argv.slice(2).includes("--refresh-preview-secrets")) {
-  console.log(
-    `✓ Kept ${secretName}. To sync Polar and sign out Preview users, pass --refresh-preview-secrets.`,
-  );
-} else {
-  const devVars = readDevVars();
-  const previewSecrets = JSON.stringify({
-    BETTER_AUTH_SECRET: randomSecret(),
-    POLAR_ACCESS_TOKEN: devVars.POLAR_ACCESS_TOKEN ?? "",
-    POLAR_WEBHOOK_SECRET: devVars.POLAR_WEBHOOK_SECRET ?? "",
-  });
-  if (existingSecret) {
+function preparePreviews() {
+  // 1. Preview database
+  let previewDbId = deployment.PREVIEW_DATABASE_ID;
+  if (previewDbId) {
+    console.log(`✓ Preview database: ${previewDb} (${previewDbId})`);
+  } else {
+    const existing = cfOrExit(["d1", "list"], "list D1 databases").json ?? [];
+    const found = existing.find((db) => db.name === previewDb);
+    if (found) {
+      previewDbId = found.uuid;
+    } else {
+      const created = cfOrExit(["d1", "create", "--name", previewDb], `create ${previewDb}`);
+      previewDbId = created.json?.uuid;
+      if (!previewDbId) {
+        console.error(`Created ${previewDb}, but couldn't read its ID:\n${created.text}`);
+        process.exit(1);
+      }
+    }
+    saveSetting("PREVIEW_DATABASE_ID", previewDbId);
+    console.log(`✓ Preview database: ${previewDb}, ID written to deployment.json`);
+  }
+
+  // 2. Preview secrets
+  const secretName = `${app}-preview`;
+  const secrets =
     cfOrExit(
-      [
-        "secrets-store",
-        "secrets",
-        "edit",
-        existingSecret.id,
-        "--store-id",
-        storeId,
-        "--body",
-        JSON.stringify({ value: previewSecrets }),
-      ],
-      `update the ${secretName} secret`,
+      ["secrets-store", "secrets", "list", "--store-id", storeId],
+      "list Secrets Store secrets",
+    ).json ?? [];
+  const existingSecret = secrets.find((s) => s.name === secretName);
+  if (existingSecret && !process.argv.slice(2).includes("--refresh-preview-secrets")) {
+    console.log(
+      `✓ Kept ${secretName}. To sync Polar and sign out Preview users, pass --refresh-preview-secrets.`,
     );
   } else {
-    cfOrExit(
-      [
-        "secrets-store",
-        "secrets",
-        "create",
-        storeId,
-        "--body",
-        JSON.stringify([
-          {
-            name: secretName,
-            value: previewSecrets,
-            scopes: ["workers"],
-            comment: `Secrets for ${app}'s Previews, as JSON. Written by npm run provision.`,
-          },
-        ]),
-      ],
-      `create the ${secretName} secret`,
+    const devVars = readDevVars();
+    const previewSecrets = JSON.stringify({
+      BETTER_AUTH_SECRET: randomSecret(),
+      POLAR_ACCESS_TOKEN: devVars.POLAR_ACCESS_TOKEN ?? "",
+      POLAR_WEBHOOK_SECRET: devVars.POLAR_WEBHOOK_SECRET ?? "",
+    });
+    if (existingSecret) {
+      cfOrExit(
+        [
+          "secrets-store",
+          "secrets",
+          "edit",
+          existingSecret.id,
+          "--store-id",
+          storeId,
+          "--body",
+          JSON.stringify({ value: previewSecrets }),
+        ],
+        `update the ${secretName} secret`,
+      );
+    } else {
+      cfOrExit(
+        [
+          "secrets-store",
+          "secrets",
+          "create",
+          storeId,
+          "--body",
+          JSON.stringify([
+            {
+              name: secretName,
+              value: previewSecrets,
+              scopes: ["workers"],
+              comment: `Secrets for ${app}'s Previews, as JSON. Written by npm run provision.`,
+            },
+          ]),
+        ],
+        `create the ${secretName} secret`,
+      );
+    }
+    const polarOn = Boolean(devVars.POLAR_ACCESS_TOKEN && devVars.POLAR_WEBHOOK_SECRET);
+    console.log(
+      `✓ Preview secrets: ${secretName} in the Secrets Store (payments on Previews: ${polarOn ? "on" : "off"})`,
     );
   }
-  const polarOn = Boolean(devVars.POLAR_ACCESS_TOKEN && devVars.POLAR_WEBHOOK_SECRET);
-  console.log(
-    `✓ Preview secrets: ${secretName} in the Secrets Store (payments on Previews: ${polarOn ? "on" : "off"})`,
-  );
 }
 
 // 3. First production deploy. Only when Cloudflare says the Worker doesn't
@@ -170,10 +175,6 @@ console.log(healthy ? " ✓" : " still not answering after 3 minutes; check agai
 
 console.log(`
 Production: https://${domain}
-Previews:   https://<branch>.${domain} (database ${previewDb})
 
-Left for a person, once per product (docs/setup.md, "Workers Builds"):
-  Connect the GitHub repo in the Cloudflare dashboard: Workers & Pages → ${app} →
-  Settings → Builds → Connect. Deploy command: npx cf deploy.
-  Preview command: npx cf previews deploy.`);
+Next: docs/setup.md, "Before you open it to people". Later versions: npm run deploy.`);
 if (!healthy) process.exitCode = 1;

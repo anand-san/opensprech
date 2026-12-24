@@ -12,11 +12,27 @@ export type Criterion = "task" | "interaction" | "vocabulary" | "grammar";
 
 export const BAND_POINTS: Record<Band, number> = { A: 100, B: 75, C: 50, D: 25, E: 0 };
 
-export const CRITERIA: Record<Criterion, { de: string; en: string }> = {
-  task: { de: "Erfüllung", en: "Did you do what was asked, fully and at the right length?" },
-  interaction: { de: "Kohärenz", en: "Does it hang together? Did you react to the other person?" },
-  vocabulary: { de: "Wortschatz", en: "Range and accuracy of your words for this level." },
-  grammar: { de: "Strukturen", en: "Range and accuracy of your sentences for this level." },
+export const CRITERIA: Record<Criterion, { de: string; name: string; en: string }> = {
+  task: {
+    de: "Erfüllung",
+    name: "Task",
+    en: "Did you do what was asked, fully and at the right length?",
+  },
+  interaction: {
+    de: "Kohärenz",
+    name: "Coherence",
+    en: "Does it hang together? If somebody spoke or wrote to you, did you react to that?",
+  },
+  vocabulary: {
+    de: "Wortschatz",
+    name: "Vocabulary",
+    en: "Range and accuracy of your words for this level.",
+  },
+  grammar: {
+    de: "Strukturen",
+    name: "Grammar",
+    en: "Range and accuracy of your sentences for this level.",
+  },
 };
 
 export interface ExamPrompt {
@@ -247,13 +263,13 @@ export const EXAMS: Exam[] = [
             "einkaufen-sonntag",
             "Einkaufen am Sonntag",
             "Im Forum einer Fernsehsendung lesen Sie: „In anderen Ländern haben die Geschäfte jeden Tag geöffnet. Bei uns sollte das auch so sein!“ (Jana) – Schreiben Sie Ihre Meinung.",
-            ["Ihre Meinung", "Gründe und Beispiele", "Erfahrungen aus Ihrem Land"],
+            ["Ihre Meinung", "Gründe oder Beispiele"],
           ),
           prompt(
             "bargeld",
             "Nur noch mit Karte?",
             "Im Forum einer Zeitung lesen Sie: „Bargeld braucht heute niemand mehr. Man sollte es abschaffen.“ (Ralf) – Schreiben Sie Ihre Meinung.",
-            ["Ihre Meinung", "Gründe und Beispiele", "Erfahrungen aus Ihrem Land"],
+            ["Ihre Meinung", "Gründe oder Beispiele"],
           ),
         ],
       },
@@ -340,13 +356,13 @@ export const EXAMS: Exam[] = [
           prompt(
             "haustiere",
             "Haustiere in der Stadt",
-            "Sie haben gelesen: „Große Hunde gehören nicht in eine Stadtwohnung.“ Berichten Sie und sprechen Sie darüber.",
+            "Sie haben gelesen, was Miriam Kolb (41) sagt: „Ich habe selbst zwei Hunde, aber ich wohne auf dem Land. Große Hunde gehören nicht in eine Stadtwohnung. Sie brauchen viel Platz und müssen mehrmals am Tag nach draußen. Viele Leute arbeiten den ganzen Tag. Dann bellt der Hund, und die Nachbarn ärgern sich.“ Berichten Sie kurz davon und sprechen Sie darüber.",
             ["Was steht im Text?", "Ihre eigene Meinung", "Ihre Erfahrungen"],
           ),
           prompt(
             "fernsehen",
             "Serien statt Bücher",
-            "Sie haben gelesen: „Mit Serien lernt man eine Sprache schneller als mit Büchern.“ Berichten Sie und sprechen Sie darüber.",
+            "Sie haben gelesen, was Jonas Reuter (29) sagt: „Mit Serien lernt man eine Sprache schneller als mit Büchern. Ich habe so Spanisch gelernt. Man hört, wie die Leute wirklich sprechen, und sieht dabei, was passiert. Mit einem Buch bin ich nach zehn Minuten müde.“ Berichten Sie kurz davon und sprechen Sie darüber.",
             ["Was steht im Text?", "Ihre eigene Meinung", "Ihre Erfahrungen"],
           ),
         ],
@@ -794,7 +810,7 @@ export const EXAMS: Exam[] = [
         skill: "speaking",
         kind: "monologue",
         title: "Teil 2: Über Erfahrungen sprechen",
-        en: "Describe the scene in your own words. Then talk about your experience.",
+        en: "Describe the scene in your own words. Then talk about your experience. The real exam shows you a photo and no text.",
         minutes: 3,
         weight: 30,
         partner:

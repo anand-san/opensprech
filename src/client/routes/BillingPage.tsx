@@ -141,11 +141,7 @@ export function BillingPage() {
                 USAGE.map(({ key, name }) => {
                   const { used, limit, per } = today.allowance[key];
                   return (
-                    <ListItem
-                      key={key}
-                      title={name}
-                      trailing={`${used} of ${limit} used this ${per}`}
-                    />
+                    <ListItem key={key} title={name} trailing={`${used} of ${limit} this ${per}`} />
                   );
                 })}
               {today?.live && (

@@ -614,7 +614,7 @@ function Deadlines({ today }: { today: Today }) {
           <ListItem
             key={letter.id}
             asChild
-            title={letter.title}
+            title={<span dir="auto">{letter.title}</span>}
             description={`${letter.deadlineSource === "counted" ? "Estimated · " : ""}${shortDay(letter.deadline)}, ${inDays(today.day, letter.deadline)}`}
             chevron
           >

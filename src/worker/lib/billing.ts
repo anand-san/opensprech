@@ -87,7 +87,8 @@ export async function saveCustomerState(db: D1Database, state: CustomerState, ob
       subscription?.id ?? null,
       subscription?.current_period_end ?? null,
       subscription?.cancel_at_period_end ? 1 : 0,
-      observedAt,
+      // Compared as text, so always written the same way
+      new Date(observedAt).toISOString(),
     )
     .run();
 }

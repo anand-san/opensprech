@@ -179,7 +179,7 @@ function LookupBar() {
             value={word}
             maxLength={80}
             autoComplete="off"
-            placeholder="German, or your own language"
+            placeholder="German or your language"
             onChange={(event) => setWord(event.target.value)}
           />
         </Field>

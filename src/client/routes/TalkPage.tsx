@@ -1091,7 +1091,7 @@ function Panel({
           )}
         </AnimatePresence>
         {meaning.data && (
-          <Explained tone="secondary" lang="">
+          <Explained tone="secondary" role="status">
             {meaning.data.meaning}
           </Explained>
         )}
@@ -1509,7 +1509,9 @@ function MicButton({
         ? "Start speaking"
         : phase === "hearing"
           ? "Done speaking"
-          : "The microphone is on";
+          : phase === "thinking"
+            ? "One moment"
+            : "The microphone is on";
   return (
     <div className="relative flex size-20 items-center justify-center">
       <motion.span

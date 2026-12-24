@@ -88,6 +88,12 @@ function Shell() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <ScrollRestoration />
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-ink"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-20 border-b border-separator material print:hidden">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-8 px-4 md:px-8">
           <Brand to="/app" short={isGuest(session?.user)} />
@@ -118,7 +124,11 @@ function Shell() {
           <AccountMenu />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-10">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="outline-none mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-10"
+      >
         <Outlet />
       </main>
       <nav

@@ -69,8 +69,12 @@ export function useKeys(handlers: Record<string, (() => void) | undefined>) {
       const target = event.target as HTMLElement;
       const typing = target.matches("input, textarea, [contenteditable]");
       if (typing && event.key !== "Enter") return;
-      // Enter on a focused button already presses it
-      if (event.key === "Enter" && target.closest("button, a, [role=dialog]")) return;
+      // Enter and space on a focused button already press it
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        target.closest("button, a, [role=dialog]")
+      )
+        return;
       const handler = ref.current[event.key];
       if (!handler) return;
       event.preventDefault();

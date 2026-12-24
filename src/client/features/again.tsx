@@ -53,7 +53,7 @@ function Again({ next, guest, resume }: { next: Next; guest: boolean; resume?: s
           </div>
           {resume ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Text variant="headline">Continue on {weekday(resume)}</Text>
+              <Text variant="headline">Your next free conversation: {weekday(resume)}</Text>
               <Remind next={next} from={resume} />
             </div>
           ) : guest ? (

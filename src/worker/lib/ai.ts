@@ -144,11 +144,23 @@ async function ask(
     },
   );
   if (!response.ok) {
+    // Never the answer itself: some providers repeat what they were sent
     throw new Error(
-      `${provider} answered ${response.status}: ${(await response.text()).slice(0, 200)}`,
+      `${provider} answered ${response.status} ${errorCode(await response.text().catch(() => ""))}`.trim(),
     );
   }
   return response;
+}
+
+/** A provider's own name for what went wrong, such as "rate_limit_exceeded", and nothing longer. */
+export function errorCode(body: string): string {
+  try {
+    const { error } = JSON.parse(body) as { error?: { code?: string | number; type?: string } };
+    const code = String(error?.code ?? error?.type ?? "");
+    return /^[\w.-]{1,40}$/.test(code) ? code : "";
+  } catch {
+    return "";
+  }
 }
 
 /** This model doesn't stick to a JSON schema by itself, so it's part of the instructions. */

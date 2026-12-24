@@ -13,6 +13,12 @@ export function PublicPage({ children, className }: { children: ReactNode; class
   const { data: session } = authClient.useSession();
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-ink"
+      >
+        Skip to content
+      </a>
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 md:px-8 print:hidden">
         <Brand />
         <nav className="flex items-center gap-1" aria-label="Main">
@@ -27,7 +33,9 @@ export function PublicPage({ children, className }: { children: ReactNode; class
           </Button>
         </nav>
       </header>
-      <main className={cn("flex-1", className)}>{children}</main>
+      <main id="main" tabIndex={-1} className={cn("flex-1 outline-none", className)}>
+        {children}
+      </main>
       <footer className="mt-16 border-t border-separator print:hidden">
         <nav
           aria-label="What to say"

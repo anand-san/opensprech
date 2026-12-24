@@ -30,11 +30,12 @@ export const PLANS = {
   free: {
     name: "Free",
     price: "€0",
-    period: "for good",
+    period: "no card needed",
     description: "Enough to find out whether it works for you.",
     features: [
       "3 conversations a week, fully reviewed",
       "30 minutes of live calls a month with natural voices",
+      "After that, conversations in turns with your device's voice",
       "Every feature, every drill, all your cards",
       "2 letters explained a month",
       "5 exam tasks a month with a score, enough for one of each",
@@ -53,10 +54,9 @@ export const PLANS = {
     description: "For the months when it matters.",
     features: [
       "80 minutes of live calls a month with natural voices",
-      "20 conversations a day",
-      "Rehearse every appointment and call before you have it",
-      "20 exam tasks scored a day",
-      "15 letters explained a day",
+      "Up to 20 conversations a day, in turns once the minutes are used up",
+      "Up to 20 exam tasks scored a day",
+      "Up to 15 letters explained a day",
     ],
     // Fair use: far above what a person can do in a day, low enough to stop a script
     limits: {

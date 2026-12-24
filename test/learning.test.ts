@@ -564,7 +564,8 @@ describe("a conversation", () => {
     const { headers } = await signedInUser();
     const talk = await startTalk(headers);
     const valid = toWav(new Float32Array(16_000 * 120));
-    for (const path of [`/api/talks/${talk.id}/turn`, "/api/speech/check?target=Hallo"]) {
+    headers.set("x-sentence", "Hallo");
+    for (const path of [`/api/talks/${talk.id}/turn`, "/api/speech/check"]) {
       const upload = (body: Blob) => api(path, { method: "POST", headers, body });
       expect((await upload(valid)).status).toBe(200);
       expect((await upload(new Blob([valid, "xx"], { type: "audio/wav" }))).status).toBe(413);
@@ -990,13 +991,14 @@ describe("practice", () => {
     expect(await json(api("/api/words/lookup", post({ word: "Heizung" }, headers)))).toMatchObject({
       de: "die Heizung",
     });
-    const target = encodeURIComponent("weil meine Heizung kaputt ist");
+    const target = new Headers(headers);
+    target.set("x-sentence", encodeURIComponent("weil meine Heizung kaputt ist"));
     const right = await json<SpeechCheck>(
-      api(`/api/speech/check?target=${target}`, sound(headers, "Weil meine Heizung kaputt ist.")),
+      api("/api/speech/check", sound(target, "Weil meine Heizung kaputt ist.")),
     );
     expect(right.correct).toBe(true);
     const wrong = await json<SpeechCheck>(
-      api(`/api/speech/check?target=${target}`, sound(headers, "weil meine Heizung ist kaputt")),
+      api("/api/speech/check", sound(target, "weil meine Heizung ist kaputt")),
     );
     expect(wrong.correct).toBe(false);
     expect((await api("/api/speech/check", sound(headers, "x"))).status).toBe(400);

@@ -176,7 +176,7 @@ describe("exam scoring", () => {
     const points: Record<ExamId, Record<string, number | number[]>> = {
       "goethe-a1": { vorstellen: 7, fragen: 5, mitteilung: 3 },
       "goethe-a2": { fragen: 4, erzaehlen: 4, planen: 4, sms: 3, email: 3 },
-      "goethe-b1": { planen: 5, praesentieren: 5, "email-privat": 3, forum: 3, "email-formell": 3 },
+      "goethe-b1": { planen: 5, praesentieren: 5, "email-privat": 3, forum: 2, "email-formell": 3 },
       "goethe-b2": { vortrag: 3, diskussion: 3, forum: 4, nachricht: 4 },
       "telc-b1": { kontakt: 6, thema: 3, planen: [5, 6], brief: 4 },
       dtz: { vorstellen: 5, bild: 2, planen: 4, brief: 4 },

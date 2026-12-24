@@ -29,7 +29,7 @@ npx cf login
 npm run dev
 ```
 
-Sign in with any email address and read the code at `/api/dev/sign-in-code?email=…`. That's enough for conversations in turns with your device's voice, reviews, cards, drills, exams and letters. Live calls need a [Vapi](https://vapi.ai) account and cost about 9 cents a minute: see [Live calls](docs/setup.md#live-calls).
+Sign in with any email address and read the code at `/api/dev/sign-in-code?email=…`. That's enough for conversations in turns with your device's voice, reviews, cards, drills, exams and letters. Live calls need a [Vapi](https://vapi.ai) account and cost about 7 US cents a minute: see [Live calls](docs/setup.md#live-calls).
 
 To see it without any account, with scripted answers instead of AI:
 
