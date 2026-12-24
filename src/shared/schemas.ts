@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { EXAMS, type ExamId } from "./content/exams.ts";
 import { TOPIC_IDS } from "./content/topics.ts";
-import { LANGUAGE_CODES } from "./languages.ts";
+import { isIn } from "./german/spot.ts";
+import { LANGUAGE_CODES, type LanguageCode } from "./languages.ts";
 
 const EXAM_IDS = EXAMS.map((exam) => exam.id) as [ExamId, ...ExamId[]];
 const text = (max: number) => z.string().trim().max(max);
@@ -174,6 +175,13 @@ export const replySchema = z.object({
 });
 
 /* ── What models must answer with ──────────────────────────────────────── */
+
+/** An answer in the wrong language counts as none, and gets another try. */
+export const explained = <T extends z.ZodType>(
+  schema: T,
+  language: LanguageCode,
+  texts: (value: z.output<T>) => string[],
+) => schema.refine((value) => texts(value).every((text) => isIn(text, language)), "wrong language");
 
 /** What a review says about the German, and what it says about the conversation. */
 export const languageModelSchema = z.object({

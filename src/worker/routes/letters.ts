@@ -18,6 +18,7 @@ import type { Letter, LetterAnalysis, LetterReply } from "@/shared/api.ts";
 import { plain } from "@/shared/german/text.ts";
 import { LANGUAGES } from "@/shared/languages.ts";
 import {
+  explained,
   letterModelSchema,
   letterPatchSchema,
   letterTextSchema,
@@ -124,7 +125,7 @@ export const letterRoutes = new Hono<AuthedEnv>()
         userId: user.id,
         purpose: "letter",
         careful: true,
-        schema: letterModelSchema,
+        schema: explained(letterModelSchema, profile.language, (l) => (l.isLetter ? [l.gist] : [])),
         maxTokens: 2200,
         messages: [
           {

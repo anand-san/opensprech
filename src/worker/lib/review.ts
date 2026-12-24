@@ -15,6 +15,7 @@ import { LANGUAGES, type LanguageCode } from "@/shared/languages.ts";
 import {
   checkModelSchema,
   examModelSchema,
+  explained,
   languageModelSchema,
   modelAnswerSchema,
   reviewModelSchema,
@@ -36,7 +37,7 @@ const TOPIC_LIST = TOPICS.map((t) => `${t.id}: ${t.title} (${t.de})`).join("\n")
 const inLanguage = (code: LanguageCode) =>
   code === "de"
     ? "Write every explanation in simple German (A2)."
-    : `Write every explanation in ${LANGUAGES[code].name}, and quote German words as they are.`;
+    : `Write every explanation in ${LANGUAGES[code].name}, the way a native speaker would put it and never as a translation from German. Quote German words as they are. You don't know whether they're a man or a woman, so choose words that fit both, without slashes or brackets.${code === "es" ? " Say tú to them. Several people are ustedes, never vosotros." : ""}`;
 
 const RULES = `Rules for corrections:
 - Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. Only when a verb is in the wrong place, quote the whole clause, from its first word to the next comma or full stop, however long. "right" then has all its words in the order a native would say them, and any other mistake in that clause is corrected there too, not in an entry of its own.
@@ -49,7 +50,7 @@ const RULES = `Rules for corrections:
 - Only the language counts here, not what they decided to say.
 - If you aren't sure that something is wrong, leave it out. A false correction does more harm than a missed one. An empty list is fine.
 - If the very same words are wrong again, one entry is enough. At most 6, the most useful first.
-- "why": the rule in one short sentence, in plain words. No jargon beyond the usual case names. If a noun's gender is behind it, name the noun with its article.
+- "why": the rule in one short sentence, in plain words. No jargon beyond the usual case names. It has to be true as you write it, so don't make a rule more general than it is. If a noun's gender is behind it, name the noun with its article, and say which case it is.
 - "weight": blocks = people get it wrong or don't know what is meant, such as the wrong word or a missing "nicht". Word order and endings hardly ever do that; noticeable = people notice, such as a verb in the wrong place, a wrong tense or preposition; small = a detail, such as one wrong article or ending.
 - "topic": the id from this list that fits best, or "word-choice" for a wrong word. When the infinitive after können, müssen, wollen isn't at the end, that's "modal". Wrong case after in, an, auf, über for a place or direction is "two-way".
 ${TOPIC_LIST}`;
@@ -78,7 +79,7 @@ export async function reviewTalk(input: {
     structured({
       userId,
       purpose: "review",
-      schema: reviewModelSchema,
+      schema: explained(reviewModelSchema, language, (r) => [r.summary, r.tip]),
       maxTokens: 1800,
       temperature: 0.3,
       messages: [
@@ -93,7 +94,7 @@ Everything you write has to be true of this conversation, so "facts" comes first
 The rest follows from the facts. What isn't settled was not done, said or answered.
 
 - "outcome": did they get done what the situation asked for? reached, partly or missed. Judge the result, not the way there: a detail the other person understood anyway or accepted isn't missing, even if it was never said in so many words or they had to ask twice. Another way to the same goal counts. So does a conversation where the learner did their part and only the other person's last step wasn't said aloud.
-- "summary": two sentences on what they got done and what stayed open. Concrete, no praise phrases and no blame: "The address is still open", not "You failed to give your address". Nothing about grammar: that's covered elsewhere. Never write "the partner": say who it is ("the baker", "your neighbour") or "they".
+- "summary": two short sentences, warm and concrete. The first says what they got done or got across, even if it was little. The second says how it ended. If something is open, name only the one or two things that matter most, put as the next step: what the other person still needs to hear so that it works out. No list of everything that's missing, no reproach, no praise phrases. Nothing about grammar: that's covered elsewhere. Say who the other person is, such as the baker or the neighbour, or "they".
 - "wentWell": up to 3 specific things that worked, such as "You asked for another day when Friday didn't suit you". Describe what they did in your own words. Never quote their German: it's checked elsewhere and may be wrong. Leave out what anybody would do, such as saying hello or yes. Fewer is fine.
 - "words": up to 5 German words or phrases worth keeping: ones the partner used that are new at ${level}, or ones the learner was missing. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". As a dictionary has them: nouns with article (der, die, das), verbs in the infinitive, never a whole sentence or question. Fewer is fine. "meaning" is a short translation of exactly that, "example" one short German sentence they didn't say.
 - "tip": the one thing that would have helped most in this conversation, for next time, one sentence. It answers something that really happened, and they can do it with the German they have. A plain "Ja, das ist in Ordnung" is a full answer to a rule or an offer: don't find fault with it. When everything went well, say what they could dare next in a conversation like this one: a question of their own, a wish, a reason.`,
@@ -112,7 +113,9 @@ ${inLanguage(language)} That goes for "summary", "wentWell", "tip" and every "me
       userId,
       purpose: "review language",
       careful: true,
-      schema: languageModelSchema,
+      schema: explained(languageModelSchema, language, (r) => [
+        r.corrections.map((c) => c.why).join(" "),
+      ]),
       maxTokens: 1300,
       messages: [
         {
@@ -368,7 +371,10 @@ export async function gradeSpeaking(input: {
     userId,
     purpose: "exam",
     careful: true,
-    schema: examModelSchema,
+    schema: explained(examModelSchema, language, (e) => [
+      Object.values(e.notes).join(" "),
+      e.priority,
+    ]),
     maxTokens: 900,
     temperature: 0,
     messages: [
@@ -407,7 +413,9 @@ export async function gradeWriting(input: {
       userId,
       purpose: "writing",
       careful: true,
-      schema: writingModelSchema,
+      schema: explained(writingModelSchema, language, (r) => [
+        r.corrections.map((c) => c.why).join(" "),
+      ]),
       maxTokens: 1500,
       messages: [
         {
@@ -432,7 +440,10 @@ ${RULES.replace(/ This is speech written down[^\n]*/, "")}`,
       userId,
       purpose: "writing grade",
       careful: true,
-      schema: examModelSchema,
+      schema: explained(examModelSchema, language, (e) => [
+        Object.values(e.notes).join(" "),
+        e.priority,
+      ]),
       maxTokens: 900,
       temperature: 0,
       messages: [
