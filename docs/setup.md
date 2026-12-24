@@ -57,7 +57,7 @@ Without this, conversations run in turns with the device's own voice.
 1. Create a [Vapi](https://vapi.ai) account and put its organization ID in `VAPI_ORG_ID`.
 2. Set `VAPI_PRIVATE_KEY` in production, and in `.dev.vars` if you want real calls locally. The browser never gets a key: the server starts each call and hands out its address.
 
-A minute costs about 9 cents. What one person gets is `liveMinutes` in `src/shared/plans.ts`, and `LIVE_MINUTES_A_DAY` there is the most that all of them together can use in a day. To give one account more, set `live_minutes` in its `profile` row.
+A minute costs about 7 cents. What one person gets is `liveMinutes` in `src/shared/plans.ts`, and `LIVE_MINUTES_A_DAY` there is the most that all of them together can use in a day. To give one account more, set `live_minutes` in its `profile` row.
 
 Every call is settled when its conversation ends: its real length is counted, and Vapi's copy of what was said is deleted. An hourly job does that for calls whose browser vanished.
 

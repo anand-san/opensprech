@@ -56,18 +56,20 @@ const PACE = 2.4;
 const NOTICED_AFTER = 2500;
 /** An answer is planned in one go. What follows later is a second one to the same words. */
 const SAME_PLAN = 350;
-/** Words usually arrive one and a half seconds after they were said. */
+/** Words usually arrive half a second after they were said, two at the latest. */
 const LOST_AFTER = 4.5;
 /**
  * Listening again bothers nobody, so it comes sooner, and for less: "Mit Karte."
- * In 120 test turns the words had always arrived after one and a half seconds.
+ * In test calls the words had always arrived by then.
  */
 const LISTEN_AFTER = 2;
 /** Usually it takes one or two seconds. By then it's quicker to say it again. */
 const LISTEN_FOR = 5;
 const SYLLABLE = 6;
-/** Words hardly ever arrive sooner after they were said, so what began later isn't in them. */
-const WORDS_TAKE = 900;
+/** Words hardly ever arrive sooner after somebody begins to say them, so what began later isn't in them. */
+const WORDS_TAKE = 600;
+/** The same for the character's, which the line confirms only once they were heard. */
+const CONFIRMED_AFTER = 900;
 /** After the browser has listened again, the line may still wake up with the same words. */
 const LATE_WORDS = 3000;
 /** Even beginners say two or three words in a second of voice. With fewer, some got lost. */
@@ -409,7 +411,8 @@ export class LiveCall implements Talking {
       if (answer.cut || answer.at === null) return;
       const { written } = answer;
       // Longer now, or a second answer instead of the one that was dropped
-      const instead = this.planned.dropped && restAfter(this.planned.dropped, written) !== null;
+      const rest = this.planned.dropped ? restAfter(this.planned.dropped, written) : null;
+      const instead = rest !== null && (!rest || restAfter(rest, text) === null);
       answer.written = text.startsWith(written) || instead ? text : joinSpeech(written, text);
       this.write(answer.at, { text: answer.written });
       this.set({ live: answer.written });
@@ -487,7 +490,7 @@ export class LiveCall implements Talking {
     const now = Date.now();
     if (now - cutOff.cut! > CONFIRMED_WITHIN || this.asksAgain(text)) return false;
     // The new one can't have been heard yet
-    if (!this.speaking.partner || now - this.partnerSince < WORDS_TAKE) return true;
+    if (!this.speaking.partner || now - this.partnerSince < CONFIRMED_AFTER) return true;
     const rest = wordsOf(cutOff.written).slice(wordsOf(cutOff.heard).length);
     const said = wordsOf(text);
     return placeOf(rest.slice(0, said.length), said) === 0;
@@ -586,6 +589,7 @@ export class LiveCall implements Talking {
     if (!same || placeOf(words.slice(0, same), had.slice(0, same)) !== 0) return false;
     if (words.length >= had.length)
       this.write(guessed.at, { text: joinSpeech(guessed.before, text, overPause) });
+    this.unsure = "";
     if (!final) return true;
     this.guessed = null;
     this.arrived(Date.now() - WORDS_TAKE);
@@ -651,7 +655,7 @@ export class LiveCall implements Talking {
     const more = this.stretch.from > soundUntil;
     this.unsure = "";
     this.owed = "";
-    this.talkedOver = null;
+    if (!more || (this.talkedOver ?? 0) <= soundUntil) this.talkedOver = null;
     this.cancel("unheard");
     this.loud = more ? this.stretch.loud : 0;
     this.loudSince = more ? this.stretch.from : null;
@@ -1131,6 +1135,9 @@ export class LiveCall implements Talking {
     this.cancel("goodbye");
     this.leaving = false;
     this.write(wrong.position, { text: NOT_UNDERSTOOD });
+    this.clean.delete(wrong.position);
+    // The line may still come up with the same words
+    this.recoveredAt = Date.now();
     this.asked = true;
     this.line.tell(this.options.answer.asides.misheard, "aside", false);
     this.line.say(this.options.answer.asides.again);

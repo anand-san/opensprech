@@ -534,9 +534,9 @@ describe("a live call", () => {
         await speak(call, 1);
         await speak(call, 0.7, 0.01);
         const began = Date.now();
-        await speak(call, 0.6);
+        await speak(call, 0.2);
         on({ type: "heard", role: "learner", text: "Mit Karte, bitte.", final: true });
-        await speak(call, 0.1);
+        await speak(call, 0.5);
         await speak(call, 4, 0.01);
         expect(listenAgain).toHaveBeenCalledTimes(1);
         expect(listenAgain.mock.calls[0]![0]).toBeLessThanOrEqual(began);
@@ -970,6 +970,17 @@ describe("a live call", () => {
       expect(said()).toEqual(all);
       await call.saved();
       expect([...server.values()].map((t) => t.text)).toEqual(all.map((line) => line.slice(3)));
+    });
+
+    it("isn't put off by the line coming up with the same words again", async () => {
+      const { call, on, partner, learner, said } = await stage();
+      await partner("Was darf's sein?");
+      await learner("Ein Privatanlagen, bitte.");
+      await partner("Meinen Sie ein Brötchen?");
+      await call.misheard();
+      await vi.advanceTimersByTimeAsync(300);
+      on({ type: "heard", role: "learner", text: "Ein Privatanlagen, bitte.", final: true });
+      expect(said().filter((line) => line.startsWith("l"))).toEqual(["l: …"]);
     });
 
     it("does nothing without a sentence of theirs, or when it's not their turn", async () => {

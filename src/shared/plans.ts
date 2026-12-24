@@ -15,7 +15,7 @@ export interface Limit {
 
 /**
  * Minutes of live calls. Everything else runs on a free allowance; these cost
- * about 9 cents a minute (Vapi, December 2026), so they're the one thing that is
+ * about 7 cents a minute (Vapi, December 2026), so they're the one thing that is
  * counted to the second. When they're used up, conversations carry on with the
  * device's own voice.
  */
@@ -37,7 +37,7 @@ export const PLANS = {
       "30 minutes of live calls a month with natural voices",
       "Every feature, every drill, all your cards",
       "2 letters explained a month",
-      "5 exam tasks scored a month: every part once",
+      "5 exam tasks a month with a score, enough for one of each",
     ],
     limits: {
       talk: { count: 3, per: "week" },

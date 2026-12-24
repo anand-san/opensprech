@@ -453,7 +453,10 @@ describe("what Vapi is asked for", () => {
     expect(assistantFor(options)).toMatchObject({
       artifactPlan: { recordingEnabled: false, transcriptPlan: { enabled: false } },
       maxDurationSeconds: 300,
-      transcriber: { provider: "azure", language: "de-DE" },
+      transcriber: {
+        customVocabulary: expect.arrayContaining(["Frau Klein", "Thermostat"]),
+        fallbackPlan: { transcribers: [{ provider: "azure" }] },
+      },
       voice: { voiceId: "de-DE-Mia:MAI-Voice-2", chunkPlan: { formatPlan: { enabled: false } } },
     });
     expect(assistantFor(options).voice).not.toHaveProperty("speed");
@@ -463,6 +466,37 @@ describe("what Vapi is asked for", () => {
     const { voice, startSpeakingPlan } = assistantFor({ ...options, pace: "patient", patience: 4 });
     expect(voice).toMatchObject({ speed: 0.92 });
     expect(startSpeakingPlan?.transcriptionEndpointingPlan?.onPunctuationSeconds).toBe(3);
+  });
+
+  it("waits longer for somebody who trails off", () => {
+    const rules = assistantFor({ ...options, patience: 1.2 }).startSpeakingPlan!
+      .customEndpointingRules as { regex?: string; timeoutSeconds: number }[];
+    const wait = (said: string) =>
+      rules.find((r) => r.regex && new RegExp(r.regex, "i").test(said))?.timeoutSeconds;
+    expect(wait("Ich komme aus ...")).toBe(1.7);
+    expect(wait("Das Problem ist …")).toBe(1.7);
+    expect(wait("Ich komme aus Indien.")).toBeUndefined();
+  });
+
+  it("waits for the rest of a phone number, in digits or in words", () => {
+    const rules = assistantFor(options).startSpeakingPlan!.customEndpointingRules as {
+      type: string;
+      customerRegex: string;
+    }[];
+    const number = new RegExp(rules.find((r) => r.type === "both")!.customerRegex, "i");
+    for (const said of [
+      "0176.",
+      "Null, eins, sieben, sechs.",
+      "Der vierzehnte ist sechsundzwanzig …",
+    ])
+      expect(number.test(said), said).toBe(true);
+    for (const said of [
+      "Null eins, das ist meine Nummer.",
+      "Gute Nacht.",
+      "Das ist meins.",
+      "Papier.",
+    ])
+      expect(number.test(said), said).toBe(false);
   });
 
   it("answers a finished sentence sooner than one that's still going on", () => {

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -19,6 +19,8 @@ import {
   springs,
 } from "@/design-system";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
+import { CANCEL, FAQ, FRONT_PAGE, SITUATIONS } from "@/shared/content/front.ts";
+import { LANGUAGE_CODES, LANGUAGES } from "@/shared/languages.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
@@ -32,24 +34,56 @@ import {
   LiveDemo,
   SecondCall,
 } from "../features/landing-demo.tsx";
-import { messageOf } from "../lib/api.ts";
+import { isLimit, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { configQuery } from "../lib/queries.ts";
+import { load } from "../pages.ts";
+
+const RehearseDialog = lazy(async () => {
+  const { RehearseDialog } = await load(() => import("../features/rehearse.tsx"));
+  return { default: RehearseDialog };
+});
+
+interface Ways {
+  start: ReturnType<typeof useGuestTalk>;
+  tapped: string | undefined;
+  onTap: (what: string) => void;
+}
 
 export function LandingPage() {
+  const start = useGuestTalk();
+  // What was tapped last, a door's label or a person's scene: the answer belongs there
+  const [tapped, setTapped] = useState<string>();
+  // The dialog keeps its words while it closes
+  const [rehearsal, setRehearsal] = useState<{ open: boolean; situation: string }>();
+  const rehearse = (situation = "") => setRehearsal({ open: true, situation });
+  // Ready before somebody taps "Something else"
+  useEffect(() => {
+    const timer = setTimeout(() => void import("../features/rehearse.tsx").catch(() => {}), 2000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <PublicPage>
-      <Hero />
-      <TalkNow />
+      <Hero start={start} tapped={tapped} onTap={setTapped} rehearse={rehearse} />
+      <People start={start} tapped={tapped} onTap={setTapped} />
+      <Rehearse limited={start.limit !== null} rehearse={rehearse} />
       <Remembered />
       <Letters />
       <Scenes />
-      <Rehearse />
       <Exam />
       <Genders />
       <Languages />
       <Prices />
       <Questions />
+      {rehearsal && (
+        <Suspense fallback={null}>
+          <RehearseDialog
+            open={rehearsal.open}
+            initial={rehearsal.situation}
+            onClose={() => setRehearsal({ ...rehearsal, open: false })}
+          />
+        </Suspense>
+      )}
     </PublicPage>
   );
 }
@@ -73,92 +107,203 @@ function Section({
   );
 }
 
-function Hero() {
+function Hero(props: Ways & { rehearse: () => void }) {
   return (
-    <Section className="grid items-center gap-10 pt-8 md:grid-cols-[1.05fr_1fr] md:gap-16 md:pt-12">
-      <div className="flex flex-col gap-6">
-        <Text variant="display">Say it wrong here. Get it right out there.</Text>
-        <Text variant="title-3" as="p" className="max-w-lg font-normal text-ink-secondary">
-          Call the landlord, register at the Bürgeramt, practise for the exam: out loud, with an AI
-          that has all the time in the world. Then see what to fix, and practise exactly that until
-          you've got it.
-        </Text>
-        <div className="flex flex-wrap gap-2">
-          <Button size="lg" asChild>
-            <a href="#talk">
-              Choose a conversation
-              <ArrowRight />
-            </a>
-          </Button>
-          <Button size="lg" variant="tinted" tone="neutral" asChild>
-            <Link to="/check">Check your level</Link>
-          </Button>
+    <Section className="grid gap-x-16 gap-y-8 pt-3 pb-14 md:grid-cols-[1.05fr_1fr] md:pt-10">
+      <div className="@container flex flex-col justify-center gap-5 md:gap-9">
+        <div className="flex flex-col gap-3 md:gap-6">
+          <Headline />
+          <Text className="max-w-lg text-pretty text-ink-secondary md:text-title-3 md:font-normal">
+            <span className="font-medium text-ink">{FRONT_PAGE.what}</span> {FRONT_PAGE.how}
+          </Text>
         </div>
-        <Text variant="subhead" tone="secondary">
-          No account for the first one. The people are played by an AI.
-        </Text>
+        <Doors {...props} />
       </div>
       <LiveDemo />
     </Section>
   );
 }
 
-/** No sign-up in the way: pick a person, start talking. */
-function TalkNow() {
-  const start = useGuestTalk();
+/** Marked the way the app marks your sentences: what's wrong, and what's right. */
+function Headline() {
+  return (
+    <Text
+      variant="display"
+      className="text-[10.4cqw] leading-[1.05] font-bold tracking-[-0.028em] md:text-[min(12cqw,4.25rem)]"
+    >
+      <span className="block">
+        Say it{" "}
+        <span className="underline decoration-die decoration-wavy decoration-from-font underline-offset-[0.14em] [text-decoration-skip-ink:none]">
+          wrong
+        </span>{" "}
+        here.
+      </span>{" "}
+      <span className="block">
+        Get it <span className="text-accent">right</span> out there.
+      </span>
+    </Text>
+  );
+}
+
+const DOORS: { label: string; to: { sceneId: string } | { exam: "theirs" } }[] = [
+  { label: "The heating is broken", to: { sceneId: "hausverwaltung-heizung-kalt" } },
+  { label: "I need a doctor", to: { sceneId: "hausarzt-neuer-termin" } },
+  { label: "I have to register", to: { sceneId: "buergeramt-anmeldung" } },
+  { label: "I have a speaking exam", to: { exam: "theirs" } },
+];
+
+/** No sign-up in the way: one tap, and you're reading what it's about. */
+function Doors({ start, tapped, onTap, rehearse }: Ways & { rehearse: () => void }) {
+  const { data: session } = authClient.useSession();
+  const account = session && !session.user.isAnonymous;
   const message = useRef<HTMLDivElement>(null);
-  // Much shorter than the three people it replaces: without this it's off the screen
-  const turnedAway = start.isError && !!start.limit;
+  // The people further down are gone then, and with them the place that was tapped
+  const turnedAway = start.isError && start.limit !== null;
   useEffect(() => {
-    if (turnedAway) message.current?.scrollIntoView({ block: "center" });
+    if (!turnedAway) return;
+    // The button that had the focus is gone
+    message.current?.focus({ preventScroll: true });
+    message.current?.scrollIntoView({ block: "center" });
   }, [turnedAway]);
+
+  function open({ label, to }: (typeof DOORS)[number]) {
+    onTap(label);
+    start.mutate(to);
+  }
+
   if (start.limit) {
     return (
-      <Section id="talk">
-        <div ref={message} className="flex flex-col items-start gap-3" role="status">
-          <Text variant="title-2">{start.limit}</Text>
+      <div
+        id="talk"
+        ref={message}
+        tabIndex={-1}
+        className="flex flex-col items-start gap-4 outline-none"
+        role="status"
+      >
+        <Text variant="title-2">{start.limit}</Text>
+        <div className="flex flex-wrap gap-2">
           <Button asChild size="lg">
             <Link to="/sign-in">Sign in for free</Link>
           </Button>
+          {start.isGuest && !start.examLimit && (
+            <Button
+              size="lg"
+              variant="tinted"
+              tone="neutral"
+              loading={start.isPending}
+              onClick={() => start.mutate({ exam: "theirs" })}
+            >
+              Try an exam task
+            </Button>
+          )}
         </div>
-      </Section>
+        {start.error && messageOf(start.error) !== start.limit && <Trouble error={start.error} />}
+      </div>
     );
   }
+  const door =
+    "h-control-md px-3.5 text-subhead font-semibold md:h-control-lg md:px-5 md:text-body";
   return (
-    <Section id="talk">
-      <div className="flex flex-col gap-8">
-        <div className="flex max-w-2xl flex-col gap-2">
-          <Text variant="title-1" as="h2">
-            Who do you want to talk to?
+    <div id="talk" className="flex scroll-mt-8 flex-col gap-3 md:gap-4">
+      <Text variant="title-2" id="door-question">
+        {FRONT_PAGE.question}
+      </Text>
+      <div role="group" aria-labelledby="door-question" className="flex flex-wrap gap-2">
+        {DOORS.map((each) => {
+          const starting = start.isPending && tapped === each.label;
+          return (
+            <Button
+              key={each.label}
+              disabled={start.isPending}
+              aria-busy={starting}
+              onClick={() => open(each)}
+              className={cn(door, starting && "animate-pulse disabled:opacity-100")}
+            >
+              {each.label}
+            </Button>
+          );
+        })}
+        <Button
+          variant="tinted"
+          tone="neutral"
+          disabled={start.isPending}
+          onClick={() => rehearse()}
+          className={door}
+        >
+          Something else
+        </Button>
+        {!account && (
+          <Text variant="subhead" className="-ml-0.5 self-center md:mt-1 md:ml-0 md:basis-full">
+            {FRONT_PAGE.free}
           </Text>
-          <Text tone="secondary">
-            Five minutes, with your voice or by typing. Your review comes right after.
-          </Text>
-        </div>
-        {start.error && (
-          <Alert tone="danger">
-            <AlertDescription>{messageOf(start.error)}</AlertDescription>
-          </Alert>
         )}
-        <div className="grid gap-5 md:grid-cols-3">
-          {DOORSTEP.map(({ sceneId, level, person, title, text }) => {
-            const starting = start.isPending && start.variables?.sceneId === sceneId;
-            return (
+      </div>
+      {start.error && DOORS.some((each) => each.label === tapped) && (
+        <Trouble error={start.error} />
+      )}
+    </div>
+  );
+}
+
+/** Why it didn't start, and what works instead. */
+function Trouble({ error }: { error: Error }) {
+  const { data: session } = authClient.useSession();
+  const account = session && !session.user.isAnonymous;
+  return (
+    <Alert tone={isLimit(error) ? "accent" : "danger"}>
+      <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="flex-1">{messageOf(error)}</span>
+        {isLimit(error) && (
+          <Button size="sm" asChild>
+            <Link to={account ? "/app" : "/sign-in"}>
+              {account ? "See what else you can do" : "Sign in for free"}
+            </Link>
+          </Button>
+        )}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** The faces behind the doors, and two easier ones to begin with. */
+function People({ start, tapped, onTap }: Ways) {
+  if (start.limit) return null;
+  return (
+    <Section className="flex flex-col gap-6 pt-6 md:gap-8 md:pt-10">
+      <div className="flex max-w-2xl flex-col gap-2">
+        <Text variant="title-1" as="h2">
+          Who do you want to talk to?
+        </Text>
+        <Text tone="secondary">
+          First you read what it's about. Nobody hears you until you start. Five minutes, out loud
+          or typed.
+        </Text>
+      </div>
+      {start.error && DOORSTEP.some((each) => each.sceneId === tapped) && (
+        <Trouble error={start.error} />
+      )}
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+        {DOORSTEP.map(({ sceneId, level, person, title, text }) => {
+          const starting = start.isPending && tapped === sceneId;
+          return (
+            <li key={sceneId} className="flex w-56 shrink-0 snap-start lg:w-auto">
               <button
-                key={sceneId}
                 type="button"
                 disabled={start.isPending}
                 aria-busy={starting}
-                onClick={() => start.mutate({ sceneId })}
+                onClick={() => {
+                  onTap(sceneId);
+                  start.mutate({ sceneId });
+                }}
                 className={cn(
-                  "group grid grid-cols-[7rem_1fr] overflow-hidden rounded-card bg-surface text-left disabled:opacity-60 md:grid-cols-1",
+                  "group flex flex-col overflow-hidden rounded-card bg-surface text-left disabled:opacity-60",
                   starting && "animate-pulse disabled:opacity-100",
                   focusRing,
                   pressable,
                 )}
               >
                 <span
-                  className="flex items-end overflow-hidden"
+                  className="block overflow-hidden"
                   style={{ backgroundColor: stageOf(person).background }}
                 >
                   <Portrait
@@ -166,47 +311,47 @@ function TalkNow() {
                     className="w-full origin-bottom transition-transform duration-500 ease-spring group-hover:scale-105"
                   />
                 </span>
-                <span className="flex flex-col gap-1 p-5">
+                <span className="flex flex-1 flex-col gap-1 p-4">
                   <Text as="span" variant="caption">
                     {person.name}, {level}
                   </Text>
-                  <Text as="span" variant="title-2" lang="de">
+                  <Text as="span" variant="title-3" lang="de">
                     {title}
                   </Text>
-                  <Text as="span" variant="subhead" tone="secondary">
+                  <Text as="span" variant="subhead" tone="secondary" className="text-pretty">
                     {text}
                   </Text>
                   <Text
                     as="span"
                     variant="headline"
                     tone="accent"
-                    className="mt-2 flex items-center gap-1.5"
+                    className="mt-auto flex items-center gap-1.5 pt-2"
                   >
-                    {starting ? "One moment" : "Start talking"}
+                    {starting ? "One moment" : "See the scene"}
                     <ArrowRight aria-hidden className="size-4" />
                   </Text>
                 </span>
               </button>
-            );
-          })}
-        </div>
-      </div>
+            </li>
+          );
+        })}
+      </ul>
     </Section>
   );
 }
 
-/** The second call, a few days later. */
+/** The second call. It's there as soon as somebody wants it. */
 function Remembered() {
   return (
     <Section className="flex flex-col gap-8 md:gap-12">
       <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-16">
         <Text variant="title-1" as="h2">
-          Two days later, she calls back
+          Next time, she remembers
         </Text>
         <Text tone="secondary">
-          More than twenty stories go on. The person remembers what you said, and what happens next
-          depends on how you did. Got your appointment? It moves. Hung up too early? They have
-          questions.
+          More than twenty stories go on after the first call. The person remembers what you said,
+          and what happens next depends on how you did. You got the appointment? Now they have to
+          move it. You hung up too early? They have questions.
         </Text>
       </div>
       <SecondCall />
@@ -290,11 +435,18 @@ function Scenes() {
   );
 }
 
-function Rehearse() {
+function Rehearse({
+  limited,
+  rehearse,
+}: {
+  /** The one conversation without an account is used up. */
+  limited: boolean;
+  rehearse: (situation?: string) => void;
+}) {
   return (
     <div className="surface-accent bg-surface text-ink">
-      <Section className="grid gap-10 md:grid-cols-2 md:gap-16">
-        <div className="flex flex-col gap-4">
+      <Section className="grid gap-8 md:grid-cols-2 md:gap-16">
+        <div className="flex flex-col items-start justify-center gap-4">
           <Text variant="title-1" as="h2">
             Appointment on Thursday? Have it on Wednesday first.
           </Text>
@@ -303,18 +455,41 @@ function Rehearse() {
             the person you'll meet and the thing that might go wrong. Go through it until it's
             boring.
           </Text>
+          {limited ? (
+            <Button size="lg" asChild>
+              <Link to="/sign-in">Sign in and rehearse yours</Link>
+            </Button>
+          ) : (
+            <Button size="lg" onClick={() => rehearse()}>
+              Describe yours
+            </Button>
+          )}
         </div>
         <ul className="flex flex-col justify-center divide-y divide-separator border-y border-separator">
-          {[
-            "I have to tell my boss that I'm pregnant.",
-            "My deposit hasn't come back for six months.",
-            "Parent-teacher evening. My son doesn't talk in class.",
-            "The Ausländerbehörde wants to see me and I don't know why.",
-          ].map((line) => (
-            <li key={line} className="py-4">
-              <Text variant="title-3" as="p" className="font-normal">
-                {line}
-              </Text>
+          {SITUATIONS.map((line) => (
+            <li key={line}>
+              {limited ? (
+                <Text variant="title-3" as="p" className="py-4 font-normal">
+                  {line}
+                </Text>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => rehearse(line)}
+                  className={cn(
+                    "group flex w-full items-center justify-between gap-4 py-4 text-left",
+                    focusRing,
+                  )}
+                >
+                  <Text variant="title-3" as="span" className="font-normal">
+                    {line}
+                  </Text>
+                  <ArrowRight
+                    aria-hidden
+                    className="size-5 shrink-0 transition-transform duration-300 ease-spring group-hover:translate-x-1 motion-reduce:transition-none"
+                  />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -329,7 +504,7 @@ function Exam() {
     <Section className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
       <div className="order-last flex flex-col gap-5 rounded-card bg-surface p-6 md:order-first md:p-8">
         <Text variant="subhead" tone="secondary">
-          Example: speaking, B1
+          Example: Goethe B1, speaking
         </Text>
         <Text variant="display" as="p" numeric>
           57–73%
@@ -354,6 +529,9 @@ function Exam() {
         <Text variant="headline">
           It could go either way. Put the verb at the end after weil and dass: it came up three
           times.
+        </Text>
+        <Text variant="caption">
+          An AI's estimate. We haven't compared it with real results yet.
         </Text>
       </div>
       <div className="flex flex-col gap-4">
@@ -392,8 +570,8 @@ function Genders() {
           der is a circle. die is a square. das is a triangle.
         </Text>
         <Text tone="secondary">
-          Every noun in OpenSprech wears its shape and color, on every card, in every word you look
-          up. After a while you don't remember the rule, you remember the picture. Try it.
+          Every noun in OpenSprech wears its shape and colour, on every card, in every word you look
+          up. After a while you see the shape before you think of the rule. Try it.
         </Text>
       </div>
       <GenderGame />
@@ -409,8 +587,16 @@ function Languages() {
           The why, in your language
         </Text>
         <Text tone="secondary">
-          You speak German. Corrections and translations come in one of sixteen languages. The
+          You speak German. Corrections and translations come in the language you know best. The
           buttons are in English.
+        </Text>
+        <Text variant="subhead" tone="secondary">
+          {LANGUAGE_CODES.map((code, i) => (
+            <Fragment key={code}>
+              {i > 0 && " · "}
+              <bdi lang={code}>{LANGUAGES[code].own}</bdi>
+            </Fragment>
+          ))}
         </Text>
       </div>
       <LanguageWheel />
@@ -418,97 +604,58 @@ function Languages() {
   );
 }
 
+/** Whether Plus can be bought. Until that's known, the page promises nothing. */
+function useOnSale() {
+  const { data: config } = useQuery(configQuery);
+  return config?.payments.enabled ?? false;
+}
+
 function Prices() {
   const { data: session } = authClient.useSession();
   const account = session && !session.user.isAnonymous;
-  const { data: config } = useQuery(configQuery);
-  // Until it's known, the button is there: it's right wherever payments are on
-  const onSale = config?.payments.enabled ?? true;
+  const onSale = useOnSale();
   return (
     <Section id="prices" className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
         <Text variant="title-1" as="h2">
-          A whole month for less than an hour with a tutor
+          {onSale
+            ? "A whole month for less than an hour with a tutor"
+            : "Start free, and stay as long as you like"}
         </Text>
         <Text tone="secondary">
-          Start free. Pay for the months before the exam, the move, the new job.
+          {onSale
+            ? "Start free. Pay for the months before the exam, the move, the new job."
+            : "Plus is for the months before the exam, the move, the new job."}
         </Text>
       </div>
       <PlanCards
-        action={(plan) =>
-          plan !== "free" && !onSale ? (
-            <Text variant="headline">
-              Plus opens soon. Everything on the free plan works today.
-            </Text>
-          ) : (
-            <Button
-              size="lg"
-              className="w-full"
-              variant={plan === "free" ? "tinted" : "filled"}
-              asChild
-            >
-              <Link to={account ? "/app/billing" : "/sign-in"}>
-                {plan === "free" ? "Create an account" : "Get Plus"}
-              </Link>
-            </Button>
-          )
-        }
+        soon={!onSale}
+        action={(plan) => (
+          <Button
+            size="lg"
+            className="w-full"
+            variant={plan === "free" ? "tinted" : "filled"}
+            asChild
+          >
+            <Link to={account ? "/app/billing" : "/sign-in"}>
+              {plan !== "free" ? "Get Plus" : account ? "See your plan" : "Create an account"}
+            </Link>
+          </Button>
+        )}
       />
     </Section>
   );
 }
 
-const FAQ: { q: string; a: string }[] = [
-  {
-    q: "Am I talking to a real person?",
-    a: "No. The people are played by an AI. On a live call they have a natural German voice, hear you while you talk and let you interrupt. That's the point: nobody is waiting, nobody judges, and you can say the same wrong sentence ten times.",
-  },
-  {
-    q: "Why not just talk to ChatGPT?",
-    a: "For a chat it's good. But it's polite, it never runs out of bread rolls, and tomorrow it has forgotten your mistakes. Here something goes wrong on purpose, as it does in Germany, and the person who calls back remembers what you said. Afterwards you get a few corrections, each one quoting what you said, and they come back as cards, as drills and in later conversations.",
-  },
-  {
-    q: "What happens to my voice?",
-    a: "It's turned into text while you talk. We don't keep any recordings. The text of your conversations stays in your account until you delete it.",
-  },
-  {
-    q: "I freeze when I have to speak. Is this for me?",
-    a: "Yes. Set people to patient and they use short sentences and wait. There's a button for ideas when nothing comes to mind, and one to hear it again, slower. You can also type.",
-  },
-  {
-    q: "Do you score my pronunciation?",
-    a: "No. We can't do that honestly yet, so we don't pretend to. What you say is turned into words, and it's the words and sentences that get corrected.",
-  },
-  {
-    q: "Does it work on my phone?",
-    a: "Yes, in the browser, there's nothing to install. It asks for your microphone when you start. On a train or in an office you can type instead.",
-  },
-  {
-    q: "How good are the exam scores?",
-    a: "They're estimates. An AI grades your task with the exam's criteria, and you see a range, never a single number. OpenSprech has no connection to the Goethe-Institut, telc or BAMF.",
-  },
-  {
-    q: "Which level do I need?",
-    a: "From the first weeks, A1, up to B2. The level check takes two minutes and needs no account.",
-  },
-  {
-    q: "What's free?",
-    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get three conversations every week, 30 minutes a month as live calls, two letters and five exam tasks a month, and every drill and card without a limit.",
-  },
-  {
-    q: "Can I cancel?",
-    a: "Any time, in two clicks. You keep Plus until the end of the time you paid for, and everything you've collected stays yours on the free plan. You can also export all of it.",
-  },
-];
-
 function Questions() {
+  const questions = useOnSale() ? [...FAQ, CANCEL] : FAQ;
   return (
     <Section className="grid gap-8 md:grid-cols-[1fr_2fr] md:gap-16">
       <Text variant="title-1" as="h2">
         Good to know
       </Text>
       <Accordion type="single" collapsible>
-        {FAQ.map(({ q, a }) => (
+        {questions.map(({ q, a }) => (
           <AccordionItem key={q} value={q}>
             <AccordionTrigger>{q}</AccordionTrigger>
             <AccordionContent>

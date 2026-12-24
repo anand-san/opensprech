@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Person, Talk, Today } from "@/shared/api.ts";
-import { DOORSTEP } from "@/shared/content/doorstep.ts";
+import { DOORSTEP, EXAM_DOOR, EXAM_OF_LEVEL } from "@/shared/content/doorstep.ts";
+import { EXAM_BY_ID, findPart } from "@/shared/content/exams.ts";
 import { feminineRole } from "@/worker/lib/people.ts";
 import { SEQUELS } from "@/worker/content/sequels.ts";
 import { SCENE_BY_ID, type Scene } from "@/worker/lib/scenes.ts";
@@ -75,6 +76,27 @@ describe("the front page", () => {
         shown.gender === "female" ? feminineRole(scene.character.role) : scene.character.role,
       );
     }
+  });
+
+  it("starts an exam task for guests, one of each, with somebody to talk to", async () => {
+    for (const [examId, task] of Object.entries(EXAM_DOOR)) {
+      const part = findPart(task.examId, task.partId)?.part;
+      expect(task.examId).toBe(examId);
+      expect(part).toMatchObject({ skill: "speaking", kind: "dialogue" });
+      expect(part?.prompts.map((p) => p.id)).toContain(task.promptId);
+    }
+    for (const [level, examId] of Object.entries(EXAM_OF_LEVEL)) {
+      expect(EXAM_BY_ID.get(examId)?.level).toBe(level);
+    }
+    const guest = await guestSession("198.51.100.78");
+    const start = () => api("/api/talks", post({ kind: "exam", ...EXAM_DOOR.dtz }, guest));
+    const talk = (await (await start()).json()) as Talk;
+    expect(talk).toMatchObject({ kind: "exam", briefing: { exam: { kind: "dialogue" } } });
+    // Looking is free, saying something isn't
+    await (await api(`/api/talks/${talk.id}/turn`, post({ text: "Am Sonntag?" }, guest))).text();
+    const again = await start();
+    expect(again.status).toBe(403);
+    expect(await again.json()).toMatchObject({ error: { code: "guest_limit" } });
   });
 });
 

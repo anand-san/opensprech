@@ -148,6 +148,27 @@ const FINITE = /^(?!sofort|komplett|bunt|direkt|insgesamt).{2,}t$/;
 const HOW =
   /^(oft|viele?|lange|teuer|spät|weit|groß|hoch|alt) (muss|kostet|kosten|dauert|ist|sind|kann|soll|darf|brauche|haben) (?!.*\b(nicht|kein))/;
 
+const AROUND_THINGS =
+  /^(\d+|zwei|drei|vier|fünf|sechs|ein(e|en|em|er)?|(mein|unser)(e|en|em|er)?|der|die|das|den|dem|in|im|am|um|auf|aus|bei|beim|mit|ohne|für|von|vom|nach|zu|zum|zur|und|oder|bitte|gerne?)$/;
+const ALONE_OR_NEW = list(
+  "nee nö tschau ciao servus moin hi hey schade perfekt klar quatsch achtung stopp mein",
+);
+/** After "…" a piece without a verb belongs to it: "Mein Sohn hat … Fieber." */
+function onlyThings(next: string): boolean {
+  const words = next.replace(/[.!…]+$/, "").split(/[\s,]+/);
+  const first = small(words[0]!);
+  if (/[?]$/.test(next) || NEW.has(first) || PRONOUNS.has(first)) return false;
+  if (words.length === 1)
+    return !ALONE_OR_NEW.has(first) && /^\p{Lu}/u.test(next) && !SMALL.has(first);
+  if (/^mein name\b/i.test(next)) return false;
+  return words.every((word, i) => {
+    if (AROUND_THINGS.test(word.toLowerCase())) return true;
+    if (/^\p{Lu}/u.test(word)) return i > 0 || !/(e|en|t)$/.test(word);
+    // "eine neue Jacke"
+    return /e[nmrs]?$/.test(word) && /^\p{Lu}/u.test(words[i + 1] ?? "");
+  });
+}
+
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const small = (word: string) => word.toLowerCase().replace(/[^\p{L}\d]+$/u, "");
 
@@ -198,18 +219,67 @@ function opening(piece: string, next: string): "verb" | "rest" | "again" | null 
     : null;
 }
 
+/** "Ich möchte …": the machine heard in the voice that more was to come. */
+const TRAILS_OFF = /\s*(\.{3}|…)$/;
+
+/** Verbs that wait at the end: "Kann ich auch einen Kaffee. Haben?" */
+const INFINITIVE = list(
+  `haben machen kommen gehen nehmen zahlen bezahlen bekommen sprechen reden buchen bestellen
+   abholen holen kaufen bringen schicken anrufen warten bleiben sehen helfen arbeiten wohnen
+   anmelden abmelden ändern verschieben absagen reservieren wechseln umtauschen zurückgeben
+   unterschreiben ausfüllen parken mitnehmen mitbringen lernen hören`,
+);
+const NEEDS_ONE =
+  /\b(kann|können|könnten?|möchten?|will|wollen|muss|müssen|darf|dürfen|soll|sollen|würden?)\b/;
+/** It has its verb already: "Ich möchte pünktlich sein." */
+const HAS_ONE = /(^|\s)(\p{Ll}+(eln|ern)|sein|tun)$/u;
+/** They never begin anything on their own, unless they answer a question. */
+const DEPENDS = list("weil dass obwohl sondern");
+/** Nothing that goes on: "Danke. Bitte.", "Alles klar. Weil ich noch eine Frage habe …" */
+const COMPLETE =
+  /^((ja|nein|okay?|gut|genau|alles klar|vielen|danke|bitte|tschüss|hallo|guten?|entschuldigung|auf wieder)\b|(ich (heiße|verstehe)|hier (ist|spricht)|mein name)\b)/i;
+const ASKS_FOR = /\b(möchten?|hätten?|nehmen?|brauchen?|bekommen?|kann|können|könnten?)\b/i;
+
+/** What belongs to the sentence before, whatever that one's end looked like. */
+function leftover(before: string, next: string): string | null {
+  const [, open, end] = /^(.*[^.!?…\s])\s*([.?!])$/su.exec(before) ?? [];
+  if (!open) return null;
+  const last = open.split(/[.!?…]\s+/).at(-1)!;
+  const words = small(next);
+  if (COMPLETE.test(last)) return null;
+  // "Bitte?" alone also means "Pardon?"
+  if (words === "bitte" && !/\bbitte\b/i.test(last)) {
+    return !next.endsWith("?") || ASKS_FOR.test(last) ? `${open}, bitte${end}` : null;
+  }
+  const has = HAS_ONE.test(last) || last.split(/[\s,]+/).some((word) => INFINITIVE.has(word));
+  if (end === "." && INFINITIVE.has(words) && NEEDS_ONE.test(last.toLowerCase()) && !has) {
+    return `${open} ${lower(next)}`;
+  }
+  const [first = "", second] = next.split(/\s+/);
+  const word = small(first);
+  const depends =
+    DEPENDS.has(word) && (word !== "sondern" || /\b(nicht|kein\p{L}*)\b/iu.test(last));
+  return end === "." && second && depends && last.includes(" ") && !next.endsWith("?")
+    ? `${open}, ${lower(next)}`
+    : null;
+}
+
 /**
  * The learner's words before and after a pause, as one text. Where it isn't
  * certain that the sentence went on, the full stop stays.
  */
 export function overPause(before: string, next: string): string {
   if (!before || !next) return before || next;
-  const apart = `${before} ${next}`;
+  const trailsOff = TRAILS_OFF.test(before);
+  const apart = `${before.replace(TRAILS_OFF, " …").trim()} ${next}`;
+  const left = leftover(before, next);
+  if (left) return left;
   if (/(^|[.!?]\s)wie[?.]$/i.test(before) && HOW.test(next.toLowerCase())) {
     return `${before.slice(0, -1)} ${lower(next)}`;
   }
-  if (!/[^.]\.$/.test(before)) return apart;
-  const open = before.slice(0, -1);
+  if (!trailsOff && !/[^.]\.$/.test(before)) return apart;
+  const open = trailsOff ? before.replace(TRAILS_OFF, "") : before.slice(0, -1);
+  if (!open) return apart;
   const piece = small(open.split(/[.!?…]\s+/).at(-1)!);
   const [first = "", second = ""] = next.split(/\s+/);
   const countable = (word: string) =>
@@ -219,7 +289,8 @@ export function overPause(before: string, next: string): string {
   if (/\d$/.test(piece)) {
     return COUNTING.test(piece) && countable(first) ? `${open} ${next}` : apart;
   }
-  const goesOn = opening(piece, next);
+  const goesOn =
+    opening(piece, next) ?? (trailsOff && !FILLERS.has(piece) && onlyThings(next) ? "rest" : null);
   if (!goesOn) return apart;
   if (goesOn === "again") return `${open} ${next.slice(first.length + 1)}`;
   const counts = /^\d+\.$/.test(first) && COUNTING.test(`${piece} ${first.slice(0, -1)}`);
