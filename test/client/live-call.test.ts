@@ -327,9 +327,7 @@ describe("a live call", () => {
         on(event);
         await speak(call, 3, 0.01);
         expect(told).toEqual([]);
-        expect(said().filter((line) => line.startsWith("l: "))).toHaveLength(
-          event.type === "heard" ? 1 : 0,
-        );
+        expect(said().filter((line) => line.startsWith("l: "))).toHaveLength(1);
       });
 
       it("only listens to the part that's missing, and adds it to the rest", async () => {
@@ -383,6 +381,54 @@ describe("a live call", () => {
         await vi.advanceTimersByTimeAsync(1500);
         expect(said().slice(1)).toEqual(lines);
         expect(call.getState().saying).toBe("");
+      });
+
+      it("puts a sentence in its place that's only found when they've answered", async () => {
+        const { call, partner, said, told, server } = await again("Mit Karte, bitte.");
+        await speak(call, 1);
+        await speak(call, 2.2, 0.01);
+        await partner("Wie bitte?", 0.2);
+        await partner("Gern.", 2);
+        await call.saved();
+        expect(said()).toEqual([
+          "p: Bar oder mit Karte?",
+          "l: Mit Karte, bitte.",
+          "p: Wie bitte?",
+          "p: Gern.",
+        ]);
+        expect([...server.values()].toSorted((a, b) => a.position - b.position)).toMatchObject([
+          { text: "Bar oder mit Karte?" },
+          { text: "Mit Karte, bitte.", role: "learner" },
+          { text: "Wie bitte?" },
+          { text: "Gern." },
+        ]);
+        // They've moved on, so nobody answers it any more
+        expect(told).toEqual([]);
+        expect(call.getState().turns.map((turn) => turn.position)).toEqual([0, 1, 2, 3]);
+      });
+
+      it.each([
+        ["while somebody still listens to it", 2.2],
+        ["right after it", 0.3],
+      ])("keeps the last sentence when they hang up %s", async (_, wait) => {
+        const { call, server, listenAgain } = await again("Ich möchte einen Kaffee.");
+        await speak(call, 1.5);
+        await speak(call, wait, 0.01);
+        call.end();
+        expect(call.getState().phase).toBe("over");
+        const saved = call.saved();
+        await vi.advanceTimersByTimeAsync(3000);
+        await saved;
+        expect(listenAgain).toHaveBeenCalledTimes(1);
+        expect(server.get(1)).toMatchObject({ role: "learner", text: "Ich möchte einen Kaffee." });
+      });
+
+      it("doesn't keep anybody waiting who hangs up without a word", async () => {
+        const { call, listenAgain } = await again("Hallo?");
+        await speak(call, 2, 0.01);
+        call.end();
+        await call.saved();
+        expect(listenAgain).not.toHaveBeenCalled();
       });
 
       it("doesn't have them answered while they're still speaking", async () => {
@@ -845,6 +891,42 @@ describe("the learner's side of a live call", () => {
     expect(call.getState().phase).toBe("hearing");
     call.toggleTalking();
     expect(call.getState().phase).toBe("thinking");
+  });
+
+  it("lets nobody type before there's somebody to read it", async () => {
+    const connected = Promise.withResolvers<void>();
+    const told: string[] = [];
+    let on: (event: LineEvent) => void = () => {};
+    const call = new LiveCall({
+      answer: ANSWER,
+      turns: [],
+      dial: async (_url, listener) => {
+        on = listener;
+        await connected.promise;
+        return {
+          mute: () => {},
+          say: () => {},
+          hangUp: () => {},
+          tell: (text) => void told.push(text),
+        };
+      },
+      save: async () => {},
+      dropped: () => {},
+      turnsEnd: "auto",
+    });
+    const beginning = call.begin();
+    await call.setInput("text");
+    expect(call.getState()).toMatchObject({ phase: "thinking", input: "text" });
+    await call.say("Hallo?");
+    expect(call.getState().turns).toEqual([]);
+    connected.resolve();
+    await beginning;
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "says", text: "Guten Tag!", turn: 0 });
+    on({ type: "speech", role: "partner", on: false });
+    expect(call.getState().phase).toBe("listening");
+    await call.say("Hallo!");
+    expect(told).toEqual(["Hallo!"]);
   });
 
   it("can be muted, typed into and asked to repeat", async () => {
