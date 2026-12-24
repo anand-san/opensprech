@@ -167,6 +167,8 @@ export interface Briefing {
   keyVocab: string[];
   /** What those words mean, in English. */
   glosses?: Record<string, string>;
+  /** For beginners: sentences to say out loud before it starts, in German and English. */
+  openers?: [de: string, en: string][];
   exam?: {
     examId: ExamId;
     partId: string;

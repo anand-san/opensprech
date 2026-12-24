@@ -35,6 +35,9 @@ test("scenes with a partner", async ({ page }) => {
   await expect(page).toHaveURL(/\/talk\//);
   await expect(page.getByText(/Partner/).first()).toBeVisible();
   await expect(page.getByText(/Partnerin/)).toHaveCount(0);
+  // They say three sentences before it starts
+  await expect(page.getByText("Ich gehe einkaufen, und du kochst.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Say it", exact: true })).toHaveCount(3);
   // A beginner gets three sentences for when they're lost
   await expect(page.getByText("If you get stuck")).toBeVisible();
   await expect(page.getByText("Wie bitte?")).toBeVisible();

@@ -1,6 +1,7 @@
 import type { Briefing, Level, SceneMode } from "@/shared/api.ts";
 import type { Exam, ExamPart, ExamPrompt } from "@/shared/content/exams.ts";
 
+import { OPENERS } from "../content/openers.ts";
 import list from "../content/scenes.json";
 
 export interface Scene {
@@ -71,6 +72,7 @@ export function briefingOf(scene: Scene): Briefing {
     mission: scene.mission ?? (scene.exam ? null : scene.summary),
     keyVocab: scene.keyVocab,
     ...(scene.glosses && { glosses: scene.glosses }),
+    ...(OPENERS[scene.id] && { openers: OPENERS[scene.id] }),
     ...(scene.exam && { exam: scene.exam }),
   };
 }

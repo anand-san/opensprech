@@ -98,6 +98,7 @@ import {
 import { GuestPreferences } from "../features/GuestPreferences.tsx";
 import { MyLine } from "../features/MyLine.tsx";
 import { SayButton } from "../components/SayButton.tsx";
+import { SpeakIt } from "../components/SpeakIt.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
 import {
@@ -689,6 +690,30 @@ function Briefing({
                   {word.meaning}
                 </Explained>
                 <SayButton text={word.de} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!blind && !resuming && briefing.openers && (
+        <div className="flex flex-col gap-2">
+          <Text variant="headline">Warm up: say these out loud</Text>
+          <ul className="flex flex-col divide-y divide-separator border-y border-separator">
+            {briefing.openers.map(([de, en]) => (
+              <li key={de} className="flex flex-col items-start gap-2 py-3">
+                <div className="flex w-full items-center gap-3">
+                  <div className="flex-1">
+                    <Text variant="headline" lang="de">
+                      {de}
+                    </Text>
+                    <Text variant="subhead" tone="secondary">
+                      {en}
+                    </Text>
+                  </div>
+                  <SayButton text={de} />
+                </div>
+                {/* The phone is ringing, and it would only hear that */}
+                {!incoming && <SpeakIt target={de} />}
               </li>
             ))}
           </ul>

@@ -17,8 +17,9 @@ import {
 import { TOPIC_IDS } from "@/shared/content/topics.ts";
 import { genderOf, wordKey } from "@/shared/german/text.ts";
 import { seeded } from "@/shared/random.ts";
+import { OPENERS } from "@/worker/content/openers.ts";
 import { likelyWords } from "@/worker/lib/likely-words.ts";
-import { inSeason, SCENES } from "@/worker/lib/scenes.ts";
+import { briefingOf, inSeason, SCENES } from "@/worker/lib/scenes.ts";
 import { chooseScene } from "@/worker/routes/learner.ts";
 
 /** Someone who gets everything up to and including `level` right. */
@@ -124,6 +125,25 @@ describe("scenes", () => {
       const now = SCENES.filter((s) => inSeason(s, day)).map((s) => s.id);
       expect(now.includes("einladung-zum-grillen"), day).toBe(barbecue);
       expect(now).not.toContain("silvester-einladung");
+    }
+  });
+});
+
+describe("sentences to say before a first conversation", () => {
+  it("are there for every scene at A1, short, and in the right tone", () => {
+    const scenes = SCENES.filter((scene) => scene.level === "A1");
+    expect(Object.keys(OPENERS).toSorted()).toEqual(scenes.map((scene) => scene.id).toSorted());
+    for (const scene of scenes) {
+      const said = briefingOf(scene).openers!;
+      expect(said, scene.id).toHaveLength(3);
+      for (const [de, en] of said) {
+        expect(de.split(" ").length, de).toBeLessThanOrEqual(8);
+        // It's checked word by word, so there can't be a gap in it
+        expect(de).toMatch(/^[^…]+[.?!]$/);
+        expect(en).not.toBe("");
+        if (scene.register === "du") expect(de).not.toMatch(/ (Sie|Ihnen|Ihre?)\b/);
+        else expect(de).not.toMatch(/\b(du|dir|dich|deine?)\b/);
+      }
     }
   });
 });
