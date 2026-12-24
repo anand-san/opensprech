@@ -190,9 +190,9 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "An deiner Wohnungstür",
       goal: "Backt gerade einen Kuchen und will sich bei dir zwei Eier und etwas Zucker leihen.",
       complication:
-        "Zuerst fragt {er|sie}, wie dir die neue Wohnung gefällt. Dann kommt die Bitte. Wenn du keine Eier hast, fragt {er|sie}, ob du weißt, was noch offen hat: Es ist nämlich Sonntag. Zum Dank will {er|sie} dir später ein Stück Kuchen bringen und fragt, ob du Nüsse essen darfst.",
+        "Zuerst fragt {er|sie}, wie dir die neue Wohnung gefällt. Dann kommt die Bitte. Wenn du keine Eier hast, überlegt {er|sie} laut: Heute ist Sonntag, die Supermärkte sind zu, vielleicht hat die Tankstelle welche. Zum Dank will {er|sie} dir später ein Stück Kuchen bringen und fragt, ob du Nüsse essen darfst.",
       learnerSituation:
-        "Es ist Sonntagvormittag. Es klingelt. {name} von nebenan steht vor deiner Tür und hat eine leere Schüssel in der Hand.",
+        "Zwei Wochen später, am Sonntagvormittag. Es klingelt. {name} von nebenan steht vor deiner Tür.",
       mission:
         "{name} needs something for a cake. Say what you have and what you don't, and whether you'd like a piece later.",
       teaser: "{name} from next door is baking, and something is missing.",
@@ -210,7 +210,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Hausflur in Kassel",
       goal: "Will freundlich sagen, dass deine Kartons nicht im Flur stehen dürfen, und dir beim Tragen helfen.",
       complication:
-        "Der Hausmeister hat sich beschwert: Der Flur muss frei sein. {Er|Sie} fragt, wann die Kartons wegkommen. Die Papiertonne im Hof ist voll und wird erst am Mittwoch geleert. Aber im Keller ist Platz, und {er|sie} hat den Schlüssel und Zeit.",
+        "Der Hausmeister hat sich beschwert: Der Flur muss frei sein. {Er|Sie} fragt, wann die Kartons wegkommen. Die Papiertonne im Hof ist voll und wird erst am Mittwoch geleert, und große Kartons muss man vorher klein machen. Aber im Keller ist Platz, und {er|sie} hat den Schlüssel und Zeit.",
       learnerSituation:
         "Ein paar Tage später stehen deine leeren Kartons immer noch im Flur. {name} kommt gerade nach Hause und bleibt stehen.",
       mission:
@@ -229,15 +229,16 @@ export const SEQUELS: Record<string, Sequel> = {
   "arztpraxis-anmeldung": {
     done: {
       title: "Ein Termin zur Kontrolle",
-      mode: "incoming-call",
-      place: "Am Telefon – die Hausarztpraxis",
+      mode: "outgoing-call",
+      place: "Am Telefon – Hausarztpraxis",
       goal: "Will mit dir einen Termin zur Kontrolle ausmachen.",
       complication:
-        "{Er|Sie} fragt zuerst, wie es deinem Rücken geht. Frei ist nur am Dienstag um 7:40 Uhr oder am Donnerstag um 17:30 Uhr. Am Mittwochnachmittag ist die Praxis zu. Du sollst deine Versicherungskarte mitbringen und zehn Minuten früher da sein.",
+        "{Er|Sie} fragt zuerst, wie es deinem Rücken geht. Frei ist nur am Dienstag um 7:40 Uhr oder am Donnerstag um 17:30 Uhr. Am Mittwochnachmittag ist die Praxis zu. Du sollst zehn Minuten früher da sein und deine Versicherungskarte mitbringen, weil ein neues Quartal angefangen hat.",
       learnerSituation:
-        "Zwei Wochen später klingelt dein Handy. {name} aus der Hausarztpraxis ist dran.",
-      mission: "Say how your back is, choose a time, and repeat it so that nothing goes wrong.",
-      teaser: "{name} from the doctor's practice is calling about your next appointment.",
+        "Zwei Wochen später tut dein Rücken noch ein bisschen weh. Du rufst in der Praxis an. {name} ist am Telefon.",
+      mission:
+        "Say how your back is and ask for an appointment. Choose a time, and repeat it at the end.",
+      teaser: "Your back still hurts a little. {name} is at the front desk when you call.",
       vocab: [
         ["die Kontrolle", "check-up"],
         ["besser", "better"],
@@ -252,12 +253,12 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Hausarztpraxis in Nürnberg",
       goal: "Will das Formular mit dir fertig ausfüllen, bevor du zur Ärztin gehst.",
       complication:
-        "Es fehlen noch drei Dinge: deine Telefonnummer, ob du Medikamente nimmst und ob du Allergien hast. Die Telefonnummer versteht {er|sie} beim ersten Mal falsch und liest sie dir zur Kontrolle vor. Danach bist du gleich dran, in Zimmer zwei.",
+        "Es fehlen noch deine Telefonnummer und zwei Antworten: Nimmst du Medikamente? Hast du Allergien? Die Telefonnummer versteht {er|sie} beim ersten Mal falsch und liest sie dir zur Kontrolle vor. Danach bist du gleich dran, in Zimmer zwei.",
       learnerSituation:
-        "Du sitzt im Wartezimmer. {name} ruft deinen Namen und hat dein Formular in der Hand.",
+        "Du sitzt im Wartezimmer. {name} ruft deinen Namen und geht mit dir in ein Zimmer nebenan. Dort liegt dein Formular.",
       mission:
         "Something is missing on your form. Answer the questions, and check that your phone number is right.",
-      teaser: "{name} is calling you back to the front desk with your form.",
+      teaser: "{name} is calling you out of the waiting room. It's about your form.",
       vocab: [
         ["ausfüllen", "to fill in"],
         ["das Medikament", "medicine"],
@@ -672,9 +673,9 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon – du bist im Büro",
       goal: "Will ein zweites Gerät kaufen und dafür einen ordentlichen Rabatt, weil beim ersten Mal so viel schiefgegangen ist.",
       complication:
-        "{Er|Sie} verlangt zwanzig Prozent. Du darfst höchstens zehn geben, dazu die Lieferung und den Einbau umsonst. Mit „Das geht leider nicht“ gibt {er|sie} sich nicht zufrieden. Mit einem guten Grund und einem Gegenangebot schon. Den Liefertermin will {er|sie} diesmal schriftlich.",
+        "{Er|Sie} verlangt zwanzig Prozent. Du darfst höchstens zehn geben, dazu Lieferung und Einbau kostenlos. Mit „Das geht leider nicht“ gibt {er|sie} sich nicht zufrieden. Mit einem guten Grund und einem Gegenangebot schon. Den Liefertermin will {er|sie} diesmal schriftlich.",
       learnerSituation:
-        "Drei Wochen später ruft {name} wieder an. Das Café läuft gut, und jetzt fehlt noch eine Spülmaschine. Du darfst höchstens zehn Prozent Rabatt geben.",
+        "Drei Wochen später ruft {name} wieder an. Das Café läuft gut, und jetzt fehlt noch eine Spülmaschine. Du darfst höchstens zehn Prozent Rabatt geben, Lieferung und Einbau auch kostenlos.",
       mission:
         "Win the order without giving away too much: explain your limit, make a counter-offer, and confirm the delivery date.",
       teaser:

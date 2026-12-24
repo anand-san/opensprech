@@ -806,7 +806,7 @@
     "goal": "Will dir schnell helfen und dann weiter die Regale einräumen.",
     "complication": "Zuerst kommt nur eine schnelle Antwort: Frische Hefe liegt im Kühlregal, ganz hinten links, neben der Butter. Dann die Frage: Willst du frische Hefe oder Trockenhefe? Die Trockenhefe steht woanders, in Gang drei beim Mehl. Das große Paket Mehl ist heute leider aus, es gibt nur noch kleine Pakete. Wenn du sagst, dass du Pizza backst, kommt die Frage, ob du auch Tomatensoße und Käse brauchst.",
     "learnerSituation": "Du willst heute Pizza backen. Dafür brauchst du Hefe und Mehl, aber du findest nichts. Jemand räumt gerade ein Regal ein.",
-    "mission": "Ask where the yeast and the flour are. Repeat the way, so you know you've understood it.",
+    "mission": "Ask where the yeast and the flour are. Repeat the directions, so you know you've understood them.",
     "keyVocab": ["die Hefe", "das Mehl", "das Regal", "hinten links", "neben"],
     "glosses": {
       "die Hefe": "yeast",
@@ -2477,7 +2477,7 @@
       "moods": ["freundlich", "gut gelaunt"]
     },
     "goal": "Fährt morgen für vier Tage weg, zur Familie nach Bremen, und sucht jemanden, der so lange den Briefkasten leert.",
-    "complication": "Zuerst kommt ein bisschen Smalltalk: Wie war Weihnachten, und was machst du an Silvester? Dann kommt die Bitte: Du bleibst ja hier, kannst du jeden Tag den Briefkasten leeren? Wenn du Ja sagst, bekommst du sofort den kleinen Schlüssel. Wenn du Nein sagst, ist das auch in Ordnung. Zum Abschied heißt es: „Guten Rutsch!“",
+    "complication": "Zuerst kommt ein bisschen Smalltalk: Wie war Weihnachten, und was machst du an Silvester? Dann kommt die Bitte: Kannst du in den vier Tagen den Briefkasten leeren, wenn du hierbleibst? Wenn du Ja sagst, bekommst du sofort den kleinen Schlüssel. Wenn du Nein sagst, ist das auch in Ordnung. Zum Abschied heißt es: „Guten Rutsch!“",
     "learnerSituation": "Es sind die Tage zwischen Weihnachten und Neujahr. Du kommst mit deinen Einkäufen nach Hause. Auf der Treppe triffst du jemanden aus dem dritten Stock.",
     "mission": "Say what you're doing on New Year's Eve, say yes or no to the favour, and wish them well too.",
     "keyVocab": ["Guten Rutsch!", "an Silvester", "der Briefkasten", "Ihnen auch!", "wegfahren"],
@@ -2507,7 +2507,7 @@
       "moods": ["neugierig", "freundlich"]
     },
     "goal": "Will wissen, wer jetzt nebenan wohnt, und dir die wichtigsten Regeln im Haus sagen.",
-    "complication": "Dein Gegenüber fragt nach deinem Namen, woher du kommst, ob du allein wohnst und was du arbeitest. Dann kommen zwei Regeln: Die Haustür soll nachts zu sein, und nach 22 Uhr ist Ruhe. Zum Schluss gibt es noch eine Einladung zum Kaffee, am Sonntag um drei.",
+    "complication": "Dein Gegenüber fragt, wie du heißt, woher du kommst, ob du allein wohnst und was du arbeitest. Dann kommen zwei Regeln: Die Haustür soll nachts zu sein, und nach 22 Uhr ist Ruhe. Zum Schluss gibt es noch eine Einladung zum Kaffee, am Sonntag um drei.",
     "learnerSituation": "Du bist gestern eingezogen. Im Flur stehen noch deine Kartons. Da geht die Tür nebenan auf.",
     "mission": "Introduce yourself, ask something back, and say yes or no to the invitation.",
     "keyVocab": ["einziehen", "nebenan", "die Haustür", "Freut mich!", "die Einladung"],
