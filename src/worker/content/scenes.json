@@ -1,5 +1,75 @@
 [
   {
+    "id": "arbeit-erster-tag",
+    "level": "A1",
+    "motif": "briefcase",
+    "category": "Arbeit",
+    "mode": "in-person",
+    "title": "Der erste Arbeitstag",
+    "summary": "It's your first day. Somebody from the team shows you around and wants to know who you are.",
+    "place": "Büro in Köln",
+    "register": "du",
+    "character": {
+      "role": "Kollege aus dem Team",
+      "gender": "any",
+      "ageRange": [25, 50],
+      "moods": ["freundlich", "gesprächig"]
+    },
+    "goal": "Will dir alles zeigen und dich ein bisschen kennenlernen.",
+    "complication": "Zuerst fragt {er|sie}, wie du heißt und woher du kommst. Dann fragt {er|sie}, was du zuerst sehen möchtest: die Küche, den Drucker oder deinen Platz. Die Küche ist links neben der Tür, der Drucker steht im Flur, dein Platz ist am Fenster. Dein Computer ist noch nicht da, der kommt erst morgen. Um zwölf geht das Team zusammen essen, und {er|sie} fragt, ob du mitkommst.",
+    "learnerSituation": "Heute ist dein erster Arbeitstag. Du stehst im Büro und kennst noch niemanden. Jemand aus dem Team kommt zu dir.",
+    "mission": "Introduce yourself, ask where two things are, and say whether you're coming along for lunch.",
+    "keyVocab": [
+      "das Büro",
+      "der Drucker",
+      "mein Platz",
+      "die Mittagspause",
+      "Ich komme gern mit."
+    ],
+    "glosses": {
+      "das Büro": "office",
+      "der Drucker": "printer",
+      "mein Platz": "my desk",
+      "die Mittagspause": "lunch break",
+      "Ich komme gern mit.": "I'd like to come along."
+    }
+  },
+  {
+    "id": "arbeit-schicht-tauschen",
+    "level": "A1",
+    "motif": "calendar",
+    "category": "Arbeit",
+    "mode": "in-person",
+    "title": "Kannst du am Samstag arbeiten?",
+    "summary": "A colleague needs you to take their shift on Saturday, and you already have plans.",
+    "place": "Pausenraum in einem Supermarkt",
+    "register": "du",
+    "character": {
+      "role": "Kollege aus dem Supermarkt",
+      "gender": "any",
+      "ageRange": [25, 50],
+      "moods": ["gestresst", "freundlich"]
+    },
+    "goal": "Möchte, dass du am Samstag für {ihn|sie} arbeitest, von acht bis sechzehn Uhr.",
+    "complication": "{Er|Sie} hat am Samstag eine Hochzeit in der Familie. Dafür arbeitet {er|sie} am Montag oder am Mittwoch für dich. Wenn du nicht den ganzen Tag kannst, reicht auch der Vormittag bis zwölf Uhr. Wenn du Nein sagst, ist {er|sie} ein bisschen enttäuscht, aber nicht böse.",
+    "learnerSituation": "Du arbeitest im Supermarkt und machst gerade Pause. Am Samstag hast du frei, und am Nachmittag bekommst du Besuch.",
+    "mission": "Find out when exactly they need you, and say what works for you. If you help, agree on the day they'll work for you.",
+    "keyVocab": [
+      "die Schicht",
+      "tauschen",
+      "frei haben",
+      "der Vormittag",
+      "Das geht leider nicht."
+    ],
+    "glosses": {
+      "die Schicht": "shift",
+      "tauschen": "to swap",
+      "frei haben": "to have the day off",
+      "der Vormittag": "morning",
+      "Das geht leider nicht.": "That doesn't work, unfortunately."
+    }
+  },
+  {
     "id": "kaffeekueche-kaffeekasse",
     "level": "A2",
     "motif": "cup",

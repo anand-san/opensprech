@@ -108,7 +108,15 @@ describe("scenes", () => {
     // All played, or none at this level: like everybody else
     expect(at(work.map((s) => s.id)).category).not.toBe("Arbeit");
     expect(at([], "A2", "2027-02-01").category).toBe("Arbeit");
-    expect(at([], "A1").category).not.toBe("Arbeit");
+    expect(at([], "A1").id).toBe("arbeit-erster-tag");
+    expect(chooseScene(new Map(), "A1", "2027-02-01", "x").id).toBe("cafe-kaffee-bestellen");
+    const first = SCENES.filter((s) => s.category === "Arbeit" && s.level === "A1");
+    expect(
+      at(
+        first.map((s) => s.id),
+        "A1",
+      ).category,
+    ).not.toBe("Arbeit");
   });
 
   it("belong to the time of year they happen in", () => {

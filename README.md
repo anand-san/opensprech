@@ -8,7 +8,7 @@ OpenSprech is for people who live in Germany, or are about to, and know more Ger
 
 ![A live call about a cold heating: what the property manager says is on the screen, and what you said above it](docs/images/call.png)
 
-- **Live calls with natural voices.** 112 scenes, from the landlord to the first date, your own upcoming appointment, or a surprise. People wait while you look for a word, you can interrupt them, and some stories go on in a second conversation.
+- **Live calls with natural voices.** 114 scenes, from the landlord to the first date, your own upcoming appointment, or a surprise. People wait while you look for a word, you can interrupt them, and some stories go on in a second conversation.
 - **A few corrections worth remembering.** Each one quotes what you said, gives the reason in your language and lets you say it again, first with and then without looking. A second check throws out corrections of German that was fine.
 - **Mistakes become practice.** They turn into cards that come back just before you'd forget them, and they decide what you drill next.
 - **Better than last time.** When you get something right that you got wrong in an earlier conversation, the review shows both. A plain rule decides that, not a model, and in doubt it says nothing.

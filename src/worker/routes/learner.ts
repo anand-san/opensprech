@@ -92,10 +92,12 @@ export function chooseDrill(
 
 const THEMES: Partial<Record<Goal, string>> = { work: "Arbeit", love: LOVE };
 
-const EASY = ["paar-was-essen-wir", "cafe-kaffee-bestellen"].map((id) => SCENE_BY_ID.get(id)!);
-/** Dinner with a partner is a good beginning only for those who came for that. */
+const EASY = ["arbeit-erster-tag", "paar-was-essen-wir", "cafe-kaffee-bestellen"].map((id) =>
+  SCENE_BY_ID.get(id)!,
+);
+/** A first day at work or dinner with a partner is a good beginning only for those who came for that. */
 const themeFits = (scene: Scene, goal: Goal) =>
-  scene.category === THEMES[goal] || scene.category !== THEMES.love;
+  scene.category === THEMES[goal] || !Object.values(THEMES).includes(scene.category);
 
 /**
  * The scene of the day: the learner's level, not played yet, the same all day.

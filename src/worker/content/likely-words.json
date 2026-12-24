@@ -1,4 +1,38 @@
 {
+  "arbeit-erster-tag": [
+    "Drucker",
+    "Kaffeeküche",
+    "Kollegin",
+    "Kollege",
+    "Schreibtisch",
+    "Passwort",
+    "Flur",
+    "Chefin",
+    "Kantine",
+    "Mittagspause",
+    "Buchhaltung",
+    "Laptop",
+    "Köln",
+    "Vertrag",
+    "Team"
+  ],
+  "arbeit-schicht-tauschen": [
+    "Schicht",
+    "Frühschicht",
+    "Spätschicht",
+    "Hochzeit",
+    "Kasse",
+    "Chefin",
+    "Vormittag",
+    "Nachmittag",
+    "Besuch",
+    "Mittwoch",
+    "Dienstplan",
+    "Schwester",
+    "frei",
+    "tauschen",
+    "Pausenraum"
+  ],
   "kaffeekueche-kaffeekasse": [
     "Kaffeemaschine",
     "Kaffeekasse",

@@ -4,6 +4,16 @@
  * situation, and give away nothing that comes up later.
  */
 export const OPENERS: Record<string, [de: string, en: string][]> = {
+  "arbeit-erster-tag": [
+    ["Hallo, heute ist mein erster Tag.", "Hi, today is my first day."],
+    ["Wo ist die Küche?", "Where's the kitchen?"],
+    ["Wann ist die Mittagspause?", "When is the lunch break?"],
+  ],
+  "arbeit-schicht-tauschen": [
+    ["Am Samstag habe ich frei.", "I have Saturday off."],
+    ["Von wann bis wann ist das?", "From when to when is that?"],
+    ["Am Nachmittag bekomme ich Besuch.", "I have visitors in the afternoon."],
+  ],
   "baeckerei-morgens": [
     ["Ich möchte zwei Brötchen, bitte.", "I'd like two rolls, please."],
     ["Was haben Sie noch?", "What else do you have?"],
