@@ -254,6 +254,24 @@ describe("the budget for live calls", () => {
     });
     await goLive(headers, own.id);
     expect(start).toHaveBeenLastCalledWith(expect.anything(), true);
+    // Their own words are part of what the character is told
+    const cards = ["mein Bruder Ali", "die Scheidung", "der Unterhalt"].map((front) => ({
+      front,
+      back: "x",
+    }));
+    await api("/api/cards", post({ cards, source: "import" }, headers));
+    await env.DB.prepare(
+      "UPDATE talk SET started_at = '2020-01-01T00:00:00.000Z' WHERE user_id = ?",
+    )
+      .bind(
+        (await json<{ user: { id: string } }>(api("/api/auth/get-session", { headers }))).user.id,
+      )
+      .run();
+    start.mockClear();
+    const words = await startTalk(headers, { kind: "words", pace: "patient" });
+    await goLive(headers, words.id);
+    expect(JSON.stringify(start.mock.lastCall)).toContain("Scheidung");
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), true);
   });
 
   it("limits starts in 24 hours even if nobody joins", async () => {

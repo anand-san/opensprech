@@ -219,7 +219,21 @@ const NO_GERMAN = /\b(kein|no) (deutsch|german)\b/i;
 const NOT = /\b(kein|keine|nicht|not)\b|n['’]t\b/i;
 /** "Können wir nicht Deutsch sprechen?" is one, "Ich kann nicht viel Deutsch" isn't. */
 const WISH =
-  /\b(möchte|würde|will|lieber|lass|lassen|bitte|üben|können wir|auf deutsch|in german|let['’]?s|can we|could we|want|like to|prefer|please|practi[sc]e)\b/i;
+  /\b(möchte|würde|will|lieber|lass|lassen|bitte|üben|können wir|auf deutsch|in german|let['’]?s|can(['’]?t)? we|could(n['’]?t)? we|want|like to|prefer|please|practi[sc]e)\b/i;
+
+/** "Ich möchte bitte nicht auf Deutsch sprechen", but not "Können wir nicht Deutsch sprechen?" */
+const refuses = (text: string): boolean =>
+  !/\b(können|könnten|wollen) wir nicht\b|\b(can|could)n?['’]?t we\b|\bwhy (don|can)['’]t\b/i.test(
+    text,
+  ) &&
+  text
+    .split(/[.,;:!?–—]|\b(?:aber|sondern|but)\b/i)
+    .some(
+      (clause) =>
+        GERMAN.test(clause) &&
+        NOT.test(clause) &&
+        /\b(möchte|würde|will|lieber|bitte|want|like to|prefer|please|let['’]?s)\b/i.test(clause),
+    );
 
 /** In a scene where they speak English at first: the language of their next line. */
 function speaksNow(
@@ -243,6 +257,7 @@ function speaksNow(
       role === "learner" &&
       GERMAN.test(text) &&
       !NO_GERMAN.test(text) &&
+      !refuses(text) &&
       (WISH.test(text) || (switched !== -1 && i > switched && !NOT.test(text))),
   );
   if (asked && !english.until)

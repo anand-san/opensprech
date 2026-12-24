@@ -21,15 +21,17 @@ const THEN_UNTIL = new RegExp(
   `(^|[.!?,–—]\\s*)(also )?dann bis ${DAY}((, [a-zäöüß-]+)?[.!,…\\s]*$|,? (und|um|vor|am|im|in|an|auf|bei|beim|gegen|ab|früh|vormittag|mittag|nachmittag|abend|dann)\\b(?!.*${VERB})[^.?]{0,40}[.…\\s]*$)`,
   "i",
 );
-const WISH =
-  /(^|[.!?,–—\s])((einen )?schönen (tag|abend|feierabend|urlaub)|(ein )?schönes wochenende|gute nacht)( noch)?[.!…\s]*$/i;
-/** "Wir hatten einen schönen Abend" tells, it doesn't wish. */
-const TELLS =
-  /(?<!\p{L})(hatten?|hattest|hätten?|hab|habe|war|waren|verbracht|möchten?|will|wollen)(?!\p{L})/iu;
+/** What may stand before a wish. "Wir planen ein schönes Wochenende" tells, it doesn't wish. */
+const BEFORE =
+  "((und|dann|ja|na|also|gut|okay|ok|super|prima|danke|dankeschön|vielen dank|danke (schön|sehr)|ebenfalls|gleichfalls|auch|noch|(ich |wir )?wünschen?( ich| wir)?|ihnen|dir|euch|allen|ihr|ihre?|beiden|haben sie|habt?|so)[ ,]+)*";
+const WISH = new RegExp(
+  `^${BEFORE}((einen )?schönen (tag|abend|feierabend|urlaub|nachmittag)|(ein )?schönes wochenende|gute nacht)([ ,]+(noch|auch|ihnen|dir|euch|zusammen))*(, [\\p{L}-]+( [\\p{L}-]+)?)?[.!…\\s]*$`,
+  "iu",
+);
 
 export function saysGoodbye(text: string): boolean {
   const said = text.trim();
   if ([GOODBYE, UNTIL, UNTIL_DAY, THEN_UNTIL].some((way) => way.test(said))) return true;
   const last = said.split(/(?<=[.!?…–—])\s+/).at(-1) ?? "";
-  return WISH.test(last) && !TELLS.test(last);
+  return WISH.test(last);
 }

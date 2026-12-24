@@ -179,6 +179,12 @@ describe("a conversation", () => {
       "Gut, dann bis Montag und vielen Dank.",
       "Vielen Dank! Bis nächste Woche.",
       "Ich wünsche Ihnen ein schönes Wochenende.",
+      "Danke, Ihnen auch einen schönen Abend!",
+      "Haben Sie noch einen schönen Tag, Frau Klein.",
+      "Hab einen schönen Abend!",
+      "Und euch einen schönen Urlaub.",
+      "Schönes Wochenende!",
+      "Dann gute Nacht, Ana.",
     ]) {
       expect(saysGoodbye(bye), bye).toBe(true);
     }
@@ -200,6 +206,9 @@ describe("a conversation", () => {
       "Dann bis Montag bin ich im Urlaub",
       "Dann bis Montag im Büro muss ich das haben",
       "Gestern war ein schöner Abend.",
+      "Wir planen ein schönes Wochenende.",
+      "Ich freue mich auf einen schönen Abend.",
+      "Meine Eltern machen einen schönen Urlaub.",
     ]) {
       expect(saysGoodbye(more), more).toBe(false);
     }
@@ -996,6 +1005,8 @@ describe("the learner", () => {
     expect(await tell({ text: "x".repeat(2001) })).toBe(400);
     const { headers } = await signedInUser();
     expect(await tell({ talkId: talk.id, helped: true, text: "Not mine" }, headers)).toBe(404);
+    // Looked up again and tapped once more: what they wrote stays
+    expect(await tell({ talkId: talk.id, helped: false })).toBe(204);
     const file = await json<{ feedback: object[] }>(api("/api/export", { headers: guest }));
     expect(file.feedback).toMatchObject([
       { talk_id: talk.id, helped: 0, text: "Too strict." },
@@ -1107,6 +1118,33 @@ describe("the learner", () => {
       .run();
     await countCall(env.DB, user.id);
     await expect(countCall(env.DB, user.id)).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("keeps an account that still pays when Polar can't be told", async () => {
+    // Selling is switched off here, but somebody bought Plus before that
+    const { user, headers } = await signedInUser();
+    await setPlan(user.id, "plus");
+    await env.DB.prepare("UPDATE billing SET subscription_id = 'sub_1' WHERE user_id = ?")
+      .bind(user.id)
+      .run();
+    let status = 401;
+    const asked: string[] = [];
+    const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+      asked.push(url instanceof Request ? url.url : String(url));
+      expect(url instanceof Request ? url.method : init?.method).toBe("DELETE");
+      return new Response(null, { status });
+    });
+    const left = () =>
+      env.DB.prepare(`SELECT COUNT(*) AS n FROM "user" WHERE id = ?`).bind(user.id).first("n");
+    const leave = () => api("/api/auth/delete-user", post({}, headers));
+    expect((await leave()).status).toBeGreaterThanOrEqual(400);
+    expect(await left()).toBe(1);
+    status = 204;
+    expect((await leave()).status).toBe(200);
+    expect(await left()).toBe(0);
+    expect(asked).toHaveLength(2);
+    expect(asked[0]).toContain(`/customers/external/${user.id}`);
+    fetching.mockRestore();
   });
 
   it("deletes the account and everything in it", async () => {

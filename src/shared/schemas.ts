@@ -171,7 +171,8 @@ export const feedbackSchema = z
     talkId: z.uuid().optional(),
     /** Whether a review helped. */
     helped: z.boolean().optional(),
-    text: text(2000).default(""),
+    /** Left out, what they wrote before stays. */
+    text: text(2000).optional(),
   })
   .refine((f) => f.text || (f.talkId && f.helped !== undefined), "Write something first");
 export type FeedbackInput = z.input<typeof feedbackSchema>;

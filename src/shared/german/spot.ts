@@ -12,7 +12,7 @@ const SCRIPTS: Partial<Record<LanguageCode, RegExp>> = {
 /** Small words that German is full of, and those the other languages can't do without. */
 const small = (list: string) => new Set(list.split(" "));
 const GERMAN = small(
-  "und nicht ist sind war hast hat haben du dich dir dein deine deinen ihr ihre der die das dem ein eine einen einem einer mit auf für von zu zum zur bei nach aber auch noch über wurde wird sich dass weil wenn oder nur schon",
+  "und nicht ist sind war hast hat haben du dich dir dein deine deinen ihr ihre der die das dem ein eine einen einem einer mit auf für von zu zum zur bei nach aber auch noch über wurde wird sich dass weil wenn oder nur schon steht immer hier sagt kommt muss braucht deshalb im beim",
 );
 const OWN: Partial<Record<LanguageCode, Set<string>>> = {
   en: small("the to of you your is and for with not it that after when they goes takes this"),
@@ -42,16 +42,23 @@ export function spokenLanguage(text: string): "en" | "de" | null {
   return english === german ? null : english > german ? "en" : "de";
 }
 
+const QUOTED =
+  /„[^“”"]*[“”"]|“[^”"]*[”"]|"[^"]*"|»[^«]*«|«[^»]*»|(?<![\p{L}\d])['‘‚][^\n]*?['’‘](?!\p{L})/gu;
+
 /**
  * Whether an explanation is in the learner's language. Now and then a model
  * answers in German because everything it read was German. Explanations quote a
- * lot of German, so this only says no when there's nothing else in the text.
+ * lot of German, so what's in quotes doesn't count, and a few words prove nothing.
  */
 export function isIn(text: string, language: LanguageCode): boolean {
   const script = SCRIPTS[language];
   if (script && (text.match(script)?.length ?? 0) >= 5) return true;
-  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
-  if (language === "de" || words.length < 10) return true;
+  const words =
+    text
+      .replace(QUOTED, " ")
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? [];
+  if (language === "de" || words.length < 7) return true;
   if (script) return false;
   const share = (set: Set<string>) => words.filter((word) => set.has(word)).length / words.length;
   return share(GERMAN) < 0.25 || share(OWN[language]!) >= 0.04;

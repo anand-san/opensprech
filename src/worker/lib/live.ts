@@ -348,7 +348,7 @@ export async function goLive(
   try {
     const { id, url } = await calls.start(
       assistantFor({ ...options, seconds: reserved.seconds }),
-      own || options.before !== "" || options.turns.length > 0,
+      own || options.words.length > 0 || options.before !== "" || options.turns.length > 0,
     );
     const note = () =>
       db.prepare("UPDATE live_call SET vapi_id = ? WHERE id = ?").bind(id, reserved.id).run();

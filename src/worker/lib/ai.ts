@@ -312,7 +312,7 @@ const TRIES = 3;
  * How long a model thinks varies a lot, up to four times as long for the same
  * question. So when it takes a while, another try races the ones before it.
  */
-export function raced<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+export function raced<T>(work: (signal: AbortSignal) => Promise<T>, tries = TRIES): Promise<T> {
   return new Promise((resolve, reject) => {
     const running = new Set<AbortController>();
     let next: number | null = null;
@@ -335,7 +335,7 @@ export function raced<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> 
         },
       );
     };
-    run(TRIES - 1);
+    run(tries - 1);
   });
 }
 
@@ -357,9 +357,13 @@ export async function structured<T extends z.ZodType>(
     BACKUP_MODEL,
     BACKUP_MODEL,
   ].slice(0, 3);
+  // Racing included, so that one hard question can't use up a day's worth
+  let left = TRIES;
   for (const [attempt, model] of ways.entries()) {
+    if (model !== BACKUP_MODEL && left === 0) continue;
     const now = { ...call, messages, temperature: (call.temperature ?? 0.2) + attempt * 0.25 };
     const answer = async (signal?: AbortSignal) => {
+      if (model !== BACKUP_MODEL) left--;
       const text = await measured(
         { ...call, model },
         async () => {
@@ -388,7 +392,7 @@ export async function structured<T extends z.ZodType>(
       return call.schema.parse(JSON.parse(repaired(onlyJson(text))));
     };
     try {
-      return await (call.careful && model !== BACKUP_MODEL ? raced(answer) : answer());
+      return await (call.careful && model !== BACKUP_MODEL ? raced(answer, left) : answer());
     } catch (error) {
       if (isRefusal(error) || (model === BACKUP_MODEL && error instanceof HttpError)) throw error;
     }

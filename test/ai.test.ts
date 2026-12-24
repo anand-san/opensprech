@@ -235,6 +235,20 @@ describe("which model answers", () => {
     ).toBe(2);
   });
 
+  it("doesn't use up more than three tries and the backup on one question", async () => {
+    vi.useFakeTimers();
+    const { asked } = models(
+      () =>
+        new Promise((done) => {
+          setTimeout(() => done(Response.json(answer('{"word":42}'))), 17_000);
+        }) as unknown as Response,
+    );
+    const result = structured({ ...call, schema: word, careful: true });
+    for (let i = 0; i < 80; i++) await vi.advanceTimersByTimeAsync(1000);
+    expect(await result).toEqual({ word: "backup" });
+    expect(asked).toEqual(["provider", "provider", "provider", "backup"]);
+  });
+
   it("falls back to the backup when the provider is down", async () => {
     const { asked } = models(() => new Response("no credits", { status: 402 }));
     expect(await structured({ ...call, schema: word })).toEqual({ word: "backup" });

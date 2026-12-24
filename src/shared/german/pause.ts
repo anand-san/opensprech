@@ -106,6 +106,24 @@ const SMALL = list(
    danach immer was wie wo wann warum wer zwei drei vier fünf sechs sieben acht neun zehn krank`,
 );
 
+/** What may follow a place or a time that only goes on: "in Berlin und Potsdam", "am Montag um acht". */
+const ALONG = list(
+  `in im am um an auf bei beim mit ohne und oder als aus von vom für seit nach vor ab bis zu zum zur
+   gegen neben der die des den dem nicht auch noch schon nur hier dort dann heute morgen jetzt immer
+   ganz sehr geboren aufgewachsen angemeldet uhr früh abend`,
+);
+/** "Am Bahnhof ist Stau", "in Berlin wohne ich": a sentence of its own, with its own verb. */
+function standsAlone(next: string): boolean {
+  const all = next.replace(/[.!?…]+$/, "").split(/[\s,]+/);
+  const verb = all.slice(1).some((word, i) => {
+    const after = small(all[i + 2] ?? "");
+    if (PRONOUNS.has(after) && /^\p{Ll}/u.test(word) && !ALONG.has(word)) return true;
+    return Object.values(WHO).some(({ verbs }) => verbs.has(word)) || VERB_ALONE.has(word);
+  });
+  const follows = /^\S+ (?:\p{Ll}+ ){0,2}[\p{Lu}\d][\p{L}\d-]* (\p{Ll}+)/u.exec(next)?.[1];
+  return verb || (follows !== undefined && !ALONG.has(follows));
+}
+
 const HOW =
   /^(oft|viele?|lange|teuer|spät|weit|groß|hoch|alt) (muss|kostet|kosten|dauert|ist|sind|kann|soll|darf|brauche|haben) (?!.*\b(nicht|kein))/;
 
@@ -150,8 +168,8 @@ function opening(piece: string, next: string): "verb" | "rest" | "again" | null 
   if (ARTICLE.test(piece)) return SMALL.has(follows) || PRONOUNS.has(follows) ? null : "rest";
   // Starting again isn't going on: "Ich möchte. Ich hätte gern …"
   if (PRONOUNS.has(follows)) return null;
-  // "Ich komme. In acht Wochen bin ich wieder da."
-  if (PLACE.test(follows) && next.split(" ").length > 4) return null;
+  // "Ich möchte gern. Einen Termin machen": there the verb at the end belongs to the first piece
+  if (!/\b(möchte|würde)\b/.test(piece) && standsAlone(next)) return null;
   return OPENINGS.some(([so, wants]) => so.test(piece) && (wants?.test(follows) ?? true))
     ? "rest"
     : null;

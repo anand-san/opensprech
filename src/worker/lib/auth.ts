@@ -23,6 +23,7 @@ import { APP } from "@/shared/app.ts";
 
 import {
   forgetCustomer,
+  hasSubscription,
   paymentsEnabled,
   polarClient,
   polarProducts,
@@ -119,7 +120,8 @@ export function authOptions(): BetterAuthOptions {
           before: async (user) => {
             await settleUser(env.DB, user.id);
             // The plugin does this too, but afterwards, and only logs it when it fails
-            if (paymentsEnabled() && !user.isAnonymous) await forgetCustomer(user.id);
+            const customer = paymentsEnabled() || (await hasSubscription(env.DB, user.id));
+            if (customer && !user.isAnonymous) await forgetCustomer(user.id);
           },
         },
       },

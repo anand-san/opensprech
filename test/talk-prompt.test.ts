@@ -108,9 +108,17 @@ describe("reminding the character", () => {
       "Mein Deutsch ist nicht gut, aber ich möchte üben.",
       "Ich lerne gerade Deutsch.",
       "Can we speak German?",
+      "Can't we speak German?",
+      "I don't want to speak English, German please!",
     ])
       expect(says(line), line).toContain("nur noch auf Deutsch");
-    for (const line of ["Ich spreche kein Deutsch, sorry.", "My German isn't very good."])
+    for (const line of [
+      "Ich spreche kein Deutsch, sorry.",
+      "My German isn't very good.",
+      "Ich möchte bitte nicht auf Deutsch sprechen.",
+      "I don't want to speak German.",
+      "Sorry, please not in German.",
+    ])
       expect(says(line), line).toContain("Antworte auf Englisch");
     // Said before they've changed to English, it's no request yet, and later it doesn't become one
     const told = [partner("Hallo!"), learner("Einen Tee. Ich lerne gerade Deutsch.")];

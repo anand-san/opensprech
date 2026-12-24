@@ -98,6 +98,13 @@ export async function refreshBilling(db: D1Database, userId: string) {
   await saveCustomerState(db, state, new Date().toISOString());
 }
 
+/** Whether somebody pays, also while selling is switched off here. */
+export const hasSubscription = async (db: D1Database, userId: string): Promise<boolean> =>
+  (await db
+    .prepare("SELECT 1 FROM billing WHERE user_id = ? AND subscription_id IS NOT NULL")
+    .bind(userId)
+    .first()) !== null;
+
 /**
  * Before an account is deleted: Polar ends its subscriptions at once and forgets
  * the name and address. Throws when that fails, so that nobody goes on paying
