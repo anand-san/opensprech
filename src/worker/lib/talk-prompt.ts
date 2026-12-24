@@ -398,6 +398,8 @@ export const asidesFor = (scene: Scene) => ({
     scene.register === "du"
       ? "Wie bitte? Kannst du das noch einmal sagen?"
       : "Wie bitte? Können Sie das noch einmal sagen?",
+  misheard:
+    "(Den letzten Satz deines Gegenübers hast du falsch verstanden: So wurde er nicht gesagt. Vergiss ihn und deine Antwort darauf, auch wenn du schon etwas zugesagt oder notiert hast. Es gilt nur, was dein Gegenüber jetzt sagt.)",
   leaving: leaving(scene),
   slower:
     "(Dein Gegenüber hat dich nicht verstanden. Sag deinen letzten Satz noch einmal: langsamer, deutlicher und mit einfacheren Wörtern. Sonst nichts.)",
