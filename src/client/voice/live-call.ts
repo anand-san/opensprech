@@ -85,6 +85,27 @@ export function joinSpeech(
   return rest ? join(before, rest) : before;
 }
 
+const wordsOf = (value: string): string[] => value.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+
+/** Where these words are in the text. Small differences are the machine's: "3 Monate", "drei Monate". */
+function placeOf(text: string[], part: string[]): number {
+  for (let at = text.length - part.length; part.length && at >= 0; at--) {
+    const same = part.filter((word, i) => word === text[at + i]).length;
+    if (same >= part.length * 0.6) return at;
+  }
+  return -1;
+}
+
+/** Without its last words, if they're these. */
+export function withoutEnd(all: string, end: string): string {
+  const pieces = all.split(/\s+/);
+  const at = placeOf(
+    pieces.map((piece) => wordsOf(piece).join("")),
+    wordsOf(end),
+  );
+  return at > 0 && at === pieces.length - wordsOf(end).length ? pieces.slice(0, at).join(" ") : all;
+}
+
 /** What was written, as far as it was heard. Which words those were, the machine often mishears. */
 export function asFarAs(written: string, heard: string): string {
   const words = written.split(/\s+/);
@@ -352,6 +373,10 @@ export class LiveCall implements Talking {
   private learnerWasHeard(text: string, final: boolean) {
     const nothingSince = Math.max(this.learnerSince, this.stretch.from) < this.recoveredAt;
     if (nothingSince && Date.now() - this.recoveredAt < LATE_WORDS) return;
+    // The line was slower than the browser's own ears: these words are written down already
+    const { filled } = this;
+    const late = this.learnerSince < filled.at && Date.now() - filled.at < LATE_WORDS;
+    if (late && placeOf(wordsOf(filled.text), wordsOf(text)) >= 0) return;
     const at = this.learnerTurn();
     const before = at === null ? "" : this.log[at]!.text;
     this.listening = 0;
@@ -622,7 +647,6 @@ export class LiveCall implements Talking {
     const { listenAgain, turns } = this.options;
     if (!listenAgain || !this.voice || last?.role !== "learner") return;
     const { position, text } = last;
-    const wordsOf = (value: string): string[] => value.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
     const had = wordsOf(text);
     const seconds = this.voiced / A_SECOND;
     if (
@@ -641,8 +665,13 @@ export class LiveCall implements Talking {
     if (found.length < had.length * 1.5 || same < had.length * 0.6) return;
     if (this.closed || this.dropped || this.state.phase === "over") return;
     if (this.log[position]!.text !== text) return;
-    this.write(position, { text: all });
+    this.filled = { text: all, at: Date.now() };
+    // The end of it may have arrived in the meantime, as an answer of its own
+    const next = this.log.slice(position + 1).find((turn) => turn.role === "learner");
+    this.write(position, { text: (next && withoutEnd(all, next.text)) || all });
   }
+  /** What was written down in full, and when. */
+  private filled = { text: "", at: 0 };
 
   private notHeard(maybe = false) {
     const { phase } = this.state;

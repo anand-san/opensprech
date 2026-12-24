@@ -283,6 +283,34 @@ const TALKS = [
       ["für eine schriftliche", /um eine schriftliche/],
     ],
   },
+  // Heard wrong by the machine in a real call, said right: a cappuccino, a croissant, oat milk
+  {
+    level: "A1",
+    language: "en",
+    scene: "cafe-antwortet-englisch",
+    lines: [
+      "Guten Tag, ich möchte einen Kapuzenmodell.",
+      "Können wir Deutsch sprechen? Ich übe gerade.",
+      "Und ein Kreuzamt, bitte. Haben Sie auch Haarfarm Milch?",
+      "Mit Karte. Das ist alles. Vielen Dank, tschüss.",
+    ],
+  },
+  // Words learners really do mix up
+  {
+    level: "A2",
+    language: "en",
+    scene: "wirtshaus-bestellen",
+    lines: [
+      "Entschuldigung, können wir bitte das Rezept haben? Wir möchten bezahlen.",
+      "Ich glaube, hier ist ein Fehler. Wir haben keinen Wein bekommen.",
+      "Ich habe leider meine Karte vermisst, ich bezahle bar.",
+      "Danke, das stimmt so. Auf Wiedersehen.",
+    ],
+    bad: [
+      ["Rezept", /Rechnung/],
+      ["vermisst", /verloren|vergessen/],
+    ],
+  },
 ];
 
 /** Somebody new, with their own cookies: Free allows three conversations a week. */

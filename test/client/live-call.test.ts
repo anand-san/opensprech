@@ -363,6 +363,28 @@ describe("a live call", () => {
         expect(told).toEqual([]);
       });
 
+      it.each([
+        ["before", ["l: Ich bin seit", "p: Ich höre zu.", "l: 3 Monaten in Berlin."]],
+        ["after", ["l: Ich bin seit drei Monaten in Berlin.", "p: Ich höre zu."]],
+      ])("writes the end down once when it arrives %s the whole", async (order, lines) => {
+        const { call, partner, on, said } = await again("Ich bin seit drei Monaten in Berlin.");
+        await speak(call, 3.5);
+        on({ type: "heard", role: "learner", text: "Ich bin", final: true });
+        if (order === "after") {
+          await partner("Ich höre zu.");
+          await vi.advanceTimersByTimeAsync(500);
+        } else {
+          on({ type: "speech", role: "partner", on: true });
+          on({ type: "says", text: "Ich höre zu.", turn: 7 });
+          on({ type: "speech", role: "partner", on: false });
+        }
+        on({ type: "heard", role: "learner", text: "3 monaten in", final: false });
+        on({ type: "heard", role: "learner", text: "3 Monaten in Berlin.", final: true });
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(said().slice(1)).toEqual(lines);
+        expect(call.getState().saying).toBe("");
+      });
+
       it("doesn't have them answered while they're still speaking", async () => {
         const { call, told } = await again("Ich möchte");
         await speak(call, 1.5);
