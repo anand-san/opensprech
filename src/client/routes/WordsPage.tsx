@@ -350,7 +350,7 @@ function CardRow({ card, onEdit }: { card: WordCard; onEdit: () => void }) {
           <German text={card.front} />
         </Text>
         <Explained variant="subhead" tone="secondary">
-          {card.back || card.why}
+          {(card.kind !== "mistake" && card.back) || card.why}
         </Explained>
       </div>
       <SayButton text={card.front} />

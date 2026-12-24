@@ -180,7 +180,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       ),
       // Slept on: saying it again right after the review proves nothing
       env.DB.prepare(
-        `SELECT id, wrong, front FROM card WHERE user_id = ?1 AND kind = 'mistake' AND wrong IS NOT NULL
+        `SELECT id, wrong, front, back FROM card WHERE user_id = ?1 AND kind = 'mistake' AND wrong IS NOT NULL
          AND due_at <= ?2 AND created_at < ?3 ORDER BY created_at DESC LIMIT 1`,
       ).bind(user.id, now.toISOString(), new Date(now.getTime() - 6 * 3600_000).toISOString()),
       comingUp(env.DB, user.id, day),

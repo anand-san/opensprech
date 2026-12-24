@@ -38,6 +38,19 @@ const mistake: NewCard = {
 const cardsOf = async (headers: Headers) =>
   (await (await api("/api/cards", { headers })).json<{ cards: Card[] }>()).cards;
 
+describe("what a sentence on a card means", () => {
+  it("is asked once and stays on the card", async () => {
+    const { headers, user } = await signedInUser();
+    await env.DB.batch(await addCards(env.DB, user.id, [mistake]));
+    const [card] = await cardsOf(headers);
+    expect(card!.back).toBe("");
+    const answer = await api(`/api/cards/${card!.id}/meaning`, post(undefined, headers));
+    const { meaning } = await answer.json<{ meaning: string }>();
+    expect(meaning).toContain("heating");
+    expect((await cardsOf(headers))[0]!.back).toBe(meaning);
+  });
+});
+
 describe("cards from corrections", () => {
   const fix = (wrong: string, right: string, topic = "verb-last") => ({
     wrong,
@@ -159,6 +172,7 @@ describe("cards from corrections", () => {
       id: card!.id,
       wrong: mistake.wrong,
       front: mistake.front,
+      back: "",
     });
     const days = [];
     let now = new Date();

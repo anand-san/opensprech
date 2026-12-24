@@ -12,6 +12,7 @@ import { genderOf } from "@/shared/german/text.ts";
 import { German, GenderShape } from "../art/gender.tsx";
 import { Morph } from "../art/Morph.tsx";
 import { Explained, LoadError } from "../components/bits.tsx";
+import { CardMeaning } from "../components/CardMeaning.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Key, Session, useKeys } from "../components/Session.tsx";
 import { SpeakIt } from "../components/SpeakIt.tsx";
@@ -422,6 +423,7 @@ function MistakeFace({ card, turned }: { card: Card; turned: boolean }) {
           className="justify-center"
         />
       </Text>
+      <CardMeaning id={card.id} meaning={card.back} />
       {turned && (
         <motion.div
           initial={{ opacity: 0 }}

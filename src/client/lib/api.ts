@@ -220,6 +220,7 @@ export const api = {
     request<{ card: Card }>(`/cards/${id}/review`, post({ grade })),
   editCard: (id: string, input: { front?: string; back?: string; example?: string }) =>
     request<{ card: Card }>(`/cards/${id}`, patch(input)),
+  cardMeaning: (id: string) => request<Translation>(`/cards/${id}/meaning`, post()),
   deleteCard: (id: string) => request<void>(`/cards/${id}`, remove),
 
   lookup: (word: string, sentence?: string) =>

@@ -90,7 +90,7 @@ export interface Today {
   /** The part of their exam that's next: not tried yet, or the weakest. */
   examPart: string | null;
   /** A mistake from another day that's due. */
-  mistake: { id: string; wrong: string; front: string } | null;
+  mistake: { id: string; wrong: string; front: string; back: string } | null;
   /** Days with something practised, ever. */
   activeDays: number;
   letters: {

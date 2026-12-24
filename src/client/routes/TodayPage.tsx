@@ -29,6 +29,7 @@ import { SayButton } from "../components/SayButton.tsx";
 import { SpeakIt } from "../components/SpeakIt.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
+import { CardMeaning } from "../components/CardMeaning.tsx";
 import { Return } from "../features/again.tsx";
 import { Later, Soon, soonest } from "../features/appointments.tsx";
 import { Afterwards } from "../features/how-it-went.tsx";
@@ -438,6 +439,9 @@ function SayItRight({ today }: { today: Today }) {
             <Morph wrong={card.wrong} right={card.front} corrected={said !== null} />
           </Text>
         )}
+        <div className="flex flex-col items-start">
+          <CardMeaning id={card.id} meaning={card.back} />
+        </div>
         <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
           <SpeakIt
             size="lg"

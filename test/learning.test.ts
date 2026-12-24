@@ -749,6 +749,14 @@ describe("cards", () => {
     expect((await api(`/api/cards/${other!.id}`, clash)).status).toBe(409);
 
     const bob = await signedInUser();
+    // What it means is asked once. What they wrote themselves stays
+    const means = async (id: string, who = headers) => {
+      const answer = await api(`/api/cards/${id}/meaning`, post(undefined, who));
+      return answer.ok ? (await answer.json<{ meaning: string }>()).meaning : answer.status;
+    };
+    expect(await means(other!.id)).toBe("time limit");
+    expect(await means(card!.id, bob.headers)).toBe(404);
+    expect((await api(`/api/cards/${card!.id}/meaning`, { method: "POST" })).status).toBe(401);
     expect(
       (await api(`/api/cards/${card!.id}/review`, post({ grade: "good" }, bob.headers))).status,
     ).toBe(404);

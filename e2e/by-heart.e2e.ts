@@ -38,6 +38,15 @@ test("say a corrected sentence from memory", async ({ page, baseURL }) => {
   }
   expect((await page.request.post(`/api/talks/${id}/finish`, { headers })).ok()).toBe(true);
 
+  // Whoever doesn't know what they meant to say can ask, without turning the card
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "What does this mean?" }).click();
+  await expect(page.getByText(/Since when has the heating been cold/)).toBeVisible();
+  await expect(page.getByText("You said this. How is it right?")).toBeVisible();
+  await page.screenshot({
+    path: `test-results/e2e/screens/${test.info().project.name}/card-meaning.png`,
+  });
+
   const sayIt = page.getByRole("button", { name: "Say it", exact: true });
   const again = async () => {
     await page.goto(`/app/talk/${id}`);
