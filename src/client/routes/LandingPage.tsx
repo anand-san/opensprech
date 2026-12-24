@@ -143,7 +143,7 @@ function TalkNow() {
                 type="button"
                 disabled={start.isPending}
                 aria-busy={starting}
-                onClick={() => start.mutate({ sceneId, level })}
+                onClick={() => start.mutate({ sceneId })}
                 className={cn(
                   "group grid grid-cols-[7rem_1fr] overflow-hidden rounded-card bg-surface text-left disabled:opacity-60 md:grid-cols-1",
                   starting && "animate-pulse disabled:opacity-100",
@@ -208,7 +208,7 @@ function Remembered() {
 }
 
 function Letters() {
-  const visit = useGuestVisit("/app/letters");
+  const visit = useGuestVisit();
   return (
     <Section className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
       <div className="flex flex-col items-start gap-4">
@@ -219,7 +219,12 @@ function Letters() {
           You'll know what it wants, by when, and how to answer. Then practise the phone call about
           it, before you make the real one.
         </Text>
-        <Button size="lg" variant="tinted" loading={visit.isPending} onClick={() => visit.mutate()}>
+        <Button
+          size="lg"
+          variant="tinted"
+          loading={visit.isPending}
+          onClick={() => visit.mutate("/app/letters")}
+        >
           Try it with your letter
         </Button>
         {visit.error && (
@@ -311,6 +316,7 @@ function Rehearse() {
 }
 
 function Exam() {
+  const visit = useGuestVisit();
   return (
     <Section className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
       <div className="order-last flex flex-col gap-5 rounded-card bg-surface p-6 md:order-first md:p-8">
@@ -351,9 +357,20 @@ function Exam() {
           partner who has time at eleven at night. You get a range instead of a flattering number,
           the reasons for it, and the one change that's worth the most points.
         </Text>
-        <Button variant="tinted" size="lg" asChild className="self-start">
-          <Link to="/sign-in">Try an exam task</Link>
+        <Button
+          variant="tinted"
+          size="lg"
+          className="self-start"
+          loading={visit.isPending}
+          onClick={() => visit.mutate("/app/exam")}
+        >
+          Try an exam task
         </Button>
+        {visit.error && (
+          <Text tone="danger" role="alert">
+            {messageOf(visit.error)}
+          </Text>
+        )}
       </div>
     </Section>
   );
@@ -468,7 +485,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What's free?",
-    a: "One conversation and one letter without an account, so you can see whether it helps. With a free account you get three every week, 30 minutes a month as live calls, two letters and five exam tasks a month, and every drill and card without a limit.",
+    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get three conversations every week, 30 minutes a month as live calls, two letters and five exam tasks a month, and every drill and card without a limit.",
   },
   {
     q: "Can I cancel?",

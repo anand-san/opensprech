@@ -76,14 +76,14 @@ function Choice<T extends string>({
   onChange,
 }: {
   label: string;
-  value: T;
+  value: T | "";
   options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
 }) {
   return (
     <Select value={value} onValueChange={(next) => onChange(next as T)}>
       <SelectTrigger aria-label={label} size="sm" className="w-52">
-        <SelectValue />
+        <SelectValue placeholder="Choose a level" />
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
@@ -115,7 +115,9 @@ function Learning({ profile }: { profile: Profile }) {
           trailing={
             <Choice
               label="Level"
-              value={shown.level}
+              value={
+                profile.levelKnown || (save.isPending && save.variables.level) ? shown.level : ""
+              }
               options={(["A1", "A2", "B1", "B2"] as const).map((level) => ({
                 value: level,
                 label: `${level}, ${LEVEL_TEXT[level].name.toLowerCase()}`,

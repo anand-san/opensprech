@@ -93,6 +93,7 @@ import {
   LoadError,
   MODE_NAMES,
 } from "../components/bits.tsx";
+import { GuestPreferences } from "../features/GuestPreferences.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
@@ -770,6 +771,7 @@ function Counts({ talk }: { talk: Talk }) {
   const exam = talk.kind === "exam";
   return (
     <div className="flex flex-col">
+      {today.guest && !exam && <GuestPreferences talk={talk} />}
       <AllowanceNote
         allowance={today.allowance[exam ? "exam" : "talk"]}
         one={exam ? "exam task" : "conversation"}

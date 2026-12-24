@@ -136,7 +136,8 @@ export const letterRoutes = new Hono<AuthedEnv>()
 - "sender": as printed.
 - "gist": 2 to 3 short sentences: what they want, and what happens if nothing is done. Only what the letter says. No legal advice.
 - "urgency": now = act within a week; soon = there is a deadline or payment; none = only information.
-- "deadline": the most important date to act by, as YYYY-MM-DD, or null. If a period runs from when the letter arrived ("innerhalb eines Monats nach Bekanntgabe"), count it from the date printed on the letter, which is always on the safe side, and say so under actions. Without a printed date use null.
+- "deadline": the most important date to act by, as YYYY-MM-DD, or null. If a period runs from when the letter arrived ("innerhalb eines Monats nach Bekanntgabe"), count it from the date printed on the letter, and say so under actions. Without a printed date use null.
+- "deadlineSource": "counted" if you calculated the deadline from the date on the letter, "printed" if the deadline itself is printed or there is no deadline.
 - "actions": what to do, in order, each with "by" (YYYY-MM-DD or null). Empty if nothing. For a payment: how much, that the money has to arrive by that day, and the number to put in the reference, and make clear it's only for those who haven't paid yet. When something has to be handed in or signed somewhere, say where. If it isn't clear by when, take the earlier day.
 - "passages": up to 4 sentences that matter most, "german" copied word for word, "meaning" in plain words.
 - "words": up to 6 German words worth knowing beyond this letter. Nouns with article. "example" in German, at most 10 words.

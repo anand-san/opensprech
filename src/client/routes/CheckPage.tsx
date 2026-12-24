@@ -22,7 +22,7 @@ import { shuffle } from "@/shared/random.ts";
 
 import { Key, Session, useKeys } from "../components/Session.tsx";
 import { Option } from "../features/exercise.tsx";
-import { useGuestTalk } from "../features/guest.ts";
+import { useGuestTalk, useGuestVisit } from "../features/guest.ts";
 import { track } from "../lib/analytics.ts";
 import { api, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
@@ -129,6 +129,7 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
   const { data: session } = authClient.useSession();
   const { data: profile } = useQuery({ ...profileQuery, enabled: Boolean(session) });
   const guest = useGuestTalk();
+  const train = useGuestVisit(result.level);
   const save = useMutation({
     mutationFn: () => api.saveProfile({ level: result.level }),
     onSuccess: (saved) => {
@@ -184,14 +185,22 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
             {result.weak.slice(0, 4).map((topic) => (
               <li key={topic} className="flex items-center justify-between gap-3 py-2.5">
                 <Text>{topicTitle(topic)}</Text>
-                <Button variant="link" className="text-subhead" asChild>
-                  <Link to={`/train/${topic}`}>
-                    Train<span className="sr-only"> {topicTitle(topic)}</span>
-                  </Link>
+                <Button
+                  variant="link"
+                  className="text-subhead"
+                  disabled={train.isPending || guest.isPending}
+                  onClick={() => train.mutate(`/train/${topic}`)}
+                >
+                  Train<span className="sr-only"> {topicTitle(topic)}</span>
                 </Button>
               </li>
             ))}
           </ul>
+          {train.error && (
+            <Text tone="danger" role="alert">
+              {messageOf(train.error)}
+            </Text>
+          )}
         </div>
       )}
       {guest.limit ? (
@@ -223,6 +232,7 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           <Button
             size="lg"
             loading={guest.isPending}
+            disabled={train.isPending}
             onClick={() => guest.mutate({ sceneId: SCENE_FOR[result.level], level: result.level })}
           >
             Now say something

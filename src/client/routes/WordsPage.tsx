@@ -53,11 +53,12 @@ import { KeepButton } from "../components/Words.tsx";
 import { UseWords } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { readCards } from "../lib/importCards.ts";
+import { nextCards } from "../lib/dates.ts";
 import { cardsQuery, dueQuery, practised, queryClient } from "../lib/queries.ts";
 
 export function WordsPage() {
   const { data, error, refetch } = useQuery(cardsQuery);
-  const { data: due } = useQuery(dueQuery);
+  const { data: due, error: dueError, refetch: reloadDue } = useQuery(dueQuery);
   const [importing, setImporting] = useState(false);
   const cards = data?.cards;
   return (
@@ -72,7 +73,11 @@ export function WordsPage() {
           </Button>
         }
       />
-      <DueCard due={due?.due} total={cards?.length ?? 0} />
+      {dueError ? (
+        <LoadError error={dueError} retry={() => void reloadDue()} />
+      ) : (
+        <DueCard due={due?.due} nextDueAt={due?.nextDueAt} />
+      )}
       {(cards?.filter((c) => c.kind !== "mistake" && c.stability < 21).length ?? 0) >= 3 && (
         <Card className="gap-4 p-5 md:flex-row md:items-center">
           <div className="flex flex-1 flex-col gap-0.5">
@@ -110,13 +115,19 @@ export function WordsPage() {
   );
 }
 
-function DueCard({ due, total }: { due: number | undefined; total: number }) {
+function DueCard({
+  due,
+  nextDueAt,
+}: {
+  due: number | undefined;
+  nextDueAt: string | null | undefined;
+}) {
   if (due === undefined) return <Skeleton className="h-36 rounded-card" />;
   if (due === 0) {
-    if (!total) return null;
+    if (!nextDueAt) return null;
     return (
       <Card variant="inset" className="p-5">
-        <Text>Nothing due. Your next cards come when it's time, not before.</Text>
+        <Text>Nothing due. {nextCards(nextDueAt)}.</Text>
       </Card>
     );
   }

@@ -59,19 +59,19 @@ export const cardRoutes = new Hono<AuthedEnv>()
     const userId = c.get("user").id;
     const now = new Date();
     // Mistakes first: they are what the learner actually gets wrong
-    const [rows, count] = await env.DB.batch<CardRow & { n: number }>([
+    const [rows, count] = await env.DB.batch<CardRow & { n: number; nextDueAt: string | null }>([
       env.DB.prepare(
         "SELECT * FROM card WHERE user_id = ? AND due_at <= ? ORDER BY kind = 'mistake' DESC, due_at LIMIT ?",
       ).bind(userId, now.toISOString(), SESSION),
-      env.DB.prepare("SELECT COUNT(*) AS n FROM card WHERE user_id = ? AND due_at <= ?").bind(
-        userId,
-        now.toISOString(),
-      ),
+      env.DB.prepare(
+        "SELECT COUNT(*) FILTER (WHERE due_at <= ?2) AS n, MIN(due_at) FILTER (WHERE due_at > ?2) AS nextDueAt FROM card WHERE user_id = ?1",
+      ).bind(userId, now.toISOString()),
     ]);
     const cards = rows!.results;
     const due: DueCards = {
       cards: cards.map(toCard),
       due: count!.results[0]?.n ?? 0,
+      nextDueAt: count!.results[0]?.nextDueAt ?? null,
       next: Object.fromEntries(
         await Promise.all(cards.map(async (row) => [row.id, await preview(row, now)] as const)),
       ),

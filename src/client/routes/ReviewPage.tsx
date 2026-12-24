@@ -14,6 +14,8 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
 import {
+  Alert,
+  AlertDescription,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -45,7 +47,13 @@ import { usesEntry } from "@/shared/german/used.ts";
 
 import { Portrait } from "../art/Portrait.tsx";
 import { German } from "../art/gender.tsx";
-import { Explained, LoadError, PageSkeleton, SectionTitle } from "../components/bits.tsx";
+import {
+  CHECK_FAILED,
+  Explained,
+  LoadError,
+  PageSkeleton,
+  SectionTitle,
+} from "../components/bits.tsx";
 import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
@@ -93,13 +101,20 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
           </Text>
         </div>
         <div className="col-span-2 flex flex-col gap-3 md:col-span-1 md:self-start">
+          {review.checkFailed && (
+            <Alert tone="neutral">
+              <AlertDescription>{CHECK_FAILED}</AlertDescription>
+            </Alert>
+          )}
           <Explained className="max-w-prose">{review.summary}</Explained>
           {good && <Worked>{good}</Worked>}
         </div>
       </header>
 
       {talk.exam && <ExamResult feedback={talk.exam} />}
-      <Fixes talk={talk} corrections={review.corrections} />
+      {(review.checkFailed === false || review.corrections.length > 0) && (
+        <Fixes talk={talk} corrections={review.corrections} />
+      )}
       <Onward talk={talk} guest={guest} />
       <NextStep talk={talk} review={review} guest={guest} />
       {talk.words.length > 0 && <YourWords words={talk.words} turns={talk.turns} />}
@@ -410,7 +425,9 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
     if (talk.next) return null;
     return (
       <Card variant="accent" className="gap-4">
-        <Text variant="title-2">Keep these corrections</Text>
+        <Text variant="title-2">
+          {review.corrections.length ? "Keep these corrections" : "Keep this conversation"}
+        </Text>
         <Text>
           Create a free account and everything here moves with you: your cards, your drill plan and
           three conversations a week.

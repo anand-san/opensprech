@@ -33,7 +33,7 @@ import {
   skillTarget,
 } from "@/shared/content/exams.ts";
 
-import { AllowanceNote, PageSkeleton, SectionTitle } from "../components/bits.tsx";
+import { AllowanceNote, LoadError, PageSkeleton, SectionTitle } from "../components/bits.tsx";
 import { RangeBar } from "../features/exam.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { daysBetween, longDay, shortDay } from "../lib/dates.ts";
@@ -47,8 +47,8 @@ const DEFAULT: Record<string, ExamId> = {
 };
 
 export function ExamPage() {
-  const { data: today } = useQuery(todayQuery);
-  const { data } = useQuery(examsQuery);
+  const { data: today, error: todayError, refetch: reloadToday } = useQuery(todayQuery);
+  const { data, error, refetch } = useQuery(examsQuery);
   const save = useMutation({
     mutationFn: (input: ProfileInput) => api.saveProfile(input),
     onSuccess: (profile) => {
@@ -57,7 +57,10 @@ export function ExamPage() {
     },
     onError: (error) => toast.error(messageOf(error)),
   });
-  if (!today) return <PageSkeleton />;
+  if (todayError && !today)
+    return <LoadError error={todayError} retry={() => void reloadToday()} />;
+  if (error && !data) return <LoadError error={error} retry={() => void refetch()} />;
+  if (!today || !data) return <PageSkeleton />;
   const examId = today.profile.examId ?? DEFAULT[today.profile.level]!;
   const exam = EXAM_BY_ID.get(examId)!;
   return (

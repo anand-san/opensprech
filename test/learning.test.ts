@@ -133,7 +133,8 @@ describe("a conversation", () => {
 
     const today = await json<Today>(api("/api/today", { headers }));
     expect(today.drill).toMatchObject({ reason: "mistakes", mistakes: 1 });
-    expect(today.cards).toEqual({ due: 2, total: 2 });
+    expect(today.cards).toEqual({ due: 2, total: 2, nextDueAt: null });
+    expect(today.allowance.talk.nextWeek).toBe(addDays(weekOf(today.day), 7));
     expect(today.week).toHaveLength(7);
     expect(today.week.at(-1)?.counts).toEqual({ talk: 1 });
 
@@ -275,6 +276,9 @@ describe("a conversation", () => {
         const done = await json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
         expect(check).toHaveBeenCalledTimes(2);
         expect(done.review?.summary).toBeTruthy();
+        expect(done.review?.checkFailed).toBe(failures === 2);
+        const history = await json<{ talks: TalkSummary[] }>(api("/api/talks", { headers }));
+        expect(history.talks[0]?.checkFailed).toBe(failures === 2);
         const verified = failures === 1 ? 1 : 0;
         expect(done.review?.corrections).toHaveLength(verified);
         const { cards } = await json<{ cards: Card[] }>(api("/api/cards", { headers }));
@@ -538,6 +542,26 @@ describe("a conversation", () => {
 });
 
 describe("cards", () => {
+  it("finds the first scheduled return across all of this learner's cards", async () => {
+    const { headers, user } = await signedInUser();
+    await api(
+      "/api/cards",
+      post({ cards: [{ front: "die Tür" }, { front: "das Haus" }] }, headers),
+    );
+    await env.DB.prepare(
+      "UPDATE card SET due_at = CASE front WHEN 'die Tür' THEN '2099-01-01T10:00:00.000Z' ELSE '2099-01-03T08:00:00.000Z' END WHERE user_id = ?",
+    )
+      .bind(user.id)
+      .run();
+    const expected = { due: 0, nextDueAt: "2099-01-01T10:00:00.000Z" };
+    expect(await json(api("/api/cards/due", { headers }))).toMatchObject(expected);
+    expect((await json<Today>(api("/api/today", { headers }))).cards).toMatchObject(expected);
+    const other = await signedInUser();
+    expect(await json(api("/api/cards/due", { headers: other.headers }))).toMatchObject({
+      nextDueAt: null,
+    });
+  });
+
   it("adds once, reviews, reschedules, edits and deletes", async () => {
     const { headers } = await signedInUser();
     const cards = [
@@ -628,6 +652,21 @@ describe("exams", () => {
       calls.mockRestore();
       check.mockRestore();
     }
+  });
+
+  it("lets a guest drill and use one exam task across writing and speaking", async () => {
+    const headers = await guestSession("198.51.100.47");
+    for (const topic of ["gender", "passive"]) {
+      expect(
+        (await api("/api/training", post({ topic, answers: [true, false] }, headers))).status,
+      ).toBe(204);
+    }
+    const answer = { ...WRITING, text: "Lieber Samir, ich habe eine neue Stelle. Bis bald." };
+    expect((await api("/api/exams/writing", post(answer, headers))).ok).toBe(true);
+    const task = { kind: "exam", examId: "goethe-b1", partId: "planen", promptId: "abschied" };
+    expect((await api("/api/talks", post(task, headers))).status).toBe(403);
+    const other = await guestSession("198.51.100.48");
+    expect((await api("/api/talks", post(task, other))).status).toBe(201);
   });
 
   it("scores writing, caps what's too short, and shows readiness", async () => {
@@ -785,6 +824,8 @@ describe("letters", () => {
     const { headers } = await signedInUser();
     const letter = await json<Letter>(api("/api/letters", post({ text: TEXT }, headers)));
     expect(letter).toMatchObject({ deadline: "2027-01-15", done: false });
+    expect(letter.analysis.deadlineSource).toBe("printed");
+    expect(letter.analysis.actions[0]?.by).toBe("2027-01-15");
     expect(letter.analysis.passages).toHaveLength(1);
     // The script also claims "84,20 €", which this letter doesn't say
     expect(letter.analysis.facts).toEqual([{ label: "Customer number", value: "4711-0815" }]);
@@ -920,6 +961,21 @@ describe("the learner", () => {
     );
     expect(file.cards).toHaveLength(1);
     expect(file.profile.examDate).toBe("2027-03-14");
+  });
+
+  it("keeps a suggested level separate from a guest's choice", async () => {
+    const headers = await guestSession("198.51.100.46");
+    const save = (body: object) =>
+      json<Profile>(api("/api/profile", { ...post(body, headers), method: "PATCH" }));
+    expect((await save({ onboarded: true })).levelKnown).toBe(false);
+    await startTalk(headers);
+    expect(await save({ language: "tr" })).toMatchObject({ levelKnown: false, language: "tr" });
+    await save({ level: "A1" });
+    expect(await save({ language: "fr" })).toMatchObject({
+      levelKnown: true,
+      level: "A1",
+      language: "fr",
+    });
   });
 
   it("lets a guest talk once and hands everything over at sign-up", async () => {

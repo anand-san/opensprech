@@ -111,7 +111,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const [cards, topics, played, open, letters, outcome, sequel, attempts, activity, mistake] =
       await env.DB.batch<Record<string, unknown>>([
         env.DB.prepare(
-          "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due FROM card WHERE user_id = ?1",
+          "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due, MIN(due_at) FILTER (WHERE due_at > ?2) AS nextDueAt FROM card WHERE user_id = ?1",
         ).bind(user.id, now.toISOString()),
         env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(user.id),
         env.DB.prepare(
@@ -124,7 +124,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
          AND started_at > ? ORDER BY started_at DESC LIMIT 1`,
         ).bind(user.id, new Date(now.getTime() - 48 * 3600_000).toISOString()),
         env.DB.prepare(
-          "SELECT id, title, deadline FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
+          "SELECT id, title, deadline, COALESCE(json_extract(analysis, '$.deadlineSource'), 'printed') AS deadlineSource FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
         ).bind(user.id, addDays(day, -7)),
         env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
           user.id,
@@ -165,7 +165,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       allowance: await allowances(env.DB, learner, plan, day),
       live: await liveAllowance(env.DB, learner, profile.timezone),
       day,
-      cards: { due: counts.due, total: counts.total },
+      cards: counts,
       drill: chooseDrill(progress, profile.level, day, profile.timezone),
       next: goesOn ? nextOf(goesOn) : null,
       scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
@@ -186,7 +186,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const profile = await saveProfile(env.DB, user.id, change);
     if (change.onboarded) {
       capture("onboarded", user.id, {
-        level: profile.level,
+        level: change.level,
         goal: profile.goal,
         language: profile.language,
         exam: profile.examId,

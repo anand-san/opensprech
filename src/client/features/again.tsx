@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Button, Card, Text } from "@/design-system";
 import type { Next, Talk, Today } from "@/shared/api.ts";
 
+import { weekday } from "../lib/dates.ts";
 import { Portrait } from "../art/Portrait.tsx";
 import { StartError, useStartTalk } from "./scenes.tsx";
 
@@ -14,7 +15,7 @@ const ACTION = {
   "in-person": { text: "Go and talk", icon: <DoorOpen /> },
 };
 
-function Again({ next, guest }: { next: Next; guest: boolean }) {
+function Again({ next, guest, resume }: { next: Next; guest: boolean; resume?: string }) {
   const start = useStartTalk();
   const { text, icon } = ACTION[next.mode];
   return (
@@ -34,7 +35,9 @@ function Again({ next, guest }: { next: Next; guest: boolean }) {
               {guest && " Your corrections and cards come with you."}
             </Text>
           </div>
-          {guest ? (
+          {resume ? (
+            <Text variant="headline">Continue on {weekday(resume)}</Text>
+          ) : guest ? (
             <Button size="lg" asChild>
               <Link to="/sign-in">Go on with a free account</Link>
             </Button>
@@ -59,6 +62,6 @@ export function Onward({ talk, guest }: { talk: Talk; guest: boolean }) {
   return talk.next && <Again next={talk.next} guest={guest} />;
 }
 
-export function Return({ today }: { today: Today }) {
-  return today.next && <Again next={today.next} guest={today.guest} />;
+export function Return({ today, resume }: { today: Today; resume?: string }) {
+  return today.next && <Again next={today.next} guest={today.guest} resume={resume} />;
 }

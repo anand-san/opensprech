@@ -134,7 +134,7 @@ ${inLanguage(language)} That goes for every "why".`,
   ]);
   const lines = turns.filter((t) => t.role === "learner").map((t) => t.text);
   const proposed = keepReal(german.corrections, lines);
-  const { corrections, native } = await secondOpinion({
+  const { corrections, native, checkFailed } = await secondOpinion({
     userId,
     corrections: proposed,
     native: german.native.filter(
@@ -157,6 +157,7 @@ ${inLanguage(language)} That goes for every "why".`,
       .slice(0, 3),
     corrections,
     native: native.slice(0, 3),
+    checkFailed: checkFailed ?? false,
     words: uniqueWords(raw.words)
       .filter((w) => level === "A1" || !BASICS.has(wordKey(w.de)))
       .slice(0, 5),
@@ -203,7 +204,7 @@ async function secondOpinion(input: {
   written: boolean;
   /** The two say Sie to each other. */
   formal?: boolean;
-}): Promise<{ corrections: Correction[]; native: Tip[] }> {
+}): Promise<{ corrections: Correction[]; native: Tip[]; checkFailed?: boolean }> {
   const { userId, corrections, native, lines, written, formal } = input;
   if (!corrections.length && !native.length) return { corrections, native };
   const around = (quote: string) =>
@@ -258,7 +259,7 @@ async function secondOpinion(input: {
   } catch {
     // Keep the rest of the review, but never teach an unchecked correction.
     console.error("Review check failed twice");
-    return { corrections: [], native: [] };
+    return { corrections: [], native: [], checkFailed: true };
   }
 }
 

@@ -82,6 +82,9 @@ export function PageSkeleton() {
   );
 }
 
+export const CHECK_FAILED =
+  "We couldn't check your German this time. Here's how the conversation went.";
+
 export const MODE_NAMES: Record<SceneMode, string> = {
   "in-person": "Face to face",
   "incoming-call": "They call you",

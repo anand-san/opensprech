@@ -45,7 +45,7 @@ export function LetterPage() {
 function Explanation({ letter }: { letter: Letter }) {
   const { analysis, deadline } = letter;
   const [rehearsing, setRehearsing] = useState(false);
-  const days = deadline ? daysBetween(today(), deadline) : null;
+  const passed = deadline && daysBetween(today(), deadline) < 0 && !letter.done;
   const done = useMutation({
     mutationFn: (value: boolean) => api.setLetterDone(letter.id, value),
     onSuccess: (saved) => {
@@ -88,6 +88,12 @@ function Explanation({ letter }: { letter: Letter }) {
                 {inDays(today(), deadline).replace(/^./, (c) => c.toUpperCase())}
               </Text>
               <Text>{longDay(deadline)}</Text>
+              {analysis.deadlineSource === "counted" && !passed && (
+                <Text variant="subhead">
+                  Counted from the date on the letter. If it reached you later, you may have a few
+                  days more.
+                </Text>
+              )}
             </div>
           ) : (
             <Text variant="title-1" as="p">
@@ -99,7 +105,10 @@ function Explanation({ letter }: { letter: Letter }) {
               {analysis.actions.map((action) => (
                 <li key={action.what} className="flex gap-2.5">
                   <span aria-hidden className="mt-[0.45em] size-2 shrink-0 bg-current" />
-                  <Explained as="span">{action.what}</Explained>
+                  <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                    <Explained as="span">{action.what}</Explained>
+                    {action.by && <Text variant="subhead">By {longDay(action.by)}</Text>}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -136,10 +145,12 @@ function Explanation({ letter }: { letter: Letter }) {
         )}
       </div>
 
-      {days !== null && days < 0 && !letter.done && (
+      {passed && (
         <Alert tone="warning">
           <AlertDescription>
-            The date has passed. Call them: most offices give you more time when you ask.
+            {analysis.deadlineSource === "counted"
+              ? "Counted from the date on the letter, this has passed. If it reached you later, you may still have time. Contact them today."
+              : "This date has passed. Contact them today and ask what you can still do."}
           </AlertDescription>
         </Alert>
       )}

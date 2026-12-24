@@ -17,8 +17,8 @@ import { Key, Session, useKeys } from "../components/Session.tsx";
 import { SpeakIt } from "../components/SpeakIt.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, type Grade, messageOf } from "../lib/api.ts";
-import { interval } from "../lib/dates.ts";
-import { practised, todayQuery } from "../lib/queries.ts";
+import { interval, nextCards } from "../lib/dates.ts";
+import { dueQuery, practised, todayQuery } from "../lib/queries.ts";
 import { hush, sayGerman } from "../voice/speaker.ts";
 import { RequireLearner } from "./AppLayout.tsx";
 
@@ -54,6 +54,19 @@ function Loader() {
     );
   }
   return <Review key={batch} due={data} more={() => setBatch(batch + 1)} />;
+}
+
+function NextCards({ more }: { more: () => void }) {
+  const { data, error, refetch, isFetching } = useQuery(dueQuery);
+  if (error) return <LoadError error={error} retry={() => void refetch()} />;
+  if (!data || isFetching) return null;
+  if (data.due)
+    return (
+      <Button variant="tinted" onClick={more}>
+        {data.due} more due
+      </Button>
+    );
+  return data.nextDueAt && <Text tone="secondary">{nextCards(data.nextDueAt)}</Text>;
 }
 
 const GRADES: { grade: "again" | "good"; name: string; className: string }[] = [
@@ -137,11 +150,13 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
           <Stack count={due.cards.length} />
           <div className="flex flex-col gap-1">
             <Text variant="title-1">{due.cards.length ? "That's them" : "Nothing due"}</Text>
-            <Text tone="secondary">
-              {due.cards.length
-                ? `${due.cards.length} ${due.cards.length === 1 ? "card" : "cards"}, each at the moment it needed you.`
-                : "Come back tomorrow, or go and talk to somebody."}
-            </Text>
+            {rest > 0 ? (
+              <Text tone="secondary">{rest} more due</Text>
+            ) : due.cards.length ? (
+              <NextCards more={more} />
+            ) : (
+              due.nextDueAt && <Text tone="secondary">{nextCards(due.nextDueAt)}</Text>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {rest > 0 && (

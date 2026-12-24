@@ -41,6 +41,22 @@ export function today(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA").format(now);
 }
 
+export function weekday(day: string): string {
+  return at(day).toLocaleDateString("en-GB", { weekday: "long" });
+}
+
+export function nextCards(dueAt: string, now = new Date()): string {
+  const due = new Date(dueAt);
+  const day = today(due);
+  const days = daysBetween(today(now), day);
+  if (days > 6) return `Next ones on ${shortDay(day)}`;
+  if (days > 1) return `Next ones on ${weekday(day)}`;
+  const time = due
+    .toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+    .replace(/^0/, "");
+  return `Next ones ${days === 1 ? "tomorrow" : "today"} at ${time}`;
+}
+
 /** "10 min", "3 days": how long until a card comes back. */
 export function interval(minutes: number): string {
   if (minutes < 60) return `${Math.max(1, Math.round(minutes))} min`;

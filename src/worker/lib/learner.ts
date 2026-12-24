@@ -11,6 +11,7 @@ import { useGuestAllowance } from "./plans.ts";
 
 interface ProfileRow {
   level: Profile["level"];
+  level_known: number;
   goal: Profile["goal"];
   language: Profile["language"];
   pace: Profile["pace"];
@@ -22,6 +23,7 @@ interface ProfileRow {
 
 const DEFAULTS: Profile = {
   level: "A2",
+  levelKnown: false,
   goal: "life",
   language: "en",
   pace: "patient",
@@ -39,6 +41,7 @@ export async function getProfile(db: D1Database, userId: string): Promise<Profil
   if (!row) return DEFAULTS;
   return {
     level: row.level,
+    levelKnown: Boolean(row.level_known),
     goal: row.goal,
     language: row.language,
     pace: row.pace,
@@ -56,12 +59,13 @@ export async function saveProfile(
 ): Promise<Profile> {
   const now = new Date().toISOString();
   const next = { ...(await getProfile(db, userId)), ...change } as Profile;
+  if (change.level) next.levelKnown = true;
   await db
     .prepare(
-      `INSERT INTO profile (user_id, level, goal, language, pace, timezone, exam_id, exam_date, onboarded_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+      `INSERT INTO profile (user_id, level, goal, language, pace, timezone, exam_id, exam_date, onboarded_at, updated_at, level_known)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
        ON CONFLICT (user_id) DO UPDATE SET
-         level = excluded.level, goal = excluded.goal, language = excluded.language, pace = excluded.pace,
+         level = excluded.level, level_known = excluded.level_known, goal = excluded.goal, language = excluded.language, pace = excluded.pace,
          timezone = excluded.timezone, exam_id = excluded.exam_id, exam_date = excluded.exam_date,
          onboarded_at = COALESCE(profile.onboarded_at, excluded.onboarded_at), updated_at = excluded.updated_at`,
     )
@@ -76,6 +80,7 @@ export async function saveProfile(
       next.examDate,
       next.onboarded ? now : null,
       now,
+      Number(next.levelKnown),
     )
     .run();
   return next;
@@ -247,7 +252,12 @@ export async function allowances(
     const limit = user.guest ? guestLimit(kind) : limitsFor(plan)[kind];
     const period = periodKey(limit.per, day);
     const used = results.find((r) => r.kind === kind && r.period === period)?.count ?? 0;
-    return { used, limit: limit.count, per: limit.per };
+    return {
+      used,
+      limit: limit.count,
+      per: limit.per,
+      ...(limit.per === "week" && { nextWeek: addDays(weekOf(day), 7) }),
+    };
   };
   return { talk: read("talk"), letter: read("letter"), exam: read("exam") };
 }
