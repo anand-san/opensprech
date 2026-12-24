@@ -84,10 +84,102 @@ async function stage(options: Partial<LiveCallOptions> = {}) {
   };
 }
 
+/** The same, once they've had their first sentence. Before that the microphone is closed. */
+async function opened(options: Partial<LiveCallOptions> = {}) {
+  const line = await stage(options);
+  line.on({ type: "speech", role: "partner", on: true });
+  line.on({ type: "speech", role: "partner", on: false });
+  return line;
+}
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("a live call", () => {
+  describe("before their first sentence is over", () => {
+    const roomTalk = (on: (e: LineEvent) => void) => {
+      on({ type: "speech", role: "learner", on: true });
+      on({ type: "heard", role: "learner", text: "So I told him", final: false });
+      on({ type: "heard", role: "learner", text: "So I told him that.", final: true });
+      on({ type: "speech", role: "learner", on: false });
+    };
+
+    it("nobody listens, whatever is said in the room", async () => {
+      const { call, line, on, said, told, partner, learner } = await stage();
+      expect(line.muted).toBe(true);
+      expect(call.getState()).toMatchObject({ phase: "thinking", muted: false });
+      for (let i = 0; i < 60; i++) {
+        call.hears(0.8);
+        if (i % 20 === 0) roomTalk(on);
+        await vi.advanceTimersByTimeAsync(50);
+      }
+      expect(call.getState()).toMatchObject({ phase: "thinking", saying: "", turns: [] });
+      on({ type: "speech", role: "partner", on: true });
+      on({ type: "says", text: "Guten Tag! Was darf es sein?", turn: 0 });
+      roomTalk(on);
+      on({ type: "interrupted" });
+      expect(line.muted).toBe(true);
+      await vi.advanceTimersByTimeAsync(2000);
+      on({ type: "speech", role: "partner", on: false });
+      expect(line.muted).toBe(false);
+      expect(call.getState().phase).toBe("listening");
+      await learner("Einen Kaffee, bitte.");
+      await partner("Gern.");
+      expect(said()).toEqual([
+        "p: Guten Tag! Was darf es sein?",
+        "l: Einen Kaffee, bitte.",
+        "p: Gern.",
+      ]);
+      expect(told).toEqual([]);
+    });
+
+    it("listens as soon as they're silent, not only when the line says so", async () => {
+      const { line, on } = await stage();
+      on({ type: "speech", role: "partner", on: true });
+      on({ type: "says", text: "Guten Tag! Möchten Sie Kaffee oder Tee?", turn: 0 });
+      // The pause after the greeting isn't the end
+      for (const seconds of [0.7, 1.5]) {
+        for (let i = 0; i < seconds * 10; i++) {
+          on({ type: "loudness", level: 0.4 });
+          await vi.advanceTimersByTimeAsync(100);
+        }
+        on({ type: "loudness", level: 0 });
+        await vi.advanceTimersByTimeAsync(300);
+        expect(line.muted).toBe(true);
+        await vi.advanceTimersByTimeAsync(400);
+      }
+      expect(line.muted).toBe(false);
+    });
+
+    it("listens in the end, also when the line never says that they've stopped", async () => {
+      const { line, on } = await stage();
+      on({ type: "speech", role: "partner", on: true });
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(line.muted).toBe(false);
+    });
+
+    it("leaves the microphone off for whoever turned it off or types", async () => {
+      const off = await stage();
+      off.call.toggleTalking();
+      await off.partner("Hallo?");
+      expect(off.line.muted).toBe(true);
+      expect(off.call.getState().muted).toBe(true);
+      const typing = await stage();
+      await typing.call.setInput("text");
+      await typing.partner("Hallo?");
+      expect(typing.line.muted).toBe(true);
+    });
+
+    it("lets whoever taps to talk break in", async () => {
+      const { call, line, on } = await stage({ turnsEnd: "button" });
+      on({ type: "speech", role: "partner", on: true });
+      await vi.advanceTimersByTimeAsync(500);
+      call.toggleTalking();
+      expect(line.muted).toBe(false);
+      expect(call.getState().phase).toBe("hearing");
+    });
+  });
+
   describe("when a sentence gets lost", () => {
     const lost = "That didn't come through. Say it again, a little louder?";
     const speak = async (call: LiveCall, seconds: number, level = 0.6) => {
@@ -782,7 +874,7 @@ describe("a live call", () => {
     };
 
     it("adds a late confirmation to the answer that was cut off, not to the next", async () => {
-      const { on, said, learner, server, call } = await stage();
+      const { on, said, learner, server, call } = await opened();
       await learner("Das ist alles.");
       begins(on, "Alles klar, dann ein Brötchen und ein Kaffee. Wie möchten Sie zahlen?", 1);
       await wait(1300);
@@ -802,7 +894,7 @@ describe("a live call", () => {
     });
 
     it("forgets an answer that nobody got to hear", async () => {
-      const { on, said, learner, server, call } = await stage();
+      const { on, said, learner, server, call } = await opened();
       await learner("Nein, das ist alles.");
       begins(on, "Gern, das macht drei Euro.", 1);
       await wait(200);
@@ -819,7 +911,7 @@ describe("a live call", () => {
     });
 
     it("also when the interruption is reported before the answer", async () => {
-      const { on, said, learner } = await stage();
+      const { on, said, learner } = await opened();
       await learner("Danke.");
       on({ type: "plans", text: "Gern. Sonst noch etwas?", turn: 1 });
       on({ type: "speech", role: "partner", on: true });
@@ -830,7 +922,7 @@ describe("a live call", () => {
     });
 
     it("doesn't save an answer before it's certain that it was heard", async () => {
-      const { on, learner, server, call } = await stage();
+      const { on, learner, server, call } = await opened();
       await learner("Danke.");
       begins(on, "Gern.", 1);
       await wait(100);
@@ -841,7 +933,7 @@ describe("a live call", () => {
     });
 
     it("saves it when the line breaks right then", async () => {
-      const { on, learner, server, call } = await stage();
+      const { on, learner, server, call } = await opened();
       await learner("Danke.");
       begins(on, "Gern.", 1);
       await wait(100);
@@ -910,7 +1002,7 @@ describe("a live call", () => {
     });
 
     it("shows an answer once when they say it twice, in other words", async () => {
-      const { on, said, learner } = await stage();
+      const { on, said, learner } = await opened();
       await learner("Nein, alles klar.");
       const one = "Alles klar, dann ein Brötchen und ein Kaffee. Wie möchten Sie bezahlen?";
       const two = "Alles klar, ein Brötchen und ein Kaffee. Möchten Sie bar zahlen?";
@@ -936,7 +1028,7 @@ describe("a live call", () => {
     });
 
     it("leaves out answers that were dropped twice, however the pieces are joined", async () => {
-      const { on, said, learner } = await stage();
+      const { on, said, learner } = await opened();
       on({ type: "plans", text: "Praxis Sendling,", turn: 1 });
       on({ type: "plans", text: " guten Tag.", turn: 1 });
       await learner("Ich habe Kopfschmerzen.");
@@ -1022,7 +1114,7 @@ describe("a live call", () => {
   });
 
   it("only keeps what was heard of a sentence that was cut off", async () => {
-    const { on, said, learner } = await stage();
+    const { on, said, learner } = await opened();
     on({ type: "speech", role: "partner", on: true });
     on({ type: "says", text: "Der Techniker kommt morgen zwischen acht und zwölf.", turn: 0 });
     await vi.advanceTimersByTimeAsync(1500);
@@ -1034,7 +1126,7 @@ describe("a live call", () => {
   });
 
   it("keeps to the cut, whatever arrives first", async () => {
-    const { on, said } = await stage();
+    const { on, said } = await opened();
     const text = "Der Techniker kommt morgen zwischen acht und zwölf.";
     on({ type: "speech", role: "partner", on: true });
     on({ type: "says", text, turn: 0 });
@@ -1127,7 +1219,7 @@ describe("a live call that goes wrong", () => {
   });
 
   it("waits for unsaved words before handing over a dropped call", async () => {
-    const { call, on, learner, save, server, dropped } = await stage();
+    const { call, on, learner, save, server, dropped } = await opened();
     save.mockRejectedValue(new Error("offline"));
     await learner("Ich brauche Hilfe.");
     on({ type: "over", dropped: true });
@@ -1265,7 +1357,7 @@ describe("a live call that goes wrong", () => {
       { position: 0, role: "partner", text: "Wann?" },
       { position: 1, role: "learner", text: "Am Montag." },
     ];
-    const { call, server, partner, learner } = await stage({ turns });
+    const { call, server, partner, learner } = await opened({ turns });
     await learner("Hallo?");
     await partner("Ja, am Montag.");
     await call.saved();
@@ -1288,7 +1380,7 @@ describe("the learner's side of a live call", () => {
   });
 
   it("keeps the Done button when the learner talks over the partner", async () => {
-    const { call, on } = await stage({ turnsEnd: "button" });
+    const { call, on } = await opened({ turnsEnd: "button" });
     on({ type: "speech", role: "partner", on: true });
     on({ type: "speech", role: "learner", on: true });
     on({ type: "speech", role: "partner", on: false });

@@ -22,6 +22,8 @@ export interface Scene {
   /** Written from the learner's side: "du" is the learner. */
   goal: string;
   complication: string;
+  /** Where something is sold: all there is, with prices. Without it they said yes one moment and no the next. */
+  stock?: string;
   learnerSituation: string;
   mission: string | null;
   keyVocab: string[];

@@ -32,6 +32,11 @@ export interface LiveCallOptions {
 
 /** They picked up, but nothing comes: after this the call counts as broken. */
 const FIRST_WORDS = 15;
+/**
+ * The microphone stays closed until they've finished their first sentence. What's said
+ * in the room while it rings isn't for them, and it kept them from ever beginning.
+ */
+const FIRST_LINE = { quiet: 0.5, longest: 20, loud: 0.05 };
 /** After the learner stops. Usually they answer in three. */
 const ANSWER_WITHIN = 10;
 /** Seconds until "Wie bitte?" begins, at most 1.3 in tests. After this, the line has lost it. */
@@ -210,6 +215,8 @@ export class LiveCall implements Talking {
   /** Written down before the line was sure: it may still send the same words, or more of them. */
   private guessed: { at: number; before: string; text: string; when: number } | null = null;
   private byHand: boolean;
+  /** Until they've said their first sentence, nobody listens. */
+  private opening = true;
   private leaving = false;
   private dropped = false;
   private why: Dropped = "line";
@@ -280,7 +287,7 @@ export class LiveCall implements Talking {
       return;
     }
     this.line = line;
-    if (this.state.muted) line.mute(true);
+    line.mute(true);
     this.after("silence", FIRST_WORDS, () => this.drop());
     this.after("wrap up", this.options.answer.seconds - WRAP_UP, () => {
       this.set({ notice: "This call ends in about half a minute." });
@@ -292,6 +299,9 @@ export class LiveCall implements Talking {
 
   private on(event: LineEvent) {
     if (this.closed || this.dropped || this.state.phase === "over") return;
+    // From before the microphone was closed
+    const learner = "role" in event && event.role === "learner";
+    if (this.opening && (learner || event.type === "interrupted")) return;
     if (
       event.type === "plans" ||
       event.type === "says" ||
@@ -306,6 +316,17 @@ export class LiveCall implements Talking {
     switch (event.type) {
       case "loudness":
         this.options.onLoudness?.(event.level);
+        // The line says they've stopped up to a second after they have
+        if (this.opening && this.speaking.partner && event.level > FIRST_LINE.loud) {
+          // "Guten Tag! … Was darf es sein?" A pause isn't the end
+          const words = wordsOf(this.answer?.written ?? "").length;
+          const rest = words ? words / PACE - (Date.now() - this.partnerSince) / 1000 : Infinity;
+          this.after(
+            "first line",
+            Math.min(FIRST_LINE.longest, Math.max(FIRST_LINE.quiet, rest)),
+            () => this.listen(),
+          );
+        }
         return;
       case "speech":
         if (event.role === "partner") this.partnerSpeaks(event.on);
@@ -332,8 +353,22 @@ export class LiveCall implements Talking {
     }
   }
 
+  /** They've had their first sentence. */
+  private listen() {
+    this.cancel("first line");
+    if (!this.opening) return;
+    this.opening = false;
+    this.line?.mute(this.state.muted);
+  }
+
+  private get deaf() {
+    return this.state.muted || this.opening;
+  }
+
   private partnerSpeaks(on: boolean) {
     this.speaking.partner = on;
+    if (!on) this.listen();
+    else if (this.opening) this.after("first line", FIRST_LINE.longest, () => this.listen());
     if (on) {
       // They answer what they understood, also when nobody confirmed it
       if (this.unsure && !this.speaking.learner) this.guess(this.unsure);
@@ -534,7 +569,7 @@ export class LiveCall implements Talking {
   private early = 0;
 
   private listenAround(level: number) {
-    if (this.state.muted || this.speaking.partner) {
+    if (this.deaf || this.speaking.partner) {
       this.secondsNow = [];
       this.lately = [];
       return;
@@ -768,14 +803,10 @@ export class LiveCall implements Talking {
    */
   hears(level: number) {
     this.listenAround(level);
-    if (!this.state.muted && !this.speaking.partner) this.follow(level);
+    if (!this.deaf && !this.speaking.partner) this.follow(level);
     this.quiet = level > this.speech ? 0 : this.quiet + 1;
     // Knocks and coughs far apart don't add up to a sentence
-    if (
-      this.state.muted ||
-      this.speaking.partner ||
-      (this.quiet > 2 * A_SECOND && this.loud < A_SECOND)
-    ) {
+    if (this.deaf || this.speaking.partner || (this.quiet > 2 * A_SECOND && this.loud < A_SECOND)) {
       this.loud = 0;
     } else if (level > this.speech) {
       if (!this.loud++) this.loudSince = Date.now();
@@ -1102,7 +1133,7 @@ export class LiveCall implements Talking {
     // Nobody listens while it's off, so that time isn't speaking
     if (muted && this.voice && this.ears.speaking) this.voice.until = Date.now();
     this.ears.reset();
-    this.line?.mute(muted);
+    this.line?.mute(muted || this.opening);
     this.set({ muted });
   }
 
@@ -1118,6 +1149,8 @@ export class LiveCall implements Talking {
       if (this.options.listenAgain && this.lostSince() !== null)
         this.waitForWords(this.lostAfter, this.loud < A_SECOND && !this.unsure);
     } else {
+      // Whoever taps wants to be heard, also in the middle of the first sentence
+      if (this.partnerSince) this.opening = false;
       this.mute(false);
       this.listening = 0;
       this.cancel("answer", "goodbye", "unheard");

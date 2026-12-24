@@ -236,7 +236,7 @@ function TalkStage({ talk }: { talk: Talk }) {
 
   /**
    * As a call with a natural voice. false: not possible right now.
-   * `carryOn`: what was said on a call that others talked into. The next one filters them.
+   * `carryOn`: what was said on a call that broke off, for the next one. That filters what others say.
    */
   const byCall = useCallback(
     async (carryOn?: Turn[]): Promise<boolean> => {
@@ -356,13 +356,23 @@ function TalkStage({ talk }: { talk: Talk }) {
               });
               return;
             }
+            const { turns } = call.getState();
+            // They never said a word. A second try nearly always gets through
+            if (!carryOn && !turns.length && input === "voice") {
+              track("live call started again");
+              toast("Nobody picked up", { description: "One moment. We're calling again." });
+              void again.current?.([]).then((called) => {
+                if (!called) void current.current?.begin(input);
+              });
+              return;
+            }
             track("live call dropped");
             toast(
               input === "text"
                 ? "The call dropped, so you can type with the microphone off."
                 : "The call dropped, so replies now use your device's voice.",
             );
-            void take(byTurns(call.getState().turns)).begin(input);
+            void take(byTurns(turns)).begin(input);
           },
         });
         connecting = call;
@@ -1468,6 +1478,8 @@ function hint(state: ConversationState, byHand: boolean): string {
   }
   switch (state.phase) {
     case "speaking":
+      // Their first sentence is theirs: the microphone opens after it
+      if (onCall && state.turns.length < 2) return "Listen first. Then it's your turn.";
       return onCall ? "Just start talking to cut in" : "Tap to cut in";
     case "thinking":
       if (state.sound === "call") return state.turns.length === 0 ? "Connecting" : "One moment";

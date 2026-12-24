@@ -754,6 +754,7 @@
     },
     "goal": "Will deine Bestellung schnell abarbeiten, weil hinter dir eine lange Schlange steht.",
     "complication": "Die Franzbrötchen sind schon ausverkauft. Es kommen schnelle Rückfragen: was du stattdessen willst, ob es noch etwas sein darf. Ein Brötchen kostet 60 Cent, süße Teilchen etwa zwei Euro. Und Kartenzahlung geht erst ab 5 Euro.",
+    "stock": "Brötchen, Brot, Brezeln, Croissants, Rosinenschnecken und Apfelkuchen, dazu Kaffee zum Mitnehmen für zwei Euro fünfzig.",
     "learnerSituation": "Es ist kurz vor 8 Uhr. Du bist dran und willst zwei Brötchen und ein Franzbrötchen kaufen. Du hast nur deine Karte dabei, kein Bargeld.",
     "mission": "Buy your breakfast. If something is sold out, choose something else, and find a way to pay.",
     "keyVocab": [
@@ -789,6 +790,7 @@
     },
     "goal": "Will deine Bestellung aufnehmen und wissen, ob du Milch und Zucker zum Kaffee möchtest.",
     "complication": "Der Käsekuchen ist leider aus. Es gibt noch Apfelkuchen und Schokoladenkuchen. Bezahlt wird erst, wenn du nach der Rechnung fragst. Dann kommt die Frage, ob du bar oder mit Karte zahlst.",
+    "stock": "Kaffee, Cappuccino, Tee, heiße Schokolade, Wasser und Apfelsaft. Dazu Apfelkuchen, Schokoladenkuchen und Croissants. Ein Kaffee kostet drei Euro, ein Stück Kuchen vier Euro, ein Croissant zwei Euro fünfzig.",
     "learnerSituation": "Du sitzt im Café und hast Lust auf einen Kaffee und ein Stück Käsekuchen.",
     "mission": "Order a coffee and a piece of cake, and pay at the end.",
     "keyVocab": ["der Kaffee", "der Kuchen", "das Stück", "bar", "die Rechnung"],
@@ -818,6 +820,7 @@
     },
     "goal": "Will dir frisches Obst verkaufen, fragt nach der Menge und ob es noch etwas sein darf.",
     "complication": "Die Erdbeeren sind heute teuer, aber zwei Schalen gibt es zum Sonderpreis. Du musst entscheiden, ob du eine oder zwei nimmst.",
+    "stock": "Äpfel, Birnen, Bananen, Trauben und Erdbeeren. Ein Kilo Äpfel kostet drei Euro, eine Schale Erdbeeren fünf Euro, zwei Schalen acht Euro.",
     "learnerSituation": "Du stehst am Obststand und möchtest Äpfel und Erdbeeren kaufen.",
     "mission": "Buy apples and strawberries. Say how much you want and ask what it costs.",
     "keyVocab": [
@@ -911,6 +914,7 @@
     },
     "goal": "Will deine Bestellung schnell aufnehmen, denn das Telefon klingelt den ganzen Abend.",
     "complication": "Im Hintergrund ist es laut, deshalb sollst du vielleicht etwas wiederholen. Die Pizza mit Thunfisch gibt es heute nicht, der Thunfisch ist aus. Zu jeder Pizza kommt die Frage: klein oder groß? Am Ende braucht dein Gegenüber noch einen Namen. Die Pizzen sind in 25 Minuten fertig und kosten zusammen etwa 20 Euro.",
+    "stock": "Pizza Margherita, Salami, Schinken, Gemüse und vier Käse, dazu Salat, Wasser und Cola. Eine kleine Pizza kostet neun Euro, eine große elf Euro.",
     "learnerSituation": "Es ist Freitagabend. Du willst für zwei Personen Pizza holen: eine Margherita und eine mit Thunfisch. Du rufst in der Pizzeria an.",
     "mission": "Order two pizzas to pick up. If something isn't available, choose something else, and find out when you can come.",
     "keyVocab": ["zum Abholen", "der Thunfisch", "klein oder groß", "Auf welchen Namen?", "fertig"],
@@ -940,6 +944,7 @@
     },
     "goal": "Will deine Bestellung schnell aufnehmen und nett zu dir sein.",
     "complication": "Croissants gibt es heute nicht mehr, nur noch Zimtschnecken und Bananenbrot. Dein Gegenüber fragt auch noch nach deinem Namen für die Bestellung. Dann kommt die Frage, ob du bar oder mit Karte zahlst.",
+    "stock": "Kaffee, Cappuccino, Latte macchiato, Tee und Wasser. Dazu Zimtschnecken und Bananenbrot. Ein Kaffee kostet drei Euro, ein Cappuccino vier Euro, Zimtschnecke und Bananenbrot je drei Euro.",
     "learnerSituation": "Du bist in einem Café in Berlin. Du möchtest einen Cappuccino und ein Croissant bestellen, und du möchtest dabei nur Deutsch sprechen.",
     "mission": "Order in German. When they switch to English, ask them to speak German with you.",
     "keyVocab": [
@@ -978,6 +983,7 @@
     },
     "goal": "Will schnell deine Bestellung aufnehmen: Getränk, Hauptgericht, Beilage.",
     "complication": "Der Schweinsbraten ist gerade aus. Er empfiehlt zwei andere Gerichte, fragt nach Beilage und Extrawünschen und sagt nebenbei, dass der Tisch ab 19:30 Uhr reserviert ist – du hast also nur eine gute Stunde.",
+    "stock": "Schnitzel mit Pommes oder Kartoffelsalat, Käsespätzle, Bratwurst mit Sauerkraut, ein großer Salat. Dazu Bier, Apfelschorle, Cola und Wasser. Die Hauptgerichte kosten zwischen zwölf und siebzehn Euro.",
     "learnerSituation": "Du bist ohne Reservierung allein in ein volles Wirtshaus gegangen und hast gerade noch einen Tisch bekommen. Es ist 18:15 Uhr, die Speisekarte liegt vor dir.",
     "mission": "Order dinner and a drink. Ask what they recommend, and say if there's something you don't eat.",
     "keyVocab": [

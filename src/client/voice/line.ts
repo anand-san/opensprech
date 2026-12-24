@@ -154,6 +154,8 @@ export const dialVapi =
       setTimeout(() => end(isBroken(reason) || (reason === "" && !hungUp)), 1500);
     });
 
+    // Joining opens it. Until somebody says so, there's nothing to hear
+    microphone.enabled = false;
     const joined = call.reconnect(
       { webCallUrl: url },
       // It took parts of quiet, halting speech for noise. The browser's own stays on
@@ -172,6 +174,7 @@ export const dialVapi =
     }
     return {
       mute: (muted) => {
+        microphone.enabled = !muted;
         if (!over) call.setMuted(muted);
       },
       tell: (text, as, answer) => {
