@@ -10,6 +10,10 @@ const cookie = process.env.E2E_COOKIE;
 
 /** Saves a full-page screenshot to test-results/e2e/screens/<project>/<name>.png. */
 async function screenshot(page: Page, name: string) {
+  const tooWide = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(tooWide, `${name} is wider than the screen`).toBeLessThanOrEqual(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   // Entrances and corrections finish moving first
   await page.waitForTimeout(700);

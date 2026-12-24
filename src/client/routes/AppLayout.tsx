@@ -77,7 +77,11 @@ export function AppLayout() {
   );
 }
 
+const isGuest = (user?: object) =>
+  (user as { isAnonymous?: boolean | null } | undefined)?.isAnonymous === true;
+
 function Shell() {
+  const { data: session } = authClient.useSession();
   const { data: due } = useQuery({ ...dueQuery, staleTime: 60_000 });
   const count = due?.due ?? 0;
   useEffect(() => warmUpWhenIdle(), []);
@@ -86,7 +90,7 @@ function Shell() {
       <ScrollRestoration />
       <header className="sticky top-0 z-20 border-b border-separator material print:hidden">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-8 px-4 md:px-8">
-          <Brand to="/app" />
+          <Brand to="/app" short={isGuest(session?.user)} />
           <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
             {NAV.map((item) => (
               <NavLink
@@ -163,14 +167,13 @@ function AccountMenu() {
   const { data: session } = authClient.useSession();
   if (!session) return null;
   const { user } = session;
-  const guest = (user as { isAnonymous?: boolean | null }).isAnonymous === true;
 
   async function signOut() {
     await authClient.signOut();
     leave();
   }
 
-  if (guest) {
+  if (isGuest(user)) {
     return (
       <div className="ml-auto flex items-center gap-1">
         <Button size="sm" variant="tinted" asChild>

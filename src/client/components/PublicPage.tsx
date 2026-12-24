@@ -22,9 +22,7 @@ export function PublicPage({ children, className }: { children: ReactNode; class
             <a href="/#prices">Prices</a>
           </Button>
           <Button variant="tinted" tone="neutral" asChild>
-            <Link to={session ? "/app" : "/sign-in"}>
-              {session ? "Open OpenSprech" : "Sign in"}
-            </Link>
+            <Link to={session ? "/app" : "/sign-in"}>{session ? "Open app" : "Sign in"}</Link>
           </Button>
         </nav>
       </header>
