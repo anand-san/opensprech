@@ -223,6 +223,9 @@ export class LiveCall implements Talking {
   private partnerWasHeard(text: string, final: boolean) {
     if (!final) return;
     if (!this.answer) {
+      const letters = (value: string) => value.toLowerCase().replace(/[^\p{L}]/gu, "");
+      const { again } = this.options.answer.asides;
+      if (this.asked && letters(text) === letters(again)) text = again;
       // The stand-in voice doesn't announce what it says
       this.answer = { turn: -1, at: this.add("partner", text), heard: text, cut: false };
       if (this.speaking.partner) this.set({ live: text });

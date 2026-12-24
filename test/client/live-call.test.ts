@@ -110,7 +110,10 @@ describe("a live call", () => {
       await speak(call, 3);
       await vi.advanceTimersByTimeAsync(4600);
       expect(told).toEqual(["says: Wie bitte?"]);
-      await partner("Wie bitte?");
+      // What it's made to say isn't announced, only heard
+      on({ type: "speech", role: "partner", on: true });
+      on({ type: "heard", role: "partner", text: "wie bitte", final: true });
+      on({ type: "speech", role: "partner", on: false });
       expect(call.getState()).toMatchObject({ phase: "listening", saying: "" });
       await learner("Im Sommer fahre ich nach Italien.");
       expect(said()).toEqual([
