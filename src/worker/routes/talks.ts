@@ -65,7 +65,15 @@ import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
 import { briefingOf, examScene, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
 import { saidBefore, sequelScene } from "../lib/sequels.ts";
-import { LEAVING, SILENCE, spokenOnly, START, talkPrompt } from "../lib/talk-prompt.ts";
+import {
+  farewell,
+  LEAVING,
+  reminder,
+  SILENCE,
+  spokenOnly,
+  START,
+  talkPrompt,
+} from "../lib/talk-prompt.ts";
 import {
   loadTalk,
   loadTurns,
@@ -363,15 +371,20 @@ export const talkRoutes = new Hono<AuthedEnv>()
               before,
             ),
             turns,
-            leaving ? LEAVING : said.kind === "silence" ? SILENCE : null,
+            leaving
+              ? LEAVING
+              : said.kind === "silence"
+                ? SILENCE
+                : reminder(turns, !scene.exam && !before && scene.mode !== "incoming-call"),
           ),
         });
         let text = "";
         for await (const delta of reply as unknown as AsyncIterable<string>) {
           text += delta;
-          await send({ type: "delta", text: delta });
+          if (!leaving) await send({ type: "delta", text: delta });
         }
-        const spoken = spokenOnly(text);
+        const spoken = leaving ? farewell(text, scene) : spokenOnly(text);
+        if (leaving) await send({ type: "delta", text: spoken });
         if (!spoken) throw new Error("The model said nothing");
         await saveTurn(env.DB, row.id, { role: "partner", text: spoken }).catch(turnError);
         // One goodbye before the learner said anything would be the model misfiring

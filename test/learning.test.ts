@@ -156,6 +156,23 @@ describe("a conversation", () => {
     expect(saysGoodbye("Okay, dann bis morgen!")).toBe(true);
     expect(saysGoodbye("Tschüss, Frau Klein.")).toBe(true);
     expect(saysGoodbye("Können Sie das bis später fertig machen?")).toBe(false);
+    for (const bye of [
+      "Hier bitte. Danke und schönen Tag!",
+      "Super, dann noch viel Spaß und bis Montag!",
+      "Vielen Dank! Bis nächste Woche.",
+      "Ich wünsche Ihnen ein schönes Wochenende.",
+    ]) {
+      expect(saysGoodbye(bye), bye).toBe(true);
+    }
+    for (const more of [
+      "Bis Montag.",
+      "Ich brauche das bis Freitag.",
+      "Ich hatte einen schönen Tag.",
+      "Danke, geht das bis Montag?",
+      "Gestern war ein schöner Abend.",
+    ]) {
+      expect(saysGoodbye(more), more).toBe(false);
+    }
   });
 
   it("says what was just said, once somebody has said something", async () => {

@@ -1,5 +1,6 @@
 /** What the model is told when it plays someone. In German, because it plays in German. */
-import type { Level, Pace, Person } from "@/shared/api.ts";
+import type { Level, Pace, Person, Turn } from "@/shared/api.ts";
+import { saysGoodbye } from "@/shared/german/goodbye.ts";
 
 import type { Scene } from "./scenes.ts";
 
@@ -71,7 +72,7 @@ Du bist ${who}. Du heißt ${person.name}, auch wenn unten ein anderer Name für 
 # Dein Gegenüber
 Dein Gegenüber hat diesen Zettel bekommen. „Du“ ist auf dem Zettel immer dein Gegenüber, nie ${person.name}:
 „${scene.learnerSituation}“
-Das ist die Sache deines Gegenübers und nicht deine. Sag nichts davon so, als wäre es dir passiert oder als wolltest du es. Warte, bis dein Gegenüber es selbst erzählt.${memory}
+Das ist die Sache deines Gegenübers und nicht deine. Sag nichts davon so, als wäre es dir passiert oder als wolltest du es. Warte, bis dein Gegenüber es selbst erzählt. Sagt es etwas anderes, als auf dem Zettel steht, dann stimmt, was es sagt: Den Zettel kennst du in der Szene nicht, also wundere dich nicht darüber.${memory}
 
 # Die Szene
 Auch hier ist „du“ dein Gegenüber. „Er“, „sie“ oder ein Satz ohne Person meint ${person.name}, also dich.
@@ -143,6 +144,67 @@ export const LEAVING =
 /** When the learner has gone quiet. */
 export const SILENCE =
   "(Dein Gegenüber sagt seit einigen Sekunden nichts. Reagiere kurz und natürlich darauf, in höchstens einem Satz.)";
+
+const ASKED_TWICE =
+  "Diese Frage hast du jetzt schon zweimal gestellt. Stell sie nicht noch einmal, auch nicht mit anderen Worten. Reagiere auf das, was gerade gesagt wurde. Fehlt dir die Antwort immer noch, dann nimm an, was am wahrscheinlichsten ist, sag das in wenigen Wörtern und geh zum nächsten Schritt.";
+const NO_TITLE =
+  "Ob dein Gegenüber ein Mann oder eine Frau ist, weißt du nicht: Nenn den ganzen Namen oder keinen, ohne Anrede davor.";
+const FIRST_HEARD =
+  "Was dein Gegenüber gerade gesagt hat, hörst du zum ersten Mal, und du hattest nichts anderes erwartet. Passt es nicht zu dem, was du über die Szene weißt, dann gilt, was es gesagt hat.";
+const INTRODUCES =
+  /\b(hier (ist|spricht)|ich bin|ich hei(ß|ss)e|mein name ist)\s+(\p{Lu}[\p{L}-]+)/u;
+/** Words that many different questions share. */
+const COMMON =
+  /^(sind|haben|habe|hast|habt|noch|schon|denn|etwas|dann|eigentlich|bitte|nicht|können|könnten|kannst|möchten|möchtest|wollen|willst|ihnen|ihre?n?|deine?n?|jetzt|werden|wirst|welche[rsnm]?|aber|also|genau|gerade|diese[rsnm]?|einen?|einer|dass|oder|wann)$/;
+
+/** Whether two answers end in what's the same question, more or less. */
+export function sameQuestion(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((text) => {
+    const question =
+      text
+        .match(/[^.!?]*\?/g)
+        ?.at(-1)
+        ?.toLowerCase() ?? "";
+    const words = question.match(/\p{L}{4,}/gu)?.filter((word) => !COMMON.test(word)) ?? [];
+    // "Termin" and "Termine", "eingezogen" and "Einzug" not quite
+    return new Set(words.map((word) => word.slice(0, 5)));
+  }) as [Set<string>, Set<string>];
+  const shared = [...a].filter((word) => b.has(word)).length;
+  return shared > 0 && shared / Math.min(a.size, b.size) >= 0.6;
+}
+
+/** Rules a small model forgets as a conversation gets longer, said again at the moment they matter. */
+export function reminder(
+  turns: Pick<Turn, "role" | "text">[],
+  /** The character can't know yet what the learner wants. */
+  strangers = false,
+): string | null {
+  const asked = turns.filter((turn) => turn.role === "partner").slice(-4);
+  const newest = asked.pop();
+  const last = turns.at(-1);
+  const notes = [
+    strangers && turns.filter((turn) => turn.role === "learner").length === 1 && FIRST_HEARD,
+    newest && asked.some((turn) => sameQuestion(turn.text, newest.text)) && ASKED_TWICE,
+    last?.role === "learner" && INTRODUCES.test(last.text) && NO_TITLE,
+  ].filter(Boolean);
+  return notes.length ? `(${notes.join(" ")})` : null;
+}
+
+/** The answer to a goodbye: nothing that holds them back, and a goodbye at the end. */
+export function farewell(text: string, scene: Pick<Scene, "register" | "mode">): string {
+  const kept = (spokenOnly(text).match(/[^.!?…]+[.!?…]*/g) ?? [])
+    .filter((sentence) => !/\?|^\s*(einen )?(moment|augenblick|halt|stopp)\b/i.test(sentence))
+    .join("")
+    .trim();
+  if (saysGoodbye(kept)) return kept;
+  const bye =
+    scene.register === "du"
+      ? "Tschüss!"
+      : scene.mode === "in-person"
+        ? "Auf Wiedersehen!"
+        : "Auf Wiederhören!";
+  return `${kept} ${bye}`.trim();
+}
 
 /** Models sometimes add stage directions or quotes anyway. */
 export function spokenOnly(text: string): string {
