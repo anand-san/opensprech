@@ -46,15 +46,24 @@ describe("a slow answer", () => {
     expect(await race([40, "slow"], [6, "second"])).toEqual({
       value: "second",
       started: 2,
-      seconds: 18,
+      seconds: 14,
     });
-    expect(await race([14, "slow"], [6, "second"])).toMatchObject({ value: "slow", seconds: 14 });
+    expect(await race([10, "slow"], [6, "second"])).toMatchObject({ value: "slow", seconds: 10 });
+    expect(await race([40, "slow"], [40, "too"], [3, "third"])).toEqual({
+      value: "third",
+      started: 3,
+      seconds: 19,
+    });
   });
 
   it("only fails once nobody is left", async () => {
     expect(await race([1, "refused", true])).toEqual({ value: "refused", started: 1, seconds: 1 });
-    expect(await race([13, "broke", true], [6, "second"])).toMatchObject({ value: "second" });
-    expect(await race([13, "broke", true], [6, "too", true])).toMatchObject({ value: "too" });
+    expect(await race([9, "broke", true], [6, "second"])).toMatchObject({ value: "second" });
+    expect(await race([9, "broke", true], [6, "too", true])).toMatchObject({ value: "too" });
+    expect(await race([9, "broke", true], [40, "slow"], [2, "third"])).toMatchObject({
+      value: "third",
+      seconds: 18,
+    });
   });
 });
 

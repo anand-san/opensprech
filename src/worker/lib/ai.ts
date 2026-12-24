@@ -304,35 +304,38 @@ export function parseEvents(seen?: (event: StreamEvent) => void): TransformStrea
   });
 }
 
-/** Most answers that need thinking are there by then. */
-const PATIENCE = 12_000;
+/** Two thirds of the answers that need thinking are there by then. */
+const PATIENCE = 8_000;
+const TRIES = 3;
 
 /**
  * How long a model thinks varies a lot, up to four times as long for the same
- * question. So when it takes a while, a second try races the first one.
+ * question. So when it takes a while, another try races the ones before it.
  */
 export function raced<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const running = new Set<AbortController>();
-    const run = () => {
+    let next: number | null = null;
+    const run = (left: number) => {
       const controller = new AbortController();
       running.add(controller);
+      next = left ? setTimeout(() => run(left - 1), PATIENCE) : null;
       work(controller.signal).then(
         (value) => {
-          clearTimeout(second);
+          clearTimeout(next);
           running.delete(controller);
           for (const other of running) other.abort();
           resolve(value);
         },
         (error: unknown) => {
-          clearTimeout(second);
           running.delete(controller);
-          if (!running.size) reject(error as Error);
+          if (running.size) return;
+          clearTimeout(next);
+          reject(error as Error);
         },
       );
     };
-    const second = setTimeout(run, PATIENCE);
-    run();
+    run(TRIES - 1);
   });
 }
 
