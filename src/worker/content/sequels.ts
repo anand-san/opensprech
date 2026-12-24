@@ -37,7 +37,7 @@ const HEATING_BILL: SequelText = {
   title: "Wer bezahlt die Reparatur?",
   mode: "outgoing-call",
   place: "Am Telefon – Hausverwaltung",
-  goal: "Will, dass du die Rechnung für die Reparatur bezahlst.",
+  goal: "Will, dass du die Rechnung über 140 Euro für die Reparatur bezahlst.",
   complication:
     "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die du laut Mietvertrag bezahlen sollst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht, dass das nur für Dinge wie Wasserhähne und Schalter gilt, nicht für die Heizung, und nur bis 100 Euro. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
   learnerSituation:
@@ -62,9 +62,9 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Etwas für dich zurückgelegt",
       mode: "in-person",
       place: "Bäckerei in Hamburg",
-      goal: "Freut sich, dass du wieder da bist, und will dir das Franzbrötchen geben, das {er|sie} für dich zurückgelegt hat.",
+      goal: "Freut sich, dass du wieder da bist, und will dir das Franzbrötchen geben, das {er|sie} für dich zurückgelegt hat. Heute ist es ein Geschenk.",
       complication:
-        "{Er|Sie} versteht die Zahl falsch und packt sechzehn Brötchen ein, nicht sechs. {Er|Sie} merkt es erst, wenn du es sagst oder nach dem Preis fragst. Am Ende fragt {er|sie}, ob du eine Quittung brauchst.",
+        "{Er|Sie} versteht die Zahl falsch und packt sechzehn Brötchen für 9,60 Euro ein, nicht sechs für 3,60 Euro. {Er|Sie} merkt es erst, wenn du es sagst oder nach dem Preis fragst. Am Ende fragt {er|sie}, ob du eine Quittung brauchst.",
       learnerSituation:
         "Ein paar Tage später bist du wieder in der Bäckerei. {name} kennt dich schon und hat etwas für dich. Du brauchst heute sechs Brötchen für das Frühstück im Büro.",
       mission:
@@ -473,7 +473,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will wissen, was {er|sie} an deinem Rad reparieren soll und was es höchstens kosten darf.",
       complication:
-        "{Er|Sie} nennt drei Preise: nur den Platten flicken 20 Euro, Platten und Bremsen 55 Euro, alles zusammen mit der Kette 85 Euro. Ohne ein klares Ja von dir fängt {er|sie} nicht an. {Er|Sie} redet schnell, weil Kunden warten.",
+        "{Er|Sie} nennt drei Preise: nur den Platten flicken 20 Euro, Platten und Bremsen 55 Euro, alles zusammen mit der Kette 85 Euro. Wird nur geflickt, ist das Rad morgen fertig, sonst übermorgen um 17 Uhr. Ohne ein klares Ja von dir fängt {er|sie} nicht an. {Er|Sie} redet schnell, weil Kunden warten.",
       learnerSituation:
         "Es ist noch nicht klar, was an deinem Fahrrad repariert werden soll. Jetzt ruft dich {name} aus der Werkstatt an und will es genau wissen.",
       mission: "Decide what gets repaired and what it may cost, and ask when it will be ready.",
@@ -515,7 +515,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Späti in Berlin-Neukölln",
       goal: "Erinnert sich an dich, macht einen Witz über das letzte Mal und will wissen, ob du heute Bargeld hast.",
       complication:
-        "{Er|Sie} kann einen 50-Euro-Schein nicht wechseln. {Er|Sie} schlägt vor, dass du noch etwas kaufst, oder dass du beim nächsten Mal bezahlst.",
+        "Limo und Chips kosten zusammen 6,50 Euro, aber {er|sie} kann einen 50-Euro-Schein nicht wechseln: In der Kasse sind nur noch 30 Euro. {Er|Sie} schlägt vor, dass du noch etwas kaufst und ab 10 Euro mit Karte zahlst, oder dass du beim nächsten Mal bezahlst.",
       learnerSituation:
         "Du bist wieder im Späti bei {namen}. Beim letzten Mal war es mit dem Bezahlen schwierig, deshalb hast du heute Bargeld dabei: einen 50-Euro-Schein. Du möchtest eine Limo und Chips.",
       mission:
@@ -560,7 +560,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will den Techniker bestellen und braucht dafür noch Angaben: seit wann die Heizung kalt ist, in welchen Räumen und wann jemand zu Hause ist.",
       complication:
-        "Im Computer steht ein falsches Stockwerk: ein anderes als das, das du beim ersten Mal genannt hast. Hast du keins genannt, dann der dritte Stock links. Außerdem fragt {er|sie}, ob du die Heizkörper schon entlüftet hast. Den Termin gibt {er|sie} dir erst, wenn alles stimmt.",
+        "Im Computer steht ein falsches Stockwerk: ein anderes als das, das du beim ersten Mal genannt hast. Hast du keins genannt, dann der dritte Stock links. Außerdem fragt {er|sie}, ob du die Heizkörper schon entlüftet hast. Erst wenn alles stimmt, nennt {er|sie} den Termin: übermorgen zwischen 8 und 12 Uhr.",
       learnerSituation:
         "Deine Heizung ist immer noch kalt, und beim ersten Anruf ist einiges offengeblieben. Jetzt ruft {name} von der Hausverwaltung dich zurück.",
       mission:
@@ -650,7 +650,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will wissen, ob du die Wohnung noch willst und wer genau einzieht: Beruf, Einkommen, wie viele Personen, Haustiere.",
       complication:
-        "Die Miete ist jetzt 60 Euro höher als in der Anzeige. Wenn du fragst, warum, sagt {er|sie}: neue Fenster. {Er|Sie} möchte bis morgen Abend eine Antwort.",
+        "Die Miete ist jetzt 60 Euro höher als in der Anzeige: 840 Euro kalt, mit Nebenkosten und Heizung 1.060 Euro. Wenn du fragst, warum, sagt {er|sie}: neue Fenster. {Er|Sie} möchte bis morgen Abend eine Antwort.",
       learnerSituation:
         "Eine Woche nach der Besichtigung ruft {name} dich an. Damals hattet ihr nur zwei Minuten. Jetzt hat jemand anderes abgesagt.",
       mission:
@@ -716,7 +716,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Kita in Leipzig, beim Abholen",
       goal: "Will dir erzählen, wie es deinem Sohn inzwischen geht, und dich für das Sommerfest gewinnen.",
       complication:
-        "{Er|Sie} sucht noch Eltern, die helfen: einen Kuchen backen, eine Stunde am Grill stehen oder am Abend aufräumen. Am liebsten hätte {er|sie} dich beim Aufräumen, denn das will niemand.",
+        "Das Sommerfest ist nächsten Freitag von 14 bis 18 Uhr. {Er|Sie} sucht noch Eltern, die helfen: einen Kuchen backen, von 15 bis 16 Uhr am Grill stehen oder ab 18 Uhr aufräumen. Am liebsten hätte {er|sie} dich beim Aufräumen, denn das will niemand.",
       learnerSituation:
         "Einige Wochen später holst du deinen Sohn von der Kita ab. {name} kommt mit einer Liste auf dich zu. Am Tag vom Sommerfest hast du nur bis 17 Uhr Zeit.",
       mission:
@@ -736,7 +736,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Büro der Kita in Leipzig",
       goal: "Will noch einmal in Ruhe über die Sprachförderung für deinen Sohn sprechen und wissen, was du davon hältst.",
       complication:
-        "Die Gruppe trifft sich dienstags und donnerstags schon um 8 Uhr, und du sollst ihn dann pünktlich bringen. {Er|Sie} fragt, welche Sprachen ihr zu Hause sprecht. Dass die Förderung nichts kostet, sagt {er|sie} nur, wenn du fragst.",
+        "Die Gruppe trifft sich ein halbes Jahr lang dienstags und donnerstags von 8 Uhr bis 8:45 Uhr, und du sollst ihn dann pünktlich bringen. {Er|Sie} fragt, welche Sprachen ihr zu Hause sprecht. Dass die Förderung nichts kostet, sagt {er|sie} nur, wenn du fragst.",
       learnerSituation:
         "Beim letzten Mal war nicht genug Zeit. Heute sitzt du mit {namen} im Büro der Kita, und ihr sprecht noch einmal über deinen Sohn. Du fängst morgens um 8 Uhr an zu arbeiten.",
       mission:
@@ -759,9 +759,9 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Noch ein Auftrag, aber mit Rabatt",
       mode: "incoming-call",
       place: "Am Telefon – du bist im Büro",
-      goal: "Will ein zweites Gerät kaufen und dafür einen ordentlichen Rabatt, weil beim ersten Mal so viel schiefgegangen ist.",
+      goal: "Will eine Spülmaschine für das Café kaufen und dafür einen ordentlichen Rabatt, weil beim ersten Mal so viel schiefgegangen ist.",
       complication:
-        "{Er|Sie} verlangt zwanzig Prozent. Du darfst höchstens zehn geben, dazu Lieferung und Einbau kostenlos. Mit „Das geht leider nicht“ gibt {er|sie} sich nicht zufrieden. Mit einem guten Grund und einem Gegenangebot schon. Den Liefertermin will {er|sie} diesmal schriftlich.",
+        "Die Spülmaschine kostet 2.400 Euro, und {er|sie} verlangt zwanzig Prozent Rabatt. Wie viel du geben darfst, weiß {er|sie} nicht. Mit „Das geht leider nicht“ gibt {er|sie} sich nicht zufrieden. Mit einem guten Grund und einem Gegenangebot schon. {Er|Sie} braucht sie in spätestens zwei Wochen und will den Liefertermin diesmal schriftlich.",
       learnerSituation:
         "Drei Wochen später ruft {name} wieder an. Das Café läuft gut, und jetzt fehlt noch eine Spülmaschine. Du darfst höchstens zehn Prozent Rabatt geben, Lieferung und Einbau auch kostenlos.",
       mission:
@@ -891,7 +891,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will, dass du die korrigierte Abrechnung akzeptierst und deinen Widerspruch zurücknimmst.",
       complication:
-        "Statt 640 Euro sollst du jetzt 210 Euro nachzahlen. Auf Nachfrage gibt {er|sie} zu, dass die Kosten für den Hausmeister immer noch für zwölf Monate berechnet sind und nicht für sieben. {Er|Sie} würde das lieber „im nächsten Jahr verrechnen“.",
+        "Statt 640 Euro sollst du jetzt 210 Euro nachzahlen. Auf Nachfrage gibt {er|sie} zu, dass die Kosten für den Hausmeister immer noch für zwölf Monate berechnet sind und nicht für sieben: 240 Euro statt 140 Euro. {Er|Sie} würde das lieber „im nächsten Jahr verrechnen“.",
       learnerSituation:
         "Drei Wochen später ruft {name} von der Hausverwaltung dich an. Die Abrechnung wurde korrigiert. Du hast sie vor dir liegen, und der Posten „Hausmeister“ kommt dir immer noch zu hoch vor.",
       mission:
@@ -934,7 +934,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will dir die Stelle anbieten und bis Freitag eine Antwort haben.",
       complication:
-        "Das Gehalt liegt etwas unter dem, was für diese Stelle üblich ist, und anfangen sollst du schon in vier Wochen. Beim Gehalt gibt es Luft nach oben, wenn du es gut begründest.",
+        "Das Angebot liegt zehn Prozent unter dem Gehalt, das du im ersten Gespräch genannt hast. Hast du keins genannt, sind es 46.000 Euro im Jahr. Wenn du es gut begründest, sind bis zu acht Prozent mehr drin, aber das sagt {er|sie} nicht von sich aus. Anfangen sollst du schon in vier Wochen, und auch darüber kann man reden.",
       learnerSituation:
         "Eine Woche nach dem Vorstellungsgespräch ruft {name} dich an. Du hoffst auf eine Zusage, aber nicht um jeden Preis. Bei deiner jetzigen Firma hast du drei Monate Kündigungsfrist.",
       mission: "You've got the offer. Negotiate salary and start date before you say yes.",
@@ -953,7 +953,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Ist noch nicht überzeugt und will hören, wie du mit einem schwierigen Fall umgehen würdest.",
       complication:
-        "{Er|Sie} beschreibt einen Fall: Eine Kundin ist verärgert, die Kollegin ist krank, und um 17 Uhr muss alles fertig sein. {Er|Sie} unterbricht dich mit Rückfragen. Am Ende bietet {er|sie} dir einen Probetag an.",
+        "{Er|Sie} beschreibt einen Fall: Eine Kundin ist verärgert, die Kollegin ist krank, und um 17 Uhr muss alles fertig sein. {Er|Sie} unterbricht dich mit Rückfragen. Am Ende bietet {er|sie} dir einen bezahlten Probetag an: nächsten Mittwoch von 9 bis 15 Uhr, im Team, bei dem du arbeiten würdest.",
       learnerSituation:
         "Ein paar Tage nach dem Vorstellungsgespräch ruft {name} dich an. Eine Frage ist noch offen.",
       mission:
