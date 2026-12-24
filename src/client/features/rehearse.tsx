@@ -15,11 +15,14 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  Text,
   Textarea,
 } from "@/design-system";
 import type { Pace } from "@/shared/api.ts";
+import { FRONT_PAGE } from "@/shared/content/front.ts";
 
 import { AllowanceNote } from "../components/bits.tsx";
+import { authClient } from "../lib/auth.ts";
 import { todayQuery } from "../lib/queries.ts";
 import { PaceChoice, StartError, useStartTalk } from "./scenes.tsx";
 
@@ -50,7 +53,9 @@ export function RehearseDialog({
 }
 
 function Rehearse({ letterId, initial }: { letterId: string | undefined; initial: string }) {
-  const { data: today } = useQuery(todayQuery);
+  // On the front page, nobody may be signed in
+  const { data: session, isPending } = authClient.useSession();
+  const { data: today } = useQuery({ ...todayQuery, enabled: Boolean(session) });
   const [situation, setSituation] = useState(initial);
   const [mode, setMode] = useState<"in-person" | "outgoing-call">(
     letterId ? "outgoing-call" : "in-person",
@@ -111,6 +116,11 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
             many="conversations"
             className="mr-auto"
           />
+        )}
+        {!session && !isPending && (
+          <Text variant="caption" className="mr-auto">
+            {FRONT_PAGE.free}
+          </Text>
         )}
         <Button type="submit" size="lg" disabled={tooShort} loading={start.isPending}>
           {start.isPending ? "Setting the scene" : "Set the scene"}

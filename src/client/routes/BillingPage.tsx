@@ -167,6 +167,7 @@ export function BillingPage() {
 
       <PlanCards
         current={current}
+        soon={config !== undefined && !paymentsOn && (!current || current === "free")}
         action={(plan) =>
           // Changing between paid plans happens in Polar's portal, so nobody pays twice
           plan === "free" || current !== "free" ? null : session?.user.isAnonymous ? (
