@@ -90,7 +90,7 @@ test("public pages", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Say it wrong here/);
-  await expect(page.getByRole("button", { name: /Start talking/ })).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /See the scene/ })).toHaveCount(5);
   await screenshot(page, "landing");
   // What to say, one situation per page
   await page.getByRole("link", { name: "Calling the doctor" }).click();
@@ -133,7 +133,7 @@ test("public pages", async ({ page }) => {
     // The people are gone then, and the page is shorter
     await page.goto("/");
     await page
-      .getByRole("button", { name: /Start talking/ })
+      .getByRole("button", { name: /See the scene/ })
       .last()
       .click();
     await expect(page.getByRole("link", { name: "Sign in for free" })).toBeInViewport();
