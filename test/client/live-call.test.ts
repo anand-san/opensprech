@@ -833,7 +833,7 @@ describe("a live call that goes wrong", () => {
     await broken.partner("Hallo!");
     broken.on({ type: "over", dropped: true });
     await vi.advanceTimersByTimeAsync(0);
-    expect(broken.dropped).toHaveBeenCalledExactlyOnceWith("voice");
+    expect(broken.dropped).toHaveBeenCalledExactlyOnceWith("voice", "line");
     expect(broken.line.up).toBe(false);
     expect(broken.call.getState().phase).not.toBe("over");
 
@@ -854,7 +854,7 @@ describe("a live call that goes wrong", () => {
     else await call.setInput("text");
     on({ type: "over", dropped: true });
     await vi.advanceTimersByTimeAsync(0);
-    expect(dropped).toHaveBeenCalledExactlyOnceWith("text");
+    expect(dropped).toHaveBeenCalledExactlyOnceWith("text", "line");
   });
 
   it("hands over by voice when the microphone was only off between taps", async () => {
@@ -862,7 +862,7 @@ describe("a live call that goes wrong", () => {
     await partner("Hallo!");
     on({ type: "over", dropped: true });
     await vi.advanceTimersByTimeAsync(0);
-    expect(dropped).toHaveBeenCalledExactlyOnceWith("voice");
+    expect(dropped).toHaveBeenCalledExactlyOnceWith("voice", "line");
   });
 
   it("waits for unsaved words before handing over a dropped call", async () => {
@@ -901,6 +901,83 @@ describe("a live call that goes wrong", () => {
     await expect(stage({ dial: () => Promise.reject(new Error("blocked")) })).rejects.toThrow(
       "blocked",
     );
+  });
+
+  describe("when others talk into the call", () => {
+    const listen = async (call: LiveCall, seconds: number, level: number) => {
+      for (let i = 0; i < seconds * 20; i++) {
+        call.hears(level);
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+    const TV = "und dann hat sie gesagt dass sie am wochenende nach hamburg fährt".split(" ");
+    const start = async (options: Partial<LiveCallOptions> = {}) => {
+      const dropped = vi.fn();
+      const line = await stage({ dropped, ...options });
+      await line.partner("Guten Tag, Praxis Schulz.");
+      return { ...line, dropped };
+    };
+    const television = async ({ call, on }: Awaited<ReturnType<typeof start>>, words = TV) => {
+      for (let i = 0; i < words.length; i++) {
+        on({ type: "heard", role: "learner", text: words.slice(0, i + 1).join(" "), final: false });
+        await listen(call, 0.3, 0.13);
+      }
+    };
+
+    it("calls again, with the answer as it was before", async () => {
+      const line = await start();
+      await listen(line.call, 3, 0.6);
+      line.on({ type: "heard", role: "learner", text: "Ich brauche einen Termin.", final: true });
+      await listen(line.call, 3, 0.13);
+      await television(line);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(line.dropped).toHaveBeenCalledExactlyOnceWith("voice", "noise");
+      expect(line.server.get(1)).toMatchObject({ text: "Ich brauche einen Termin." });
+      expect(line.call.transcript).toEqual([
+        { position: 0, role: "partner", text: "Guten Tag, Praxis Schulz." },
+        { position: 1, role: "learner", text: "Ich brauche einen Termin." },
+      ]);
+    });
+
+    it("doesn't put their words into the learner's mouth", async () => {
+      const line = await start();
+      await listen(line.call, 3, 0.6);
+      line.on({ type: "heard", role: "learner", text: "Ich brauche einen Termin.", final: true });
+      await line.partner("Sind Sie Patient bei uns?");
+      await listen(line.call, 4, 0.13);
+      await television(line, TV.slice(0, 4));
+      line.on({
+        type: "heard",
+        role: "learner",
+        text: "Und dann hat sie Nein gesagt.",
+        final: true,
+      });
+      await listen(line.call, 3, 0.13);
+      await television(line);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(line.dropped).toHaveBeenCalledExactlyOnceWith("voice", "noise");
+      expect(line.server.get(1)).toMatchObject({ text: "Ich brauche einen Termin." });
+      expect(line.server.get(3)).toMatchObject({ role: "learner", text: "…" });
+    });
+
+    it("leaves quiet people, slow lines and filtered calls alone", async () => {
+      // Quiet all the time: these are their own words
+      const quiet = await start();
+      await listen(quiet.call, 6, 0.13);
+      await television(quiet);
+      expect(quiet.dropped).not.toHaveBeenCalled();
+      // The words are only late
+      const slow = await start();
+      await listen(slow.call, 3, 0.6);
+      await listen(slow.call, 2.5, 0.01);
+      await television(slow, TV.slice(0, 5));
+      expect(slow.dropped).not.toHaveBeenCalled();
+      const filtered = await start({ room: 0.1 });
+      await listen(filtered.call, 3, 0.6);
+      await listen(filtered.call, 3, 0.13);
+      await television(filtered);
+      expect(filtered.dropped).not.toHaveBeenCalled();
+    });
   });
 
   it("carries on after a gap without writing over what's there", async () => {

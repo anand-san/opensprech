@@ -2,6 +2,7 @@
 import type { Level, Pace, Person, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { spokenLanguage } from "@/shared/german/spot.ts";
+import { NOT_UNDERSTOOD } from "@/shared/schemas.ts";
 
 import type { Scene } from "./scenes.ts";
 
@@ -370,8 +371,13 @@ const PICK_UP_AGAIN = `
 # Jetzt gerade
 Das Gespräch war kurz unterbrochen. Knüpf mit einem kurzen Satz dort an, wo ihr wart. Begrüß dein Gegenüber nicht noch einmal.`;
 
-export const livePrompt = (prompt: string, scene: Scene, resumed: boolean) =>
-  prompt + onACall(scene) + (resumed ? PICK_UP_AGAIN : "");
+const TOO_LOUD = ` Die letzte Antwort hast du nicht verstanden, weil es im Hintergrund laut war. Sag das kurz und bitte dein Gegenüber, sie zu wiederholen.`;
+
+export const livePrompt = (prompt: string, scene: Scene, turns: Pick<Turn, "role" | "text">[]) =>
+  prompt +
+  onACall(scene) +
+  (turns.length ? PICK_UP_AGAIN : "") +
+  (turns.at(-1)?.text === NOT_UNDERSTOOD ? TOO_LOUD : "");
 
 /** What the character says when the learner has gone quiet. Vapi fills in the conversation. */
 export function quietPrompt(person: Person, english: boolean): string {

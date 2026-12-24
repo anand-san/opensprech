@@ -171,6 +171,9 @@ const NO_CALL = {
   busy: "No live call right now",
 };
 
+/** Others were talking, but not just now while we listened. */
+const FAINT_TALK = 0.01;
+
 function TalkStage({ talk }: { talk: Talk }) {
   const mouth = useMotionValue(0);
   const level = useMotionValue(0);
@@ -225,144 +228,167 @@ function TalkStage({ talk }: { talk: Talk }) {
 
   const tone = talk.briefing.mode === "outgoing-call" && settings.get().sounds ? dial : undefined;
 
-  /** As a call with a natural voice. false: not possible right now. */
-  const byCall = useCallback(async (): Promise<boolean> => {
-    // Connecting takes seconds. Whoever leaves meanwhile must not end up on a call
-    const before = current.current;
-    const gone = () => !current.current || current.current !== before;
-    if (gone()) return true;
-    hush();
-    let stream: MediaStream;
-    try {
-      stream = await openMicrophone();
-    } catch {
+  /**
+   * As a call with a natural voice. false: not possible right now.
+   * `carryOn`: what was said on a call that others talked into. The next one filters them.
+   */
+  const byCall = useCallback(
+    async (carryOn?: Turn[]): Promise<boolean> => {
+      const turns = carryOn ?? talk.turns;
+      // Connecting takes seconds. Whoever leaves meanwhile must not end up on a call
+      const before = current.current;
+      const gone = () =>
+        !before || current.current !== before || before.getState().phase === "over";
       if (gone()) return true;
-      toast("We couldn't use your microphone. You can type instead.");
-      await current.current?.begin("text");
-      return true;
-    }
-    const { patience, turns: turnsEnd, rate } = settings.get();
-    const release = () => {
-      for (const track of stream.getTracks()) track.stop();
-    };
-    if (gone()) {
-      release();
-      return true;
-    }
-    let connecting: LiveCall | undefined;
-    try {
-      const room = await listenAround(stream);
-      if (room) track("live call in a loud room");
+      hush();
+      let stream: MediaStream;
+      try {
+        stream = await openMicrophone();
+      } catch {
+        if (gone()) return true;
+        toast("We couldn't use your microphone. You can type instead.");
+        await current.current?.begin("text");
+        return true;
+      }
+      const { patience, turns: turnsEnd, rate } = settings.get();
+      const release = () => {
+        for (const track of stream.getTracks()) track.stop();
+      };
       if (gone()) {
         release();
         return true;
       }
-      // It rings while the other side gets ready
-      void tone?.();
-      const answer = await api.goLive(talk.id, {
-        patience: turnsEnd === "button" ? 4 : patience + (talk.pace === "patient" ? 0.4 : 0),
-        rate,
-        noisy: room > 0,
-      });
-      if (gone()) {
-        release();
+      let connecting: LiveCall | undefined;
+      try {
+        const room = (await listenAround(stream)) || (carryOn ? FAINT_TALK : 0);
+        if (room) track("live call in a loud room");
+        if (gone()) {
+          release();
+          return true;
+        }
+        // It rings while the other side gets ready
+        if (!carryOn) void tone?.();
+        const answer = await api.goLive(talk.id, {
+          patience: turnsEnd === "button" ? 4 : patience + (talk.pace === "patient" ? 0.4 : 0),
+          rate,
+          noisy: room > 0,
+        });
+        if (gone()) {
+          release();
+          return true;
+        }
+        if (answer.url === null) {
+          release();
+          const title = NO_CALL[answer.reason];
+          if (title)
+            toast(title, { description: "You're talking with your device's voice instead." });
+          return false;
+        }
+        const dial = await dialler(answer.url, stream);
+        if (gone()) {
+          release();
+          return true;
+        }
+        let recent: Recent | undefined;
+        const call = new LiveCall({
+          answer,
+          turns,
+          dial: async (url, on) => {
+            const line = await dial(url, on);
+            const microphone = watch(stream, (value) => {
+              level.set(value);
+              call.hears(value);
+            });
+            recent = microphone.recent;
+            return {
+              ...line,
+              mute: (on) => {
+                line.mute(on);
+                microphone.recent.paused = on;
+              },
+              hangUp: () => {
+                line.hangUp();
+                microphone.stop();
+                release();
+              },
+            };
+          },
+          save: async (turns) => {
+            try {
+              await api.saveTurns(talk.id, turns);
+            } catch (error) {
+              // Retrying a full transcript would keep the review waiting forever.
+              if (!(error instanceof ApiRequestError) || error.code !== "talk_long") throw error;
+              toast("That's a long conversation. Let's review what's saved.");
+              call.end();
+            }
+          },
+          // In a loud room it would write down what others say
+          ...(!room && {
+            listenAgain: async (from, until) => {
+              const wav = recent?.between(from, until);
+              if (!wav) return null;
+              const text = await api.listenAgain(talk.id, wav);
+              track("lost sentence listened to again", { found: text !== "" });
+              return text;
+            },
+          }),
+          room: room * LOUDEST,
+          onLoudness: (value) => mouth.set(value),
+          turnsEnd,
+          dropped: (input, why) => {
+            if (current.current !== call) return;
+            if (why === "noise") {
+              track("live call started again with a filter");
+              toast("Others are talking around you", {
+                description: "One moment. We're calling again and filter them out.",
+              });
+              const { transcript } = call;
+              void again.current?.(transcript).then((called) => {
+                if (!called) void current.current?.begin(input);
+              });
+              return;
+            }
+            track("live call dropped");
+            toast(
+              input === "text"
+                ? "The call dropped, so you can type with the microphone off."
+                : "The call dropped, so replies now use your device's voice.",
+            );
+            void take(byTurns(call.getState().turns)).begin(input);
+          },
+        });
+        connecting = call;
+        take(call);
+        await call.begin();
         return true;
-      }
-      if (answer.url === null) {
+      } catch (error) {
+        console.warn("No live call", error);
         release();
-        const title = NO_CALL[answer.reason];
-        if (title)
-          toast(title, { description: "You're talking with your device's voice instead." });
+        // Gone meanwhile: nothing to carry on with
+        if (
+          current.current !== (connecting ?? before) ||
+          current.current?.getState().phase === "over"
+        )
+          return true;
+        if (connecting?.fallbackInput === "text") {
+          toast("The call couldn't connect, so you can type with the microphone off.");
+          await take(byTurns(connecting.getState().turns)).begin("text");
+          return true;
+        }
+        toast("No live call right now", {
+          description: "You're talking with your device's voice instead.",
+        });
+        take(byTurns(turns));
         return false;
       }
-      const dial = await dialler(answer.url, stream);
-      if (gone()) {
-        release();
-        return true;
-      }
-      let recent: Recent | undefined;
-      const call = new LiveCall({
-        answer,
-        turns: talk.turns,
-        dial: async (url, on) => {
-          const line = await dial(url, on);
-          const microphone = watch(stream, (value) => {
-            level.set(value);
-            call.hears(value);
-          });
-          recent = microphone.recent;
-          return {
-            ...line,
-            mute: (on) => {
-              line.mute(on);
-              microphone.recent.paused = on;
-            },
-            hangUp: () => {
-              line.hangUp();
-              microphone.stop();
-              release();
-            },
-          };
-        },
-        save: async (turns) => {
-          try {
-            await api.saveTurns(talk.id, turns);
-          } catch (error) {
-            // Retrying a full transcript would keep the review waiting forever.
-            if (!(error instanceof ApiRequestError) || error.code !== "talk_long") throw error;
-            toast("That's a long conversation. Let's review what's saved.");
-            call.end();
-          }
-        },
-        // In a loud room it would write down what others say
-        ...(!room && {
-          listenAgain: async (from, until) => {
-            const wav = recent?.between(from, until);
-            if (!wav) return null;
-            const text = await api.listenAgain(talk.id, wav);
-            track("lost sentence listened to again", { found: text !== "" });
-            return text;
-          },
-        }),
-        room: room * LOUDEST,
-        onLoudness: (value) => mouth.set(value),
-        turnsEnd,
-        dropped: (input) => {
-          if (current.current !== call) return;
-          track("live call dropped");
-          toast(
-            input === "text"
-              ? "The call dropped, so you can type with the microphone off."
-              : "The call dropped, so replies now use your device's voice.",
-          );
-          void take(byTurns(call.getState().turns)).begin(input);
-        },
-      });
-      connecting = call;
-      take(call);
-      await call.begin();
-      return true;
-    } catch (error) {
-      console.warn("No live call", error);
-      release();
-      // Gone meanwhile: nothing to carry on with
-      if (
-        current.current !== (connecting ?? before) ||
-        current.current?.getState().phase === "over"
-      )
-        return true;
-      if (connecting?.fallbackInput === "text") {
-        toast("The call couldn't connect, so you can type with the microphone off.");
-        await take(byTurns(connecting.getState().turns)).begin("text");
-        return true;
-      }
-      toast("No live call right now", {
-        description: "You're talking with your device's voice instead.",
-      });
-      take(byTurns(talk.turns));
-      return false;
-    }
-  }, [talk, byTurns, take, mouth, level, tone]);
+    },
+    [talk, byTurns, take, mouth, level, tone],
+  );
+  const again = useRef(byCall);
+  useEffect(() => {
+    again.current = byCall;
+  }, [byCall]);
 
   const start = useCallback(
     async (input: "voice" | "text") => {

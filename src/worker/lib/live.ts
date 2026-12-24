@@ -103,11 +103,7 @@ export function assistantFor(options: CallOptions): Assistant {
       messages: [
         {
           role: "system",
-          content: livePrompt(
-            talkPrompt(scene, person, pace, level, words, before),
-            scene,
-            turns.length > 0,
-          ),
+          content: livePrompt(talkPrompt(scene, person, pace, level, words, before), scene, turns),
         },
         ...recentTurns(turns).map((turn) => ({
           role: turn.role === "learner" ? ("user" as const) : ("assistant" as const),

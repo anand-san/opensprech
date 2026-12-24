@@ -6,7 +6,7 @@
 import type { LiveAnswer, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { overPause } from "@/shared/german/pause.ts";
-import type { LiveTurnsInput } from "@/shared/schemas.ts";
+import { type LiveTurnsInput, NOT_UNDERSTOOD } from "@/shared/schemas.ts";
 
 import type { ConversationState, Talking } from "./conversation.ts";
 import { Ears, LOUDEST } from "./ears.ts";
@@ -20,7 +20,7 @@ export interface LiveCallOptions {
   dial: Dial;
   save: (turns: LiveTurn[]) => Promise<unknown>;
   /** The line broke. What was said is saved; somebody else has to carry on. */
-  dropped: (input: ConversationState["input"]) => void;
+  dropped: (input: ConversationState["input"], why: Dropped) => void;
   onLoudness?: (level: number) => void;
   /** What the microphone picked up in that time, in words, when the line lost them. "": nobody spoke. null: can't tell. */
   listenAgain?: (from: number, until: number) => Promise<string | null>;
@@ -121,6 +121,15 @@ export function asFarAs(written: string, heard: string): string {
     .replace(/[,;:]$/, "")} …`;
 }
 
+/** noise: only because of what others say. Another call, with a filter, helps. */
+export type Dropped = "line" | "noise";
+
+/**
+ * So many words, so many seconds after the learner fell silent, and that much quieter.
+ * In 59 calls from quiet rooms there were never more than three, next to a café about a hundred.
+ */
+const STRANGERS = { words: 8, after: 3, quieter: 0.4 };
+
 export class LiveCall implements Talking {
   private state: ConversationState;
   private listeners = new Set<() => void>();
@@ -155,6 +164,18 @@ export class LiveCall implements Talking {
   private byHand: boolean;
   private leaving = false;
   private dropped = false;
+  private why: Dropped = "line";
+
+  /** Other people's words that got into this call. */
+  private strangers = 0;
+  /** The turns they got into, as they were before. */
+  private clean = new Map<number, string>();
+  /** They came before the learner had said anything. */
+  private spoiled = false;
+  private secondsNow: number[] = [];
+  /** How loud the last seconds were, and those in which the learner spoke. */
+  private lately: number[] = [];
+  private spokenUp: number[] = [];
 
   /** From here on it's the learner, and not the room. */
   private speech: number;
@@ -277,6 +298,9 @@ export class LiveCall implements Talking {
       this.early = 0;
       this.cancel("silence", "answer", "goodbye");
       const last = this.log.at(-1);
+      // A few late words now and then are the learner's own
+      if (!last || !this.clean.has(last.position)) this.strangers = 0;
+      this.spoiled = false;
       this.unclaimed = last?.role === "learner" && last.text ? null : this.times();
       this.timed();
       this.recover(this.fillIn());
@@ -392,7 +416,45 @@ export class LiveCall implements Talking {
   /** Seconds spoken before the words to them arrived. */
   private early = 0;
 
+  private listenAround(level: number) {
+    if (this.state.muted || this.speaking.partner) {
+      this.secondsNow = [];
+      this.lately = [];
+      return;
+    }
+    if (this.secondsNow.push(level) < A_SECOND) return;
+    const loud = this.secondsNow.reduce((sum, value) => sum + value, 0) / A_SECOND;
+    this.secondsNow = [];
+    this.lately = [...this.lately, loud].slice(-STRANGERS.after);
+    if (loud > this.speech / 2) this.spokenUp.push(loud);
+  }
+
+  /**
+   * Words keep arriving, but the learner's microphone is much quieter than when they
+   * speak: a television, or the next table. The other side can't tell, and would wait
+   * for ever for them to finish.
+   */
+  private someoneElse(): boolean {
+    if (this.options.room || this.byHand || this.speaking.partner) return false;
+    if (this.lately.length < STRANGERS.after || this.spokenUp.length < 2) return false;
+    const own = this.spokenUp.toSorted((a, b) => a - b)[this.spokenUp.length >> 1]!;
+    if (Math.max(...this.lately) > own * STRANGERS.quieter) return false;
+    this.strangers++;
+    const at = this.learnerTurn();
+    if (at === null) this.spoiled = true;
+    else if (!this.clean.has(at)) this.clean.set(at, this.log[at]!.text);
+    return this.strangers >= STRANGERS.words;
+  }
+
+  /** The next call filters what others say. This one can't any more. */
+  private callAgain() {
+    this.stopListening();
+    for (const [at, text] of this.clean) this.write(at, { text: text || NOT_UNDERSTOOD });
+    this.drop("noise");
+  }
+
   private learnerWasHeard(text: string, final: boolean) {
+    if (text !== this.unsure && this.someoneElse()) return this.callAgain();
     const nothingSince = Math.max(this.learnerSince, this.stretch.from) < this.recoveredAt;
     if (nothingSince && Date.now() - this.recoveredAt < LATE_WORDS) return;
     // The line was slower than the browser's own ears: these words are written down already
@@ -434,8 +496,11 @@ export class LiveCall implements Talking {
         seconds: this.early || null,
         thinking: this.partnerUntil && waited >= 0 && waited < LONGEST_THOUGHT ? waited : null,
       };
-      if (at === null) this.add("learner", text, times);
-      else this.write(at, { text, ...(this.log[at]!.seconds === null && times) });
+      if (at === null) {
+        const position = this.add("learner", text, times);
+        if (this.spoiled) this.clean.set(position, "");
+        this.spoiled = false;
+      } else this.write(at, { text, ...(this.log[at]!.seconds === null && times) });
       this.unclaimed = null;
     } else {
       said = joinSpeech(before, text, overPause);
@@ -544,6 +609,7 @@ export class LiveCall implements Talking {
    * sentence: its words stop halfway, or none come at all.
    */
   hears(level: number) {
+    this.listenAround(level);
     if (!this.state.muted && !this.speaking.partner) this.follow(level);
     this.quiet = level > this.speech ? 0 : this.quiet + 1;
     // Knocks and coughs far apart don't add up to a sentence
@@ -933,8 +999,9 @@ export class LiveCall implements Talking {
     this.line = null;
   }
 
-  private drop() {
+  private drop(why: Dropped = "line") {
     if (this.closed || this.dropped || this.state.phase === "over") return;
+    this.why = why;
     this.dropped = true;
     this.lastWords();
     this.hangUp();
@@ -947,6 +1014,13 @@ export class LiveCall implements Talking {
     return this.state.muted && !this.byHand ? "text" : this.state.input;
   }
 
+  /** What was said, where the server has it. The screen counts without the gaps. */
+  get transcript(): Turn[] {
+    return this.log
+      .filter((turn) => turn.text)
+      .map(({ position, role, text }) => ({ position, role, text }));
+  }
+
   /** The next reply needs the whole transcript, even after a long outage. */
   private async handOver() {
     try {
@@ -957,7 +1031,9 @@ export class LiveCall implements Talking {
       this.after("save", 5, () => void this.handOver());
       return;
     }
-    if (!this.closed && this.state.phase !== "over") this.options.dropped(this.fallbackInput);
+    if (!this.closed && this.state.phase !== "over") {
+      this.options.dropped(this.fallbackInput, this.why);
+    }
   }
 
   end() {

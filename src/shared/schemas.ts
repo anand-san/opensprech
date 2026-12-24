@@ -95,6 +95,9 @@ export const goLiveSchema = z.object({
 });
 export type GoLiveInput = z.input<typeof goLiveSchema>;
 
+/** What stands in the transcript for an answer that nobody could make out. */
+export const NOT_UNDERSTOOD = "…";
+
 /** What was said on a live call, as the browser heard it. Sending a turn again corrects it. */
 export const liveTurnsSchema = z.object({
   turns: z

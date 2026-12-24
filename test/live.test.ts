@@ -248,6 +248,30 @@ describe("the budget for live calls", () => {
     );
   });
 
+  it("asks for the answer again that nobody could make out", async () => {
+    const start = vi.spyOn(fakeVapi, "start");
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const prompt = async () => {
+      await api(`/api/talks/${talk.id}/live`, post({ noisy: true }, headers));
+      return JSON.stringify(start.mock.lastCall![0].model);
+    };
+    const save = async (text: string) =>
+      api(`/api/talks/${talk.id}/turns`, {
+        ...post({}, headers),
+        method: "PUT",
+        body: JSON.stringify({
+          turns: [{ position: 0, role: "learner", text, seconds: null, thinking: null }],
+        }),
+      });
+    expect(await prompt()).not.toContain("unterbrochen");
+    await save("Ich brauche einen Termin.");
+    expect(await prompt()).toContain("unterbrochen");
+    expect(await prompt()).not.toContain("im Hintergrund laut");
+    await save("…");
+    expect(await prompt()).toContain("im Hintergrund laut");
+  });
+
   it("tells Vapi apart what's personal, so it can be deleted", async () => {
     const start = vi.spyOn(fakeVapi, "start");
     const { headers } = await signedInUser();
