@@ -136,6 +136,13 @@ export class LiveCall implements Talking {
 
   private on(event: LineEvent) {
     if (this.closed || this.dropped || this.state.phase === "over") return;
+    if (
+      event.type === "plans" ||
+      event.type === "says" ||
+      (event.type === "heard" && event.role === "partner")
+    ) {
+      this.answered();
+    }
     switch (event.type) {
       case "loudness":
         this.options.onLoudness?.(event.level);
@@ -171,7 +178,9 @@ export class LiveCall implements Talking {
     if (on) {
       // They answer what they understood, also when nobody confirmed it
       if (this.unsure && !this.speaking.learner) this.learnerWasHeard(this.unsure, true);
-      this.cancel("silence", "answer", "goodbye", "unheard");
+      this.answered();
+      this.early = 0;
+      this.cancel("silence", "answer", "goodbye");
       this.partnerSince = Date.now();
       this.answer = null;
       this.set({
@@ -239,13 +248,18 @@ export class LiveCall implements Talking {
   }
 
   private learnerSpeaks(on: boolean) {
+    if (this.state.input === "text" || (!on && !this.speaking.learner)) return;
     this.speaking.learner = on;
     if (on) {
       this.cancel("answer", "goodbye");
+      this.replyComing = false;
       this.learnerSince = Date.now();
       if (!this.speaking.partner) this.set({ phase: "hearing", notice: null });
+      // The line sometimes reports a start but never a stop.
+      this.waitForWords(this.loud >= A_SECOND ? LOST_AFTER : ANSWER_WITHIN);
       return;
     }
+    if (this.loud < A_SECOND && !this.unsure) this.cancel("unheard");
     const at = this.learnerTurn();
     const spoken = (Date.now() - this.learnerSince) / 1000;
     if (at === null) this.early += spoken;
@@ -259,6 +273,8 @@ export class LiveCall implements Talking {
     const at = this.learnerTurn();
     const before = at === null ? "" : this.log[at]!.text;
     if (!final) {
+      if (this.state.input === "text") return;
+      this.waitForWords(LOST_AFTER);
       this.unsure = text;
       this.set({ saying: joinSpeech(before, text) });
       return;
@@ -300,15 +316,16 @@ export class LiveCall implements Talking {
 
   private yourTurn() {
     this.cancel("answer");
+    this.replyComing = false;
     this.set({ phase: "listening", ...(this.byHand && { muted: true }) });
     if (this.byHand) this.line?.mute(true);
   }
 
   private theirTurn() {
-    this.set({ phase: "thinking" });
+    if (this.state.phase !== "thinking") this.set({ phase: "thinking" });
     // No answer to a cough. But a sentence that never became words was meant to be one
     this.after("answer", ANSWER_WITHIN, () => {
-      if (this.early >= 1) this.notHeard();
+      if (this.early >= 1 && !this.replyComing) this.notHeard();
       else this.yourTurn();
     });
   }
@@ -320,19 +337,43 @@ export class LiveCall implements Talking {
   hears(level: number) {
     this.quiet = level > SPEECH ? 0 : this.quiet + 1;
     // Knocks and coughs far apart don't add up to a sentence
-    if (this.state.muted || this.speaking.partner || this.quiet > 2 * A_SECOND) this.loud = 0;
-    else if (level > SPEECH && ++this.loud >= A_SECOND) {
-      this.after("unheard", LOST_AFTER, () => this.notHeard());
+    if (
+      this.state.muted ||
+      this.speaking.partner ||
+      (this.quiet > 2 * A_SECOND && this.loud < A_SECOND)
+    ) {
+      this.loud = 0;
+    } else if (level > SPEECH && (++this.loud >= A_SECOND || this.early >= 1 || this.unsure)) {
+      this.waitForWords(LOST_AFTER);
     }
   }
   private loud = 0;
   private quiet = 0;
   /** They've asked "Wie bitte?" and understood nothing since. */
   private asked = false;
+  private replyComing = false;
+
+  private answered() {
+    this.replyComing = true;
+    this.cancel("unheard");
+    this.loud = 0;
+  }
+
+  private waitForWords(seconds: number) {
+    if (this.replyComing || this.speaking.partner) return;
+    if (this.state.phase === "thinking") this.theirTurn();
+    this.after("unheard", seconds, () => this.notHeard());
+  }
 
   private notHeard() {
     const { phase } = this.state;
-    if (phase === "over" || this.speaking.partner || (this.byHand && phase === "hearing")) return;
+    if (
+      phase === "over" ||
+      this.state.input === "text" ||
+      this.speaking.partner ||
+      (this.byHand && phase === "hearing")
+    )
+      return;
     // Half a sentence isn't what they said
     this.unsure = "";
     this.early = 0;
@@ -438,6 +479,7 @@ export class LiveCall implements Talking {
 
   async say(text: string): Promise<void> {
     if (this.state.phase === "over") return;
+    this.stopListening();
     this.cancel("goodbye");
     this.add("learner", text);
     this.line?.tell(text, "learner", true);
@@ -446,8 +488,22 @@ export class LiveCall implements Talking {
 
   async setInput(input: "voice" | "text"): Promise<void> {
     if (input === this.state.input) return;
+    if (input === "text") {
+      this.stopListening();
+      if (this.state.phase === "hearing" || this.state.phase === "thinking") this.yourTurn();
+    }
     this.set({ input });
     this.mute(input === "text" || this.byHand);
+  }
+
+  private stopListening() {
+    this.cancel("unheard", "answer");
+    this.early = 0;
+    this.loud = 0;
+    this.unsure = "";
+    this.speaking.learner = false;
+    this.asked = false;
+    this.set({ saying: "" });
   }
 
   async repeat(): Promise<void> {

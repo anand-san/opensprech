@@ -165,25 +165,35 @@ const NOW_THE_SNAG =
 const TO_THE_POINT =
   "Ihr redet schon eine Weile. Dreh dich nicht im Kreis: Bring die Sache mit dieser Antwort zu einem Ergebnis, wenn nötig mit einer Lösung, die du selbst vorschlägst. Ist die Hauptsache geklärt, frag nichts mehr und verabschiede dich mit dieser Antwort, so wie oben unter „Gesprächsende“.";
 const INTRODUCES =
-  /\b(hier (ist|spricht)|ich bin|ich hei(ß|ss)e|mein name ist)\s+(\p{Lu}[\p{L}-]+)/u;
+  /\b([Hh]ier (ist|spricht)|[Ii]ch (bin|hei(ß|ss)e)|[Mm]ein [Nn]ame ist)\s+(\p{Lu}[\p{L}-]+)/u;
+const QUESTION_WORD =
+  /(?<!\p{L})((seit|bis|ab) wann|(mit|für|von|bei|an|zu|über) (wem|wen|was)|wie (lange|oft|viel|viele|weit|spät)|wo(hin|her|mit|für|von|zu|ran|rüber)?|wer|wen|wem|wessen|was|wann|wie|warum|wieso|weshalb|welche[rsnm]?)\b/u;
 /** Words that many different questions share. */
 const COMMON =
   /^(sind|haben|habe|hast|habt|noch|schon|denn|etwas|dann|eigentlich|bitte|nicht|können|könnten|kannst|möchten|möchtest|wollen|willst|ihnen|ihre?n?|deine?n?|jetzt|werden|wirst|welche[rsnm]?|aber|also|genau|gerade|diese[rsnm]?|einen?|einer|dass|oder|wann)$/;
 
 /** Whether two answers end in what's the same question, more or less. */
 export function sameQuestion(one: string, other: string): boolean {
-  const [a, b] = [one, other].map((text) => {
+  const parts = (text: string) => {
     const question =
       text
         .match(/[^.!?]*\?/g)
         ?.at(-1)
         ?.toLowerCase() ?? "";
-    const words = question.match(/\p{L}{4,}/gu)?.filter((word) => !COMMON.test(word)) ?? [];
+    const word = question.match(QUESTION_WORD)?.[0] ?? "";
+    const words =
+      question
+        .replace(word, "")
+        .match(/\p{L}{4,}/gu)
+        ?.filter((w) => !COMMON.test(w)) ?? [];
     // "Termin" and "Termine", "eingezogen" and "Einzug" not quite
-    return new Set(words.map((word) => word.slice(0, 5)));
-  }) as [Set<string>, Set<string>];
-  const shared = [...a].filter((word) => b.has(word)).length;
-  return shared > 0 && shared / Math.min(a.size, b.size) >= 0.6;
+    return { word, topics: new Set(words.map((w) => w.slice(0, 5))) };
+  };
+  const a = parts(one);
+  const b = parts(other);
+  if (a.word !== b.word) return false;
+  const shared = [...a.topics].filter((word) => b.topics.has(word)).length;
+  return shared > 0 && shared / Math.min(a.topics.size, b.topics.size) >= 0.6;
 }
 
 /** Rules a small model forgets as a conversation gets longer, said again at the moment they matter. */
@@ -195,23 +205,47 @@ export function reminder(
   const asked = turns.filter((turn) => turn.role === "partner").slice(-4);
   const newest = asked.pop();
   const last = turns.at(-1);
-  const answers = turns.filter((turn) => turn.role === "partner").length;
+  const answers = turns.filter(
+    (turn, i) => turn.role === "learner" && turns[i - 1]?.role === "partner",
+  ).length;
   const notes = [
-    strangers && answers > 0 && answers <= 2 && FIRST_HEARD,
+    strangers && last?.role === "learner" && answers > 0 && answers <= 2 && FIRST_HEARD,
     scene && answers === 3 && NOW_THE_SNAG,
     scene && answers >= 8 && TO_THE_POINT,
-    newest && asked.some((turn) => sameQuestion(turn.text, newest.text)) && ASKED_TWICE,
+    newest &&
+      asked.some((turn) => sameQuestion(turn.text, newest.text)) &&
+      (scene
+        ? ASKED_TWICE
+        : "Diese Frage hast du schon zweimal gestellt. Geh zum nächsten Stichpunkt."),
     last?.role === "learner" && INTRODUCES.test(last.text) && NO_TITLE,
   ].filter(Boolean);
   return notes.length ? `(${notes.join(" ")})` : null;
 }
 
+const WAIT =
+  /^(bitte[ ,]+)?((nur )?(einen )?(kleinen )?(moment|augenblick)|halt|stopp|warte(t|n sie)?|bleib(t|en sie)?( bitte)?( noch| kurz| hier| da| dran| am (apparat|telefon)| in der leitung|(?=[.!…]*$))|geh(en sie)? (bitte )?(noch )?nicht)\b/i;
+
 /** The answer to a goodbye: nothing that holds them back, and a goodbye at the end. */
 export function farewell(text: string, scene: Pick<Scene, "register" | "mode">): string {
   const kept = (spokenOnly(text).match(/[^.!?…]+[.!?…]*/g) ?? [])
-    .filter((sentence) => !/\?|^\s*(einen )?(moment|augenblick|halt|stopp)\b/i.test(sentence))
-    .join("")
-    .trim();
+    .map((sentence) => {
+      let answer = sentence
+        .trim()
+        .replace(
+          /,\s*(okay|ok|ja|oder|ne|richtig|in ordnung|einverstanden|passt das[^?]*|alles klar)\?+$/i,
+          ".",
+        );
+      if (answer.includes("?")) return "";
+      if (WAIT.test(answer)) {
+        const rest = answer.split(/[,–—:]\s+(.+)/)[1];
+        if (!rest || /^(bitte|kurz|(ihre?|deine?) \p{L}+)[.!…]*$/iu.test(rest) || WAIT.test(rest))
+          return "";
+        answer = rest[0]!.toUpperCase() + rest.slice(1);
+      }
+      return answer;
+    })
+    .filter(Boolean)
+    .join(" ");
   if (saysGoodbye(kept)) return kept;
   const bye =
     scene.register === "du"

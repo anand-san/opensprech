@@ -129,7 +129,10 @@ describe("which model answers", () => {
   };
   const answer = (content: string) => ({ choices: [{ message: { content } }] });
   /** Stands in for the gateway and Workers AI, and notes who was asked. */
-  function models(provider: () => Response, backup: unknown = answer('{"word":"backup"}')) {
+  function models(
+    provider: (signal: AbortSignal) => Response | Promise<Response>,
+    backup: unknown = answer('{"word":"backup"}'),
+  ) {
     const asked: string[] = [];
     const bodies: Record<string, unknown>[] = [];
     Object.assign(env, {
@@ -139,7 +142,7 @@ describe("which model answers", () => {
         fetch: (_url: string, init: RequestInit) => {
           asked.push("provider");
           bodies.push(JSON.parse(init.body as string) as Record<string, unknown>);
-          return Promise.resolve(provider());
+          return Promise.resolve(provider(init.signal!));
         },
         run: () => {
           asked.push("backup");
@@ -154,6 +157,7 @@ describe("which model answers", () => {
     call.userId = (await signedInUser()).user.id;
   });
   afterEach(() => {
+    vi.useRealTimers();
     Object.assign(env, { AI: before.ai, AI_MODE: before.mode, AI_MODEL: before.model });
   });
   const word = z.object({ word: z.string() });
@@ -174,6 +178,51 @@ describe("which model answers", () => {
       { type: "adaptive" },
     ]);
     expect(bodies[0]?.model).toBe("some-model");
+  });
+
+  it.each(["broken", '{"word":42}'])("waits for the other answer after %s", async (bad) => {
+    vi.useFakeTimers();
+    const first = Promise.withResolvers<Response>();
+    const second = Promise.withResolvers<Response>();
+    const started = Promise.withResolvers<void>();
+    const { asked } = models(() => {
+      if (asked.length === 1) {
+        started.resolve();
+        return first.promise;
+      }
+      first.resolve(Response.json(answer(bad)));
+      return second.promise;
+    });
+    const result = structured({ ...call, schema: word, careful: true });
+    await started.promise;
+    await vi.advanceTimersByTimeAsync(12_000);
+    second.resolve(Response.json(answer('{"word":"valid"}')));
+    expect(await result).toEqual({ word: "valid" });
+    expect(asked).toEqual(["provider", "provider"]);
+  });
+
+  it("cancels the slower request and counts both", async () => {
+    vi.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const started = Promise.withResolvers<void>();
+    models((signal) => {
+      signals.push(signal);
+      if (signals.length === 2) return Response.json(answer('{"word":"quick"}'));
+      started.resolve();
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason));
+      });
+    });
+    const result = structured({ ...call, schema: word, careful: true });
+    await started.promise;
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(await result).toEqual({ word: "quick" });
+    expect(signals.map((s) => s.aborted)).toEqual([true, false]);
+    expect(
+      await env.DB.prepare("SELECT count FROM usage WHERE user_id = ? AND kind = 'call'")
+        .bind(call.userId)
+        .first("count"),
+    ).toBe(2);
   });
 
   it("falls back to the backup when the provider is down", async () => {
