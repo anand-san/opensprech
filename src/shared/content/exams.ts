@@ -1,6 +1,6 @@
 /**
  * Practice for the speaking and writing parts of the common German exams. The
- * tasks are our own, in the format of each exam; Moin has nothing to do with
+ * tasks are our own, in the format of each exam; OpenSprech has nothing to do with
  * the Goethe-Institut, telc, BAMF or the DTZ.
  *
  * Scores: each criterion gets a band from A to E, turned into points here in

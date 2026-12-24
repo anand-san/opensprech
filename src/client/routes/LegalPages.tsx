@@ -48,8 +48,8 @@ export function ImprintPage() {
       </Part>
       <Part title="Independence">
         <Text>
-          Moin is an independent product. Goethe-Zertifikat and telc are names of their owners, used
-          here only to say which exam a task prepares for. All tasks are our own.
+          OpenSprech is an independent product. Goethe-Zertifikat and telc are names of their
+          owners, used here only to say which exam a task prepares for. All tasks are our own.
         </Text>
       </Part>
     </Page>
@@ -70,7 +70,7 @@ export function PrivacyPage() {
           <Operator />
         </Part>
       )}
-      <Part title="What Moin stores">
+      <Part title="What OpenSprech stores">
         <ul className="flex list-disc flex-col gap-2 pl-5 text-body">
           <li>Your email address, and your name if you sign in with Google.</li>
           <li>We keep your IP address and browser with your sign-in session.</li>
@@ -111,8 +111,8 @@ export function PrivacyPage() {
       </Part>
       <Part title="Guests">
         <Text>
-          If you try Moin without an account, a guest account keeps your conversation. It moves into
-          your account when you create one. If you don't, it's deleted after 30 days.
+          If you try OpenSprech without an account, a guest account keeps your conversation. It
+          moves into your account when you create one. If you don't, it's deleted after 30 days.
         </Text>
       </Part>
       <Part title="Your rights">

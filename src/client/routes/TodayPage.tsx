@@ -58,7 +58,7 @@ export function TodayPage() {
             {germanDay(today.day)}
           </Text>
           <Text variant="title-1">
-            Moin{today.name && !today.guest ? `, ${today.name.split(" ")[0]}` : ""}.
+            Hallo{today.name && !today.guest ? `, ${today.name.split(" ")[0]}` : ""}.
           </Text>
         </div>
         {/* Before that it's a row of empty boxes */}

@@ -298,6 +298,6 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         "SELECT talk_id, helped, text, created_at FROM feedback WHERE user_id = ?",
       ),
     };
-    c.header("Content-Disposition", 'attachment; filename="moin-export.json"');
+    c.header("Content-Disposition", 'attachment; filename="opensprech-export.json"');
     return c.json(data);
   });

@@ -1,5 +1,5 @@
 /**
- * What differs between two copies of Moin: names, IDs and the models it uses.
+ * What differs between two copies of OpenSprech: names, IDs and the models it uses.
  * They're in deployment.json, which git ignores, or in the environment variable
  * DEPLOYMENT as JSON, for builds elsewhere. What's missing there comes from
  * deployment.example.json. None of it is secret; secrets are in .dev.vars and

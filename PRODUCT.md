@@ -1,8 +1,8 @@
-# What Moin is
+# What OpenSprech is
 
 Most people learning German in Germany can read the sentence but can't say it when it counts. The clerk asks something, the head goes empty, the other person switches to English. Courses teach the language. Nothing trains that moment.
 
-Moin does. You talk to somebody, out loud, in a situation that doesn't go to plan. Then you see what to fix. Then it makes sure you don't make the mistake again.
+OpenSprech does. You talk to somebody, out loud, in a situation that doesn't go to plan. Then you see what to fix. Then it makes sure you don't make the mistake again.
 
 ## The loop
 

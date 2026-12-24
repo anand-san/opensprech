@@ -1,6 +1,6 @@
-# Helping with Moin
+# Helping with OpenSprech
 
-**You speak German?** The most useful thing you can report is a bad correction: something Moin called wrong that is right, or a mistake it missed. Use the "German mistake" form. No code needed.
+**You speak German?** The most useful thing you can report is a bad correction: something OpenSprech called wrong that is right, or a mistake it missed. Use the "German mistake" form. No code needed.
 
 **You're learning German?** Tell us about a conversation in Germany that went wrong because nobody had prepared you for it. The best scenes come from those.
 

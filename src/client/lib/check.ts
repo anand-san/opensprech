@@ -2,7 +2,7 @@
 import type { Level } from "@/shared/api.ts";
 import type { CheckResult } from "@/shared/content/level-check.ts";
 
-const KEY = "moin.check";
+const KEY = "opensprech.check";
 
 export function saveCheck(result: CheckResult) {
   try {

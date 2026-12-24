@@ -7,7 +7,7 @@
  * new user gets a Polar customer, and checkout, the customer portal and
  * webhooks are served under /api/auth/polar/*.
  *
- * People can try Moin as a guest (the anonymous plugin). When a guest signs
+ * People can try OpenSprech as a guest (the anonymous plugin). When a guest signs
  * in, what they did moves to their account (guests.ts).
  *
  * Changing plugins or options can change the schema: run

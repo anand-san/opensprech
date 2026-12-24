@@ -59,7 +59,7 @@ export function SettingsPage() {
         <List>
           <ListItem
             title="Write to us"
-            description="What's wrong, what's missing, what helped. It goes straight to whoever builds Moin."
+            description="What's wrong, what's missing, what helped. It goes straight to whoever builds OpenSprech."
             trailing={<WriteToUs />}
           />
         </List>
@@ -261,7 +261,7 @@ function Voices() {
                 tone="neutral"
                 disabled={!voices?.length}
                 onClick={() =>
-                  void sayGerman("Moin! Schön, dass du da bist. Worüber reden wir heute?", rate)
+                  void sayGerman("Hallo! Schön, dass du da bist. Worüber reden wir heute?", rate)
                 }
               >
                 <Volume2 />
@@ -308,7 +308,7 @@ function betterVoices(): string {
     return "Your Mac has far better voices, free. System Settings, Accessibility, Spoken Content, System Voice, Manage Voices, German: download one marked Premium or Enhanced, then reload this page.";
   }
   if (/Windows/.test(agent)) {
-    return "Microsoft Edge comes with natural German voices. Open Moin there, or add a German voice under Windows Settings, Time and Language, Speech.";
+    return "Microsoft Edge comes with natural German voices. Open OpenSprech there, or add a German voice under Windows Settings, Time and Language, Speech.";
   }
   if (/Android/.test(agent)) {
     return "Better voices are free: Settings, search for Text to speech, Google engine, Install voice data, German.";
@@ -323,7 +323,7 @@ function Data() {
     onSuccess: (data) =>
       saveFile(
         new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-        `moin-${today()}.json`,
+        `opensprech-${today()}.json`,
       ),
     onError: (error) => toast.error(messageOf(error)),
   });

@@ -30,7 +30,7 @@ async function enter(level = checkedLevel()) {
       error.status,
       error.status === 429 ? "guest_limit" : "guest_failed",
       error.status === 429
-        ? "Many people are trying Moin without an account today. Sign in for free and start right away."
+        ? "Many people are trying OpenSprech without an account today. Sign in for free and start right away."
         : "That didn't start. Try again.",
     );
   }

@@ -158,10 +158,10 @@ export async function downloadPoster(
   pen.font = "500 44px 'Jost Variable'";
   pen.fillText(line, margin, canvas.height - margin - 14);
   pen.textAlign = "right";
-  pen.fillText("Moin", canvas.width - margin, canvas.height - margin - 14);
+  pen.fillText("OpenSprech", canvas.width - margin, canvas.height - margin - 14);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (blob) save(blob, `moin-${title.toLowerCase().replace(/\s+/g, "-")}.png`);
+  if (blob) save(blob, `opensprech-${title.toLowerCase().replace(/\s+/g, "-")}.png`);
 }
 
 export function save(blob: Blob, name: string) {

@@ -76,7 +76,7 @@ export async function recording(request: Request) {
     tag(36) !== "data" ||
     view.getUint32(40, true) !== bytes
   )
-    throw new HttpError(400, "invalid_audio", "Use Moin's microphone to record your answer.");
+    throw new HttpError(400, "invalid_audio", "Use OpenSprech's microphone to record your answer.");
   return wav;
 }
 

@@ -5,7 +5,7 @@ import * as entrypoint from "./src/worker/index.ts" with { type: "cf-worker" };
 /** Read at build time, in Node. This file is type-checked with the Worker, which has no `process`. */
 declare const process: { env: Record<string, string | undefined> };
 
-// Everything that differs between two copies of Moin, from deployment.json
+// Everything that differs between two copies of OpenSprech, from deployment.json
 const {
   APP_NAME,
   DOMAIN,

@@ -1,4 +1,4 @@
-/** Reads word lists people already have: a table copied from anywhere, a CSV, an Anki export, Moin's old JSON. */
+/** Reads word lists people already have: a table copied from anywhere, a CSV, an Anki export, the first version's JSON. */
 export interface ImportedCard {
   front: string;
   back: string;

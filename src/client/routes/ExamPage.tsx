@@ -93,8 +93,8 @@ export function ExamPage() {
       <Outcome key={exam.id} exam={exam} data={data} today={today} />
       <Attempts exam={exam} data={data} />
       <Text variant="caption" className="max-w-prose">
-        {exam.about} Moin's tasks are our own, in the format of the exam. Moin has no connection to
-        the Goethe-Institut, telc, BAMF or the DTZ. All scores are estimates.
+        {exam.about} OpenSprech's tasks are our own, in the format of the exam. OpenSprech has no
+        connection to the Goethe-Institut, telc, BAMF or the DTZ. All scores are estimates.
       </Text>
     </>
   );

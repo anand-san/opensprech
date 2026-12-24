@@ -1,8 +1,8 @@
-# Moin
+# OpenSprech
 
 **Say it wrong here. Get it right out there.**
 
-Moin is for people who live in Germany, or are about to, and know more German than they dare to speak. You call the landlord, the doctor or the Bürgeramt, out loud, and something goes wrong, as it does. Afterwards you see what to fix, and you keep practising it until it's fixed.
+OpenSprech is for people who live in Germany, or are about to, and know more German than they dare to speak. You call the landlord, the doctor or the Bürgeramt, out loud, and something goes wrong, as it does. Afterwards you see what to fix, and you keep practising it until it's fixed.
 
 ![A live call about a cold heating: what the property manager says is on the screen, and what you said above it](docs/images/call.png)
 
@@ -47,6 +47,6 @@ One Cloudflare Worker serves a React app and a Hono API, with D1 as the database
 
 ## Licence
 
-[AGPL-3.0](LICENSE). You can use, change and host Moin. If you offer a changed version to others, share its source too. Please give your version a name of its own.
+[AGPL-3.0](LICENSE). You can use, change and host OpenSprech. If you offer a changed version to others, share its source too. Please give your version a name of its own.
 
-Moin isn't connected to the Goethe-Institut, telc or BAMF. All exam tasks are our own.
+OpenSprech isn't connected to the Goethe-Institut, telc or BAMF. All exam tasks are our own.

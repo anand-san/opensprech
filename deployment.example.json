@@ -1,6 +1,6 @@
 {
-  "APP_NAME": "moin",
-  "DOMAIN": "moin.example.com",
+  "APP_NAME": "opensprech",
+  "DOMAIN": "opensprech.example.com",
   "PRODUCTION_DOMAINS": [],
   "ACCOUNT_ID": "",
   "RATE_LIMIT_NAMESPACE": "1001",

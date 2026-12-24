@@ -1,9 +1,9 @@
 {
-  "name": "moin",
+  "name": "opensprech",
   "private": true,
   "description": "Practise the German conversations you'll really have, and fix what goes wrong.",
   "license": "AGPL-3.0-only",
-  "repository": "github:anand-san/moin",
+  "repository": "github:anand-san/opensprech",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-vars.mjs && cf dev",

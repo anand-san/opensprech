@@ -220,7 +220,7 @@ export async function useAllowance(
         "guest_limit",
         used
           ? `You've used your guest ${GUEST_TEXT[kind]}. Sign in for free to keep going.`
-          : "Many people are trying Moin without an account today. Sign in for free and start right away.",
+          : "Many people are trying OpenSprech without an account today. Sign in for free and start right away.",
       );
     }
     throw new HttpError(

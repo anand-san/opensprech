@@ -115,7 +115,7 @@ export function DidItHelp({ talk }: { talk: Talk }) {
           onSent={() => setState("done")}
         />
       )}
-      {state === "done" && <Text role="status">Thank you. That makes Moin better.</Text>}
+      {state === "done" && <Text role="status">Thank you. That makes OpenSprech better.</Text>}
     </Card>
   );
 }
@@ -139,7 +139,7 @@ export function WriteToUs() {
       <DialogContent aria-describedby={undefined}>
         <DialogTitle>Write to us</DialogTitle>
         {sent ? (
-          <Text role="status">Thank you. That makes Moin better.</Text>
+          <Text role="status">Thank you. That makes OpenSprech better.</Text>
         ) : (
           <Message
             id="feedback"

@@ -45,7 +45,7 @@ describe("bringing your own words", () => {
     expect(readCards('[null, {"de": "der Weg"}, 3]')).toEqual([card("der Weg")]);
   });
 
-  it("reads the words of the first Moin", () => {
+  it("reads the words of the first version", () => {
     expect(
       readCards(
         JSON.stringify({

@@ -1,5 +1,5 @@
 name: German mistake
-description: Moin corrected something that was right, missed a mistake, or says something no German would say
+description: OpenSprech corrected something that was right, missed a mistake, or says something no German would say
 labels: [german]
 body:
   - type: textarea
@@ -10,9 +10,9 @@ body:
     validations:
       required: true
   - type: textarea
-    id: moin
+    id: app
     attributes:
-      label: What Moin made of it
+      label: What OpenSprech made of it
     validations:
       required: true
   - type: textarea

@@ -219,7 +219,9 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           </Button>
         ) : session && !guest.isGuest && profile?.onboarded ? (
           <Button size="lg" loading={save.isPending} onClick={() => save.mutate()}>
-            {profile.level === result.level ? "Back to Moin" : `Set my level to ${result.level}`}
+            {profile.level === result.level
+              ? "Back to OpenSprech"
+              : `Set my level to ${result.level}`}
           </Button>
         ) : session && !guest.isGuest ? (
           <Button size="lg" asChild>

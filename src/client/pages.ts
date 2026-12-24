@@ -43,7 +43,7 @@ export const PAGES = {
   imprint: async () => (await import("./routes/LegalPages.tsx")).ImprintPage,
 };
 
-const RELOADED = "moin:reloaded";
+const RELOADED = "opensprech:reloaded";
 
 /**
  * Loads a page somebody is on their way to. After a release the old files are

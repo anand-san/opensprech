@@ -1,12 +1,12 @@
 /** What the product is called and how people reach you. Shown in the UI and emails. */
 export const APP = {
-  name: "Moin",
+  name: "OpenSprech",
   tagline: "Practise the German conversations you'll really have, and fix what goes wrong.",
   supportEmail: "",
 } as const;
 
 /** The licence (AGPL) asks for this link: whoever uses the app can get its source. Change it in your copy. */
-export const SOURCE_CODE = "https://github.com/anand-san/moin";
+export const SOURCE_CODE = "https://github.com/anand-san/opensprech";
 
 /**
  * Who runs this, for the imprint and the privacy page. German law wants a real

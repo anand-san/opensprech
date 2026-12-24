@@ -47,7 +47,7 @@ export interface Vapi {
 }
 
 /** What characters are called at Vapi. Everything with this name is deleted after its call. */
-export const ONE_CALL = "Moin, for one call";
+export const ONE_CALL = "OpenSprech, for one call";
 
 const API = "https://api.vapi.ai";
 

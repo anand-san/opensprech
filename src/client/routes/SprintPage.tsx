@@ -20,7 +20,7 @@ import { right as ding, wrong as buzz } from "../voice/sounds.ts";
 import { RequireLearner } from "./AppLayout.tsx";
 
 const SECONDS = 60;
-const BEST = "moin.sprint";
+const BEST = "opensprech.sprint";
 const best = () => Number(localStorage.getItem(BEST) ?? 0);
 
 export function SprintPage() {

@@ -105,7 +105,7 @@ test("public pages", async ({ page }) => {
           error: {
             code: "guest_limit",
             message:
-              "Many people are trying Moin without an account today. Sign in for free and start right away.",
+              "Many people are trying OpenSprech without an account today. Sign in for free and start right away.",
           },
         },
       }),
@@ -171,7 +171,7 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await page.getByLabel("What was off?").fill("The second correction was too strict.");
   await screenshot(page, "review-feedback");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("Thank you. That makes Moin better.")).toBeVisible();
+  await expect(page.getByText("Thank you. That makes OpenSprech better.")).toBeVisible();
 
   await page.getByRole("link", { name: "Keep my progress" }).first().click();
   await expect(page.getByRole("heading", { name: "Keep what you've done" })).toBeVisible();
@@ -579,7 +579,7 @@ test("a learner's first day", async ({ page, request }) => {
   await page.getByRole("button", { name: "Write", exact: true }).click();
   await page.getByLabel("What's wrong, what's missing, what helped?").fill("More scenes at work.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("Thank you. That makes Moin better.")).toBeVisible();
+  await expect(page.getByText("Thank you. That makes OpenSprech better.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete everything" }).click();

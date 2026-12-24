@@ -299,8 +299,9 @@ function Rehearse() {
             Appointment on Thursday? Have it on Wednesday first.
           </Text>
           <Text>
-            Describe the conversation you're dreading, in any language. Moin builds it, with the
-            person you'll meet and the thing that might go wrong. Go through it until it's boring.
+            Describe the conversation you're dreading, in any language. OpenSprech builds it, with
+            the person you'll meet and the thing that might go wrong. Go through it until it's
+            boring.
           </Text>
         </div>
         <ul className="flex flex-col justify-center divide-y divide-separator border-y border-separator">
@@ -391,8 +392,8 @@ function Genders() {
           der is a circle. die is a square. das is a triangle.
         </Text>
         <Text tone="secondary">
-          Every noun in Moin wears its shape and color, on every card, in every word you look up.
-          After a while you don't remember the rule, you remember the picture. Try it.
+          Every noun in OpenSprech wears its shape and color, on every card, in every word you look
+          up. After a while you don't remember the rule, you remember the picture. Try it.
         </Text>
       </div>
       <GenderGame />
@@ -484,7 +485,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How good are the exam scores?",
-    a: "They're estimates. An AI grades your task with the exam's criteria, and you see a range, never a single number. Moin has no connection to the Goethe-Institut, telc or BAMF.",
+    a: "They're estimates. An AI grades your task with the exam's criteria, and you see a range, never a single number. OpenSprech has no connection to the Goethe-Institut, telc or BAMF.",
   },
   {
     q: "Which level do I need?",

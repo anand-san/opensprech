@@ -8,7 +8,7 @@ it("leaves and clears local drafts even when the session storage getter throws",
   const removeItem = vi.fn();
   const replace = vi.fn();
   vi.stubGlobal("window", {
-    localStorage: { "writing:1": "text", "moin.settings": "settings", removeItem },
+    localStorage: { "writing:1": "text", "opensprech.settings": "settings", removeItem },
     get sessionStorage() {
       throw new DOMException("Blocked", "SecurityError");
     },

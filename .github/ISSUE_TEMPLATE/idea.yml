@@ -1,5 +1,5 @@
 name: Idea or scene
-description: A conversation Moin should have, or something it should do
+description: A conversation OpenSprech should have, or something it should do
 labels: [idea]
 body:
   - type: textarea

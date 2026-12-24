@@ -14,7 +14,7 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = { captions: "on", turns: "auto", patience: 1.6, rate: 1, sounds: true };
-const KEY = "moin.settings";
+const KEY = "opensprech.settings";
 
 function read(): Settings {
   try {

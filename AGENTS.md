@@ -1,6 +1,6 @@
 # Working in this repo
 
-Moin helps people practise spoken German. [PRODUCT.md](PRODUCT.md) says what it is and why, [setup](docs/setup.md) how to launch and run it.
+OpenSprech helps people practise spoken German. [PRODUCT.md](PRODUCT.md) says what it is and why, [setup](docs/setup.md) how to launch and run it.
 
 ## Local development
 
@@ -16,7 +16,7 @@ Check Cloudflare login with `npx cf whoami`. Leave `CLOUDFLARE_API_TOKEN` unset.
 - Append `migrations/NNNN_name.sql`. The Worker applies migrations automatically. Keep them compatible with the previous release. After Better Auth changes, run `npm run db:auth-migration` and commit any generated SQL.
 - Read [secrets](docs/setup.md#secrets) with `secret()` from `src/worker/lib/secrets.ts`. Never commit or print credentials. Across Worker requests, cache completed values only. Sharing pending promises can break later requests.
 - Route AI through `structured()`, `streamReply()` and `transcribe()` in `src/worker/lib/ai.ts`. Set `careful` where being right matters more than being quick: the model then thinks first. Conversations and letters are private, so the gateway keeps no log of them and events never contain their text. Keep it so.
-- Use `capture` on the server and `track` in the browser. Exclude email and user content from event properties. Identify a browser only with consent and only by user ID. Never record the screen: people tell Moin private things.
+- Use `capture` on the server and `track` in the browser. Exclude email and user content from event properties. Identify a browser only with consent and only by user ID. Never record the screen: people tell OpenSprech private things.
 - Read the [san-ui rules](https://ui.sandilya.dev/llms.txt) before UI work. Import from `@/design-system`, use semantic colors, `Text` and labeled `Field` controls. Keep vendored components unchanged. Signed-in pages go in `PAGES` (`src/client/pages.ts`), which loads them separately and ahead of the first click.
 
 ## Verification
@@ -35,7 +35,7 @@ For adults who live in Germany or are about to, A1 to B2, who know more German t
 - **Prompts** live in `src/worker/lib/talk-prompt.ts` and `review.ts`. After changing one, hold a real conversation with `npm run dev`. The tests use scripted answers (`PW_TEST=1`, `ai-fake.ts`) and can't tell you whether a prompt got worse. `npm run quality` can: it counts how many planted mistakes the review finds and how much good German it wrongly corrects. `npm run verdicts` checks that "Got it done" is fair.
 - **Somebody comes back:** `src/worker/content/sequels.ts` has what happens after some scenes, with the same person, who remembers what was agreed (`src/worker/lib/sequels.ts`).
 - **A conversation counts** once the learner has said something (`emptyTalks`), so nobody pays for looking.
-- **Corrections** must quote what was said and never be invented. Exam scores are always a range and never sound like an official result. Moin has no connection to Goethe, telc or BAMF, and all tasks are our own. On cards and on the sheet, corrections are put back into whole sentences (`src/shared/german/corrected.ts`). What the learner says was misheard goes to `dismissed`.
+- **Corrections** must quote what was said and never be invented. Exam scores are always a range and never sound like an official result. OpenSprech has no connection to Goethe, telc or BAMF, and all tasks are our own. On cards and on the sheet, corrections are put back into whole sentences (`src/shared/german/corrected.ts`). What the learner says was misheard goes to `dismissed`.
 - **Drills** come from code (`src/shared/german`, `training`), not from a model: free, instant and always right. New forms need a test.
 - **Models:** `AI_MODEL` in `deployment.json` ([settings](docs/setup.md#settings)) does everything except live calls and turning speech into text. It runs on a provider key stored on the AI Gateway, so it uses that provider's credits. If it fails, a model on Workers AI takes over, within 10,000 free neurons a day. `CALLS_A_DAY` and `GUEST_BUDGET` stop one account, or all guests, from using everything up. The privacy page doesn't name AI providers.
 - **Look:** der is a blue circle, die a red square, das a yellow triangle, always shape and color together. Portraits and posters are drawn from a seed in `src/client/art`. Its colors are in `src/client/art.css`, which has to load after san-ui's theme.

@@ -1,6 +1,6 @@
 # Launch and operate
 
-How to run your own copy of Moin on Cloudflare. For trying it on your machine, the [README](../README.md#run-it) is enough.
+How to run your own copy of OpenSprech on Cloudflare. For trying it on your machine, the [README](../README.md#run-it) is enough.
 
 ## Settings
 
@@ -16,7 +16,7 @@ Copy `deployment.example.json` to `deployment.json` and fill in what you use. Gi
 | `AI_GATEWAY`           | Name of the [AI Gateway](#ai-model)                                                                    |
 | `AI_MODEL`             | The [model](#ai-model) for everything but live calls. Empty: Workers AI                                |
 | `VAPI_ORG_ID`          | Your Vapi organization for [live calls](#live-calls)                                                   |
-| `EMAIL_FROM`           | Sender of sign-in codes, such as `Moin <hello@example.com>`. See [Email](#email)                       |
+| `EMAIL_FROM`           | Sender of sign-in codes, such as `OpenSprech <hello@example.com>`. See [Email](#email)                 |
 | `POSTHOG_TOKEN`        | Public token of your [PostHog](#posthog) project                                                       |
 | `POLAR_LIVE`           | `sandbox`, or `production` to take real money. See [Payments](#payments)                               |
 | `POLAR_PRODUCTS`       | Product IDs per plan, for the sandbox and for production                                               |
@@ -82,9 +82,9 @@ Create an EU project. Set `POSTHOG_TOKEN` to its public project token. Enable **
 Use `polar auth list` and set `SANDBOX_ORG` to the sandbox organization ID. Pass its ID explicitly to every command. Create one product per paid plan: `plus` (monthly) and `year` (yearly). The token requires browser approval. Handle the token and webhook signing secret as credentials.
 
 ```bash
-polar products create --org "$SANDBOX_ORG" --name "Moin Plus" \
+polar products create --org "$SANDBOX_ORG" --name "OpenSprech Plus" \
   --recurring-interval month --prices '[{"amount_type":"fixed","price_amount":990,"price_currency":"eur","tax_behavior":"inclusive"}]'
-polar products create --org "$SANDBOX_ORG" --name "Moin Plus, yearly" \
+polar products create --org "$SANDBOX_ORG" --name "OpenSprech Plus, yearly" \
   --recurring-interval year --prices '[{"amount_type":"fixed","price_amount":6900,"price_currency":"eur","tax_behavior":"inclusive"}]'
 polar auth token --org "$SANDBOX_ORG" --scope customers:read --scope customers:write \
   --scope checkouts:write --scope customer_sessions:write

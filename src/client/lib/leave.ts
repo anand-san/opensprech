@@ -1,6 +1,6 @@
 import { resetAnalytics } from "./analytics.ts";
 
-const PARTING = "moin.parting";
+const PARTING = "opensprech.parting";
 
 /** Even reading the storage property can throw in a private window. */
 export function withStorage<T>(

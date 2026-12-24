@@ -213,7 +213,7 @@ function toHttpError(error: unknown, message: string, model: string): unknown {
       return new HttpError(
         503,
         "speech_exhausted",
-        "Moin can't listen any more today. Typing still works, so carry on that way.",
+        "OpenSprech can't listen any more today. Typing still works, so carry on that way.",
       );
     }
     return new HttpError(
