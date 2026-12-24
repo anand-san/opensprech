@@ -460,7 +460,7 @@ export const asidesFor = (scene: Scene) => ({
   slower:
     "(Dein Gegenüber hat dich nicht verstanden. Sag deinen letzten Satz noch einmal: langsamer, deutlicher und mit einfacheren Wörtern. Sonst nichts.)",
   twice:
-    "(Diese Frage hast du jetzt zweimal gestellt. Kommt wieder keine Antwort darauf, dann lass sie fallen: Reagiere auf das, was dein Gegenüber stattdessen sagt, nimm an, was am wahrscheinlichsten ist, und mach mit etwas anderem weiter. Nur wenn es dich nicht verstanden hat, bekommt es sie noch einmal, ganz einfach.)",
+    "(Das hast du jetzt zweimal gefragt. Frag nicht noch einmal danach, auch nicht mit anderen Worten: Antworte nur auf das, was dein Gegenüber als Nächstes sagt, und geh davon aus, was am wahrscheinlichsten ist. Einzige Ausnahme: Es sagt, dass es dich nicht versteht. Dann frag ganz einfach.)",
   closing:
     "(Ihr habt nur noch etwa eine halbe Minute. Bring das Gespräch mit deiner nächsten Antwort freundlich zu Ende und verabschiede dich.)",
 });
