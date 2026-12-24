@@ -95,7 +95,7 @@ export function talkPrompt(
   const vocab = usual.length ? `\n- Typische Wörter, wenn es passt: ${usual.join(", ")}` : "";
   const stock = scene.stock
     ? `
-- Das alles gibt es heute: ${scene.stock} Was hier nicht steht, gibt es nicht. Danach gefragt, sagst du jedes Mal dasselbe.`
+- Das alles gibt es heute: ${scene.stock} Was hier steht, ist da, auch wenn etwas anderes aus ist. Was hier nicht steht, gibt es nicht. Danach gefragt, sagst du jedes Mal dasselbe.`
     : "";
   const practice = words.length
     ? `
