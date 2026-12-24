@@ -190,7 +190,17 @@ test("a guest brings a letter", async ({ page }) => {
 
 test("a guest can type without a microphone and delete their data", async ({ page }) => {
   test.skip(deployed, "Uses the local scripted call.");
+  if (test.info().project.name === "phone") await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+    speechSynthesis.getVoices = () => [{ lang: "de-DE" } as SpeechSynthesisVoice];
+    AudioContext.prototype.createOscillator = () => {
+      throw new Error("Unexpected dial tone");
+    };
     navigator.mediaDevices.getUserMedia = async () => {
       throw new DOMException("Blocked", "NotAllowedError");
     };
@@ -203,18 +213,31 @@ test("a guest can type without a microphone and delete their data", async ({ pag
   ).toBeVisible();
   const box = page.getByLabel("Your answer in German");
   await expect(box).toBeEnabled();
+  await expect(page.getByRole("button", { name: "What does that mean?" })).toBeVisible();
+  const replies = page.getByRole("switch", { name: "Hear replies" });
+  await expect(replies).not.toBeChecked();
+  await replies.click();
+  await expect(replies).toBeChecked();
   // Looking around was free. This is what counts
   await page.goto("/#talk");
   await expect(page.getByRole("button", { name: /Heizung ist kalt/ })).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: /Type instead/ }).click();
+  await expect(replies).not.toBeChecked();
+  await page.getByRole("button", { name: "Hang up" }).click();
+  await expect(page.getByText(/Say a little more to get a review/)).toBeVisible();
+  await page.getByRole("button", { name: "Carry on" }).click();
   await box.fill("Guten Tag, meine Heizung ist kalt.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(onScreen(page, /natürlich nicht schön/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Finish and review" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await screenshot(page, "typing");
-  // Two sentences aren't a conversation yet
-  await page.getByRole("button", { name: "Hang up" }).click();
-  await page.getByRole("button", { name: "Carry on" }).click();
+  await page.route("**/api/talks/*/translate", (route) => route.abort(), { times: 1 });
+  await page.getByRole("button", { name: "What does that mean?" }).click();
+  await expect(page.getByText("We couldn't translate that line.")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText(/Since when has the heating been cold/)).toBeVisible();
   await page.goto("/#talk");
   const signIn = page.getByRole("link", { name: "Sign in for free" });
   await expect(signIn).toHaveAttribute("href", "/sign-in");
@@ -227,6 +250,7 @@ test("a guest can type without a microphone and delete their data", async ({ pag
   const removed = page.waitForResponse("**/api/auth/delete-anonymous-user");
   await page.getByRole("button", { name: "Delete everything" }).click();
   expect((await removed).ok()).toBe(true);
+  await expect(page).toHaveURL("/");
 });
 
 test("a guest can start in turns when live minutes run out", async ({ page }) => {
@@ -264,11 +288,44 @@ test("a live call", async ({ page }) => {
   await page.getByRole("button", { name: "Turn the microphone on" }).click();
   await expect(off).toBeVisible();
   await expect(onScreen(page, /natürlich nicht schön/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Finish and review" })).toBeVisible();
   await screenshot(page, "live-call");
   // They say goodbye, and the review is about what was said on the call
   await expect(page).toHaveURL(/\/app\/talk\//, { timeout: 40_000 });
   await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
   expect(errors).toEqual([]);
+});
+
+test("retry saves a live call before asking for the review", async ({ page }) => {
+  test.skip(deployed, "Uses the local scripted call.");
+  const saving = "**/api/talks/*/turns";
+  await page.route(saving, (route) => route.abort());
+  const reviewing = Promise.withResolvers<void>();
+  await page.route(
+    "**/api/talks/*/finish",
+    async (route) => {
+      await reviewing.promise;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+  await page.getByRole("button", { name: "Finish and review" }).click({ timeout: 20_000 });
+  await expect(page.getByText(/Some of your answers aren't saved yet/)).toBeVisible({
+    timeout: 10_000,
+  });
+  await page.unroute(saving);
+  const retry = page.getByRole("button", { name: "Try again" });
+  await retry.click();
+  await expect(page.getByText("Saved. Now we're checking your German.")).toBeVisible();
+  reviewing.resolve();
+  await expect(
+    page.getByText("Your conversation is saved. Only the review didn't work."),
+  ).toBeVisible();
+  await retry.click();
+  await expect(page).toHaveURL(/\/app\/talk\//);
 });
 
 test("leaving while it connects leaves no microphone open", async ({ page }) => {
@@ -302,7 +359,7 @@ test("leaving while it connects leaves no microphone open", async ({ page }) => 
   await expect(page).toHaveURL(/\/app\/speak$/);
   await page.waitForTimeout(2500);
   expect(calls).toEqual([]);
-  expect(await live()).toEqual([]);
+  expect(await live()).toEqual(["ended"]);
 
   // And while the call is being made
   await page.route("**/api/talks/*/live", async (route) => {
@@ -316,7 +373,7 @@ test("leaving while it connects leaves no microphone open", async ({ page }) => 
   await page.getByRole("link", { name: "Not now" }).click();
   await answered;
   await page.waitForTimeout(500);
-  expect(await live()).toEqual(["ended"]);
+  expect(await live()).toEqual(["ended", "ended"]);
   await expect(page.getByText(/device's voice instead/)).toBeHidden();
 });
 
@@ -397,6 +454,11 @@ test("a learner's first day", async ({ page, request }) => {
   await page.getByRole("link", { name: /Teil 2: Über Erfahrungen/ }).click();
   await expect(page.getByText(/^Auf dem Bild/).first()).toBeVisible();
   await screenshot(page, "dtz-pictures");
+  await page.getByRole("button", { name: "Take this task" }).first().click();
+  await page.getByRole("button", { name: "Type instead" }).click();
+  await expect(page.getByLabel("Your answer in German")).toBeEnabled();
+  await expect(page.getByRole("button", { name: /Give me an idea|Need an idea/ })).toHaveCount(0);
+  await page.goBack();
   await page.getByRole("link", { name: /DTZ/ }).click();
   await page.getByRole("link", { name: /Brief oder E-Mail/ }).click();
   await page.getByRole("button", { name: "Write this" }).first().click();

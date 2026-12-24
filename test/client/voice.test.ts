@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   Conversation,
@@ -11,6 +11,7 @@ import { takeSentences } from "@/client/voice/speaker.ts";
 import { pitchFor, quality, voiceFor } from "@/client/voice/voices.ts";
 import { downsample, toWav } from "@/client/voice/wav.ts";
 import type { Person, TurnEvent } from "@/shared/api.ts";
+import { canReview } from "@/shared/review.ts";
 
 const BLOCK = 0.032;
 /** Plays seconds of a level into the ears and says what they noticed, and when. */
@@ -197,6 +198,48 @@ const reply = (text: string, ended = false): TurnEvent[] => [
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 describe("a conversation", () => {
+  it("can be reviewed after three learner words, even across turns", () => {
+    const turns = [
+      { position: 0, role: "partner", text: "Wie geht es Ihnen?" },
+      { position: 1, role: "learner", text: "Gut, danke …" },
+    ] as const;
+    expect(canReview([])).toBe(false);
+    expect(canReview([...turns])).toBe(false);
+    expect(canReview([...turns, { position: 2, role: "learner", text: "Und?" }])).toBe(true);
+    expect(canReview([{ position: 0, role: "learner", text: "Ja,das passt." }])).toBe(true);
+  });
+
+  it("starts in writing without dialing or speaking and lets the learner turn replies on", async () => {
+    const dial = vi.fn();
+    const openMic = vi.fn();
+    const { talk, said } = stage([reply("Hallo?"), reply("Ja."), reply("Gut.")], { openMic });
+    await talk.begin("text", dial);
+    await talk.repeat();
+    expect(openMic).not.toHaveBeenCalled();
+    expect(dial).not.toHaveBeenCalled();
+    expect(talk.getState()).toMatchObject({ sound: "silent", audible: true });
+    expect(said).toEqual([]);
+    talk.setReplies(true);
+    await talk.say("Guten Tag.");
+    talk.setReplies(false);
+    await talk.say("Danke.");
+    expect(said).toEqual(["Ja."]);
+  });
+
+  it("keeps the sound setting when switching to typing during a spoken conversation", async () => {
+    const dial = vi.fn();
+    const { talk, said } = stage([reply("Hallo?"), reply("Ja.")]);
+    await talk.begin("voice", dial);
+    expect(dial).toHaveBeenCalledOnce();
+    await talk.setInput("text");
+    await talk.say("Hallo.");
+    expect(said).toEqual(["Hallo?", "Ja."]);
+    talk.setReplies(false);
+    await talk.setInput("voice");
+    await talk.setInput("text");
+    expect(talk.getState().sound).toBe("silent");
+  });
+
   it("goes back and forth and ends with a goodbye", async () => {
     const { talk, sent, said, mic, hear, start } = stage([
       reply("Guten Tag. Was kann ich für Sie tun?"),
@@ -258,6 +301,28 @@ describe("a conversation", () => {
     talk.end();
     await talk.saved();
     expect(saved).toBe(true);
+    expect(talk.getState().phase).toBe("over");
+  });
+
+  it("can retry a failed submission after hang-up without speaking", async () => {
+    let offline = true;
+    const { talk, said } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* (input) {
+        expect(input).toEqual({ kind: "text", text: "Am Montag bitte." });
+        if (offline) throw new Error("offline");
+        yield { type: "heard", text: "Am Montag bitte." };
+        yield* reply("Gut.");
+      },
+    });
+    await talk.begin("text");
+    const sending = talk.say("Am Montag bitte.");
+    talk.end();
+    await sending;
+    await expect(talk.saved()).rejects.toThrow("offline");
+    offline = false;
+    await talk.saved();
+    expect(said).toEqual([]);
     expect(talk.getState().phase).toBe("over");
   });
 
@@ -340,13 +405,16 @@ describe("a conversation", () => {
   });
 
   it("falls back to typing without a microphone, and says when the line drops", async () => {
-    const { talk } = stage([reply("Hallo?"), [{ type: "error", message: "Try again." }]], {
+    const dial = vi.fn();
+    const { talk, said } = stage([reply("Hallo?"), [{ type: "error", message: "Try again." }]], {
       openMic: async () => {
         throw new MicError("denied");
       },
     });
-    await talk.begin("voice");
-    expect(talk.getState()).toMatchObject({ input: "text", micProblem: "denied" });
+    await talk.begin("voice", dial);
+    expect(talk.getState()).toMatchObject({ input: "text", micProblem: "denied", sound: "silent" });
+    expect(dial).not.toHaveBeenCalled();
+    expect(said).toEqual([]);
     await talk.say("Guten Tag");
     expect(talk.getState()).toMatchObject({ phase: "listening", notice: "Try again." });
   });
@@ -384,12 +452,12 @@ describe("a conversation", () => {
     talk.close();
   });
 
-  it("picks up where it was after a reload", async () => {
+  it("picks up in writing without reading the last line aloud", async () => {
     const { talk, sent, said } = stage([], {
       turns: [{ position: 0, role: "partner", text: "Guten Tag." }],
     });
     await talk.begin("text");
-    expect(said).toEqual(["Guten Tag."]);
+    expect(said).toEqual([]);
     expect(sent).toEqual([]);
   });
 });

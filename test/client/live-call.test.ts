@@ -282,7 +282,7 @@ describe("a live call that goes wrong", () => {
     await broken.partner("Hallo!");
     broken.on({ type: "over", dropped: true });
     await vi.advanceTimersByTimeAsync(0);
-    expect(broken.dropped).toHaveBeenCalledTimes(1);
+    expect(broken.dropped).toHaveBeenCalledExactlyOnceWith("voice");
     expect(broken.line.up).toBe(false);
     expect(broken.call.getState().phase).not.toBe("over");
 
@@ -295,6 +295,15 @@ describe("a live call that goes wrong", () => {
     done.on({ type: "over", dropped: false });
     expect(done.dropped).not.toHaveBeenCalled();
     expect(done.call.getState().phase).toBe("over");
+  });
+
+  it.each(["muted", "typing"])("hands over in writing when %s", async (mode) => {
+    const { call, on, dropped } = await stage();
+    if (mode === "muted") call.toggleTalking();
+    else await call.setInput("text");
+    on({ type: "over", dropped: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(dropped).toHaveBeenCalledExactlyOnceWith("text");
   });
 
   it("waits for unsaved words before handing over a dropped call", async () => {

@@ -80,6 +80,7 @@ import {
 } from "@/design-system";
 import type { Pace, Talk, TalkWord, Turn } from "@/shared/api.ts";
 import { usesEntry } from "@/shared/german/used.ts";
+import { canReview } from "@/shared/review.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
 import { German } from "../art/gender.tsx";
@@ -94,6 +95,7 @@ import { SayButton } from "../components/SayButton.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
 import { api, ApiRequestError, messageOf, sendTurn } from "../lib/api.ts";
+import { withStorage } from "../lib/leave.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
@@ -194,6 +196,8 @@ function TalkStage({ talk }: { talk: Talk }) {
     };
   }, [talk, byTurns, take]);
 
+  const tone = talk.briefing.mode === "outgoing-call" && settings.get().sounds ? dial : undefined;
+
   /** As a call with a natural voice. false: not possible right now. */
   const byCall = useCallback(async (): Promise<boolean> => {
     // Connecting takes seconds. Whoever leaves meanwhile must not end up on a call
@@ -218,7 +222,13 @@ function TalkStage({ talk }: { talk: Talk }) {
       release();
       return true;
     }
+    let connecting: LiveCall | undefined;
     try {
+      if (tone) await tone();
+      if (gone()) {
+        release();
+        return true;
+      }
       const answer = await api.goLive(talk.id, {
         patience: turnsEnd === "button" ? 4 : patience + (talk.pace === "patient" ? 0.4 : 0),
         rate,
@@ -269,13 +279,18 @@ function TalkStage({ talk }: { talk: Talk }) {
         },
         onLoudness: (value) => mouth.set(value),
         turnsEnd,
-        dropped: () => {
-          track("live call dropped");
-          toast("The line dropped", { description: "Carrying on with your device's voice." });
+        dropped: (input) => {
           if (current.current !== call) return;
-          void take(byTurns(call.getState().turns)).begin("voice");
+          track("live call dropped");
+          toast(
+            input === "text"
+              ? "The call dropped, so you can type with the microphone off."
+              : "The call dropped, so replies now use your device's voice.",
+          );
+          void take(byTurns(call.getState().turns)).begin(input);
         },
       });
+      connecting = call;
       take(call);
       await call.begin();
       return true;
@@ -283,23 +298,32 @@ function TalkStage({ talk }: { talk: Talk }) {
       console.warn("No live call", error);
       release();
       // Gone meanwhile: nothing to carry on with
-      if (!current.current) return true;
+      if (
+        current.current !== (connecting ?? before) ||
+        current.current?.getState().phase === "over"
+      )
+        return true;
+      if (connecting?.fallbackInput === "text") {
+        toast("The call couldn't connect, so you can type with the microphone off.");
+        await take(byTurns(connecting.getState().turns)).begin("text");
+        return true;
+      }
       toast("No live call right now", {
         description: "You're talking with your device's voice instead.",
       });
       take(byTurns(talk.turns));
       return false;
     }
-  }, [talk, byTurns, take, mouth, level]);
+  }, [talk, byTurns, take, mouth, level, tone]);
 
   const start = useCallback(
     async (input: "voice" | "text") => {
       // A call that broke off still holds its minutes until the next one starts, so ask
       const callable = talk.live !== null && (talk.live > 0 || talk.turns.length > 0);
       if (input === "voice" && callable && (await byCall())) return;
-      await current.current?.begin(input);
+      await current.current?.begin(input, callable ? undefined : tone);
     },
-    [talk, byCall],
+    [talk, byCall, tone],
   );
 
   if (!conversation) return null;
@@ -321,18 +345,18 @@ function Live({
 }) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.getState);
   const navigate = useNavigate();
+  const [saved, setSaved] = useState(false);
   const finish = useMutation({
     mutationFn: async () => {
       await conversation.saved();
+      setSaved(true);
       return api.finishTalk(talk.id);
     },
     onSuccess: (done) => {
       queryClient.setQueryData(talkQuery(talk.id).queryKey, done);
       practised("talks", "scenes", "cards", "exams");
       if (done.status === "empty") {
-        toast("Nothing said, nothing counted", {
-          description: "It doesn't use up a conversation.",
-        });
+        toast("This conversation didn't count.");
         void navigate("/app/speak", { replace: true });
       } else void navigate(`/app/talk/${talk.id}`, { replace: true });
     },
@@ -341,9 +365,9 @@ function Live({
 
   const call = talk.briefing.mode !== "in-person";
   const leave = useCallback(() => {
-    if (call && settings.get().sounds) hangUp();
+    if (call && state.sound !== "silent" && settings.get().sounds) hangUp();
     conversation.end();
-  }, [call, conversation]);
+  }, [call, state.sound, conversation]);
 
   // However it ended, the review comes next
   const over = state.phase === "over";
@@ -357,6 +381,11 @@ function Live({
   const { background, ink } = stageOf(talk.person);
   // On a phone the words need the room more than the face does
   const [reading, setReading] = useState(false);
+  const [notes, setNotes] = useState(() =>
+    talk.briefing.exam?.kind === "monologue"
+      ? (withStorage("sessionStorage", (store) => store.getItem(`notes:${talk.id}`)) ?? "")
+      : "",
+  );
   const typing = state.input === "text" && state.phase !== "ready" && !over;
   return (
     <div className="flex min-h-dvh flex-col md:grid md:h-dvh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -389,12 +418,18 @@ function Live({
       </div>
       <div className="flex min-h-0 flex-1 flex-col bg-canvas md:overflow-y-auto">
         {over ? (
-          <Reviewing turns={state.turns} error={finish.error} retry={() => finishNow()} />
+          <Reviewing
+            turns={state.turns}
+            saved={saved}
+            error={finish.error}
+            retry={() => finishNow()}
+          />
         ) : state.phase === "ready" ? (
-          <Briefing talk={talk} begin={start} blind={blind} />
+          <Briefing talk={talk} begin={start} blind={blind} notes={notes} onNotes={setNotes} />
         ) : (
           <Panel
             talk={talk}
+            notes={notes}
             state={state}
             conversation={conversation}
             level={level}
@@ -472,10 +507,14 @@ function Briefing({
   talk,
   begin,
   blind,
+  notes,
+  onNotes,
 }: {
   talk: Talk;
   begin: (input: "voice" | "text") => Promise<void>;
   blind: boolean;
+  notes: string;
+  onNotes: (notes: string) => void;
 }) {
   const { briefing } = talk;
   const { sounds } = useSettings();
@@ -493,7 +532,6 @@ function Briefing({
     setStarting(true);
     await changing.current;
     track("talk opened", { kind: talk.kind, input });
-    if (briefing.mode === "outgoing-call" && sounds) await dial();
     await begin(input);
     setStarting(false);
   }
@@ -568,8 +606,12 @@ function Briefing({
         >
           <Textarea
             rows={4}
-            defaultValue={sessionStorage.getItem(`notes:${talk.id}`) ?? ""}
-            onChange={(event) => sessionStorage.setItem(`notes:${talk.id}`, event.target.value)}
+            value={notes}
+            onChange={(event) => {
+              const text = event.target.value;
+              onNotes(text);
+              withStorage("sessionStorage", (store) => store.setItem(`notes:${talk.id}`, text));
+            }}
           />
         </Field>
       )}
@@ -806,6 +848,7 @@ function Mission({ text, short }: { text: string; short: boolean }) {
 
 function Panel({
   talk,
+  notes,
   state,
   conversation,
   level,
@@ -814,6 +857,7 @@ function Panel({
   onReading,
 }: {
   talk: Talk;
+  notes: string;
   state: ConversationState;
   conversation: Talking;
   level: MotionValue<number>;
@@ -869,13 +913,14 @@ function Panel({
   }, [helping, help.data]);
 
   const speaking = state.phase === "speaking" || (state.phase === "thinking" && state.live !== "");
-  const visible = captions === "on" || !state.audible || revealed === partnerLines;
+  const visible =
+    captions === "on" || !state.audible || state.sound === "silent" || revealed === partnerLines;
   const yours = state.phase === "listening" || state.phase === "hearing";
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-5 md:p-10">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
           <Text variant="headline" as="h1" lang={blind ? undefined : "de"}>
             {blind ? "Where are you?" : briefing.title}
           </Text>
@@ -886,7 +931,7 @@ function Panel({
       {briefing.exam && (
         <div className="rounded-card bg-surface p-4">
           <ExamTask exam={briefing.exam} />
-          <Notes talkId={talk.id} />
+          <Notes notes={notes} />
         </div>
       )}
 
@@ -951,7 +996,7 @@ function Panel({
               size="sm"
               variant="plain"
               tone="neutral"
-              disabled={!state.audible || state.phase !== "listening"}
+              disabled={!state.audible || state.sound === "silent" || state.phase !== "listening"}
               onClick={() => void conversation.repeat()}
             >
               <Snail />
@@ -969,10 +1014,15 @@ function Panel({
                 }}
               >
                 <Languages />
-                What does that mean?
+                {meaning.error ? "Try again" : "What does that mean?"}
               </Button>
             )}
           </div>
+        )}
+        {meaning.error && (
+          <Alert tone="danger">
+            <AlertDescription>We couldn't translate that line.</AlertDescription>
+          </Alert>
         )}
         {state.notice && (
           <Alert tone="warning">
@@ -1007,17 +1057,20 @@ function Panel({
         level={level}
         helping={helping}
         monologue={briefing.exam?.kind === "monologue"}
-        onHelp={() => {
-          conversation.waitAgain();
-          help.mutate();
-        }}
+        onHelp={
+          talk.kind === "exam"
+            ? undefined
+            : () => {
+                conversation.waitAgain();
+                help.mutate();
+              }
+        }
       />
     </div>
   );
 }
 
-function Notes({ talkId }: { talkId: string }) {
-  const notes = sessionStorage.getItem(`notes:${talkId}`);
+function Notes({ notes }: { notes: string }) {
   if (!notes) return null;
   return (
     <Text
@@ -1030,7 +1083,6 @@ function Notes({ talkId }: { talkId: string }) {
   );
 }
 
-/** Two sentences aren't a conversation yet. Asked once, and never when nothing was said. */
 function LeaveButton({
   talk,
   state,
@@ -1041,36 +1093,30 @@ function LeaveButton({
   leave: () => void;
 }) {
   const [asking, setAsking] = useState(false);
-  const [asked, setAsked] = useState(false);
-  const said = state.turns.filter((t) => t.role === "learner").length;
-  const early = !asked && talk.kind !== "exam" && said > 0 && said < 3;
+  const review = canReview(state.turns);
   const inPerson = talk.briefing.mode === "in-person";
+  const action = inPerson ? "Leave" : "Hang up";
   return (
     <>
       <Button
         size="sm"
         variant="tinted"
         tone="danger"
-        onClick={() => {
-          if (!early) return leave();
-          setAsking(true);
-          setAsked(true);
-        }}
+        onClick={review ? leave : () => setAsking(true)}
       >
-        {inPerson ? <Hand /> : <PhoneOff />}
-        {inPerson ? "Leave" : "Hang up"}
+        {inPerson ? <Hand aria-hidden /> : <PhoneOff aria-hidden />}
+        {review ? "Finish and review" : action}
       </Button>
-      <AlertDialog open={asking} onOpenChange={setAsking}>
+      <AlertDialog open={asking && !review} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Already leaving?</AlertDialogTitle>
+            <AlertDialogTitle>Leave without a review?</AlertDialogTitle>
             <AlertDialogDescription>
-              Stay a little longer and there's more to learn from. If you're stuck, there's a button
-              for ideas.
+              Say a little more to get a review. If you leave now, this conversation doesn't count.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={leave}>{inPerson ? "Leave" : "Hang up"}</AlertDialogCancel>
+            <AlertDialogCancel onClick={leave}>{action}</AlertDialogCancel>
             <AlertDialogAction>Carry on</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1147,12 +1193,12 @@ function Controls({
   level: MotionValue<number>;
   helping: boolean;
   monologue: boolean;
-  onHelp: () => void;
+  onHelp: (() => void) | undefined;
 }) {
   const { turns } = useSettings();
   const byHand = monologue || turns === "button";
   const { phase, input } = state;
-  const stuck = useStuck(phase === "listening" && !helping, state.turns.length);
+  const stuck = useStuck(Boolean(onHelp) && phase === "listening" && !helping, state.turns.length);
   return (
     <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 bg-canvas px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 md:static md:mx-0 md:p-0">
       {state.micProblem && (
@@ -1165,6 +1211,18 @@ function Controls({
           This device has no German voice, so they answer in writing.
         </Text>
       )}
+      {conversation instanceof Conversation && state.audible && (
+        <label htmlFor="talk-replies" className="flex items-center justify-center gap-3">
+          <Text as="span" variant="subhead">
+            Hear replies
+          </Text>
+          <Switch
+            id="talk-replies"
+            checked={state.sound === "device"}
+            onCheckedChange={(on) => conversation.setReplies(on)}
+          />
+        </label>
+      )}
       {input === "text" && (
         <TypeBar
           disabled={phase !== "listening"}
@@ -1174,17 +1232,19 @@ function Controls({
       )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <div className="flex justify-end gap-1">
-          <Button
-            size="lg"
-            variant="plain"
-            tone="neutral"
-            className="max-md:px-3.5"
-            onClick={onHelp}
-            disabled={phase !== "listening" || helping}
-          >
-            <LifeBuoy />
-            <span className="max-md:sr-only">Give me an idea</span>
-          </Button>
+          {onHelp && (
+            <Button
+              size="lg"
+              variant="plain"
+              tone="neutral"
+              className="max-md:px-3.5"
+              onClick={onHelp}
+              disabled={phase !== "listening" || helping}
+            >
+              <LifeBuoy />
+              <span className="max-md:sr-only">Give me an idea</span>
+            </Button>
+          )}
         </div>
         {input === "voice" ? (
           <MicButton state={state} conversation={conversation} level={level} byHand={byHand} />
@@ -1227,7 +1287,7 @@ function Controls({
         </div>
       </div>
       <div className="flex min-h-9 items-center justify-center">
-        {stuck ? (
+        {stuck && onHelp ? (
           <Button size="sm" variant="tinted" onClick={onHelp}>
             Need an idea?
           </Button>
@@ -1553,10 +1613,12 @@ function SwitchRow({
 /** The review takes about a quarter of a minute. Your own sentences pass by while it's written. */
 function Reviewing({
   turns,
+  saved,
   error,
   retry,
 }: {
   turns: ConversationState["turns"];
+  saved: boolean;
   error: Error | null;
   retry: () => void;
 }) {
@@ -1567,10 +1629,17 @@ function Reviewing({
     const timer = setInterval(() => setAt((i) => (i + 1) % mine.length), 2600);
     return () => clearInterval(timer);
   }, [mine.length]);
+  const review = canReview(turns);
   if (error) {
     return (
       <div className="m-auto flex max-w-md flex-col gap-4 p-8">
-        <Text variant="title-2">Your conversation is safe, the review isn't ready</Text>
+        <Text variant="title-2">
+          {!saved
+            ? "Some of your answers aren't saved yet. Keep this page open and try again."
+            : review
+              ? "Your conversation is saved. Only the review didn't work."
+              : "We couldn't close the conversation."}
+        </Text>
         <LoadError error={error} retry={retry} />
       </div>
     );
@@ -1583,9 +1652,15 @@ function Reviewing({
       <Shapes />
       <div className="flex flex-col gap-1">
         <Text variant="title-2" role="status">
-          Going through what you said
+          {!review
+            ? "Closing the conversation…"
+            : saved
+              ? "Saved. Now we're checking your German."
+              : "Saving your answers…"}
         </Text>
-        <Text tone="secondary">Every correction gets checked against your own words.</Text>
+        {review && saved && (
+          <Text tone="secondary">Every correction gets checked against your own words.</Text>
+        )}
       </div>
       <div className="relative min-h-24">
         <AnimatePresence mode="wait">

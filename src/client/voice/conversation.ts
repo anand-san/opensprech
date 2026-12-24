@@ -39,7 +39,7 @@ export interface ConversationState {
   /** false when this device has no German voice. */
   audible: boolean;
   /** call: a live call with a natural voice. device: turn by turn, with this device's own. */
-  sound: "call" | "device";
+  sound: "call" | "device" | "silent";
   muted: boolean;
   /** Typed, but it never got there: back into the box with it. */
   unsent: string;
@@ -50,7 +50,7 @@ export interface Talking {
   getState: () => ConversationState;
   subscribe: (listener: () => void) => () => void;
   /** Call from a click: browsers want one before sound and microphone. */
-  begin(input: "voice" | "text"): Promise<void>;
+  begin(input: "voice" | "text", dial?: () => Promise<void>): Promise<void>;
   say(text: string): Promise<void>;
   setInput(input: "voice" | "text"): Promise<void>;
   /** "Wie bitte?" without having to say it. */
@@ -114,6 +114,7 @@ export class Conversation implements Talking {
   private nudges = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private pending: Promise<void> = Promise.resolve();
+  private unsaved: TurnRequest[] = [];
   private aborter = new AbortController();
 
   constructor(private options: ConversationOptions) {
@@ -132,7 +133,21 @@ export class Conversation implements Talking {
     };
   }
 
-  saved = () => this.pending;
+  async saved() {
+    await this.pending;
+    // If an upload failed after hang-up there is no input box to return it to.
+    while (this.unsaved.length) {
+      let heard = false;
+      for await (const event of this.options.send(this.unsaved[0]!, this.aborter.signal)) {
+        if (event.type === "heard") {
+          heard = true;
+          break;
+        }
+      }
+      if (!heard) throw new Error("Missing turn confirmation");
+      this.unsaved.shift();
+    }
+  }
 
   getState = (): ConversationState => this.state;
   subscribe = (listener: () => void): (() => void) => {
@@ -164,19 +179,28 @@ export class Conversation implements Talking {
   }
 
   /** Call from a click: browsers want one before sound and microphone. */
-  async begin(input: "voice" | "text"): Promise<void> {
-    this.set({ phase: "thinking", input, notice: null, micProblem: null });
+  async begin(input: "voice" | "text", dial?: () => Promise<void>): Promise<void> {
+    this.set({
+      phase: "thinking",
+      input,
+      sound: input === "text" ? "silent" : "device",
+      notice: null,
+      micProblem: null,
+    });
     const waking = this.options.speaker.wake();
     if (input === "voice" && !this.mic) await this.openMic();
+    if (!this.closed && this.state.input === "voice" && dial) await dial();
     const { german } = await waking;
     if (this.closed) return;
     this.set({ audible: german });
     const last = this.state.turns.at(-1);
     if (last?.role === "partner") {
       // Back after a reload: they say their last line again
-      this.set({ phase: "speaking" });
-      this.skipped = false;
-      await this.options.speaker.say(last.text, this.options.person);
+      if (this.state.sound === "device" && german) {
+        this.set({ phase: "speaking" });
+        this.skipped = false;
+        await this.options.speaker.say(last.text, this.options.person);
+      }
       this.yourTurn();
     } else {
       await this.take({ kind: "start" });
@@ -202,9 +226,15 @@ export class Conversation implements Talking {
       // No microphone is no reason not to talk: typing always works
       this.set({
         input: "text",
+        sound: "silent",
         micProblem: error instanceof MicError ? error.problem : "unsupported",
       });
     }
+  }
+
+  setReplies(on: boolean) {
+    this.set({ sound: on ? "device" : "silent" });
+    if (!on) this.interrupt();
   }
 
   async setInput(input: "voice" | "text"): Promise<void> {
@@ -228,11 +258,20 @@ export class Conversation implements Talking {
 
   /** Sends part of a long answer. Nobody replies yet. */
   private async write(input: TurnRequest): Promise<void> {
+    if (this.unsaved.length) {
+      this.unsaved.push(input);
+      return;
+    }
+    let saved = false;
     try {
       for await (const event of this.options.send(input, this.aborter.signal)) {
-        if (event.type === "heard" && event.text) this.addTurn("learner", event.text);
+        if (event.type === "heard") {
+          saved = true;
+          if (event.text) this.addTurn("learner", event.text);
+        }
       }
     } catch (error) {
+      if (this.closed && !saved) this.unsaved.push(input);
       this.set({ notice: this.explain(error) });
     }
   }
@@ -255,12 +294,14 @@ export class Conversation implements Talking {
     let unsaid = "";
     let ended = false;
     let understood = input.kind !== "sound";
+    let acknowledged = false;
     let notice: string | null = null;
     let unsent = "";
     let speaking: Promise<void> = Promise.resolve();
     const utter = (sentences: string[]) => {
       for (const sentence of sentences) {
-        if (this.skipped || this.closed) return;
+        if (this.skipped || this.closed || this.state.sound === "silent" || !this.state.audible)
+          return;
         this.set({ phase: "speaking" });
         speaking = this.options.speaker.say(sentence, this.options.person);
       }
@@ -270,10 +311,17 @@ export class Conversation implements Talking {
     this.pending = saved.promise;
     try {
       await parts;
+      if (this.unsaved.length) {
+        this.unsaved.push(input);
+        return;
+      }
       for await (const event of this.options.send(input, this.aborter.signal)) {
-        if (event.type === "heard" && input.kind === "sound" && event.text) {
-          understood = true;
-          this.addTurn("learner", event.text);
+        if (event.type === "heard") {
+          acknowledged = true;
+          if (input.kind === "sound" && event.text) {
+            understood = true;
+            this.addTurn("learner", event.text);
+          }
         } else if (event.type === "delta") {
           understood = true;
           live += event.text;
@@ -288,7 +336,10 @@ export class Conversation implements Talking {
       utter(takeSentences(unsaid, true)[0]);
     } catch (error) {
       notice = this.explain(error);
-      if (input.kind === "text" && !live) unsent = input.text;
+      if (!acknowledged && !live && (input.kind === "text" || input.kind === "sound")) {
+        if (this.closed) this.unsaved.push(input);
+        else if (input.kind === "text") unsent = input.text;
+      }
     } finally {
       // Hanging up waits for the server, not for the device to finish speaking.
       saved.resolve();
@@ -358,7 +409,7 @@ export class Conversation implements Talking {
   /** "Wie bitte?" without having to say it. */
   async repeat(rate = 0.75): Promise<void> {
     const last = this.state.turns.findLast((turn) => turn.role === "partner");
-    if (!last || this.state.phase !== "listening") return;
+    if (!last || this.state.phase !== "listening" || this.state.sound === "silent") return;
     clearTimeout(this.timer);
     this.mic?.pause();
     this.busy = true;
