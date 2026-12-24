@@ -759,7 +759,7 @@ export const EXAMS: Exam[] = [
     id: "dtz",
     name: "DTZ (A2–B1)",
     level: "B1",
-    rule: "Since 1 November 2026, a B1 certificate takes B1 in speaking, B1 in either listening and reading or in writing, and at least A2 in the other. Our range estimates how closely your work meets B1 criteria.",
+    rule: "Since 1 November 2026, the Deutsch-Test für Zuwanderer gives you B1 only with B1 in speaking, B1 in writing or in listening and reading, and at least A2 in the other. Our range estimates how closely your work meets B1 criteria.",
     about:
       "The DTZ comes at the end of the integration course. You speak about yourself and a picture, plan together and write a letter or email.",
     parts: [
