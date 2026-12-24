@@ -286,7 +286,8 @@ describe("a live call", () => {
           const late = await again("", { listenAgain });
           await speak(late.call, 0.8);
           await speak(late.call, 9, 0.01);
-          expect(late.told).toEqual(["says: Wie bitte?"]);
+          // Sent again if nothing is heard of it
+          expect(new Set(late.told)).toEqual(new Set(["says: Wie bitte?"]));
           await speak(late.call, 9, 0.01);
           expect(late.said()).toEqual(["p: Bar oder mit Karte?"]);
         }
@@ -981,6 +982,27 @@ describe("a live call", () => {
       await vi.advanceTimersByTimeAsync(300);
       on({ type: "heard", role: "learner", text: "Ein Privatanlagen, bitte.", final: true });
       expect(said().filter((line) => line.startsWith("l"))).toEqual(["l: …"]);
+    });
+
+    it("asks a second time when the line lost it, and only then", async () => {
+      const asked = (told: string[]) => told.filter((line) => line === "says: Wie bitte?").length;
+      for (const [comes, times] of [
+        ["nothing", 2],
+        ["question", 1],
+        ["learner", 1],
+      ] as const) {
+        const { call, on, partner, learner, told } = await stage();
+        await partner("Was darf's sein?");
+        await learner("Ein Privatanlagen, bitte.");
+        await partner("Meinen Sie ein Brötchen?");
+        await vi.advanceTimersByTimeAsync(500);
+        await call.misheard();
+        await vi.advanceTimersByTimeAsync(1500);
+        if (comes === "question") await partner("Wie bitte?");
+        if (comes === "learner") on({ type: "speech", role: "learner", on: true });
+        await vi.advanceTimersByTimeAsync(8000);
+        expect(asked(told), comes).toBe(times);
+      }
     });
 
     it("does nothing without a sentence of theirs, or when it's not their turn", async () => {

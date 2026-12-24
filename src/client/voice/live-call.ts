@@ -34,6 +34,8 @@ export interface LiveCallOptions {
 const FIRST_WORDS = 15;
 /** After the learner stops. Usually they answer in three. */
 const ANSWER_WITHIN = 10;
+/** Seconds until "Wie bitte?" begins, at most 1.3 in tests. After this, the line has lost it. */
+const ASKS_WITHIN = 2;
 /** Before the end, the character is told to wrap up. */
 const WRAP_UP = 40;
 /** Louder than a quiet room, on the scale of watch(). */
@@ -995,10 +997,21 @@ export class LiveCall implements Talking {
       this.yourTurn();
       this.set({ notice: NOT_HEARD });
     } else {
-      this.asked = true;
-      this.line?.say(this.options.answer.asides.again);
-      this.theirTurn();
+      this.asksThem();
     }
+  }
+
+  /** "Wie bitte?" Now and then the line loses that too, and nobody would say anything. */
+  private asksThem() {
+    const ask = () => this.line?.say(this.options.answer.asides.again);
+    this.asked = true;
+    ask();
+    this.theirTurn();
+    const since = Date.now();
+    this.after("asks", ASKS_WITHIN, () => {
+      const quiet = Math.max(this.partnerSince, this.learnerSince, this.stretch.from) < since;
+      if (quiet && this.asked && this.state.phase === "thinking") ask();
+    });
   }
 
   /* ── writing it down ─────────────────────────────────────────────────── */
@@ -1138,10 +1151,8 @@ export class LiveCall implements Talking {
     this.clean.delete(wrong.position);
     // The line may still come up with the same words
     this.recoveredAt = Date.now();
-    this.asked = true;
     this.line.tell(this.options.answer.asides.misheard, "aside", false);
-    this.line.say(this.options.answer.asides.again);
-    this.theirTurn();
+    this.asksThem();
   }
 
   async setInput(input: "voice" | "text"): Promise<void> {
