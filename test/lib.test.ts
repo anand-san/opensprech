@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { type CustomerState, getBilling, saveCustomerState } from "@/worker/lib/billing.ts";
 import { ensureMigrated, splitStatements } from "@/worker/lib/migrations.ts";
-import { approved, keepReal, shareWords, withItsArticle } from "@/worker/lib/review.ts";
+import { approved, keepReal, shareWords, wasMissing, withItsArticle } from "@/worker/lib/review.ts";
 
 import { signedInUser } from "./helpers.ts";
 
@@ -145,5 +145,18 @@ describe("words to keep", () => {
     expect(fixed("der Kaffee", "Ich nehme einen Kaffee.")).toBe("der Kaffee");
     expect(fixed("die Rechnung", "Eine Rechnung, bitte.")).toBe("die Rechnung");
     expect(fixed("Bescheid geben", "Gib mir eine Bescheid.")).toBe("Bescheid geben");
+  });
+
+  it("notices when somebody was missing even an easy one", () => {
+    const missing = (de: string, meaning: string, line: string, wrong = "", right = "") =>
+      wasMissing({ de, meaning }, wrong ? [{ wrong, right }] : [], [line]);
+    expect(missing("der Regenschirm", "umbrella", "Wie sagt man umbrella auf Deutsch?")).toBe(true);
+    expect(missing("der Schlüssel", "key", "Meine keys sind weg.")).toBe(false);
+    expect(
+      missing("der Schlüssel", "key", "Meine keys sind weg.", "Meine keys", "Meine Schlüssel"),
+    ).toBe(true);
+    expect(missing("der Hund", "dog", "Ich habe der Hund.", "der Hund", "den Hund")).toBe(false);
+    expect(missing("der Name", "name", "Mein Name ist Kim.")).toBe(false);
+    expect(missing("der Mann", "man, husband", "Wie sagt man das?")).toBe(false);
   });
 });

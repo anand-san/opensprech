@@ -27,7 +27,7 @@ import type { Exam, ExamPart, ExamPrompt } from "@/shared/content/exams.ts";
 import { structured } from "./ai.ts";
 import type { Scene } from "./scenes.ts";
 
-/** Nouns from the first weeks: nobody past A1 needs a card for them. */
+/** Nouns from the first weeks: past A1, only those need a card who were missing one. */
 const BASICS = new Set(
   NOUNS.filter((noun) => noun.level === "A1").map((n) => wordKey(`${ARTICLE[n.g]} ${n.de}`)),
 );
@@ -167,7 +167,9 @@ ${inLanguage(language)} That goes for every "why".`,
     native: native.slice(0, 3),
     checkFailed: checkFailed ?? false,
     words: uniqueWords(raw.words)
-      .filter((w) => level === "A1" || !BASICS.has(wordKey(w.de)))
+      .filter(
+        (w) => level === "A1" || !BASICS.has(wordKey(w.de)) || wasMissing(w, corrections, lines),
+      )
       .slice(0, 5),
     tip: raw.tip.trim(),
   };
@@ -332,6 +334,26 @@ export function withItsArticle<T extends { de: string; example: string }>(word: 
   if (!noun) return word;
   const eine = new RegExp(`(?<!\\p{L})[Ee]ine (\\p{Ll}+e )?${noun}(?!\\p{L})`, "u");
   return eine.test(word.example) ? { ...word, de: `die ${noun}` } : word;
+}
+
+/** Whether somebody needed this noun and didn't have it: they said "umbrella", or a wrong word. */
+export function wasMissing(
+  word: { de: string; meaning: string },
+  corrections: Pick<Correction, "wrong" | "right">[],
+  lines: string[],
+): boolean {
+  const noun = words(plain(word.de)).at(-1) ?? "";
+  if (
+    corrections.some(
+      (c) => words(plain(c.right)).includes(noun) && !words(plain(c.wrong)).includes(noun),
+    )
+  )
+    return true;
+  const said = words(plain(lines.join(" ")));
+  // Shorter ones can be German: "man", "hat"
+  return words(plain(word.meaning.replaceAll(",", " "))).some(
+    (m) => m.length > 3 && m !== noun && (said.includes(m) || said.includes(`${m}s`)),
+  );
 }
 
 function uniqueWords<T extends { de: string; meaning: string; example: string }>(all: T[]): T[] {
