@@ -364,7 +364,7 @@ function Data() {
         />
         <ListItem
           title="Delete your account"
-          description="Everything goes, right away. An active subscription has to be cancelled under Plan first."
+          description="Everything goes, right away. An active subscription ends with it."
           trailing={
             <AlertDialog>
               <AlertDialogTrigger asChild>

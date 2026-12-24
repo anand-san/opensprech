@@ -8,8 +8,12 @@
  * right after checkout when the webhook may not have arrived yet.
  */
 import { env } from "cloudflare:workers";
+import { PolarClientError } from "@polar-sh/sdk";
 import { createPolarCore } from "@polar-sh/sdk/2026-10";
-import { getStateExternalCustomers } from "@polar-sh/sdk/2026-10/services/customers";
+import {
+  deleteExternalCustomers,
+  getStateExternalCustomers,
+} from "@polar-sh/sdk/2026-10/services/customers";
 
 import type { Billing } from "@/shared/api.ts";
 import { PLANS, type PlanSlug, isPlanSlug } from "@/shared/plans.ts";
@@ -68,7 +72,8 @@ export async function saveCustomerState(db: D1Database, state: CustomerState, ob
   await db
     .prepare(
       `INSERT INTO billing (user_id, plan, status, subscription_id, current_period_end, cancel_at_period_end, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+       -- Polar's last word on somebody can come after they deleted their account
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE EXISTS (SELECT 1 FROM "user" WHERE id = ?1)
        ON CONFLICT (user_id) DO UPDATE SET
          plan = excluded.plan, status = excluded.status, subscription_id = excluded.subscription_id,
          current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end,
@@ -91,6 +96,21 @@ export async function saveCustomerState(db: D1Database, state: CustomerState, ob
 export async function refreshBilling(db: D1Database, userId: string) {
   const state = await getStateExternalCustomers(polarClient())(userId);
   await saveCustomerState(db, state, new Date().toISOString());
+}
+
+/**
+ * Before an account is deleted: Polar ends its subscriptions at once and forgets
+ * the name and address. Throws when that fails, so that nobody goes on paying
+ * for an account they can't get into any more.
+ */
+export async function forgetCustomer(userId: string, client = polarClient()) {
+  try {
+    await deleteExternalCustomers(client)(userId, { anonymize: true });
+  } catch (error) {
+    // Never was a customer, or is gone since an earlier try
+    if (error instanceof PolarClientError && error.statusCode === 404) return;
+    throw error;
+  }
 }
 
 export async function getBilling(db: D1Database, userId: string): Promise<Billing> {

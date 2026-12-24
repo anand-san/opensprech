@@ -586,6 +586,25 @@ test("a learner's first day", async ({ page, request }) => {
   await page.goto("/app/billing");
   await expect(page.getByText("Your plan", { exact: true }).last()).toBeVisible();
   await screenshot(page, "billing");
+  if (!deployed) {
+    // Back from paying, a moment before the subscription is there
+    let asked = 0;
+    await page.route("**/api/billing/refresh", (route) =>
+      route.fulfill({
+        json: {
+          plan: asked++ ? "plus" : "free",
+          status: asked > 1 ? "active" : null,
+          currentPeriodEnd: null,
+          cancelAtPeriodEnd: false,
+        },
+      }),
+    );
+    await page.goto("/app/billing?checkout_id=test");
+    await expect(page.getByText("You're on Plus. Thank you!")).toBeVisible();
+    await expect(page).toHaveURL("/app/billing");
+    expect(asked).toBe(2);
+    await page.unroute("**/api/billing/refresh");
+  }
 
   // Everything goes with the account
   await page.goto("/app/settings");

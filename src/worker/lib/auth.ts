@@ -21,7 +21,13 @@ import { env, waitUntil } from "cloudflare:workers";
 
 import { APP } from "@/shared/app.ts";
 
-import { paymentsEnabled, polarClient, polarProducts, saveCustomerState } from "./billing.ts";
+import {
+  forgetCustomer,
+  paymentsEnabled,
+  polarClient,
+  polarProducts,
+  saveCustomerState,
+} from "./billing.ts";
 import { recordSignInCode } from "./dev-inbox.ts";
 import { sendEmail, signInCodeEmail } from "./email.ts";
 import { moveLearner } from "./guests.ts";
@@ -108,7 +114,15 @@ export function authOptions(): BetterAuthOptions {
       }),
     },
     databaseHooks: {
-      user: { delete: { before: (user) => settleUser(env.DB, user.id) } },
+      user: {
+        delete: {
+          before: async (user) => {
+            await settleUser(env.DB, user.id);
+            // The plugin does this too, but afterwards, and only logs it when it fails
+            if (paymentsEnabled() && !user.isAnonymous) await forgetCustomer(user.id);
+          },
+        },
+      },
     },
     socialProviders: googleEnabled()
       ? {

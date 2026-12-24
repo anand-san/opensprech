@@ -43,14 +43,23 @@ export function BillingPage() {
   const { data: session } = authClient.useSession();
   const [redirecting, setRedirecting] = useState<PlanSlug | "portal">();
 
+  // A payment can take a few seconds to turn into a subscription
   const refresh = useMutation({
-    mutationFn: api.refreshBilling,
+    mutationFn: async () => {
+      for (let attempt = 1; ; attempt++) {
+        const data = await api.refreshBilling();
+        if (data.plan !== "free" || attempt === 6) return data;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    },
+    retry: 2,
     onSuccess: (data) => {
       queryClient.setQueryData(billingQuery.queryKey, data);
       void queryClient.invalidateQueries({ queryKey: ["today"] });
       if (data.plan !== "free") toast.success(`You're on ${PLANS[data.plan].name}. Thank you!`);
     },
   });
+  const waiting = refresh.isError || (refresh.isSuccess && billing?.plan === "free");
 
   const checkoutId = params.get("checkout_id");
   useEffect(() => {
@@ -105,6 +114,17 @@ export function BillingPage() {
             {config.environment === "production"
               ? "Plus isn't on sale yet. Everything on the free plan works."
               : 'Payments are off here: Polar secrets aren\'t set (docs/setup.md, "Payments").'}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {waiting && (
+        <Alert tone="info">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            Your payment is still on its way. Plus starts by itself as soon as it's here.
+            <Button size="sm" variant="tinted" onClick={() => refresh.mutate()}>
+              Look again
+            </Button>
           </AlertDescription>
         </Alert>
       )}

@@ -1,7 +1,12 @@
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
-import { type CustomerState, getBilling, saveCustomerState } from "@/worker/lib/billing.ts";
+import {
+  type CustomerState,
+  forgetCustomer,
+  getBilling,
+  saveCustomerState,
+} from "@/worker/lib/billing.ts";
 import { ensureMigrated, splitStatements } from "@/worker/lib/migrations.ts";
 import { approved, keepReal, shareWords, wasMissing, withItsArticle } from "@/worker/lib/review.ts";
 
@@ -72,6 +77,33 @@ describe("billing state from Polar", () => {
     await env.DB.prepare("UPDATE billing SET plan = 'plus' WHERE user_id = ?").bind(user.id).run();
     await saveCustomerState(env.DB, state(user.id), "2026-01-01T00:00:00Z");
     expect((await getBilling(env.DB, user.id)).plan).toBe("plus");
+  });
+
+  it("has nothing to store once the account is gone", async () => {
+    await saveCustomerState(env.DB, state("deleted-user"), "2026-01-01T00:00:00Z");
+    expect((await getBilling(env.DB, "deleted-user")).status).toBeNull();
+  });
+
+  it("ends the subscription before the account goes, or says that it couldn't", async () => {
+    const asked: string[] = [];
+    let status = 204;
+    const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const request = new Request(input as RequestInfo, init);
+      asked.push(`${request.method} ${request.url}`);
+      return status === 204
+        ? new Response(null, { status })
+        : Response.json({ error: "x", detail: "x" }, { status });
+    });
+    await forgetCustomer("u1");
+    expect(asked).toEqual([
+      "DELETE https://sandbox-api.polar.sh/v1/customers/external/u1?anonymize=true",
+    ]);
+    // Never paid for anything
+    status = 404;
+    await forgetCustomer("u1");
+    status = 403;
+    await expect(forgetCustomer("u1")).rejects.toThrow();
+    fetching.mockRestore();
   });
 });
 
