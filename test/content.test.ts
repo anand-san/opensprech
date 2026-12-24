@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { DECKS } from "@/shared/content/decks.ts";
+import { GUIDE_LINKS } from "@/shared/content/guide-links.ts";
+import { GUIDES } from "@/shared/content/guides.ts";
 import { EXAMS, type ExamId, readiness, scoreBands } from "@/shared/content/exams.ts";
 import {
   CHECK_ITEMS,
@@ -203,5 +205,15 @@ describe("exam scoring", () => {
         ]),
       ).verdict;
     expect([at(40), at(60), at(72)]).toEqual(["not-yet", "close", "ready"]);
+  });
+});
+
+describe("guides", () => {
+  it("has a page for every link, and a scene to practise each one in", () => {
+    expect(GUIDES.map((g) => g.slug)).toEqual(GUIDE_LINKS.map((l) => l.slug));
+    for (const { scene } of GUIDES) {
+      const real = SCENES.find((s) => s.id === scene.id);
+      expect(real?.motif, scene.id).toBe(scene.motif);
+    }
   });
 });

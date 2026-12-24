@@ -7,6 +7,7 @@ import { defineConfig } from "vite-plus";
 
 import { deployment } from "./scripts/lib/deployment.mjs";
 import { devPort, inspectorPort } from "./scripts/lib/dev-port.ts";
+import { guideFiles } from "./scripts/lib/guide-html.ts";
 import { robots, sitemap } from "./scripts/lib/search.mjs";
 
 // src/design-system is san-ui's source, copied from its registry. Leave its
@@ -24,9 +25,20 @@ export default defineConfig({
       name: "origin",
       applyToEnvironment: (environment) => environment.name === "client",
       transformIndexHtml: (html) => html.replaceAll("%ORIGIN%", ORIGIN),
-      generateBundle() {
-        this.emitFile({ type: "asset", fileName: "robots.txt", source: robots(ORIGIN) });
-        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(ORIGIN) });
+      generateBundle: {
+        // After Vite has put the names of the built files into index.html
+        order: "post",
+        handler(_, bundle) {
+          const index = bundle["index.html"];
+          if (index?.type !== "asset") throw new Error("The build has no index.html");
+          for (const file of [
+            ...guideFiles(index.source.toString(), ORIGIN),
+            { fileName: "robots.txt", source: robots(ORIGIN) },
+            { fileName: "sitemap.xml", source: sitemap(ORIGIN) },
+          ]) {
+            this.emitFile({ type: "asset", ...file });
+          }
+        },
       },
     },
     // Browser tests start with an empty database, so what earlier runs used up

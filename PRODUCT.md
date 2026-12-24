@@ -16,6 +16,7 @@ OpenSprech does. You talk to somebody, out loud, in a situation that doesn't go 
 - **Letters:** a photo of an official letter becomes what they want, by when, and a reply. Then rehearse the call with somebody who has read it.
 - **Drills:** 31 topics, ten sentences at a time, and a one-minute der, die, das sprint.
 - **Level check:** twelve questions at most, without an account.
+- **What to say:** pages for the calls and appointments nearly everybody has (doctor, landlord, Bürgeramt, people who answer in English), with the sentences to say and the questions to expect. Open to anybody, and each one leads into its scene.
 - **Progress:** a poster that grows by a tile for every day you practise, and whether you hesitate less and say more.
 
 ## What we hold on to

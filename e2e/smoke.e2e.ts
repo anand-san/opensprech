@@ -92,6 +92,12 @@ test("public pages", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Say it wrong here/);
   await expect(page.getByRole("button", { name: /Start talking/ })).toHaveCount(3);
   await screenshot(page, "landing");
+  // What to say, one situation per page
+  await page.getByRole("link", { name: "Calling the doctor" }).click();
+  await expect(page).toHaveURL("/say/doctor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Calling the doctor in German");
+  await expect(page.getByText("Sind Sie gesetzlich oder privat versichert?")).toBeVisible();
+  await screenshot(page, "guide");
 
   await page.goto("/check");
   for (let question = 0; question < 12; question++) {
@@ -128,6 +134,10 @@ test("public pages", async ({ page }) => {
       .getByRole("button", { name: /Start talking/ })
       .last()
       .click();
+    await expect(page.getByRole("link", { name: "Sign in for free" })).toBeInViewport();
+    expect(errors.pop()).toContain("403");
+    await page.goto("/say/heating");
+    await page.getByRole("button", { name: "Practise this call" }).click();
     await expect(page.getByRole("link", { name: "Sign in for free" })).toBeInViewport();
     expect(errors.pop()).toContain("403");
   }
@@ -286,8 +296,8 @@ test("a guest can type without a microphone and delete their data", async ({ pag
       throw new DOMException("Blocked", "NotAllowedError");
     };
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  await page.goto("/say/heating");
+  await page.getByRole("button", { name: "Practise this call" }).click();
   await page.getByRole("button", { name: "Call", exact: true }).click();
   await expect(
     page.getByText("We couldn't use your microphone. You can type instead."),

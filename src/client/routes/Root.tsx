@@ -7,8 +7,6 @@ import { startAnalytics } from "../lib/analytics.ts";
 import { configQuery } from "../lib/queries.ts";
 import { titleOf } from "../lib/title.ts";
 
-const FRONT = document.title;
-
 /** Loads the deployment's config once and starts analytics from it. */
 export function Root() {
   const { data: config } = useQuery(configQuery);
@@ -20,7 +18,7 @@ export function Root() {
 
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = titleOf(pathname, FRONT);
+    document.title = titleOf(pathname);
   }, [pathname]);
 
   return (

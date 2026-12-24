@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { Button, Text, cn } from "@/design-system";
 import { HAS_OPERATOR, SOURCE_CODE } from "@/shared/app.ts";
+import { GUIDE_LINKS, guidePath } from "@/shared/content/guide-links.ts";
 
 import { authClient } from "../lib/auth.ts";
 import { Brand } from "./Brand.tsx";
@@ -12,7 +13,7 @@ export function PublicPage({ children, className }: { children: ReactNode; class
   const { data: session } = authClient.useSession();
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 md:px-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 md:px-8 print:hidden">
         <Brand />
         <nav className="flex items-center gap-1" aria-label="Main">
           <Button variant="plain" tone="neutral" asChild className="hidden sm:inline-flex">
@@ -27,7 +28,20 @@ export function PublicPage({ children, className }: { children: ReactNode; class
         </nav>
       </header>
       <main className={cn("flex-1", className)}>{children}</main>
-      <footer className="mt-16 border-t border-separator">
+      <footer className="mt-16 border-t border-separator print:hidden">
+        <nav
+          aria-label="What to say"
+          className="mx-auto flex w-full max-w-6xl flex-wrap items-baseline gap-x-5 gap-y-2 px-4 pt-8 md:px-8"
+        >
+          <Text variant="subhead" className="font-medium">
+            What to say
+          </Text>
+          {GUIDE_LINKS.map(({ slug, label }) => (
+            <Button key={slug} variant="link" tone="neutral" className="text-subhead" asChild>
+              <Link to={guidePath(slug)}>{label}</Link>
+            </Button>
+          ))}
+        </nav>
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-8 md:px-8">
           <Text variant="caption" className="max-w-md">
             OpenSprech has no connection to the Goethe-Institut, telc or BAMF. The people you talk

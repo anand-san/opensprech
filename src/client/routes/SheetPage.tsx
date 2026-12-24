@@ -1,7 +1,6 @@
 /** What to take along to the real conversation: their own sentences, put right. */
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, Printer, Share } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 
 import { Button, Text } from "@/design-system";
@@ -12,6 +11,7 @@ import { plain, words } from "@/shared/german/text.ts";
 
 import { LoadError, PageSkeleton } from "../components/bits.tsx";
 import { SayButton } from "../components/SayButton.tsx";
+import { TakeAlong } from "../components/TakeAlong.tsx";
 import { talkQuery } from "../lib/queries.ts";
 
 interface Line {
@@ -76,7 +76,7 @@ function Sheet({ talk }: { talk: Talk }) {
         <Text variant="title-1" lang="de">
           {talk.briefing.title}
         </Text>
-        <Send text={asText(talk.briefing.title, parts)} />
+        <TakeAlong text={asText(talk.briefing.title, parts)} />
       </header>
       {parts.map((part) => (
         <section key={part.title} className="flex flex-col gap-2 break-inside-avoid">
@@ -113,37 +113,3 @@ const asText = (title: string, parts: ReturnType<typeof sheetOf>) =>
   [title, ...parts.map((p) => [p.title, ...p.lines.map((l) => `• ${l.de}`)].join("\n"))].join(
     "\n\n",
   );
-
-/** Into a message to oneself on a phone, to the clipboard elsewhere. */
-function Send({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const share = matchMedia("(pointer: coarse)").matches && "share" in navigator;
-  return (
-    <div className="flex flex-wrap gap-2 print:hidden">
-      <Button
-        variant="tinted"
-        onClick={async () => {
-          try {
-            if (share) return await navigator.share({ text });
-            await navigator.clipboard.writeText(text);
-            setCopied(true);
-          } catch {
-            // Closed the share menu, or no access to the clipboard: the text is on the page
-          }
-        }}
-      >
-        {share ? <Share /> : copied ? <Check /> : <Copy />}
-        {share ? "Send it to yourself" : copied ? "Copied" : "Copy it all"}
-      </Button>
-      <Button
-        variant="plain"
-        tone="neutral"
-        className="pointer-coarse:hidden"
-        onClick={() => print()}
-      >
-        <Printer />
-        Print
-      </Button>
-    </div>
-  );
-}
