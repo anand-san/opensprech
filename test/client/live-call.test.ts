@@ -12,7 +12,7 @@ import {
 const ANSWER = {
   url: "https://call",
   seconds: 300,
-  asides: { leaving: "(geht)", slower: "(langsamer)", closing: "(Schluss)" },
+  asides: { leaving: "(geht)", slower: "(langsamer)", closing: "(Schluss)", again: "Wie bitte?" },
 };
 
 /** A call whose other side is this test. */
@@ -25,6 +25,7 @@ async function stage(options: Partial<LiveCallOptions> = {}) {
     mute: (muted: boolean) => void (line.muted = muted),
     tell: (text: string, as: string, answer: boolean) =>
       void told.push(`${as}: ${text}${answer ? "!" : ""}`),
+    say: (text: string) => void told.push(`says: ${text}`),
     hangUp: () => void (line.up = false),
   };
   const server = new Map<number, LiveTurn>();
@@ -78,38 +79,72 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("a live call", () => {
-  it("says so when a sentence never became words", async () => {
-    const { call, partner, learner, on } = await stage();
+  describe("when a sentence gets lost", () => {
     const lost = "That didn't come through. Say it again, a little louder?";
-    const speak = async (seconds: number, level = 0.6) => {
+    const speak = async (call: LiveCall, seconds: number, level = 0.6) => {
       for (let i = 0; i < seconds * 20; i++) {
         call.hears(level);
         await vi.advanceTimersByTimeAsync(50);
       }
     };
-    await partner("Haben Sie Bargeld?");
-    // The other end noticed nothing at all
-    await speak(2);
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(call.getState()).toMatchObject({ phase: "listening", notice: lost });
-    await learner("Hier, bitte.");
-    expect(call.getState().notice).toBeNull();
-    // It noticed a voice, but no words
-    await partner("Danke. Noch etwas?");
-    on({ type: "speech", role: "learner", on: true });
-    await vi.advanceTimersByTimeAsync(2000);
-    on({ type: "speech", role: "learner", on: false });
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(call.getState()).toMatchObject({ phase: "listening", notice: lost });
-    // A quiet room, and a sentence that's still being understood
-    await partner("Hallo?");
-    await speak(3, 0.1);
-    await vi.advanceTimersByTimeAsync(6000);
-    expect(call.getState().notice).not.toBe(lost);
-    await speak(1.5);
-    await learner("Nein, danke.");
-    await vi.advanceTimersByTimeAsync(6000);
-    expect(call.getState().notice).not.toBe(lost);
+
+    it("asks once more when nothing arrives, and then says so on the screen", async () => {
+      const { call, partner, told } = await stage();
+      await partner("Haben Sie Bargeld?");
+      await speak(call, 2);
+      await vi.advanceTimersByTimeAsync(4600);
+      expect(told).toEqual(["says: Wie bitte?"]);
+      await partner("Wie bitte?");
+      expect(call.getState()).toMatchObject({ phase: "listening", notice: null });
+      await speak(call, 2);
+      await vi.advanceTimersByTimeAsync(4600);
+      expect(told).toHaveLength(1);
+      expect(call.getState()).toMatchObject({ phase: "listening", notice: lost });
+    });
+
+    it("asks when the words stop halfway, and doesn't keep the half", async () => {
+      const { call, partner, learner, said, told, on } = await stage();
+      await partner("Wo machst du Urlaub?");
+      on({ type: "speech", role: "learner", on: true });
+      on({ type: "heard", role: "learner", text: "im sommer ich fahre nach", final: false });
+      await speak(call, 3);
+      await vi.advanceTimersByTimeAsync(4600);
+      expect(told).toEqual(["says: Wie bitte?"]);
+      await partner("Wie bitte?");
+      expect(call.getState()).toMatchObject({ phase: "listening", saying: "" });
+      await learner("Im Sommer fahre ich nach Italien.");
+      expect(said()).toEqual([
+        "p: Wo machst du Urlaub?",
+        "p: Wie bitte?",
+        "l: Im Sommer fahre ich nach Italien.",
+      ]);
+    });
+
+    it("asks when a voice was noticed but no words", async () => {
+      const { partner, told, on } = await stage();
+      await partner("Danke. Noch etwas?");
+      on({ type: "speech", role: "learner", on: true });
+      await vi.advanceTimersByTimeAsync(2000);
+      on({ type: "speech", role: "learner", on: false });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(told).toEqual(["says: Wie bitte?"]);
+    });
+
+    it("leaves a quiet room, a cough and a sentence that arrives alone", async () => {
+      const { call, partner, learner, told } = await stage();
+      await partner("Hallo?");
+      await speak(call, 4, 0.1);
+      for (let i = 0; i < 5; i++) {
+        await speak(call, 0.4, 0.9);
+        await speak(call, 3, 0.1);
+      }
+      await vi.advanceTimersByTimeAsync(6000);
+      await speak(call, 1.5);
+      await learner("Nein, danke.");
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(told).toEqual([]);
+      expect(call.getState().notice).toBeNull();
+    });
   });
 
   it("follows who's speaking and writes everything down", async () => {

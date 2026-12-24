@@ -181,10 +181,14 @@ export function quietPrompt(person: Person): string {
 }
 
 /** Things the browser passes on to the character during a live call. The learner never sees them. */
-export const ASIDES = {
+export const asidesFor = (register: Scene["register"]) => ({
+  again:
+    register === "du"
+      ? "Wie bitte? Kannst du das noch einmal sagen?"
+      : "Wie bitte? Können Sie das noch einmal sagen?",
   leaving: LEAVING,
   slower:
     "(Dein Gegenüber hat dich nicht verstanden. Sag deinen letzten Satz noch einmal: langsamer, deutlicher und mit einfacheren Wörtern. Sonst nichts.)",
   closing:
     "(Ihr habt nur noch etwa eine halbe Minute. Bring das Gespräch mit deiner nächsten Antwort freundlich zu Ende und verabschiede dich.)",
-};
+});

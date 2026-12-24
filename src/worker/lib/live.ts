@@ -12,7 +12,7 @@ import { getBilling } from "./billing.ts";
 import { localDay } from "./learner.ts";
 import { capture } from "./posthog.ts";
 import type { Scene } from "./scenes.ts";
-import { ASIDES, livePrompt, quietPrompt, talkPrompt } from "./talk-prompt.ts";
+import { asidesFor, livePrompt, quietPrompt, talkPrompt } from "./talk-prompt.ts";
 import { type Assistant, vapi } from "./vapi.ts";
 
 /** No conversation needs longer. */
@@ -329,7 +329,7 @@ export async function goLive(
     // Without this note nobody would count the call or delete it at Vapi. If it can't be
     // written, the browser never gets the address either, and the call ends by itself.
     await note().catch(note);
-    return { url, seconds: reserved.seconds, asides: ASIDES };
+    return { url, seconds: reserved.seconds, asides: asidesFor(options.scene.register) };
   } catch (error) {
     // Out of credit, too many calls at once, or Vapi is down. The conversation goes on without it
     console.error("Live call failed to start", error);

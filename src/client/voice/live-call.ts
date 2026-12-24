@@ -32,6 +32,10 @@ const ANSWER_WITHIN = 10;
 const WRAP_UP = 40;
 /** Louder than a quiet room, on the scale of watchLevel(). */
 const SPEECH = 0.3;
+/** Of loud moments, 20 a second. */
+const A_SECOND = 20;
+/** Words usually arrive one and a half seconds after they were said. */
+const LOST_AFTER = 4.5;
 const NOT_HEARD = "That didn't come through. Say it again, a little louder?";
 /** Between a goodbye and hanging up. */
 const AFTER_GOODBYE = 1.6;
@@ -234,7 +238,7 @@ export class LiveCall implements Talking {
   private learnerSpeaks(on: boolean) {
     this.speaking.learner = on;
     if (on) {
-      this.cancel("answer", "goodbye", "unheard");
+      this.cancel("answer", "goodbye");
       this.learnerSince = Date.now();
       if (!this.speaking.partner) this.set({ phase: "hearing", notice: null });
       return;
@@ -249,7 +253,6 @@ export class LiveCall implements Talking {
   private early = 0;
 
   private learnerWasHeard(text: string, final: boolean) {
-    this.cancel("unheard");
     const at = this.learnerTurn();
     const before = at === null ? "" : this.log[at]!.text;
     if (!final) {
@@ -258,6 +261,9 @@ export class LiveCall implements Talking {
       return;
     }
     this.unsure = "";
+    this.cancel("unheard");
+    this.loud = 0;
+    this.asked = false;
     if (!this.speaking.partner) this.planned.dropped = this.planned.text;
     this.set({ saying: "" });
     let said = text;
@@ -299,25 +305,45 @@ export class LiveCall implements Talking {
     this.set({ phase: "thinking" });
     // No answer to a cough. But a sentence that never became words was meant to be one
     this.after("answer", ANSWER_WITHIN, () => {
-      const lost = this.early >= 1;
-      this.yourTurn();
-      if (lost) this.notHeard();
+      if (this.early >= 1) this.notHeard();
+      else this.yourTurn();
     });
   }
 
-  /** How loud it is here, 20 times a second. The other end can miss a whole sentence. */
+  /**
+   * How loud it is here, 20 times a second. Now and then the other end loses a
+   * sentence: its words stop halfway, or none come at all.
+   */
   hears(level: number) {
-    const { phase, muted } = this.state;
-    if (phase !== "listening" || muted) this.loud = 0;
-    else if (level > SPEECH && ++this.loud === 20) this.after("unheard", 5, () => this.notHeard());
+    this.quiet = level > SPEECH ? 0 : this.quiet + 1;
+    // Knocks and coughs far apart don't add up to a sentence
+    if (this.state.muted || this.speaking.partner || this.quiet > 2 * A_SECOND) this.loud = 0;
+    else if (level > SPEECH && ++this.loud >= A_SECOND) {
+      this.after("unheard", LOST_AFTER, () => this.notHeard());
+    }
   }
   private loud = 0;
+  private quiet = 0;
+  /** They've asked "Wie bitte?" and understood nothing since. */
+  private asked = false;
 
   private notHeard() {
+    const { phase } = this.state;
+    if (phase === "over" || this.speaking.partner || (this.byHand && phase === "hearing")) return;
+    // Half a sentence isn't what they said
+    this.unsure = "";
     this.early = 0;
     this.loud = 0;
-    if (this.state.phase !== "listening") return;
-    this.set({ notice: NOT_HEARD });
+    this.speaking.learner = false;
+    this.set({ saying: "" });
+    if (this.asked) {
+      this.yourTurn();
+      this.set({ notice: NOT_HEARD });
+    } else {
+      this.asked = true;
+      this.line?.say(this.options.answer.asides.again);
+      this.theirTurn();
+    }
   }
 
   /* ── writing it down ─────────────────────────────────────────────────── */

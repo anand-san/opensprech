@@ -211,8 +211,11 @@ export type LiveAnswer =
       url: string;
       /** The call ends by itself after this. */
       seconds: number;
-      /** Said to the character, not by the learner: they've left, say it slower, time is nearly up. */
-      asides: { leaving: string; slower: string; closing: string };
+      /**
+       * Said to the character, not by the learner: they've left, say it slower, time is nearly up.
+       * "again" is what the character says when a sentence got lost.
+       */
+      asides: { leaving: string; slower: string; closing: string; again: string };
     }
   | { url: null; reason: "off" | "used" | "busy" };
 

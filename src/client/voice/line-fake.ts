@@ -39,6 +39,7 @@ export const dialNobody: Dial = async (_url, on) => {
   return {
     mute: () => {},
     tell: () => {},
+    say: () => {},
     hangUp: () => {
       up = false;
     },

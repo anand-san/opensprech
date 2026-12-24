@@ -25,6 +25,8 @@ export interface Line {
   mute(on: boolean): void;
   /** Tells the character something: typed by the learner, or an aside nobody said. */
   tell(text: string, as: "learner" | "aside", answer: boolean): void;
+  /** Has the character say exactly this, now. */
+  say(text: string): void;
   hangUp(): void;
 }
 
@@ -151,6 +153,9 @@ export const dialVapi =
           message: { role: as === "learner" ? "user" : "system", content: text },
           triggerResponseEnabled: answer,
         });
+      },
+      say: (text) => {
+        if (!over) call.say(text);
       },
       hangUp: () => {
         const running = !over;
