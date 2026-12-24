@@ -12,6 +12,8 @@ import type {
   Turn,
 } from "@/shared/api.ts";
 
+import { gotRight } from "@/shared/german/corrected.ts";
+
 import { appointmentOf } from "./appointments.ts";
 import { HttpError } from "./errors.ts";
 import type { TimedTurn } from "./review.ts";
@@ -172,5 +174,26 @@ export async function toTalk(
     next: await nextOf(row),
     after: scene.after ?? null,
     appointment: await appointmentOf(db, row),
+    gotRight: await gotRightIn(db, row, turns),
   };
+}
+
+/** How many conversations back a mistake is still remembered. */
+const LOOK_BACK = 20;
+
+async function gotRightIn(db: D1Database, row: TalkRow, turns: Turn[]) {
+  if (row.status !== "done" || !row.review) return null;
+  const { results } = await db
+    .prepare(
+      `SELECT started_at AS at, json_extract(review, '$.corrections') AS corrections FROM talk
+       WHERE user_id = ? AND started_at < ? AND status = 'done' AND review IS NOT NULL
+       ORDER BY started_at DESC LIMIT ?`,
+    )
+    .bind(row.user_id, row.started_at, LOOK_BACK)
+    .all<{ at: string; corrections: string | null }>();
+  return gotRight(
+    turns.filter((turn) => turn.role === "learner").map((turn) => turn.text),
+    JSON.parse(row.review) as Review,
+    results.map(({ at, corrections }) => ({ at, corrections: JSON.parse(corrections ?? "[]") })),
+  );
 }

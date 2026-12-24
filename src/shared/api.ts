@@ -224,6 +224,16 @@ export interface Talk {
   after: string | null;
   /** Rehearsals only. */
   appointment: Appointment | null;
+  gotRight: GotRight | null;
+}
+
+/** Wrong in an earlier conversation, right in this one. */
+export interface GotRight {
+  /** When the earlier one began. */
+  at: string;
+  wrong: string;
+  /** What they said this time. */
+  now: string;
 }
 
 /** The real conversation behind a rehearsal. All rehearsals for it share one. */

@@ -2,7 +2,7 @@
  * Puts corrections back into the sentences they were made in. A correction
  * quotes a few words. What people practise, and take along, is a whole sentence.
  */
-import type { Correction, Review } from "../api.ts";
+import type { Correction, GotRight, Review } from "../api.ts";
 import { wordKey, words } from "./text.ts";
 
 export interface CorrectedSentence {
@@ -74,6 +74,35 @@ export function clearSentences(line: string, review: Heard) {
   return sentencesIn(line, misheard, [...corrections, ...dismissed])
     .filter(({ unclear }) => !unclear.length)
     .map(({ sentence, fixes }) => ({ right: sentence, fixes }));
+}
+
+/**
+ * What was wrong in an earlier conversation and is right in this one, the same
+ * words in a sentence without mistakes. Only what's certain: better no praise
+ * than praise for something they still get wrong. The latest one counts.
+ */
+export function gotRight(
+  said: string[],
+  review: Review,
+  earlier: { at: string; corrections: Correction[] }[],
+): GotRight | null {
+  if (review.checkFailed !== false) return null;
+  const clean = said
+    .flatMap((line) => clearSentences(line, review))
+    .filter(({ fixes }) => !fixes.length)
+    .map(({ right }) => right)
+    .filter((sentence) => !review.recast?.some(({ from }) => wordKey(from) === wordKey(sentence)));
+  for (const { at, corrections } of earlier) {
+    for (const { wrong, right } of corrections) {
+      // Two words can be right by accident
+      if (wordsIn(right).length < 3 || wordKey(wrong) === wordKey(right)) continue;
+      if (said.some((line) => findWords(line, wrong))) continue;
+      const now = clean.find((sentence) => findWords(sentence, right));
+      if (!now) continue;
+      return { at, wrong, now: wordsIn(now).length > MAX_WORDS ? bare(right) : now };
+    }
+  }
+  return null;
 }
 
 /** One line as it should have been. What still isn't right is left out too. */

@@ -61,6 +61,7 @@ import { Onward } from "../features/again.tsx";
 import { TheRealOne } from "../features/the-real-one.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
+import { GotRight } from "../features/got-right.tsx";
 import { Misheard } from "../features/Misheard.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
@@ -115,6 +116,7 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
       </header>
 
       {talk.exam && <ExamResult feedback={talk.exam} />}
+      {talk.gotRight && <GotRight pair={talk.gotRight} />}
       {(review.checkFailed === false || review.corrections.length > 0) && (
         <Fixes talk={talk} corrections={review.corrections} />
       )}

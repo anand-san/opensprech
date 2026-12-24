@@ -314,6 +314,30 @@ describe("a conversation", () => {
     },
   );
 
+  it("shows what was wrong the last time and is right today, and only to them", async () => {
+    const hold = async (headers: Headers, text: string) => {
+      const talk = await startTalk(headers);
+      await say(headers, talk.id, text);
+      return json<Talk>(api(`/api/talks/${talk.id}/finish`, post({}, headers)));
+    };
+    const right = "Guten Tag, weil meine Heizung kaputt ist, rufe ich an.";
+    const { headers } = await signedInUser();
+    const first = await hold(headers, "Ich rufe an, weil meine Heizung ist kaputt.");
+    expect(first.review?.corrections.map((c) => c.right)).toEqual([
+      "weil meine Heizung kaputt ist",
+    ]);
+    expect(first.gotRight).toBeNull();
+    const second = await hold(headers, right);
+    expect(second.gotRight).toEqual({
+      at: first.startedAt,
+      wrong: "weil meine Heizung ist kaputt",
+      now: right,
+    });
+    // Looked at later, the first one still knows nothing of the second
+    expect((await json<Talk>(api(`/api/talks/${first.id}`, { headers }))).gotRight).toBeNull();
+    expect((await hold((await signedInUser()).headers, right)).gotRight).toBeNull();
+  });
+
   it("rolls back a failed finish and saves all results on retry", async () => {
     const { headers, user } = await signedInUser();
     const mistakes = () =>
