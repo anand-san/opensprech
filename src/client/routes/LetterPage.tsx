@@ -269,6 +269,11 @@ function Reply({ letter }: { letter: Letter }) {
           <Explained variant="subhead" tone="secondary" className="border-l-4 border-das pl-3">
             {reply.meaning}
           </Explained>
+          {reply.note && (
+            <Alert tone="info">
+              <AlertDescription dir="auto">{reply.note}</AlertDescription>
+            </Alert>
+          )}
           <Button
             variant="tinted"
             tone="neutral"

@@ -174,7 +174,9 @@ function Writing({ exam, part, prompt }: { exam: Exam; part: ExamPart; prompt: E
           <StartError error={submit.error} />
           {submit.isPending && (
             <Alert tone="accent">
-              <AlertDescription>Reading your text twice. This takes a moment.</AlertDescription>
+              <AlertDescription>
+                Reading your text twice. That can take half a minute.
+              </AlertDescription>
             </Alert>
           )}
           <div className="flex items-center justify-between gap-4">

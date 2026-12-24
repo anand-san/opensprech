@@ -401,6 +401,8 @@ export interface LetterReply {
   subject: string;
   body: string;
   meaning: string;
+  /** What the letter wants besides an answer, such as a form or a signature. "" if nothing. */
+  note: string;
 }
 
 /* ── progress ──────────────────────────────────────────────────────────── */

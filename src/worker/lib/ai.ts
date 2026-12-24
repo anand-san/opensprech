@@ -288,6 +288,30 @@ export function parseEvents(seen?: (event: StreamEvent) => void): TransformStrea
   });
 }
 
+/** Most answers that need thinking are there by then. */
+const PATIENCE = 12_000;
+
+/**
+ * How long a model thinks varies a lot, up to four times as long for the same
+ * question. So when it takes a while, a second try races the first one.
+ */
+export function raced<T>(work: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let running = 0;
+    const run = () => {
+      running += 1;
+      work()
+        .then(resolve, (error: unknown) => {
+          running -= 1;
+          if (running === 0) reject(error as Error);
+        })
+        .finally(() => clearTimeout(second));
+    };
+    const second = setTimeout(run, PATIENCE);
+    run();
+  });
+}
+
 /**
  * An answer in the shape of a Zod schema. The model is constrained to its JSON
  * schema, and what comes back is checked anyway. Now and then it gets stuck
@@ -310,8 +334,8 @@ export async function structured<T extends z.ZodType>(
   for (const [attempt, model] of ways.entries()) {
     const now = { ...call, messages, temperature: (call.temperature ?? 0.2) + attempt * 0.25 };
     let text: string;
-    try {
-      text = await measured({ ...call, model }, async () => {
+    const answer = () =>
+      measured({ ...call, model }, async () => {
         const raw = (
           model === BACKUP_MODEL
             ? await run(call.userId, model, {
@@ -331,6 +355,8 @@ export async function structured<T extends z.ZodType>(
         const result = raw.result ?? raw;
         return { value: result.choices?.[0]?.message?.content ?? "", usage: result.usage };
       });
+    try {
+      text = await (call.careful && model !== BACKUP_MODEL ? raced(answer) : answer());
     } catch (error) {
       if (model === BACKUP_MODEL || isRefusal(error)) throw error;
       continue;

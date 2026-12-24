@@ -99,11 +99,13 @@ const ANSWERS: Record<string, unknown> = {
     bands: { task: "B", interaction: "B", vocabulary: "C", grammar: "C" },
     priority: "Put the verb at the end after weil and dass. It came up three times.",
   },
-  writing: {
+  writing: { corrections: CORRECTIONS },
+  "writing grade": {
     notes: NOTES,
     bands: { task: "A", interaction: "B", vocabulary: "B", grammar: "C" },
     priority: "Give one reason with weil for each point.",
-    corrections: CORRECTIONS,
+  },
+  "writing model": {
     model:
       "Liebe Anna,\n\nich bin endlich umgezogen! Der Umzug war anstrengend, aber alles hat gut geklappt.\n\nLiebe Grüße",
   },
@@ -171,6 +173,7 @@ const ANSWERS: Record<string, unknown> = {
     subject: "Ihre Mahnung, Kundennummer 4711-0815",
     body: "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihr Schreiben. Ich habe den Betrag heute überwiesen.\n\nMit freundlichen Grüßen",
     meaning: "You thank them and say that you transferred the money today.",
+    note: "Attach the receipt for your transfer.",
   },
 };
 

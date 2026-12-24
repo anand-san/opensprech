@@ -227,10 +227,9 @@ export const examModelSchema = z.object({
   priority: z.string(),
 });
 
-export const writingModelSchema = examModelSchema.extend({
-  corrections: languageModelSchema.shape.corrections,
-  model: z.string(),
-});
+export const writingModelSchema = languageModelSchema.pick({ corrections: true });
+
+export const modelAnswerSchema = z.object({ model: z.string() });
 
 export const helpModelSchema = z.object({
   ideas: z.array(z.object({ de: z.string(), meaning: z.string() })),
@@ -276,4 +275,5 @@ export const replyModelSchema = z.object({
   subject: z.string(),
   body: z.string(),
   meaning: z.string(),
+  note: z.string(),
 });

@@ -1,10 +1,11 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
 import {
   onlyJson,
   parseEvents,
+  raced,
   readTranscript,
   repaired,
   streamReply,
@@ -19,6 +20,41 @@ const segment = (text: string, silence = 0.01, confidence = -0.2) => ({
   no_speech_prob: silence,
   avg_logprob: confidence,
   words: [{ start: 0.4, end: 2.9 }],
+});
+
+describe("a slow answer", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const after = (seconds: number, value: string, fails = false) =>
+    new Promise<string>((resolve, reject) => {
+      setTimeout(() => (fails ? reject(new Error(value)) : resolve(value)), seconds * 1000);
+    });
+  const race = async (...tries: Parameters<typeof after>[]) => {
+    let started = 0;
+    const from = Date.now();
+    const answer = raced(() => after(...tries[started++]!)).then(
+      (value) => ({ value, started, seconds: (Date.now() - from) / 1000 }),
+      (error: Error) => ({ value: error.message, started, seconds: (Date.now() - from) / 1000 }),
+    );
+    await vi.runAllTimersAsync();
+    return answer;
+  };
+
+  it("is asked for once more, and the first one there wins", async () => {
+    expect(await race([5, "quick"])).toEqual({ value: "quick", started: 1, seconds: 5 });
+    expect(await race([40, "slow"], [6, "second"])).toEqual({
+      value: "second",
+      started: 2,
+      seconds: 18,
+    });
+    expect(await race([14, "slow"], [6, "second"])).toMatchObject({ value: "slow", seconds: 14 });
+  });
+
+  it("only fails once nobody is left", async () => {
+    expect(await race([1, "refused", true])).toEqual({ value: "refused", started: 1, seconds: 1 });
+    expect(await race([13, "broke", true], [6, "second"])).toMatchObject({ value: "second" });
+    expect(await race([13, "broke", true], [6, "too", true])).toMatchObject({ value: "too" });
+  });
 });
 
 describe("quotes in explanations", () => {
