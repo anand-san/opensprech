@@ -39,6 +39,12 @@ const WORK_IDEAS = [
   IDEAS[2]!,
 ];
 
+const LOVE_IDEAS = [
+  "On Sunday I meet my girlfriend's parents for the first time. Her father only speaks German.",
+  "I want to tell my husband in German that I'd like us to spend more evenings together.",
+  "We're planning our holiday. I want two weeks at the sea, my partner wants to visit family.",
+];
+
 export function RehearseDialog({
   open,
   onClose,
@@ -71,7 +77,8 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
   const [chosen, setChosen] = useState<Pace>();
   const pace = chosen ?? today?.profile.pace ?? "patient";
   const start = useStartTalk();
-  const ideas = today?.profile.goal === "work" ? WORK_IDEAS : IDEAS;
+  const goal = today?.profile.goal;
+  const ideas = goal === "work" ? WORK_IDEAS : goal === "love" ? LOVE_IDEAS : IDEAS;
   const tooShort = situation.trim().length < 15;
   return (
     <form

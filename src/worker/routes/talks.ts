@@ -21,6 +21,7 @@ import { streamSSE } from "hono/streaming";
 
 import type {
   Help,
+  Person,
   Review,
   SceneCard,
   Talk,
@@ -68,7 +69,7 @@ import {
   recordMistake,
   useAllowance,
 } from "../lib/learner.ts";
-import { genderFor, makePerson } from "../lib/people.ts";
+import { genderFor, makePartner, personFor, sceneWith } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
 import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
@@ -236,6 +237,11 @@ export const talkRoutes = new Hono<AuthedEnv>()
             ? appointmentAfter(env.DB, user.id, input.appointmentId)
             : null;
       const random = seeded(crypto.getRandomValues(new Uint32Array(1))[0]!);
+      const partner = input.kind === "scene" ? input.partner : undefined;
+      const person = before
+        ? (JSON.parse(before.person) as Person)
+        : (asLearner(user).guest && DOORSTEP.find((d) => d.sceneId === played.id)?.person) ||
+          personFor(played, user.id, partner, random);
       const row: TalkRow = {
         id: crypto.randomUUID(),
         user_id: user.id,
@@ -247,13 +253,10 @@ export const talkRoutes = new Hono<AuthedEnv>()
               : input.kind,
         scene_id: input.kind === "scene" || input.kind === "next" ? played.id : null,
         title: played.title,
-        scene: JSON.stringify(played),
-        person:
-          before?.person ??
-          JSON.stringify(
-            (asLearner(user).guest && DOORSTEP.find((d) => d.sceneId === played.id)?.person) ||
-              makePerson(played, random),
-          ),
+        scene: JSON.stringify(
+          sceneWith(played, person, makePartner(played, user.id, partner, random)),
+        ),
+        person: JSON.stringify(person),
         pace: before?.pace ?? ("pace" in input ? input.pace : "real"),
         status: "active",
         review: null,
@@ -452,6 +455,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       }
       // Whoever says goodbye may leave: the character says it back, and that's it
       const going = saysGoodbye(answer);
+      const level = profile.levelKnown ? profile.level : scene.level;
       try {
         const reply = await streamReply({
           userId: user.id,
@@ -463,7 +467,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
               scene,
               JSON.parse(row.person) as Talk["person"],
               row.pace,
-              profile.levelKnown ? profile.level : scene.level,
+              level,
               (JSON.parse(row.words) as TalkWord[]).map((w) => w.de),
               before,
             ),
@@ -476,6 +480,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
                     scene: !scene.exam,
                     strangers: !scene.exam && !before && scene.mode !== "incoming-call",
                     english: scene.english,
+                    beginner: row.pace === "patient" && ["A1", "A2"].includes(level),
                   }),
           ),
         });

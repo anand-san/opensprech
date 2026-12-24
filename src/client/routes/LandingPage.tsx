@@ -19,7 +19,7 @@ import {
   springs,
 } from "@/design-system";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
-import { CANCEL, FAQ, FRONT_PAGE, GO_ON, SITUATIONS } from "@/shared/content/front.ts";
+import { CANCEL, FAQ, FRONT_PAGE, GO_ON, SCENE_COUNT, SITUATIONS } from "@/shared/content/front.ts";
 import { LANGUAGE_CODES, LANGUAGES } from "@/shared/languages.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
@@ -392,7 +392,7 @@ function Letters() {
 }
 
 const MOTIFS =
-  "stamp tooth key phone bread train parcel bike pill calendar house shirt ticket coin scissors bulb".split(
+  "stamp tooth key phone bread train parcel bike pill calendar house candle ticket coin scissors pair".split(
     " ",
   );
 
@@ -402,12 +402,12 @@ function Scenes() {
       <Section className="py-0 pb-8 md:py-0 md:pb-12">
         <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-16">
           <Text variant="title-1" as="h2">
-            95 scenes from life in Germany, and in every one something goes wrong
+            {SCENE_COUNT} scenes from life in Germany, and in every one something goes wrong
           </Text>
           <Text tone="secondary">
-            The machine eats your bottles. The doctor has no appointments. You order in German, and
-            they answer in English. That's when textbook sentences run out, so that's what you
-            practise.
+            The machine eats your bottles. The doctor has no appointments. You've forgotten your
+            anniversary. You order in German, and they answer in English. That's when textbook
+            sentences run out, so that's what you practise.
           </Text>
         </div>
       </Section>

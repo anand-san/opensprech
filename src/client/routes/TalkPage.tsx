@@ -82,6 +82,7 @@ import {
   textVariants,
 } from "@/design-system";
 import type { LiveAnswer, Pace, Talk, TalkWord, Turn } from "@/shared/api.ts";
+import { WHEN_STUCK } from "@/shared/content/phrases.ts";
 import { usesEntry } from "@/shared/german/used.ts";
 import { canReview } from "@/shared/review.ts";
 
@@ -708,6 +709,26 @@ function Briefing({
                   </Text>
                 </span>
                 <SayButton text={word} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!blind && briefing.level === "A1" && !briefing.exam && (
+        <div className="flex flex-col gap-2">
+          <Text variant="headline">If you get stuck</Text>
+          <ul className="flex flex-col divide-y divide-separator border-y border-separator">
+            {WHEN_STUCK.map(({ de, en }) => (
+              <li key={de} className="flex items-center gap-3 py-0.5">
+                <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                  <Text as="span" lang="de">
+                    {de}
+                  </Text>
+                  <Text as="span" variant="subhead" tone="secondary">
+                    {en}
+                  </Text>
+                </span>
+                <SayButton text={de} />
               </li>
             ))}
           </ul>

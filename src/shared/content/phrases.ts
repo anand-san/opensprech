@@ -197,3 +197,10 @@ export function phrasesFor({
         );
   return [pick("again"), pick(register === "du" ? "time" : "writing"), pick("no"), goodbye];
 }
+
+/** Three that get beginners through nearly everything, with "du" and with "Sie". The other person helps when they hear one. */
+export const WHEN_STUCK: Pick<Phrase, "de" | "en">[] = [
+  { de: "Wie bitte?", en: "Sorry?" },
+  { de: "Langsamer, bitte.", en: "Slower, please." },
+  { de: "Was heißt das?", en: "What does that mean?" },
+];

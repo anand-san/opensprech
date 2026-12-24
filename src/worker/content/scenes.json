@@ -434,6 +434,618 @@
     }
   },
   {
+    "id": "paar-was-essen-wir",
+    "level": "A1",
+    "motif": "fork",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Was essen wir heute?",
+    "summary": "The two of you are hungry, and there's almost nothing in the fridge.",
+    "place": "Zu Hause in der Küche",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["hungrig", "gut gelaunt"]
+    },
+    "goal": "Hat Hunger und will mit dir entscheiden, was ihr heute Abend esst.",
+    "complication": "Der Kühlschrank ist fast leer: Es gibt nur noch Eier, Käse und drei Kartoffeln. {Er|Sie} hat keine Lust auf Pizza, die gab es gestern schon. Der Supermarkt macht um acht zu, in einer halben Stunde. Einer von euch muss einkaufen gehen, der andere kocht.",
+    "learnerSituation": "Es ist halb acht am Abend. Ihr steht zusammen in der Küche und habt Hunger. Der Kühlschrank ist fast leer.",
+    "mission": "Decide together what to eat, and who does the shopping and who cooks.",
+    "keyVocab": [
+      "der Hunger",
+      "der Kühlschrank",
+      "Ich habe Lust auf …",
+      "einkaufen gehen",
+      "kochen"
+    ],
+    "glosses": {
+      "der Hunger": "hunger",
+      "der Kühlschrank": "fridge",
+      "Ich habe Lust auf …": "I feel like …",
+      "einkaufen gehen": "to go shopping",
+      "kochen": "to cook"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "date-erstes-treffen",
+    "level": "A1",
+    "motif": "pair",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Das erste Date",
+    "summary": "You've only written to each other so far. Now you're sitting at the same table.",
+    "place": "Café in Leipzig",
+    "register": "du",
+    "character": {
+      "role": "Date",
+      "gender": "any",
+      "ageRange": [25, 40],
+      "moods": ["neugierig", "ein bisschen nervös"]
+    },
+    "goal": "Möchte dich kennenlernen: was du machst, was du magst, warum du in Deutschland bist.",
+    "complication": "{Er|Sie} erzählt, dass {er|sie} gern wandert und keinen Kaffee trinkt. Dann macht das Café schon zu. {Er|Sie} schlägt vor, noch ein bisschen am Fluss spazieren zu gehen, und will wissen, ob du Lust hast. Wenn du nicht möchtest, ist das völlig in Ordnung, dann fragt {er|sie}, ob ihr euch noch einmal seht.",
+    "learnerSituation": "Ihr habt euch bis jetzt nur geschrieben. Heute trefft ihr euch zum ersten Mal, in einem Café.",
+    "mission": "Say something about yourself, and ask at least two questions back. Then decide how the evening goes on.",
+    "keyVocab": [
+      "sich kennenlernen",
+      "Was machst du gern?",
+      "die Freizeit",
+      "spazieren gehen",
+      "Hast du Lust?"
+    ],
+    "glosses": {
+      "sich kennenlernen": "to get to know each other",
+      "Was machst du gern?": "What do you like doing?",
+      "die Freizeit": "free time",
+      "spazieren gehen": "to go for a walk",
+      "Hast du Lust?": "Do you feel like it?"
+    },
+    "bond": "date"
+  },
+  {
+    "id": "paar-restaurant-zu-zweit",
+    "level": "A1",
+    "motif": "candle",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Ein Abend zu zweit",
+    "summary": "A nice restaurant, just the two of you. Decide what to order before the waiter comes back.",
+    "place": "Restaurant in Freiburg",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["verliebt", "gut gelaunt"]
+    },
+    "goal": "Freut sich auf den Abend und will mit dir aussuchen, was ihr esst und trinkt.",
+    "complication": "{Er|Sie} kann sich nicht entscheiden: Fisch oder Nudeln? {Er|Sie} fragt, was du nimmst, und will gern etwas teilen. Dann merkt {er|sie}, dass das Handy zu Hause liegt, und fragt, ob du heute bezahlen kannst. Am Ende geht {er|sie} schnell noch die Hände waschen.",
+    "stock": "Tomatensuppe, Salat, Lachs mit Reis, Nudeln mit Pilzen, Steak mit Pommes und zum Nachtisch Schokoladeneis oder Apfelkuchen. Zu trinken Wein, Bier, Wasser und Saft.",
+    "learnerSituation": "Ihr sitzt in einem schönen Restaurant. Vor euch liegt die Karte, und die Bedienung kommt gleich wieder.",
+    "mission": "Choose food and drinks together, and sort out who pays tonight.",
+    "keyVocab": ["die Speisekarte", "Ich nehme …", "teilen", "die Nachspeise", "bezahlen"],
+    "glosses": {
+      "die Speisekarte": "menu",
+      "Ich nehme …": "I'll have …",
+      "teilen": "to share",
+      "die Nachspeise": "dessert",
+      "bezahlen": "to pay"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "paar-samstag",
+    "level": "A1",
+    "motif": "sofa",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Was machen wir am Samstag?",
+    "summary": "One of you wants to go out, the other wants to stay in bed. You have one Saturday.",
+    "place": "Zu Hause auf dem Sofa",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["müde", "gut gelaunt"]
+    },
+    "goal": "Will am Samstag lange schlafen und den ganzen Tag zu Hause bleiben, mit Kaffee und einer Serie.",
+    "complication": "{Er|Sie} hat eine anstrengende Woche hinter sich. Am Vormittag geht gar nichts. Ab zwei Uhr geht {er|sie} mit, wenn es nicht zu teuer ist. Am Abend kommen aber schon Freunde zum Essen, um sieben.",
+    "learnerSituation": "Es ist Donnerstagabend, ihr sitzt auf dem Sofa. Am Samstag habt ihr beide frei, und du möchtest gern etwas unternehmen.",
+    "mission": "Say what you'd like to do, and find a plan that works for both of you, with a time.",
+    "keyVocab": ["das Wochenende", "lange schlafen", "Ich möchte gern …", "zusammen", "die Idee"],
+    "glosses": {
+      "das Wochenende": "weekend",
+      "lange schlafen": "to sleep in",
+      "Ich möchte gern …": "I'd like to …",
+      "zusammen": "together",
+      "die Idee": "idea"
+    },
+    "bond": "partner",
+    "bye": "Gute Nacht"
+  },
+  {
+    "id": "paar-ab-heute-deutsch",
+    "level": "A2",
+    "motif": "chat",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "„Honey, how was your day?“",
+    "summary": "The two of you always speak English at home. From today you'd like to try German.",
+    "place": "Zu Hause beim Abendessen",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["liebevoll", "überrascht"]
+    },
+    "goal": "Will einen gemütlichen Abend mit dir und hören, wie dein Tag war. Holt am Ende den Nachtisch aus der Küche.",
+    "complication": "Ihr sprecht seit Jahren Englisch miteinander, das ist für {ihn|sie} einfach normal. {Er|Sie} hat Angst, dass ihr dann nicht mehr richtig miteinander reden könnt, wenn es wichtig ist. Mit einer kleinen Regel ist {er|sie} aber dabei: zum Beispiel nur beim Abendessen, oder nur am Wochenende.",
+    "learnerSituation": "Ihr sprecht zu Hause immer Englisch. Aber du wohnst jetzt in Deutschland und möchtest auch zu Hause Deutsch sprechen. Heute beim Abendessen sagst du es.",
+    "mission": "Say that you'd like to speak German at home, and why. Then agree on a rule you can both keep.",
+    "keyVocab": [
+      "Können wir Deutsch sprechen?",
+      "zu Hause",
+      "die Regel",
+      "verbessern",
+      "jeden Abend"
+    ],
+    "glosses": {
+      "Können wir Deutsch sprechen?": "Can we speak German?",
+      "zu Hause": "at home",
+      "die Regel": "rule",
+      "verbessern": "to improve",
+      "jeden Abend": "every evening"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich",
+    "english": {
+      "starts": true
+    }
+  },
+  {
+    "id": "paar-abwasch",
+    "level": "A2",
+    "motif": "dishes",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Wer macht den Abwasch?",
+    "summary": "The kitchen is a mess, again, and your partner is tired of being the one who cleans it.",
+    "place": "Zu Hause in der Küche",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["genervt", "müde"]
+    },
+    "goal": "Will, dass ihr die Hausarbeit fair aufteilt, und zwar ab heute.",
+    "complication": "{Er|Sie} hat diese Woche schon dreimal abgewaschen, eingekauft und den Müll rausgebracht. „Ich mache es später“ reicht {ihm|ihr} nicht mehr. {Er|Sie} hasst Putzen im Bad und kocht dafür gern. {Er|Sie} will wissen, was genau du ab jetzt machst und an welchen Tagen.",
+    "learnerSituation": "Du kommst in die Küche. Überall stehen schmutzige Teller, und die Stimmung ist nicht gut. Diese Woche hast du wirklich wenig gemacht.",
+    "mission": "Say sorry without excuses, and agree on who does what, and when.",
+    "keyVocab": [
+      "der Abwasch",
+      "der Haushalt",
+      "den Müll rausbringen",
+      "Tut mir leid.",
+      "aufteilen"
+    ],
+    "glosses": {
+      "der Abwasch": "washing-up",
+      "der Haushalt": "housework",
+      "den Müll rausbringen": "to take out the rubbish",
+      "Tut mir leid.": "I'm sorry.",
+      "aufteilen": "to divide up"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "paar-urlaub-planen",
+    "level": "A2",
+    "motif": "suitcase",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Meer oder Berge?",
+    "summary": "One week off, 1,500 euros, and two very different ideas of a holiday.",
+    "place": "Zu Hause am Küchentisch",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["begeistert", "gut gelaunt"]
+    },
+    "goal": "Will im Urlaub unbedingt in die Berge: wandern, Hütte, frische Luft.",
+    "complication": "{Er|Sie} findet eine Woche am Strand langweilig und bekommt schnell Sonnenbrand. Mehr als 1500 Euro für beide geht nicht, und fliegen möchte {er|sie} diesmal lieber nicht. Ein See in den Bergen oder zwei Orte in einer Woche wären ein Kompromiss, aber darauf musst du erst kommen.",
+    "learnerSituation": "Ihr habt im Sommer eine Woche zusammen frei. Du träumst vom Meer. Heute Abend wollt ihr euch entscheiden.",
+    "mission": "Say where you'd like to go and why, and find a holiday you both look forward to.",
+    "keyVocab": ["das Meer", "die Berge", "der Strand", "Ich würde lieber …", "die Ferienwohnung"],
+    "glosses": {
+      "das Meer": "sea",
+      "die Berge": "mountains",
+      "der Strand": "beach",
+      "Ich würde lieber …": "I'd rather …",
+      "die Ferienwohnung": "holiday flat"
+    },
+    "bond": "partner",
+    "bye": "Gute Nacht"
+  },
+  {
+    "id": "paar-regen-im-urlaub",
+    "level": "A2",
+    "motif": "umbrella",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Der dritte Tag Regen",
+    "summary": "You're on holiday by the sea, it won't stop raining, and your partner wants to go home.",
+    "place": "Ferienwohnung auf Rügen",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["enttäuscht", "gelangweilt"]
+    },
+    "goal": "Hat genug vom Regen und will morgen nach Hause fahren, zwei Tage früher als geplant.",
+    "complication": "{Er|Sie} hat auf Sonne gehofft und schon dreimal Karten gespielt. Museen findet {er|sie} langweilig. Schwimmen im Hallenbad, Sauna oder gut Fisch essen gehen klingt schon besser. Am Freitag soll die Sonne scheinen, das weiß {er|sie} noch nicht.",
+    "learnerSituation": "Ihr seid im Urlaub an der Ostsee. Seit drei Tagen regnet es. Im Wetterbericht hast du gelesen: Am Freitag kommt die Sonne.",
+    "mission": "Cheer them up, suggest things to do in the rain, and decide together whether you stay.",
+    "keyVocab": [
+      "der Regen",
+      "der Wetterbericht",
+      "Wie wäre es mit …?",
+      "das Hallenbad",
+      "bleiben"
+    ],
+    "glosses": {
+      "der Regen": "rain",
+      "der Wetterbericht": "weather forecast",
+      "Wie wäre es mit …?": "How about …?",
+      "das Hallenbad": "indoor pool",
+      "bleiben": "to stay"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "paar-jahrestag-vergessen",
+    "level": "A2",
+    "motif": "candle",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Welcher Tag ist heute?",
+    "summary": "Candles, wine, and a look you can't quite read. You've forgotten something.",
+    "place": "Zu Hause im Wohnzimmer",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["erwartungsvoll", "ein bisschen verletzt"]
+    },
+    "goal": "Wartet darauf, dass du von selbst an euren Jahrestag denkst: Heute seid ihr drei Jahre zusammen.",
+    "complication": "{Er|Sie} fragt zuerst nur, ob du weißt, welcher Tag heute ist. {Er|Sie} hat gekocht und ein kleines Geschenk für dich: ein Foto von eurem ersten Urlaub. {Er|Sie} ist ein bisschen verletzt, aber nicht lange böse. Eine ehrliche Entschuldigung und eine schöne Idee für das Wochenende helfen.",
+    "learnerSituation": "Du kommst spät von der Arbeit. Im Wohnzimmer brennen Kerzen, und der Tisch ist gedeckt. Du hast keine Ahnung, warum. Dann fällt es dir ein: euer Jahrestag!",
+    "mission": "Be honest, apologise, and make up for it with a plan for the weekend.",
+    "keyVocab": [
+      "der Jahrestag",
+      "vergessen",
+      "das Geschenk",
+      "Es tut mir so leid.",
+      "überraschen"
+    ],
+    "glosses": {
+      "der Jahrestag": "anniversary",
+      "vergessen": "to forget",
+      "das Geschenk": "present",
+      "Es tut mir so leid.": "I'm so sorry.",
+      "überraschen": "to surprise"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "date-zweites-treffen",
+    "level": "A2",
+    "motif": "phone",
+    "category": "Liebe & Beziehung",
+    "mode": "outgoing-call",
+    "title": "Sehen wir uns wieder?",
+    "summary": "The first date was lovely. Now you call to ask for a second one.",
+    "place": "Am Telefon – dein Date vom Samstag",
+    "register": "du",
+    "character": {
+      "role": "Date vom letzten Samstag",
+      "gender": "any",
+      "ageRange": [25, 40],
+      "moods": ["überrascht", "gut gelaunt"]
+    },
+    "goal": "Fand das erste Treffen schön und möchte dich wiedersehen, sagt es aber nicht sofort.",
+    "complication": "{Er|Sie} ist die ganze Woche beruflich unterwegs und erst am Sonntag wieder da. {Er|Sie} schlägt vor, zusammen klettern zu gehen. Wenn dir das zu wild ist, lacht {er|sie} und will einen anderen Vorschlag von dir hören. Am Ende braucht ihr Uhrzeit und Treffpunkt.",
+    "learnerSituation": "Am Samstag hattest du ein schönes erstes Date. Du möchtest dich noch einmal treffen und rufst an.",
+    "mission": "Say that you enjoyed it, suggest something, and agree on a time and a place.",
+    "keyVocab": [
+      "sich wiedersehen",
+      "Es war schön mit dir.",
+      "Hast du Zeit?",
+      "der Treffpunkt",
+      "vorschlagen"
+    ],
+    "glosses": {
+      "sich wiedersehen": "to see each other again",
+      "Es war schön mit dir.": "I enjoyed the time with you.",
+      "Hast du Zeit?": "Do you have time?",
+      "der Treffpunkt": "meeting place",
+      "vorschlagen": "to suggest"
+    },
+    "bond": "date"
+  },
+  {
+    "id": "paar-bei-den-eltern",
+    "level": "B1",
+    "motif": "cup",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Zum ersten Mal bei den Eltern",
+    "summary": "Coffee and cake with your partner's mother. Your partner has just left the room.",
+    "place": "Wohnzimmer in Hannover",
+    "register": "Sie",
+    "character": {
+      "role": "Schwiegermutter in spe",
+      "gender": "female",
+      "ageRange": [58, 70],
+      "moods": ["herzlich", "neugierig"]
+    },
+    "goal": "Will herausfinden, mit wem [ihr Sohn|ihre Tochter] {schatz} da eigentlich zusammen ist: Beruf, Familie, Pläne.",
+    "complication": "Sie bietet dir schon das dritte Stück Kuchen an und ist schnell beleidigt, wenn man ohne Grund ablehnt. Dann fragt sie, ob ihr beide in Deutschland bleiben wollt und wie du dir Weihnachten vorstellst: bei ihr oder bei deiner Familie? Wenn das Gespräch gut läuft, bietet sie dir das Du an.",
+    "learnerSituation": "Du bist mit {schatz} zusammen und heute zum ersten Mal bei [seiner|ihrer] Mutter zum Kaffee. {schatz} sucht im Keller alte Fotos, und du sitzt mit ihr allein am Tisch.",
+    "mission": "Make a good impression: answer her questions, ask some yourself, and turn down the third piece of cake politely.",
+    "keyVocab": [
+      "die Schwiegermutter",
+      "Ich bin schon satt.",
+      "Wie haben Sie …?",
+      "sich vorstellen",
+      "jemandem das Du anbieten"
+    ],
+    "glosses": {
+      "die Schwiegermutter": "mother-in-law",
+      "Ich bin schon satt.": "I'm full.",
+      "Wie haben Sie …?": "How did you …?",
+      "sich vorstellen": "to imagine",
+      "jemandem das Du anbieten": "to suggest saying du"
+    },
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "paar-immer-am-handy",
+    "level": "B1",
+    "motif": "phone",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Du bist nur noch am Handy",
+    "summary": "Your partner feels alone, even though you're sitting next to each other.",
+    "place": "Zu Hause auf dem Sofa",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["traurig", "ernst"]
+    },
+    "goal": "Fühlt sich allein und will, dass ihr abends wieder richtig miteinander redet.",
+    "complication": "{Er|Sie} nennt ein Beispiel: Gestern hat {er|sie} dir von einem Problem bei der Arbeit erzählt, und du hast nicht einmal hochgeschaut. „Ich muss arbeiten“ lässt {er|sie} nicht als Grund gelten, jedenfalls nicht jeden Abend. {Er|Sie} schaut selbst auch oft aufs Handy und gibt das zu, wenn du es freundlich ansprichst.",
+    "learnerSituation": "Es ist neun Uhr abends. Du beantwortest noch schnell Nachrichten auf dem Handy. Neben dir seufzt jemand.",
+    "mission": "Listen first, say how you see it, and agree on something you'll both change.",
+    "keyVocab": [
+      "sich allein fühlen",
+      "zuhören",
+      "Ich verstehe, dass …",
+      "das Handy weglegen",
+      "sich Zeit nehmen"
+    ],
+    "glosses": {
+      "sich allein fühlen": "to feel alone",
+      "zuhören": "to listen",
+      "Ich verstehe, dass …": "I understand that …",
+      "das Handy weglegen": "to put the phone away",
+      "sich Zeit nehmen": "to make time"
+    },
+    "bond": "partner",
+    "bye": "Gute Nacht"
+  },
+  {
+    "id": "paar-zusammenziehen",
+    "level": "B1",
+    "motif": "key",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Zu dir oder zu mir?",
+    "summary": "You want to move in together. The question is whose flat it's going to be.",
+    "place": "Spaziergang an der Alster in Hamburg",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["verliebt", "unsicher"]
+    },
+    "goal": "Will mit dir zusammenziehen, aber am liebsten in die eigene Wohnung.",
+    "complication": "{Seine|Ihre} Wohnung ist groß und günstig, liegt aber weit draußen: 50 Minuten bis zu deiner Arbeit. Deine ist klein und mitten in der Stadt. {Er|Sie} hat außerdem einen Hund, der einen Garten braucht. Und {er|sie} macht sich Sorgen, dass ihr euch zu Hause auf die Nerven geht, wenn niemand einen Raum für sich hat.",
+    "learnerSituation": "Ihr seid seit zwei Jahren zusammen und wollt endlich in eine gemeinsame Wohnung. Bis zu deiner Arbeit in der Innenstadt brauchst du heute zehn Minuten.",
+    "mission": "Say what matters to you in a home, take their worries seriously, and agree on the next step.",
+    "keyVocab": [
+      "zusammenziehen",
+      "die Miete teilen",
+      "Mir ist wichtig, dass …",
+      "der Arbeitsweg",
+      "eigener Raum"
+    ],
+    "glosses": {
+      "zusammenziehen": "to move in together",
+      "die Miete teilen": "to split the rent",
+      "Mir ist wichtig, dass …": "It's important to me that …",
+      "der Arbeitsweg": "commute",
+      "eigener Raum": "space of one's own"
+    },
+    "bond": "partner",
+    "bye": "Bis morgen"
+  },
+  {
+    "id": "paar-hotel-einzelbetten",
+    "level": "B1",
+    "motif": "suitcase",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Zwei Einzelbetten",
+    "summary": "A romantic weekend in the Alps. The room looks a little different from the photos.",
+    "place": "Hotelzimmer in Garmisch",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["enttäuscht", "verärgert"]
+    },
+    "goal": "Hat sich seit Wochen auf dieses Wochenende gefreut und will, dass jetzt etwas passiert.",
+    "complication": "Statt Doppelbett und Bergblick gibt es zwei Einzelbetten und einen Parkplatz vor dem Fenster. {Er|Sie} will sofort das Hotel wechseln, aber das Zimmer ist schon bezahlt, und in der Stadt ist fast alles voll. {Er|Sie} beschwert sich ungern selbst und hätte gern, dass du mit der Rezeption sprichst. Dann will {er|sie} wissen, was genau du dort sagst.",
+    "learnerSituation": "Ihr habt ein romantisches Wochenende in den Bergen gebucht: Doppelzimmer mit Bergblick. Jetzt steht ihr zum ersten Mal im Zimmer.",
+    "mission": "Save the weekend: decide what you'll ask for at the reception, and what you'll do if they say no.",
+    "keyVocab": [
+      "das Doppelbett",
+      "die Aussicht",
+      "sich beschweren",
+      "die Buchung",
+      "das Beste daraus machen"
+    ],
+    "glosses": {
+      "das Doppelbett": "double bed",
+      "die Aussicht": "view",
+      "sich beschweren": "to complain",
+      "die Buchung": "booking",
+      "das Beste daraus machen": "to make the best of it"
+    },
+    "bond": "partner",
+    "bye": "Bis gleich"
+  },
+  {
+    "id": "paar-nach-dem-streit",
+    "level": "B1",
+    "motif": "mended",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Am Morgen danach",
+    "summary": "You argued last night and went to bed without a word. Someone has to begin.",
+    "place": "Zu Hause in der Küche",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["still", "verletzt"]
+    },
+    "goal": "Will sich mit dir vertragen, wartet aber darauf, dass du den ersten Schritt machst.",
+    "complication": "Gestern habt ihr gestritten, weil du ein Essen mit {seinen|ihren} Freunden kurz vorher abgesagt hast. {Ihn|Sie} hat verletzt, dass du nicht angerufen, sondern nur geschrieben hast. {Er|Sie} hat selbst auch etwas gesagt, was {ihm|ihr} leidtut: dass du dich nur für deine Arbeit interessierst. {Er|Sie} nimmt es zurück, wenn du sagst, wie das für dich war.",
+    "learnerSituation": "Gestern Abend habt ihr euch gestritten. Du hast ein Essen mit Freunden abgesagt, weil du zu viel Arbeit hattest. Jetzt steht ihr beide in der Küche, und niemand sagt etwas.",
+    "mission": "Make the first step. Say what you're sorry for and how you felt, and clear the air.",
+    "keyVocab": [
+      "sich streiten",
+      "sich vertragen",
+      "Das hat mich verletzt.",
+      "absagen",
+      "Ich habe das nicht so gemeint."
+    ],
+    "glosses": {
+      "sich streiten": "to argue",
+      "sich vertragen": "to make up",
+      "Das hat mich verletzt.": "That hurt me.",
+      "absagen": "to cancel",
+      "Ich habe das nicht so gemeint.": "I didn't mean it like that."
+    },
+    "bond": "partner",
+    "bye": "Bis später"
+  },
+  {
+    "id": "paar-jobangebot-andere-stadt",
+    "level": "B2",
+    "motif": "train",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Ein Jobangebot in München",
+    "summary": "Your partner has been offered a dream job, 600 kilometres from your life together.",
+    "place": "Zu Hause am Küchentisch in Hamburg",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["aufgeregt", "unsicher"]
+    },
+    "goal": "Möchte die Stelle in München unbedingt annehmen, dich aber nicht verlieren.",
+    "complication": "Bis Freitag muss {er|sie} zusagen. {Er|Sie} hat schon mit einer Freundin darüber gesprochen, bevor {er|sie} es dir erzählt hat, und gibt das nur zu, wenn du nachfragst. Fernbeziehung, umziehen oder ablehnen: Für jede Lösung findet {er|sie} ein Gegenargument. Ein halbes Jahr auf Probe wäre denkbar.",
+    "learnerSituation": "Ihr lebt zusammen in Hamburg, du arbeitest hier gern und hast deine Freunde hier. Heute Abend sagt dein Schatz: „Ich muss dir etwas erzählen.“",
+    "mission": "Say honestly what this means for you without killing the joy, and work out what happens by Friday.",
+    "keyVocab": [
+      "die Fernbeziehung",
+      "zusagen",
+      "auf etwas verzichten",
+      "Ich freue mich für dich, aber …",
+      "die Probezeit"
+    ],
+    "glosses": {
+      "die Fernbeziehung": "long-distance relationship",
+      "zusagen": "to accept",
+      "auf etwas verzichten": "to give something up",
+      "Ich freue mich für dich, aber …": "I'm happy for you, but …",
+      "die Probezeit": "trial period"
+    },
+    "bond": "partner",
+    "bye": "Gute Nacht"
+  },
+  {
+    "id": "paar-ohne-zu-fragen",
+    "level": "B2",
+    "motif": "bike",
+    "category": "Liebe & Beziehung",
+    "mode": "in-person",
+    "title": "Ohne mich zu fragen",
+    "summary": "There's a new e-bike in the hallway. It cost 2,900 euros, from your joint account.",
+    "place": "Zu Hause im Flur",
+    "register": "du",
+    "character": {
+      "role": "Partner",
+      "gender": "any",
+      "ageRange": [27, 42],
+      "moods": ["stolz", "trotzig"]
+    },
+    "goal": "Freut sich über das neue E-Bike und findet, dass es eine vernünftige Entscheidung war.",
+    "complication": "{Er|Sie} hat das Rad gestern ganz allein gekauft, für 2900 Euro vom gemeinsamen Konto, auf dem ihr für eine neue Küche spart. Dass du vorher nichts davon wusstest, gibt {er|sie} nur ungern zu. {Er|Sie} rechnet dir vor, wie viel Benzin ihr jetzt spart, und wirft dir vor, dass du auch schon Dinge gekauft hast, ohne zu fragen. 14 Tage lang kann man es zurückgeben. Am Ende geht es weniger um das Rad als um eine Regel für größere Ausgaben.",
+    "learnerSituation": "Du kommst nach Hause, und im Flur steht ein nagelneues E-Bike. Ihr spart eigentlich auf eine neue Küche. Gefragt hat dich niemand.",
+    "mission": "Say what bothers you without attacking, and agree on how you'll decide about big expenses.",
+    "keyVocab": [
+      "das gemeinsame Konto",
+      "die Ausgabe",
+      "Ich hätte mir gewünscht, dass …",
+      "jemandem etwas vorwerfen",
+      "sich absprechen"
+    ],
+    "glosses": {
+      "das gemeinsame Konto": "joint account",
+      "die Ausgabe": "expense",
+      "Ich hätte mir gewünscht, dass …": "I would have wished that …",
+      "jemandem etwas vorwerfen": "to accuse somebody of something",
+      "sich absprechen": "to check with each other"
+    },
+    "bond": "partner",
+    "bye": "Bis später"
+  },
+  {
     "id": "post-paket-ausland",
     "level": "A2",
     "motif": "parcel",

@@ -45,7 +45,7 @@ export interface Allowance {
 
 /* ── profile and today ─────────────────────────────────────────────────── */
 
-export type Goal = "life" | "exam" | "work" | "fun";
+export type Goal = "life" | "exam" | "work" | "love" | "fun";
 /** patient: slower and simpler. real: like people really talk. */
 export type Pace = "patient" | "real";
 

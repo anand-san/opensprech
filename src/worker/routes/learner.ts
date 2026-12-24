@@ -28,7 +28,7 @@ import {
   saveProfile,
 } from "../lib/learner.ts";
 import { capture } from "../lib/posthog.ts";
-import { inSeason, SCENES } from "../lib/scenes.ts";
+import { inSeason, SCENE_BY_ID, type Scene, SCENES } from "../lib/scenes.ts";
 import { liveAllowance } from "../lib/live.ts";
 import { nextOf, openSequel } from "../lib/sequels.ts";
 import type { TalkRow } from "../lib/talks.ts";
@@ -90,9 +90,16 @@ export function chooseDrill(
   return { topic: pool[hash(day) % pool.length]!.id, reason: "weak", mistakes: 0 };
 }
 
+const THEMES: Partial<Record<Goal, string>> = { work: "Arbeit", love: "Liebe & Beziehung" };
+
+const EASY = ["paar-was-essen-wir", "cafe-kaffee-bestellen"].map((id) => SCENE_BY_ID.get(id)!);
+/** Dinner with a partner is a good beginning only for those who came for that. */
+const themeFits = (scene: Scene, goal: Goal) =>
+  scene.category === THEMES[goal] || scene.category !== THEMES.love;
+
 /**
  * The scene of the day: the learner's level, not played yet, the same all day.
- * Whoever needs German for work gets work first, then what only happens at this time of year.
+ * Whoever needs German for work or for love gets that first, then what only happens at this time of year.
  */
 export function chooseScene(
   played: ReadonlyMap<string, number>,
@@ -105,12 +112,15 @@ export function chooseScene(
     // Nobody's first conversations here should be with someone who speaks English
     (s) => s.level === level && inSeason(s, day) && !(s.english && played.size < 3),
   );
+  // The very first one is easy, so that it goes well
+  const first = played.size ? undefined : EASY.find((s) => fits.includes(s) && themeFits(s, goal));
+  if (first) return sceneCard(first, 0);
   const fresh = fits.filter((s) => !played.has(s.id));
-  const work = goal === "work" ? fresh.filter((s) => s.category === "Arbeit") : [];
-  // Colleagues who switch to English are why many people need it for work
+  const theirs = fresh.filter((s) => s.category === THEMES[goal]);
+  // Colleagues, or the one at home, who speak English are why many people need it
   const pool = [
-    work.filter((s) => s.english),
-    work,
+    theirs.filter((s) => s.english),
+    theirs,
     fresh.filter((s) => s.season),
     fresh,
     fits,

@@ -154,7 +154,9 @@ export function assistantFor(options: CallOptions): Assistant {
   const { scene, person, pace, level, words, before, turns, patience, rate, noisy, seconds } =
     options;
   const voice = VOICES[person.gender];
-  const speed = between(0.7, rate * (pace === "patient" ? 0.92 : 1), 1.3);
+  // Beginners hear one long word otherwise
+  const calm = level === "A1" ? 0.85 : 0.92;
+  const speed = between(0.7, rate * (pace === "patient" ? calm : 1), 1.3);
   const quietAfter = pace === "patient" ? 25 : 15;
   return {
     name: ONE_CALL,
@@ -193,6 +195,7 @@ export function assistantFor(options: CallOptions): Assistant {
       "Tschüss",
       "Tschau",
       "Ciao",
+      ...(scene.bye ? [scene.bye] : []),
     ],
     // In a quiet room Vapi's filter took quiet or foreign-sounding words for noise. In a café
     // it's the other way round: without it, the next table's words end up in the learner's

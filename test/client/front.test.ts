@@ -5,10 +5,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { PlanCards } from "@/client/components/PlanCards.tsx";
 import { EXAMPLE_CALL, lineAt } from "@/client/features/example-call.ts";
 import type { Correction, Review } from "@/shared/api.ts";
-import { CANCEL, FAQ, GO_ON, MISTAKE } from "@/shared/content/front.ts";
+import { CANCEL, FAQ, GO_ON, MISTAKE, SCENE_COUNT } from "@/shared/content/front.ts";
 import { gotRight } from "@/shared/german/corrected.ts";
 import { gendersIn } from "@/shared/german/genders-in.ts";
 import { PLANS } from "@/shared/plans.ts";
+import scenes from "@/worker/content/scenes.json";
 import { SEQUELS } from "@/worker/content/sequels.ts";
 
 describe("prices on the front page", () => {
@@ -79,7 +80,8 @@ describe("what happens to a mistake", () => {
     expect(gendersIn(MISTAKE.right)).toEqual(["m"]);
   });
 
-  it("counts the scenes that go on", () => {
+  it("counts the scenes, and those that go on", () => {
+    expect(scenes).toHaveLength(SCENE_COUNT);
     // "scene/done" is the third call of the same story
     expect(Object.keys(SEQUELS).filter((id) => !id.includes("/"))).toHaveLength(GO_ON);
   });

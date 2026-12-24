@@ -52,6 +52,42 @@ describe("reminding the character", () => {
     expect(reminder(later, { strangers: true })).toBeNull();
   });
 
+  it("makes it easier for a beginner who didn't understand, step by step", () => {
+    const beginner = { scene: true, beginner: true };
+    const asked = partner("Die Hefe steht im Kühlregal. Brauchen Sie frische Hefe?");
+    const once = [
+      partner("Kann ich helfen?"),
+      learner("Wo ist die Hefe?"),
+      asked,
+      learner("Wie bitte?"),
+    ];
+    expect(reminder(once, beginner)).toContain("erklär das schwere Wort");
+    expect(reminder(once, { scene: true })).toBeNull();
+    const twice = [
+      ...once,
+      partner("Bei der Butter. Brauchen Sie frische Hefe?"),
+      learner("Ich verstehe das nicht."),
+    ];
+    expect(reminder(twice, beginner)).toContain("Ja oder Nein");
+    // Not "you've asked that twice, move on"
+    expect(reminder(twice, beginner)).not.toContain("schon zweimal gestellt");
+    const fine = [...twice, partner("Möchten Sie Hefe?"), learner("Ja, bitte.")];
+    expect(reminder(fine, beginner) ?? "").not.toContain("verstanden");
+    for (const text of [
+      "Was heißt das?",
+      "Langsamer, bitte.",
+      "Das habe ich nicht verstanden.",
+      "Noch einmal, bitte.",
+    ])
+      expect(reminder([asked, learner(text)], beginner), text).toContain("acht ganz einfachen");
+    for (const text of [
+      "Ich verstehe Sie gut.",
+      "Ich möchte noch einen Kaffee, bitte.",
+      "Bitte nicht so viel.",
+    ])
+      expect(reminder([asked, learner(text)], beginner), text).toBeNull();
+  });
+
   it("recognises introductions with a capitalised name", () => {
     for (const intro of [
       "Ich heiße Kim Müller.",

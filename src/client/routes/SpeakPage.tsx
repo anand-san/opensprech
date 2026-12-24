@@ -17,6 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   Text,
   cn,
   focusRing,
@@ -30,6 +33,7 @@ import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneTile, StartProblem, useStartTalk } from "../features/scenes.tsx";
 import { shortDay } from "../lib/dates.ts";
 import { scenesQuery, talksQuery, todayQuery } from "../lib/queries.ts";
+import { settings, useSettings } from "../lib/settings.ts";
 
 const LEVELS: Level[] = ["A1", "A2", "B1", "B2"];
 /** Filters that go across the themes. The themes have German names. */
@@ -38,6 +42,33 @@ const ACROSS: Record<string, string> = {
   phone: "On the phone",
   english: "They answer in English",
 };
+
+const LOVE = "Liebe & Beziehung";
+
+/** Your partner is the same person every time, so it should be the right one. */
+function WhoIsIt() {
+  const { partner } = useSettings();
+  return (
+    <div className="flex flex-col gap-4 rounded-card bg-surface p-5 md:flex-row md:items-center md:justify-between md:p-6">
+      <div className="flex flex-col gap-1">
+        <Text variant="title-3">At home, on a date, on holiday</Text>
+        <Text variant="subhead" tone="secondary">
+          Your partner is the same person in all of these scenes. Your choice is kept on this
+          device, not in your account.
+        </Text>
+      </div>
+      <Tabs
+        value={partner ?? ""}
+        onValueChange={(chosen) => settings.set({ partner: chosen as "female" | "male" })}
+      >
+        <TabsList aria-label="Your partner" className="w-full md:w-60">
+          <TabsTrigger value="female">A woman</TabsTrigger>
+          <TabsTrigger value="male">A man</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </div>
+  );
+}
 
 export function SpeakPage() {
   const { data, error, refetch } = useQuery(scenesQuery);
@@ -50,7 +81,8 @@ export function SpeakPage() {
   const mine = today?.profile.level;
   const shownLevel = level ?? mine ?? "A2";
   const scenes = data?.scenes ?? [];
-  const categories = [...new Set(scenes.map((s) => s.category))];
+  const [everything, ...across] = Object.keys(ACROSS);
+  const themes = [everything!, LOVE, ...across, ...scenes.map((s) => s.category)];
   const shown = scenes.filter(
     (s) =>
       (shownLevel === "all" || s.level === shownLevel) &&
@@ -121,7 +153,7 @@ export function SpeakPage() {
             aria-label="Theme"
             className="-mx-4 flex gap-2 md:flex-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
           >
-            {[...Object.keys(ACROSS), ...categories].map((name) => (
+            {[...new Set(themes)].map((name) => (
               <button
                 key={name}
                 type="button"
@@ -153,6 +185,7 @@ export function SpeakPage() {
             </SelectContent>
           </Select>
         </div>
+        {category === LOVE && <WhoIsIt />}
         {error && <LoadError error={error} retry={() => void refetch()} />}
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4">
           {!data &&

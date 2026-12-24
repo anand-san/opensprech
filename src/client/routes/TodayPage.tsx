@@ -16,7 +16,7 @@ import {
   springs,
   textVariants,
 } from "@/design-system";
-import type { SceneCard, Today } from "@/shared/api.ts";
+import type { Goal, SceneCard, Today } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
 
@@ -357,6 +357,11 @@ function SceneStep({ today }: { today: Today }) {
 }
 
 /** Their own week is better than any scene of ours. */
+const COMING_UP: Partial<Record<Goal, string>> = {
+  work: "The standup, a one-on-one, a customer on the phone. Say it here first.",
+  love: "Dinner with the in-laws, plans for the holiday, saying sorry. Say it here first.",
+};
+
 function ComingUpStep({ today }: { today: Today }) {
   const [open, setOpen] = useState(false);
   const { used, limit } = today.allowance.talk;
@@ -369,9 +374,8 @@ function ComingUpStep({ today }: { today: Today }) {
         label="Rehearse"
         title="What do you have to say in German this week?"
         text={
-          today.profile.goal === "work"
-            ? "The standup, a one-on-one, a customer on the phone. Say it here first."
-            : "The doctor, the landlord, the parents' evening. Say it here first."
+          COMING_UP[today.profile.goal] ??
+          "The doctor, the landlord, the parents' evening. Say it here first."
         }
         art={
           <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">

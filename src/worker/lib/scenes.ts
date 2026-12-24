@@ -19,7 +19,7 @@ export interface Scene {
     ageRange: [number, number];
     moods: string[];
   };
-  /** Written from the learner's side: "du" is the learner. */
+  /** Written from the learner's side: "du" is the learner. "{Er|Sie}" is the character, once it's clear who that is, "{schatz}" and "[er|sie]" the learner's partner. */
   goal: string;
   complication: string;
   /** Where something is sold: all there is, with prices. Without it they said yes one moment and no the next. */
@@ -29,6 +29,10 @@ export interface Scene {
   keyVocab: string[];
   /** What the words above mean, in English. */
   glosses?: Record<string, string>;
+  /** partner: always the same person, theirs. date: somebody they're only getting to know. */
+  bond?: "partner" | "date";
+  /** What people say at the end here, when it isn't "Tschüss". saysGoodbye() has to know it. */
+  bye?: string;
   /** They speak English to you, from the start or soon after. Asking for German is enough, unless "until" wants more. */
   english?: { starts: boolean; until?: string };
   /** First and last day ("12-26") of the time of year it belongs to. */

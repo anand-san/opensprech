@@ -440,6 +440,68 @@ const MOTIFS: Record<string, (i: Inks) => ReactNode> = {
       <path d="M50 60h14M74 60h14M50 78h14M74 78h8" stroke={c} strokeWidth="6" />
     </>
   ),
+  /** Two who overlap. */
+  pair: ({ a, b, c }) => (
+    <>
+      <circle cx="62" cy="60" r="34" fill={a} />
+      <circle cx="98" cy="60" r="34" fill={b} />
+      <path d="M80 31.2a34 34 0 0 1 0 57.6 34 34 0 0 1 0-57.6Z" fill={c} />
+    </>
+  ),
+  candle: ({ a, b, c }) => (
+    <>
+      <circle cx="80" cy="34" r="26" fill={c} opacity="0.35" />
+      <path d="M80 14q14 16 0 32-14-16 0-32Z" fill={b} />
+      <rect x="70" y="50" width="20" height="44" fill={a} />
+      <rect x="46" y="94" width="68" height="8" fill={b} />
+      <path d="M24 44h24v14a12 12 0 0 1-24 0ZM112 44h24v14a12 12 0 0 1-24 0Z" fill={a} />
+      <path d="M36 68v30M124 68v30" stroke={a} strokeWidth="5" />
+      <path d="M26 102h20M114 102h20" stroke={c} strokeWidth="6" />
+    </>
+  ),
+  sofa: ({ a, b, c }) => (
+    <>
+      <rect x="38" y="34" width="84" height="44" rx="8" fill={a} />
+      <path d="M22 54h18v24h80V54h18v44H22Z" fill={b} />
+      <rect x="54" y="50" width="22" height="22" transform="rotate(-12 65 61)" fill={c} />
+      <path d="M34 98v10M126 98v10" stroke={a} strokeWidth="7" />
+    </>
+  ),
+  dishes: ({ a, b, c }) => (
+    <>
+      <path d="M36 94h88l-10 10H46Z" fill={a} />
+      <path d="M42 80h76l-9 10H51Z" fill={b} />
+      <path d="M36 66h88l-10 10H46Z" fill={a} />
+      <path d="M60 32h36v18a14 14 0 0 1-14 14h-8a14 14 0 0 1-14-14Z" fill={c} />
+      <path d="M96 38h6a8 8 0 0 1 0 16h-6" stroke={c} strokeWidth="5" fill="none" />
+      <circle cx="130" cy="34" r="9" fill={b} />
+      <circle cx="32" cy="44" r="6" fill={b} />
+    </>
+  ),
+  suitcase: ({ a, b, c }) => (
+    <>
+      <path d="M64 36V20h32v16" stroke={c} strokeWidth="7" fill="none" />
+      <rect x="32" y="36" width="96" height="64" rx="6" fill={a} />
+      <path d="M50 36v64M110 36v64" stroke={b} strokeWidth="8" />
+      <circle cx="80" cy="68" r="13" fill={c} />
+    </>
+  ),
+  umbrella: ({ a, b, c }) => (
+    <>
+      <path d="M32 62a48 44 0 0 1 96 0Z" fill={a} />
+      <path d="M64 62a16 44 0 0 1 32 0Z" fill={b} />
+      <path d="M80 62v32a9 9 0 0 0 18 0" stroke={a} strokeWidth="6" fill="none" />
+      <path d="M34 78l-6 14M52 84l-6 14M118 78l-6 14M136 84l-6 14" stroke={c} strokeWidth="5" />
+    </>
+  ),
+  /** It had a crack. */
+  mended: ({ a, b, c }) => (
+    <>
+      <path d="M80 104 38 60a24 24 0 0 1 42-22 24 24 0 0 1 42 22Z" fill={b} />
+      <path d="M80 36 70 54l18 10-14 16 8 22" stroke={a} strokeWidth="5" fill="none" />
+      <path d="M62 60l14 10M84 78l18-8M66 86l16 2" stroke={c} strokeWidth="5" />
+    </>
+  ),
 };
 
 export function ScenePoster({

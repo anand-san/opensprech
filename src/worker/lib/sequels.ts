@@ -3,6 +3,7 @@ import type { Next, Person, Review } from "@/shared/api.ts";
 
 import { SEQUELS, type SequelText } from "../content/sequels.ts";
 import { calendarPath } from "./calendar.ts";
+import { byGender } from "./people.ts";
 import type { Scene } from "./scenes.ts";
 import type { TalkRow } from "./talks.ts";
 
@@ -13,10 +14,9 @@ function fill(text: string, person: Person, polite: boolean): string {
   const woman = person.gender === "female";
   const called = (title: string) =>
     polite ? `${title} ${person.name.split(" ").at(-1)}` : person.name;
-  return text
+  return byGender(text, person)
     .replaceAll("{name}", called(woman ? "Frau" : "Herr"))
-    .replaceAll("{namen}", called(woman ? "Frau" : "Herrn"))
-    .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, his: string, her: string) => (woman ? her : his));
+    .replaceAll("{namen}", called(woman ? "Frau" : "Herrn"));
 }
 
 function branchOf(row: Finished): { id: string; text: SequelText } | null {

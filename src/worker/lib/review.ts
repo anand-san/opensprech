@@ -40,11 +40,15 @@ const inLanguage = (code: LanguageCode) =>
     ? "Write every explanation in simple German (A2)."
     : `Write every explanation in ${LANGUAGES[code].name}, the way a native speaker would put it and never as a translation from German. Quote German words as they are. You don't know whether they're a man or a woman, so choose words that fit both, without slashes or brackets.${code === "es" ? " Say tú to them. Several people are ustedes, never vosotros." : ""}`;
 
+/** They don't know the names of the cases yet, but they can see what changes. */
+const BEGINNER = `
+- They're a beginner. In "why", use no grammar terms such as accusative, dative, neuter, infinitive or direct object. Say what changes and when, with their own words as the example: "It's der Kaffee. When it's what you want or have, ein becomes einen."`;
+
 const RULES = `Rules for corrections:
 - Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. Only when a verb is in the wrong place, quote the whole clause, from its first word to the next comma or full stop, however long. "right" then has all its words in the order a native would say them, and any other mistake in that clause is corrected there too, not in an entry of its own.
 - "und" and "oder" carry a clause on: after weil, dass, wenn, ob or obwohl the verb goes to the end in the second half as well.
 - "right" is the same stretch, corrected, with nothing else changed.
-- Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
+- Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. Understood isn't correct: a phrase put together the way another language does it, such as "Ich bin kalt" for "Mir ist kalt", is a mistake (word-choice), and it matters more than an ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
 - The machine sometimes writes numbers as digits, puts full stops at pauses, also in the middle of a sentence, and often leaves out question marks and commas. If a stretch is right when it's read as two sentences ("Für das Geschenk? Ich weiß nicht."), it isn't a mistake. A sentence that breaks off ("weil ich bin") isn't one either: never guess how it would have gone on.
 - The machine also mishears, above all foreign words and names. You can tell by a word that nobody would choose here, not even by mistake, because its meaning is far from everything in the scene, while a word that sounds like it fits perfectly. Then the learner said the fitting word: correct neither that word nor its article or ending. But a word whose meaning is close to the right one, or that looks like the right one in another language, is a typical learner's mistake. Always correct those, even if the partner understood.
 - German makes new words freely, by joining two or by using a verb as a noun, and people understand them at once. That a word isn't in a dictionary doesn't make it wrong.
@@ -119,7 +123,7 @@ A machine wrote this down, and now and then it mishears. Where the learner's wor
   missed: next to nothing from the task got done, because they left early, gave up or agreed to what they wanted to prevent.
 - "summary": two short sentences, warm and concrete. The first says what they got done or got across, even if it was little. The second says how it ended. If something from "task" is open, name only the one or two things that matter most, put as the next step: what the other person still needs to hear so that it works out. When the outcome is reached, nothing is open: don't bring up what wasn't answered. No list of everything that's missing, no reproach, no praise phrases. Nothing about grammar: that's covered elsewhere. Say who the other person is, such as the baker or the neighbour, or "they".
 - "wentWell": up to 3 specific things that worked, such as "You asked for another day when Friday didn't suit you". Describe what they did in your own words. Never quote their German: it's checked elsewhere and may be wrong. Leave out what anybody would do, such as saying hello or yes. Fewer is fine.
-- "words": up to 5 German words or phrases worth keeping. First what the learner reached for and didn't have: the German for every word they said in English or another language, asked for, or talked around. After that, ones the partner used that are new at ${level}. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". As a dictionary has them: nouns with article (der, die, das), verbs in the infinitive, never a whole sentence or question. Fewer is fine. "meaning" is a short translation of exactly that, "example" one short German sentence they didn't say.
+- "words": up to ${level === "A1" ? 3 : 5} German words or phrases worth keeping. First what the learner reached for and didn't have: the German for every word they said in English or another language, asked for, or talked around. After that, ones the partner used that are new at ${level}. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". As a dictionary has them: nouns with article (der, die, das), verbs in the infinitive, never a whole sentence or question. Fewer is fine. "meaning" is a short translation of exactly that, "example" one short German sentence they didn't say.
 - "tip": the one thing that would have helped most in this conversation, for next time, one sentence. It answers something that really happened, and they can do it with the German they have. A plain "Ja, das ist in Ordnung" is a full answer to a rule or an offer: don't find fault with it. When everything went well, say what they could dare next in a conversation like this one: a question of their own, a wish, a reason.`,
         },
         {
@@ -145,7 +149,7 @@ ${inLanguage(language)} That goes for "summary", "wentWell", "tip" and every "me
           role: "system",
           content: `${teacher} Look only at the German in the lines marked LEARNER.
 
-${RULES}${scene.register === "Sie" ? FORMAL : ""}
+${RULES}${scene.register === "Sie" ? FORMAL : ""}${level === "A1" ? BEGINNER : ""}
 
 "native": up to 3 things they said that were correct but that a native speaker would put differently here. "said" copied from a learner line, "better" in natural German with the same meaning, "why" in one short sentence. Never repeat something from corrections. Mostly this list is empty.`,
         },
@@ -193,7 +197,8 @@ ${inLanguage(language)} That goes for every "why".`,
       .filter((line) => line && !corrections.some((c) => wasSaid(c.wrong, line)))
       .slice(0, 3),
     corrections,
-    native: native.slice(0, 3),
+    // First things first: at A1, what was right stays as it is
+    native: level === "A1" ? [] : native.slice(0, 3),
     misheard,
     recast,
     checkFailed: checkFailed ?? false,
@@ -203,7 +208,7 @@ ${inLanguage(language)} That goes for every "why".`,
       .filter(
         (w) => level === "A1" || !BASICS.has(wordKey(w.de)) || wasMissing(w, corrections, lines),
       )
-      .slice(0, 5),
+      .slice(0, level === "A1" ? 3 : 5),
     tip: raw.tip.trim(),
   };
 }

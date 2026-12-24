@@ -26,7 +26,7 @@ function isTimezone(value: string): boolean {
 export const profileSchema = z
   .object({
     level: levelSchema,
-    goal: z.enum(["life", "exam", "work", "fun"]),
+    goal: z.enum(["life", "exam", "work", "love", "fun"]),
     language: z.enum(LANGUAGE_CODES),
     pace: paceSchema,
     timezone: z.string().max(64).refine(isTimezone, "That isn't a time zone"),
@@ -73,7 +73,13 @@ export const startTalkSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("again"), talkId: needed(80, "Pick a conversation") }),
   // What they didn't understand in the real one, with the same person
   z.object({ kind: z.literal("missed"), appointmentId: needed(80, "Pick an appointment") }),
-  z.object({ kind: z.literal("scene"), sceneId: needed(80, "Pick a scene"), pace: paceSchema }),
+  z.object({
+    kind: z.literal("scene"),
+    sceneId: needed(80, "Pick a scene"),
+    pace: paceSchema,
+    /** Who their partner is in scenes about love. The browser remembers it, their account doesn't. */
+    partner: z.enum(["male", "female"]).optional(),
+  }),
   z.object({
     kind: z.literal("rehearsal"),
     /** What's coming up, in the learner's own words, in any language. */

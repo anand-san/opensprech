@@ -1,6 +1,6 @@
 /** Three questions, then straight in. */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Briefcase, GraduationCap, House, Sparkles } from "lucide-react";
+import { ArrowLeft, Briefcase, GraduationCap, Heart, House, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
@@ -54,6 +54,12 @@ export const GOALS: { id: Goal; title: string; text: string; icon: ReactNode }[]
     icon: <GraduationCap />,
   },
   { id: "work", title: "Work", text: "Interviews, meetings, colleagues.", icon: <Briefcase /> },
+  {
+    id: "love",
+    title: "My partner",
+    text: "At home, on dates, with the in-laws.",
+    icon: <Heart />,
+  },
   { id: "fun", title: "Because I like it", text: "No deadline, no pressure.", icon: <Sparkles /> },
 ];
 

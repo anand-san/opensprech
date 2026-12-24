@@ -26,6 +26,9 @@ export const MISTAKE = {
   ],
 } as const;
 
+/** All of them (src/worker/content/scenes.json). README.md and PRODUCT.md say it too. */
+export const SCENE_COUNT = 112;
+
 /** Scenes that go on with a second call (src/worker/content/sequels.ts). */
 export const GO_ON = 19;
 

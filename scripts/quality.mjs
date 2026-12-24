@@ -622,6 +622,21 @@ const TALKS = [
       ["geschmackvoll", /lecker|geschmeckt|köstlich|gut/],
     ],
   },
+  {
+    level: "A1",
+    language: "en",
+    scene: "arztpraxis-anmeldung",
+    lines: [
+      "Guten Tag. Ich habe ein Termin um zehn Uhr.",
+      "Mein Rücken ist weh.",
+      "Ich bin seit Montag krank.",
+      "Ja, hier ist meine Karte. Ich möchte warten, bitte.",
+    ],
+    bad: [
+      ["ein Termin", /einen Termin/],
+      ["Rücken ist weh", /tut.*weh/],
+    ],
+  },
 ];
 
 /** Somebody new, with their own cookies: Free allows three conversations a week. */

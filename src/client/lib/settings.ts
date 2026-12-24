@@ -11,6 +11,11 @@ export interface Settings {
   /** How fast voices speak. */
   rate: number;
   sounds: boolean;
+  /**
+   * Who plays their partner. It says something about them that's nobody else's business,
+   * so it's kept here and not in their account.
+   */
+  partner?: "male" | "female";
 }
 
 const DEFAULTS: Settings = { captions: "on", turns: "auto", patience: 1.6, rate: 1, sounds: true };

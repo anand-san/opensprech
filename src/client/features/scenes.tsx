@@ -26,6 +26,7 @@ import { LevelBadge, MODE_NAMES } from "../components/bits.tsx";
 import { ApiRequestError, api, isLimit, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
+import { settings } from "../lib/settings.ts";
 import { enter, sessionNow } from "./guest.ts";
 
 /** Starts a conversation and goes there. `blind`: without saying who or what about. */
@@ -36,7 +37,8 @@ export function useStartTalk({ blind = false }: { blind?: boolean } = {}) {
     mutationFn: async (input: StartTalkInput) => {
       // From the front page, before anybody has signed in
       if (!(await sessionNow(known))) await enter();
-      return api.startTalk(input);
+      const { partner } = settings.get();
+      return api.startTalk(input.kind === "scene" && partner ? { ...input, partner } : input);
     },
     onSuccess: (talk) => {
       queryClient.setQueryData(talkQuery(talk.id).queryKey, talk);
