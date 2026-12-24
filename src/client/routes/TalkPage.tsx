@@ -296,7 +296,7 @@ function TalkStage({ talk }: { talk: Talk }) {
         },
         listenAgain: async (from, until) => {
           const wav = recent?.between(from, until);
-          if (!wav) return "";
+          if (!wav) return null;
           const text = await api.listenAgain(talk.id, wav);
           track("lost sentence listened to again", { found: text !== "" });
           return text;

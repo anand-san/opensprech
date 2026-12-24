@@ -102,6 +102,7 @@ export function watch(
   onLevel: (level: number) => void,
 ): { recent: Recent; stop: () => void } {
   const context = new AudioContext();
+  if (context.state === "suspended") void context.resume().catch(() => {});
   const recent = new Recent(context.sampleRate);
   // Without it the call works too. Then they ask "Wie bitte?"
   tap(context, stream, (samples) => recent.add(samples)).catch(() => {});

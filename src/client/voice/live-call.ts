@@ -21,8 +21,8 @@ export interface LiveCallOptions {
   /** The line broke. What was said is saved; somebody else has to carry on. */
   dropped: (input: ConversationState["input"]) => void;
   onLoudness?: (level: number) => void;
-  /** What the microphone picked up in that time, in words, when the line lost them. "": nobody spoke. */
-  listenAgain?: (from: number, until: number) => Promise<string>;
+  /** What the microphone picked up in that time, in words, when the line lost them. "": nobody spoke. null: can't tell. */
+  listenAgain?: (from: number, until: number) => Promise<string | null>;
   /** auto: the microphone is open throughout. button: only while the learner says so. */
   turnsEnd: "auto" | "button";
 }
@@ -51,6 +51,10 @@ const LISTEN_AFTER = 2;
 /** Usually it takes one or two seconds. By then it's quicker to say it again. */
 const LISTEN_FOR = 5;
 const SYLLABLE = 6;
+/** Words hardly ever arrive sooner after they were said, so what began later isn't in them. */
+const WORDS_TAKE = 900;
+/** After the browser has listened again, the line may still wake up with the same words. */
+const LATE_WORDS = 3000;
 /** Even beginners say two or three words in a second of voice. With fewer, some got lost. */
 const HALF_HEARD = { seconds: 2, wordsASecond: 1.8 };
 /** Sound from just before a voice was noticed, and just after. */
@@ -324,7 +328,7 @@ export class LiveCall implements Talking {
       this.learnerSince = Date.now();
       if (!this.speaking.partner) this.set({ phase: "hearing", notice: null });
       // The line sometimes reports a start but never a stop.
-      const sure = this.loud >= A_SECOND;
+      const sure = this.loud >= A_SECOND || this.unsure !== "";
       const soon = sure || (this.options.listenAgain && this.lostSince() !== null);
       this.waitForWords(soon ? this.lostAfter : ANSWER_WITHIN, !sure);
       return;
@@ -340,6 +344,8 @@ export class LiveCall implements Talking {
   private early = 0;
 
   private learnerWasHeard(text: string, final: boolean) {
+    const nothingSince = Math.max(this.learnerSince, this.stretch.from) < this.recoveredAt;
+    if (nothingSince && Date.now() - this.recoveredAt < LATE_WORDS) return;
     const at = this.learnerTurn();
     const before = at === null ? "" : this.log[at]!.text;
     this.listening = 0;
@@ -350,17 +356,20 @@ export class LiveCall implements Talking {
       this.set({ saying: joinSpeech(before, text) });
       return;
     }
-    if (this.writeDown(text)) this.line?.tell(this.options.answer.asides.leaving, "aside", false);
+    if (this.writeDown(text, Date.now() - WORDS_TAKE))
+      this.line?.tell(this.options.answer.asides.leaving, "aside", false);
   }
 
-  /** true: with this, the learner says goodbye. */
-  private writeDown(text: string): boolean {
+  /** The words for the sound up to then. true: with this, the learner says goodbye. */
+  private writeDown(text: string, soundUntil: number): boolean {
     const at = this.learnerTurn();
     const before = at === null ? "" : this.log[at]!.text;
+    const more = this.stretch.from > soundUntil;
     this.unsure = "";
+    this.owed = "";
     this.cancel("unheard");
-    this.loud = 0;
-    this.loudSince = null;
+    this.loud = more ? this.stretch.loud : 0;
+    this.loudSince = more ? this.stretch.from : null;
     this.wordsAt = Date.now();
     this.asked = false;
     if (!this.speaking.partner) this.planned.dropped = this.planned.text;
@@ -383,6 +392,7 @@ export class LiveCall implements Talking {
     }
     this.early = 0;
     this.timed();
+    this.expectWords();
     if (this.leaving || !saysGoodbye(said)) return false;
     this.leaving = true;
     return true;
@@ -394,19 +404,23 @@ export class LiveCall implements Talking {
    */
   private voice: { from: number; until: number } | null = null;
   private ears = new Ears({ patience: PAUSE, blockSeconds: 1 / A_SECOND });
+  /** What they've said since their last pause: when it began, and its loud moments. */
+  private stretch = { from: 0, loud: 0 };
 
   private follow(level: number) {
     const event = this.ears.hear(level / LOUDEST);
     const now = Date.now();
     if (event === "start") {
       const { voice } = this;
+      const from = now - this.ears.spoken * 1000;
+      this.stretch = { from, loud: Math.round(this.ears.spoken * A_SECOND) };
       const noise =
         voice &&
         this.log.at(-1)?.role !== "learner" &&
         voice.until - voice.from < NOISE.shorter * 1000 &&
         now - voice.until > NOISE.alone * 1000;
-      if (!voice || noise) this.voice = { from: now - this.ears.spoken * 1000, until: now };
-    }
+      if (!voice || noise) this.voice = { from, until: now };
+    } else if (level > SPEECH) this.stretch.loud++;
     if (!this.voice) return;
     if (level > SPEECH) this.voiced++;
     if (this.ears.speaking) this.voice.until = now;
@@ -484,15 +498,14 @@ export class LiveCall implements Talking {
       this.loud = 0;
     } else if (level > SPEECH) {
       if (!this.loud++) this.loudSince = Date.now();
-      if (this.loud >= A_SECOND || this.early >= 1 || this.unsure)
-        this.waitForWords(this.lostAfter);
-      else if (this.loud >= SYLLABLE && this.options.listenAgain)
-        this.waitForWords(LISTEN_AFTER, true);
+      this.loudUntil = Date.now();
+      this.expectWords();
     }
   }
   private loud = 0;
   /** When it got loud, counted from the last words that arrived. */
   private loudSince: number | null = null;
+  private loudUntil = 0;
   private wordsAt = 0;
   private quiet = 0;
   /** They've asked "Wie bitte?" and understood nothing since. */
@@ -501,6 +514,7 @@ export class LiveCall implements Talking {
 
   private answered() {
     this.replyComing = true;
+    this.owed = "";
     this.cancel("unheard");
     this.loud = 0;
     this.loudSince = null;
@@ -512,9 +526,16 @@ export class LiveCall implements Talking {
     return this.options.listenAgain && !this.unsure ? LISTEN_AFTER : LOST_AFTER;
   }
 
+  private expectWords() {
+    if (this.loud >= A_SECOND || this.early >= 1 || this.unsure) this.waitForWords(this.lostAfter);
+    else if (this.loud >= SYLLABLE && this.options.listenAgain)
+      this.waitForWords(LISTEN_AFTER, true);
+  }
+
   /** maybe: it was so short that it may have been a cough. */
   private waitForWords(seconds: number, maybe = false) {
-    if (this.replyComing || this.speaking.partner) return;
+    // Before their first words nobody has been asked anything
+    if (this.replyComing || this.speaking.partner || !this.partnerSince) return;
     if (this.state.phase === "thinking") this.theirTurn();
     this.after("unheard", seconds, () => this.notHeard(maybe));
   }
@@ -522,7 +543,7 @@ export class LiveCall implements Talking {
   /** Where the sound begins that no words have arrived for. */
   private lostSince(): number | null {
     const from = this.voice && this.voice.from > this.wordsAt ? this.voice.from : this.loudSince;
-    return from && from - AROUND;
+    return from && Math.max(from - AROUND, this.partnerUntil);
   }
 
   /** Which attempt to listen again still counts. 0: none, the words are there. */
@@ -530,6 +551,10 @@ export class LiveCall implements Talking {
   private attempts = 0;
   /** Until when the sound went that's being listened to. */
   private listeningTo = 0;
+  /** When it found words. */
+  private recoveredAt = 0;
+  /** What the character was told without having to answer, because the learner went on. */
+  private owed = "";
 
   /** Before anybody has to say it again, somebody else listens to what the microphone picked up. */
   private async listenAgain(since: number, maybe: boolean) {
@@ -538,8 +563,9 @@ export class LiveCall implements Talking {
     this.listeningTo = voiceUntil;
     const attempt = (this.listening = ++this.attempts);
     this.theirTurn();
+    const [began, loud] = [Date.now(), this.loud];
     // Silence at the end makes the machine invent words
-    const until = voiceUntil > since ? voiceUntil + AROUND : Date.now();
+    const until = Math.min(began, (voiceUntil > since ? voiceUntil : this.loudUntil) + AROUND);
     const text = await Promise.race([
       this.options.listenAgain!(since, until).catch(() => null),
       new Promise<null>((late) => setTimeout(() => late(null), LISTEN_FOR * 1000)),
@@ -548,20 +574,40 @@ export class LiveCall implements Talking {
     this.listening = 0;
     if (this.state.phase === "over" || this.speaking.partner) return;
     // They've gone on speaking, so an answer has to wait
-    const goesOn = this.ears.speaking && !this.state.muted;
+    const goesOn = this.stretch.from > began || this.loud > loud + 2;
     if (text) {
-      const bye = this.writeDown(text);
+      const bye = this.writeDown(text, began);
       this.speaking.learner = goesOn;
       this.line?.tell(text, "learner", !goesOn && !bye);
       if (bye) this.line?.tell(this.options.answer.asides.leaving, "aside", !goesOn);
-      if (!goesOn) this.theirTurn();
-    } else if (goesOn) {
-      this.set({ phase: this.byHand ? "hearing" : "listening" });
-    } else if (maybe && text !== null) {
-      this.forgetVoice();
-      this.loudSince = null;
-      this.yourTurn();
-    } else this.askAgain();
+      if (goesOn) this.owed = text;
+      else {
+        this.recoveredAt = Date.now();
+        // One look at a stretch of sound is enough
+        this.voiced = 0;
+        this.theirTurn();
+      }
+    } else if (!goesOn) {
+      if (maybe && text !== null && !this.unsure) this.nothingMore();
+      else this.askAgain();
+    }
+    if (!goesOn) return;
+    this.cancel("answer");
+    this.set({ phase: "hearing" });
+    this.waitForWords(LISTEN_AFTER, true);
+  }
+
+  /** It was only a noise. */
+  private nothingMore() {
+    const { owed } = this;
+    this.owed = "";
+    this.forgetVoice();
+    this.loud = 0;
+    this.loudSince = null;
+    this.speaking.learner = false;
+    if (!owed) return this.yourTurn();
+    this.line?.tell(owed, "learner", true);
+    this.theirTurn();
   }
 
   /** When only half a sentence arrived, the other half still belongs in the review. */
@@ -579,13 +625,16 @@ export class LiveCall implements Talking {
       had.length >= seconds * HALF_HEARD.wordsASecond
     )
       return;
-    const all = await listenAgain(this.voice.from - AROUND, this.voice.until + AROUND).catch(
-      () => "",
+    const { from, until } = this.voice;
+    const all = await listenAgain(Math.max(from - AROUND, this.partnerUntil), until + AROUND).catch(
+      () => null,
     );
+    if (!all) return;
     const found = wordsOf(all);
     const same = had.filter((word) => found.includes(word)).length;
     if (found.length < had.length * 1.5 || same < had.length * 0.6) return;
-    if (this.closed || this.state.phase === "over" || this.log[position]!.text !== text) return;
+    if (this.closed || this.dropped || this.state.phase === "over") return;
+    if (this.log[position]!.text !== text) return;
     this.write(position, { text: all });
   }
 
@@ -600,13 +649,14 @@ export class LiveCall implements Talking {
       return;
     const since = this.lostSince();
     if (this.options.listenAgain && since !== null) void this.listenAgain(since, maybe);
-    else if (this.options.listenAgain && maybe) this.yourTurn();
+    else if (this.options.listenAgain && maybe) this.nothingMore();
     else this.askAgain();
   }
 
   private askAgain() {
     // Half a sentence isn't what they said
     this.unsure = "";
+    this.owed = "";
     this.forgetVoice();
     this.early = 0;
     this.loud = 0;
@@ -702,10 +752,11 @@ export class LiveCall implements Talking {
       this.mute(true);
       this.theirTurn();
       if (this.options.listenAgain && this.lostSince() !== null)
-        this.waitForWords(LISTEN_AFTER, true);
+        this.waitForWords(this.lostAfter, this.loud < A_SECOND && !this.unsure);
     } else {
       this.mute(false);
-      this.cancel("answer", "goodbye");
+      this.listening = 0;
+      this.cancel("answer", "goodbye", "unheard");
       this.set({ phase: "hearing", notice: null });
     }
   }
@@ -737,6 +788,7 @@ export class LiveCall implements Talking {
   private stopListening() {
     this.cancel("unheard", "answer");
     this.listening = 0;
+    this.owed = "";
     this.early = 0;
     this.loud = 0;
     this.loudSince = null;
