@@ -286,12 +286,29 @@ describe("a live call", () => {
         }
       });
 
+      it("gives the line time when it has understood something", async () => {
+        const { call, on, partner, said, told, listenAgain } = await again("Mit Karte.");
+        await speak(call, 1);
+        on({ type: "heard", role: "learner", text: "mit karte", final: false });
+        await speak(call, 3.5, 0.01);
+        await partner("Gern.");
+        expect(listenAgain).not.toHaveBeenCalled();
+        expect(told).toEqual([]);
+        expect(said()).toEqual(["p: Bar oder mit Karte?", "l: mit karte", "p: Gern."]);
+        const silent = await again("Danke, das ist alles.");
+        await speak(silent.call, 1);
+        silent.on({ type: "heard", role: "learner", text: "danke das", final: false });
+        await speak(silent.call, 6, 0.01);
+        expect(silent.told).toEqual(["learner: Danke, das ist alles.!"]);
+        expect(silent.said().at(-1)).toBe("l: Danke, das ist alles.");
+      });
+
       it("listens once to the same sound, and has a goodbye answered with one", async () => {
         const { call, on, told, listenAgain } = await again("Nein danke. Tschüss!");
         on({ type: "speech", role: "learner", on: true });
         await speak(call, 1.5);
         on({ type: "speech", role: "learner", on: false });
-        await speak(call, 2.9, 0.01);
+        await speak(call, 2.2, 0.01);
         on({ type: "speech", role: "learner", on: true });
         on({ type: "speech", role: "learner", on: false });
         await speak(call, 6, 0.01);
@@ -305,7 +322,7 @@ describe("a live call", () => {
       ] as const)("drops what it finds when the line wakes up after all ($type)", async (event) => {
         const { call, told, on, listenAgain, said } = await again("Mit Karte, bitte.");
         await speak(call, 1.5);
-        await speak(call, 3.4, 0.01);
+        await speak(call, 2.4, 0.01);
         expect(listenAgain).toHaveBeenCalledTimes(1);
         on(event);
         await speak(call, 3, 0.01);
@@ -326,10 +343,30 @@ describe("a live call", () => {
         on({ type: "over", dropped: false });
       });
 
+      it.each([
+        ["Also zweimal am Tag. Habe ich das richtig verstanden?", 4, true],
+        // It's what they said, only slowly
+        ["Richtig, verstanden.", 4, false],
+        ["Vielen Dank fürs Zuschauen und bis zum nächsten Mal", 4, false],
+        ["Also zweimal am Tag. Habe ich das richtig verstanden?", 1, false],
+      ])("fills in the half that's missing: %s (%i s: %s)", async (words, seconds, filled) => {
+        const { call, partner, on, said, told, listenAgain, server } = await again(words);
+        await speak(call, seconds);
+        on({ type: "heard", role: "learner", text: "Richtig verstanden.", final: true });
+        await partner("Ja, genau.");
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(listenAgain).toHaveBeenCalledTimes(seconds > 1 ? 1 : 0);
+        const kept = filled ? words : "Richtig verstanden.";
+        expect(said()).toEqual(["p: Bar oder mit Karte?", `l: ${kept}`, "p: Ja, genau."]);
+        expect(server.get(1)!.text).toBe(kept);
+        // They've answered already
+        expect(told).toEqual([]);
+      });
+
       it("doesn't have them answered while they're still speaking", async () => {
         const { call, told } = await again("Ich möchte");
         await speak(call, 1.5);
-        await speak(call, 3.5, 0.01);
+        await speak(call, 2.5, 0.01);
         await speak(call, 1);
         expect(told).toEqual(["learner: Ich möchte"]);
       });
@@ -343,7 +380,7 @@ describe("a live call", () => {
         expect(byHand.told).toEqual(["learner: Mit Karte.!"]);
         const typing = await again("Mit Karte.");
         await speak(typing.call, 1.5);
-        await speak(typing.call, 3.4, 0.01);
+        await speak(typing.call, 2.4, 0.01);
         await typing.call.setInput("text");
         await vi.advanceTimersByTimeAsync(5000);
         expect(typing.told).toEqual([]);

@@ -43,11 +43,16 @@ const PAUSE = 0.6;
 const NOISE = { shorter: 0.35, alone: 2 };
 /** Words usually arrive one and a half seconds after they were said. */
 const LOST_AFTER = 4.5;
-/** Listening again bothers nobody, so it comes sooner, and for less: "Mit Karte." */
-const LISTEN_AFTER = 3;
+/**
+ * Listening again bothers nobody, so it comes sooner, and for less: "Mit Karte."
+ * In 120 test turns the words had always arrived after one and a half seconds.
+ */
+const LISTEN_AFTER = 2;
 /** Usually it takes one or two seconds. By then it's quicker to say it again. */
 const LISTEN_FOR = 5;
 const SYLLABLE = 6;
+/** Even beginners say two or three words in a second of voice. With fewer, some got lost. */
+const HALF_HEARD = { seconds: 2, wordsASecond: 1.8 };
 /** Sound from just before a voice was noticed, and just after. */
 const AROUND = 400;
 const NOT_HEARD = "That didn't come through. Say it again, a little louder?";
@@ -223,6 +228,7 @@ export class LiveCall implements Talking {
       this.cancel("silence", "answer", "goodbye");
       this.unclaimed = this.log.at(-1)?.role === "learner" ? null : this.times();
       this.timed();
+      void this.fillIn();
       this.forgetVoice();
       this.partnerSince = Date.now();
       this.answer = null;
@@ -339,8 +345,8 @@ export class LiveCall implements Talking {
     this.listening = 0;
     if (!final) {
       if (this.state.input === "text") return;
-      this.waitForWords(this.lostAfter);
       this.unsure = text;
+      this.waitForWords(this.lostAfter);
       this.set({ saying: joinSpeech(before, text) });
       return;
     }
@@ -402,6 +408,7 @@ export class LiveCall implements Talking {
       if (!voice || noise) this.voice = { from: now - this.ears.spoken * 1000, until: now };
     }
     if (!this.voice) return;
+    if (level > SPEECH) this.voiced++;
     if (this.ears.speaking) this.voice.until = now;
     else if (event === "end") this.voice.until = now - PAUSE * 1000;
   }
@@ -409,8 +416,12 @@ export class LiveCall implements Talking {
   /** What was measured, when they're answered before their words have arrived. */
   private unclaimed: Pick<LiveTurn, "seconds" | "thinking"> | null = null;
 
+  /** Loud moments since the voice began. */
+  private voiced = 0;
+
   private forgetVoice() {
     this.voice = null;
+    this.voiced = 0;
     this.ears.reset();
   }
 
@@ -496,8 +507,9 @@ export class LiveCall implements Talking {
     this.listening = 0;
   }
 
+  /** Once some words have arrived, the line often answers without confirming them. */
   private get lostAfter() {
-    return this.options.listenAgain ? LISTEN_AFTER : LOST_AFTER;
+    return this.options.listenAgain && !this.unsure ? LISTEN_AFTER : LOST_AFTER;
   }
 
   /** maybe: it was so short that it may have been a cough. */
@@ -550,6 +562,31 @@ export class LiveCall implements Talking {
       this.loudSince = null;
       this.yourTurn();
     } else this.askAgain();
+  }
+
+  /** When only half a sentence arrived, the other half still belongs in the review. */
+  private async fillIn() {
+    const last = this.log.at(-1);
+    const { listenAgain, turns } = this.options;
+    if (!listenAgain || !this.voice || last?.role !== "learner") return;
+    const { position, text } = last;
+    const wordsOf = (value: string): string[] => value.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+    const had = wordsOf(text);
+    const seconds = this.voiced / A_SECOND;
+    if (
+      position < turns.length ||
+      seconds < HALF_HEARD.seconds ||
+      had.length >= seconds * HALF_HEARD.wordsASecond
+    )
+      return;
+    const all = await listenAgain(this.voice.from - AROUND, this.voice.until + AROUND).catch(
+      () => "",
+    );
+    const found = wordsOf(all);
+    const same = had.filter((word) => found.includes(word)).length;
+    if (found.length < had.length * 1.5 || same < had.length * 0.6) return;
+    if (this.closed || this.state.phase === "over" || this.log[position]!.text !== text) return;
+    this.write(position, { text: all });
   }
 
   private notHeard(maybe = false) {
