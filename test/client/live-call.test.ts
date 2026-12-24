@@ -630,7 +630,7 @@ describe("a live call", () => {
     on({ type: "says", text: "Was möchten Sie denn? Gern, wann passt es Ihnen?", turn: 5 });
     expect(said()).toEqual([
       "p: Was kann ich für Sie tun?",
-      "l: Ich möchte. Einen Termin.",
+      "l: Ich möchte einen Termin.",
       "p: Gern, wann passt es Ihnen?",
     ]);
   });

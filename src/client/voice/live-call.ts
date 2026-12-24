@@ -5,6 +5,7 @@
  */
 import type { LiveAnswer, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import { overPause } from "@/shared/german/pause.ts";
 import type { LiveTurnsInput } from "@/shared/schemas.ts";
 
 import type { ConversationState, Talking } from "./conversation.ts";
@@ -68,7 +69,11 @@ const AFTER_GOODBYE = 1.6;
 const LONGEST_THOUGHT = 60;
 
 /** Adds what comes next. Some transcripts repeat the end of the one before. */
-export function joinSpeech(before: string, next: string): string {
+export function joinSpeech(
+  before: string,
+  next: string,
+  join = (a: string, b: string) => `${a} ${b}`,
+): string {
   if (!before) return next;
   const plain = (word: string) => word.toLowerCase().replace(/[.,!?;:…]+$/u, "");
   const [had, comes] = [before.split(/\s+/), next.split(/\s+/)];
@@ -76,7 +81,8 @@ export function joinSpeech(before: string, next: string): string {
   while (same && !had.slice(-same).every((word, i) => plain(word) === plain(comes[i]!))) same--;
   // One word in common after a full stop is a new sentence: "Das passt. Passt …"
   if (same === 1 && comes.length > 1 && /[.!?]$/.test(before)) same = 0;
-  return [before, ...comes.slice(same)].join(" ");
+  const rest = comes.slice(same).join(" ");
+  return rest ? join(before, rest) : before;
 }
 
 /** What was written, as far as it was heard. Which words those were, the machine often mishears. */
@@ -353,7 +359,7 @@ export class LiveCall implements Talking {
       if (this.state.input === "text") return;
       this.unsure = text;
       this.waitForWords(this.lostAfter);
-      this.set({ saying: joinSpeech(before, text) });
+      this.set({ saying: joinSpeech(before, text, overPause) });
       return;
     }
     if (this.writeDown(text, Date.now() - WORDS_TAKE))
@@ -387,7 +393,7 @@ export class LiveCall implements Talking {
       );
       this.unclaimed = null;
     } else {
-      said = joinSpeech(before, text);
+      said = joinSpeech(before, text, overPause);
       this.write(at, { text: said });
     }
     this.early = 0;
