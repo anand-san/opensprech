@@ -12,11 +12,13 @@ OpenSprech does. You talk to somebody, out loud, in a situation that doesn't go 
 
 ## Around it
 
+- **At home:** scenes with a partner, on a date, in a restaurant and on holiday, tender and never sexual. It's the same person every time. Whether that's a woman or a man stays on the device.
 - **Exam:** speaking and writing parts in the format of Goethe A1 to B2, telc B1 and the DTZ. It answers "am I ready?" with a range, the reasons, and the one change worth most.
 - **Letters:** a photo of an official letter becomes what they want, by when, and a reply. Then rehearse the call with somebody who has read it.
 - **Drills:** 31 topics, ten sentences at a time, and a one-minute der, die, das sprint.
 - **Level check:** twelve questions at most, without an account.
 - **What to say:** pages for the calls and appointments nearly everybody has (doctor, landlord, Bürgeramt, people who answer in English), with the sentences to say and the questions to expect. Open to anybody, and each one leads into its scene.
+- **Articles:** how to practise, alone or with others, and how we compare with what else there is, with sources.
 - **Progress:** a poster that grows by a tile for every day you practise, and whether you hesitate less and say more.
 
 ## What we hold on to
