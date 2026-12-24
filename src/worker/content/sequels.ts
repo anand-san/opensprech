@@ -37,7 +37,7 @@ const HEATING_BILL: SequelText = {
   place: "Am Telefon – Hausverwaltung",
   goal: "Will, dass du die Rechnung für die Reparatur bezahlst.",
   complication:
-    "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die laut Mietvertrag du bezahlst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht eine Grenze von 100 Euro pro Reparatur, und die Rechnung ist höher. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
+    "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die du laut Mietvertrag bezahlst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht eine Grenze von 100 Euro pro Reparatur, und die Rechnung ist höher. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
   learnerSituation:
     "Deine Heizung läuft endlich wieder. Aber heute lag ein Brief von der Hausverwaltung im Briefkasten: Du sollst 140 Euro für die Reparatur bezahlen. Du rufst {namen} an.",
   mission:
@@ -62,7 +62,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Bäckerei in Hamburg",
       goal: "Freut sich, dass du wieder da bist, und will dir das Franzbrötchen geben, das {er|sie} für dich zurückgelegt hat.",
       complication:
-        "{Er|Sie} versteht die Zahl falsch und packt sechzehn Brötchen ein, nicht sechs. {Er|Sie} merkt es erst, wenn du es sagst oder nach dem Preis fragst. Am Ende fragt {er|sie}, ob du eine Rechnung für das Büro brauchst.",
+        "{Er|Sie} versteht die Zahl falsch und packt sechzehn Brötchen ein, nicht sechs. {Er|Sie} merkt es erst, wenn du es sagst oder nach dem Preis fragst. Am Ende fragt {er|sie}, ob du eine Quittung für das Büro brauchst.",
       learnerSituation:
         "Ein paar Tage später bist du wieder in der Bäckerei. {name} kennt dich schon und hat etwas für dich. Du brauchst heute sechs Brötchen für das Frühstück im Büro.",
       mission:
@@ -73,7 +73,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["das Frühstück", "breakfast"],
         ["zu viele", "too many"],
         ["die Tüte", "bag"],
-        ["die Rechnung", "bill, invoice"],
+        ["die Quittung", "receipt"],
       ],
     },
     open: {
@@ -92,7 +92,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["warten", "to wait"],
         ["der Ofen", "oven"],
         ["die Nuss, die Nüsse", "nut, nuts"],
-        ["Bargeld", "cash"],
+        ["das Bargeld", "cash"],
         ["lieber", "rather"],
       ],
     },
@@ -147,7 +147,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Ihr wolltet heute Abend zusammen ins Kino. Will dir sagen, dass der Film ausverkauft ist, und mit dir einen neuen Plan für heute machen.",
       complication:
-        "{Er|Sie} schlägt einen anderen Film vor, der erst um 21:45 Uhr anfängt, oder zusammen essen gehen. {Er|Sie} fragt, was dir lieber ist und wo ihr euch trefft.",
+        "{Er|Sie} schlägt zwei Sachen vor: einen anderen Film, der erst um 21:45 Uhr anfängt, oder ein gemeinsames Essen. {Er|Sie} fragt, was dir lieber ist und wo ihr euch trefft.",
       learnerSituation:
         "Heute ist euer Kinoabend. Du ziehst gerade die Schuhe an, da ruft {name} an.",
       mission:
@@ -157,7 +157,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["ausverkauft", "sold out"],
         ["zu spät", "too late"],
         ["essen gehen", "to go out for a meal"],
-        ["Mir ist beides recht.", "Either is fine with me."],
+        ["Beides ist gut.", "Either is fine."],
         ["der Eingang", "entrance"],
       ],
     },
@@ -289,7 +289,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["teurer als", "more expensive than"],
         ["ohne mich zu fragen", "without asking me"],
         ["abholen", "to pick up"],
-        ["Bis wann haben Sie auf?", "How late are you open?"],
+        ["Bis wann hast du auf?", "How late are you open?"],
       ],
     },
     open: {
@@ -376,7 +376,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["der Heizlüfter", "fan heater"],
         ["der Hausmeister", "caretaker"],
         ["bis dahin", "until then"],
-        ["früher oder später", "earlier or later"],
+        ["etwas früher oder später", "a bit earlier or later"],
       ],
     },
     open: {
@@ -385,7 +385,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will den Techniker bestellen und braucht dafür noch Angaben: seit wann die Heizung kalt ist, in welchen Räumen und wann jemand zu Hause ist.",
       complication:
-        "Im Computer steht eine falsche Wohnung: dritter Stock links. Außerdem fragt {er|sie}, ob du die Heizkörper schon entlüftet hast. Den Termin gibt {er|sie} dir erst, wenn alles stimmt.",
+        "Im Computer steht ein falsches Stockwerk: ein anderes als das, das du beim ersten Mal genannt hast. Hast du keins genannt, dann der dritte Stock links. Außerdem fragt {er|sie}, ob du die Heizkörper schon entlüftet hast. Den Termin gibt {er|sie} dir erst, wenn alles stimmt.",
       learnerSituation:
         "Deine Heizung ist immer noch kalt, und beim ersten Anruf ist einiges offengeblieben. Jetzt ruft {name} von der Hausverwaltung dich zurück.",
       mission:
@@ -485,7 +485,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["absagen", "to cancel, to say no"],
         ["die Anzeige", "ad"],
         ["das Einkommen", "income"],
-        ["Bedenkzeit", "time to think"],
+        ["die Bedenkzeit", "time to think"],
         ["Ich melde mich.", "I'll get back to you."],
       ],
     },
@@ -572,7 +572,7 @@ export const SEQUELS: Record<string, Sequel> = {
         ["zu Hause sprechen wir …", "at home we speak …"],
         ["die Unterschrift", "signature"],
         ["Das schaffe ich nicht.", "I can't manage that."],
-        ["einen Versuch machen", "to give it a try"],
+        ["es mal versuchen", "to give it a try"],
       ],
     },
   },

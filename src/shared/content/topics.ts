@@ -245,6 +245,10 @@ export const TOPICS: Topic[] = [
           "Ich hätte gern einen Kaffee.",
           "Ich hätte gerne einen Kaffee.",
           "Einen Kaffee, bitte.",
+          "Ich möchte bitte einen Kaffee.",
+          "Ich möchte einen Kaffee, bitte.",
+          "Ich hätte gern einen Kaffee, bitte.",
+          "Ich hätte gerne einen Kaffee, bitte.",
         ],
         "der Kaffee is what you want, so: einen Kaffee.",
       ),
@@ -295,7 +299,11 @@ export const TOPICS: Topic[] = [
         why: "nicht stands before the second verb.",
         also: ["Morgen kann ich nicht kommen."],
       }),
-      fix("Ich habe nicht ein Auto.", ["Ich habe kein Auto."], "nicht ein is always kein."),
+      fix(
+        "Ich habe nicht ein Auto.",
+        ["Ich habe kein Auto."],
+        "To say there is none, German uses kein, not nicht ein.",
+      ),
       fix(
         "Ich verstehe kein.",
         ["Ich verstehe nicht.", "Ich verstehe das nicht."],
@@ -374,7 +382,7 @@ export const TOPICS: Topic[] = [
         "manchmal comes first, so the verb is next.",
       ),
       choose("Ich bin müde, aber ___ noch.", "ich arbeite", ["arbeite ich", "arbeiten ich"], {
-        why: "aber doesn't count as an element, so the subject may come first.",
+        why: "aber doesn't count as an element, so the subject comes first.",
       }),
       say("Tomorrow I'm not working.", ["Morgen arbeite ich nicht.", "Ich arbeite morgen nicht."]),
     ]),
@@ -822,7 +830,7 @@ export const TOPICS: Topic[] = [
       ),
       fix(
         "Ich habe gestern gearbeitet lange.",
-        ["Ich habe gestern lange gearbeitet."],
+        ["Ich habe gestern lange gearbeitet.", "Gestern habe ich lange gearbeitet."],
         "The participle goes to the very end.",
       ),
       say(
@@ -1096,7 +1104,12 @@ export const TOPICS: Topic[] = [
         ["Ich freue mich auf den Urlaub."],
         "No second object, so accusative: mich.",
       ),
-      say("I don't feel well.", ["Ich fühle mich nicht gut.", "Ich fühle mich nicht wohl."]),
+      say("I don't feel well.", [
+        "Ich fühle mich nicht gut.",
+        "Ich fühle mich nicht wohl.",
+        "Mir geht es nicht gut.",
+        "Mir geht's nicht gut.",
+      ]),
     ]),
   },
   {
@@ -1738,7 +1751,9 @@ export const TOPICS: Topic[] = [
       order("Es ist wichtig, pünktlich zu sein.", "It's important to be on time.", {
         also: ["Wichtig ist es, pünktlich zu sein."],
       }),
-      order("Ich habe vor, nächstes Jahr umzuziehen.", "I plan to move next year."),
+      order("Ich habe vor, nächstes Jahr umzuziehen.", "I plan to move next year.", {
+        also: ["Nächstes Jahr habe ich vor, umzuziehen."],
+      }),
       fix(
         "Ich lerne Deutsch für arbeiten in Deutschland.",
         [

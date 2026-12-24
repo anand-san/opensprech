@@ -76,7 +76,7 @@ ausverkauft | sold out | Die Karten sind leider ausverkauft.`,
     `
 die Kaltmiete | basic rent, without utilities | Die Kaltmiete beträgt 750 Euro.
 die Nebenkosten | utilities (plural) | Kommen die Nebenkosten noch dazu?
-die Kaution | deposit | Die Kaution beträgt drei Monatsmieten.
+die Kaution | deposit | Die Kaution beträgt drei Kaltmieten.
 der Vermieter | landlord | Der Vermieter möchte eine Gehaltsabrechnung sehen.
 der Mietvertrag | rental contract | Haben Sie den Mietvertrag schon unterschrieben?
 die Besichtigung | viewing | Die Besichtigung ist am Samstag um elf.

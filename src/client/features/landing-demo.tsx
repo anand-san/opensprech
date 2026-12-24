@@ -170,7 +170,7 @@ export function LiveDemo() {
 }
 
 const GUESSES: { noun: string; gender: Gender; en: string; why: string }[] = [
-  { noun: "Wohnung", gender: "f", en: "flat", why: "Every noun ending in -ung is die." },
+  { noun: "Wohnung", gender: "f", en: "flat", why: "Nouns ending in -ung are die." },
   {
     noun: "Termin",
     gender: "m",
@@ -181,11 +181,11 @@ const GUESSES: { noun: string; gender: Gender; en: string; why: string }[] = [
     noun: "Mädchen",
     gender: "n",
     en: "girl",
-    why: "Every noun ending in -chen is das. Even this one.",
+    why: "-chen makes a word small, and small ones are always das. Even this one.",
   },
   { noun: "Freiheit", gender: "f", en: "freedom", why: "Every noun ending in -heit is die." },
   { noun: "Lehrling", gender: "m", en: "apprentice", why: "Every noun ending in -ling is der." },
-  { noun: "Zentrum", gender: "n", en: "centre", why: "Nouns ending in -um are das." },
+  { noun: "Zentrum", gender: "n", en: "centre", why: "Most nouns ending in -um are das." },
 ];
 const SHAPES: { gender: Gender; article: string }[] = [
   { gender: "m", article: "der" },
@@ -324,7 +324,7 @@ export function SecondCall() {
         </Text>
         <dl className="flex flex-col gap-3">
           <Said who="Frau Neumann">
-            Der Techniker kann am Donnerstag, zwischen sieben und zwölf.
+            Der Techniker kann am Donnerstag zwischen sieben und zwölf.
           </Said>
           <Said who="You">Das geht nicht, weil ich arbeite bis fünf.</Said>
           <Said who="Frau Neumann">Dann schaue ich, was ich machen kann.</Said>

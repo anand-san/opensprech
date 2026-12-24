@@ -38,7 +38,7 @@ const inLanguage = (code: LanguageCode) =>
     : `Write every explanation in ${LANGUAGES[code].name}, and quote German words as they are.`;
 
 const RULES = `Rules for corrections:
-- Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. If a verb is in the wrong place, take the clause up to its end, so that "right" shows where the verb goes.
+- Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. Only when a verb is in the wrong place, quote the whole clause, from its first word to the next comma or full stop, however long. "right" then has all its words in the order a native would say them.
 - "right" is the same stretch, corrected, with nothing else changed.
 - Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
 - The machine puts full stops at pauses and often leaves out question marks and commas. If a stretch is right when it's read as two sentences ("Für das Geschenk? Ich weiß nicht."), it isn't a mistake. A sentence that breaks off ("weil ich bin") isn't one either: never guess how it would have gone on.
@@ -48,7 +48,7 @@ const RULES = `Rules for corrections:
 - If you aren't sure that something is wrong, leave it out. A false correction does more harm than a missed one. An empty list is fine.
 - If the very same words are wrong again, one entry is enough. At most 6, the most useful first.
 - "why": the rule in one short sentence, in plain words. No jargon beyond the usual case names.
-- "weight": blocks = people may misunderstand; noticeable = people notice; small = a detail.
+- "weight": blocks = people get it wrong or don't know what is meant, such as the wrong word or a missing "nicht". Word order and endings hardly ever do that; noticeable = people notice; small = a detail.
 - "topic": the id from this list that fits best, or "word-choice" for a wrong word. When the infinitive after können, müssen, wollen isn't at the end, that's "modal". Wrong case after in, an, auf, über for a place or direction is "two-way".
 ${TOPIC_LIST}`;
 

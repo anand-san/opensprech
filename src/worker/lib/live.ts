@@ -62,10 +62,12 @@ export function recentTurns(turns: CallOptions["turns"]) {
 
 /**
  * How long a pause may last, by what was said before it. The first that fits counts:
- * a question or "Ja." gets its answer at once, "ich möchte …" gets time.
+ * a question gets its answer at once, "ich möchte …" gets time. After "Ja." a
+ * beginner is often still looking for the rest ("Ja. … Ein Kaffee, bitte.").
  */
-const FINISHED =
-  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte)[\\s,.!?]*)+$|\\?\\s*$";
+const QUESTION = "\\?\\s*$";
+const SHORT =
+  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte)[\\s,.!?]*)+$";
 const UNFINISHED =
   "(^|\\s)(und|oder|aber|weil|dass|denn|wenn|ob|also|äh|ähm|hm|für|von|im|am|in|zur|zum|beim|ohne|dem|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|kein|keine|keinen|sehr|(ich|wir) (möchten?|haben?|hab|bin|sind|will|wollen|kann|können|muss|müssen|brauchen?|war|waren)|(aber|weil|dass|wenn|ob) (ich|wir|er|sie|es|du|das)|und (ich|wir|er|es|das)|es gibt|hier (ist|spricht)|heiße|name ist)[\\s.,…]*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
@@ -126,7 +128,13 @@ export function assistantFor(options: CallOptions): Assistant {
       // Whoever says themselves when they're done (patience 4) isn't answered at a pause
       ...(patience < 4 && {
         customEndpointingRules: [
-          { type: "customer", regex: FINISHED, regexOptions: anyCase, timeoutSeconds: 0.3 },
+          { type: "customer", regex: QUESTION, regexOptions: anyCase, timeoutSeconds: 0.3 },
+          {
+            type: "customer",
+            regex: SHORT,
+            regexOptions: anyCase,
+            timeoutSeconds: pace === "patient" ? 0.9 : 0.3,
+          },
           {
             type: "customer",
             regex: UNFINISHED,

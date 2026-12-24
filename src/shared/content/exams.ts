@@ -100,7 +100,7 @@ export const EXAMS: Exam[] = [
           prompt(
             "abschied",
             "Abschiedsfest",
-            "Eine Kollegin aus Ihrem Deutschkurs zieht in eine andere Stadt. Sie möchten zusammen ein kleines Abschiedsfest organisieren.",
+            "Eine Teilnehmerin aus Ihrem Deutschkurs zieht in eine andere Stadt. Sie möchten zusammen ein kleines Abschiedsfest organisieren.",
             [
               "Wann und wo?",
               "Wen einladen?",
@@ -399,7 +399,7 @@ export const EXAMS: Exam[] = [
           prompt(
             "sprachkurs",
             "Antwort an einen Freund",
-            "Ihr Freund Pavel schreibt: „Ich möchte einen Sprachkurs machen, weiß aber nicht, ob online oder in einer Schule. Wie hast du Deutsch gelernt?“ Antworten Sie ihm.",
+            "Ihr Freund Pavel schreibt: „Ich möchte einen Sprachkurs machen, weiß aber nicht, ob online oder in einer Sprachschule. Wie hast du Deutsch gelernt?“ Antworten Sie ihm.",
             [
               "Wie Sie gelernt haben",
               "Was gut und was schlecht daran war",
@@ -615,7 +615,7 @@ export const EXAMS: Exam[] = [
         minutes: 3,
         weight: 40,
         partner:
-          "Du bist ebenfalls Prüfungskandidat. Ihr sucht einen gemeinsamen Termin. Du hast am Vormittag Arbeit, um 14 Uhr einen Arzttermin und ab 19 Uhr keine Zeit. Lehne einen Vorschlag mit Grund ab und mach einen Gegenvorschlag. Sprich in kurzen, einfachen Sätzen. Ihr duzt euch.",
+          "Du bist ebenfalls Prüfungskandidat. Ihr sucht einen gemeinsamen Termin. Du hast am Vormittag Arbeit, um 14 Uhr Training und ab 19 Uhr keine Zeit. Lehne einen Vorschlag mit Grund ab und mach einen Gegenvorschlag. Sprich in kurzen, einfachen Sätzen. Ihr duzt euch.",
         prompts: [
           prompt(
             "fahrrad",

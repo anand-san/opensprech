@@ -112,15 +112,15 @@ export const PHRASES: Phrase[] = [
   phrase(
     "no",
     "B1",
-    "Das passt mir leider gar nicht. Haben Sie noch einen anderen Vorschlag?",
-    "That doesn't suit me at all. Do you have another suggestion?",
+    "Das passt mir leider nicht so gut. Haben Sie noch einen anderen Vorschlag?",
+    "That doesn't really suit me. Do you have another suggestion?",
     "Sie",
   ),
   phrase(
     "no",
     "B1",
-    "Das passt mir leider gar nicht. Hast du noch einen anderen Vorschlag?",
-    "That doesn't suit me at all. Do you have another suggestion?",
+    "Das passt mir leider nicht so gut. Hast du noch einen anderen Vorschlag?",
+    "That doesn't really suit me. Do you have another suggestion?",
     "du",
   ),
   phrase(

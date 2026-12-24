@@ -91,7 +91,14 @@ export function SpeakPage() {
           <Text variant="title-2">Something real coming up?</Text>
           <Text>
             An appointment, a phone call, a talk with your landlord. Describe it and rehearse it
-            here first.
+            here first. Is it about a letter?{" "}
+            <Link
+              to="/app/letters"
+              className={cn("rounded-xs underline underline-offset-4", focusRing)}
+            >
+              Start with a photo of it
+            </Link>
+            .
           </Text>
         </div>
         <Button onClick={() => setParams({ rehearse: "1" })}>Rehearse it</Button>

@@ -341,12 +341,12 @@ describe("what Vapi is asked for", () => {
   });
 
   it("answers a finished sentence sooner than one that's still going on", () => {
-    const rules = (patience: number) =>
-      assistantFor({ ...options, patience }).startSpeakingPlan?.customEndpointingRules as
+    const rules = (patience: number, pace: "patient" | "real" = options.pace) =>
+      assistantFor({ ...options, patience, pace }).startSpeakingPlan?.customEndpointingRules as
         | { type: string; regex?: string; timeoutSeconds: number }[]
         | undefined;
-    const wait = (said: string) =>
-      rules(2)!.find((r) => r.type === "customer" && new RegExp(r.regex!, "i").test(said))
+    const wait = (said: string, pace: "patient" | "real" = options.pace) =>
+      rules(2, pace)!.find((r) => r.type === "customer" && new RegExp(r.regex!, "i").test(said))
         ?.timeoutSeconds;
     for (const said of ["Ja.", "Nein, danke.", "Wie bitte?", "Danke sehr.", "Was kostet das?"]) {
       expect(wait(said), said).toBe(0.3);
@@ -357,6 +357,9 @@ describe("what Vapi is asked for", () => {
     for (const said of ["Ich habe am Montag Zeit.", "Meine Heizung ist kalt.", "Und Sie."]) {
       expect(wait(said), said).toBeUndefined();
     }
+    // "Ja. … Ein Kaffee, bitte." A question is over when it's over
+    expect(wait("Ja.", "patient")).toBe(0.9);
+    expect(wait("Was kostet das?", "patient")).toBe(0.3);
     // Somebody who says themselves when they're done
     expect(rules(4)).toBeUndefined();
   });
