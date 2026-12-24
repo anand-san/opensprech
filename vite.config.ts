@@ -29,7 +29,13 @@ export default defineConfig({
         this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(ORIGIN) });
       },
     },
-    cloudflare({ inspectorPort: process.env.PW_TEST ? false : inspectorPort() }),
+    // Browser tests start with an empty database, so what earlier runs used up
+    // (a day's live minutes, for example) can't fail them
+    cloudflare(
+      process.env.PW_TEST
+        ? { inspectorPort: false, persistState: false }
+        : { inspectorPort: inspectorPort() },
+    ),
   ],
   // A port per folder, so parallel worktrees never share a dev server.
   server: { port: devPort(), strictPort: true },
