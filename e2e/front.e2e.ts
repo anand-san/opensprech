@@ -30,6 +30,7 @@ test("the first screen says what it is, what it costs and shows a correction", a
     "The heating is broken",
     "I need a doctor",
     "I have to register",
+    "I have a first date",
     "I have a speaking exam",
     "Something else",
   ]);
