@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { toWav } from "@/client/voice/wav.ts";
 import type { Card, Talk } from "@/shared/api.ts";
-import { useAllowance } from "@/worker/lib/learner.ts";
+import { allowances, useAllowance } from "@/worker/lib/learner.ts";
 import { GUEST_BUDGET } from "@/worker/lib/plans.ts";
 import { fakeVapi } from "@/worker/lib/vapi.ts";
 import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
@@ -36,6 +36,15 @@ describe("guest starts", () => {
     expect((await start(await guestSession("198.51.100.16"))).status).toBe(201);
     await env.DB.prepare("UPDATE starts SET at = unixepoch() - 86401 WHERE kind = 'guest'").run();
     expect((await start(blocked)).status).toBe(201);
+  });
+
+  it("lets a guest look at many scenes without using up the network for others", async () => {
+    const ip = "198.51.100.17";
+    const guest = await guestSession(ip);
+    for (let n = 0; n < GUEST_BUDGET.address + 2; n++) {
+      expect((await start(guest)).status).toBe(201);
+    }
+    expect((await start(await guestSession(ip))).status).toBe(201);
   });
 
   it("gives the last start of the day to only one guest", async () => {
@@ -85,6 +94,9 @@ describe("daily limits", () => {
       .bind(user.id)
       .run();
     await expect(take("2026-03-02")).rejects.toMatchObject({ code: "plan_limit" });
+    // The plan page says so too
+    const shown = await allowances(env.DB, { id: user.id, guest: false }, "plus", "2026-03-02");
+    expect(shown.talk).toMatchObject({ used: 20, limit: 20 });
   });
 
   it("lets a guest keep 200 cards and still get a review", async () => {

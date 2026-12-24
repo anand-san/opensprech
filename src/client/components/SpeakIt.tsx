@@ -42,6 +42,7 @@ export function SpeakIt({
         variant={variant}
         tone={recording ? "danger" : "accent"}
         loading={recorder.state === "opening" || check.isPending}
+        aria-label={recording ? "Listening. Stop" : undefined}
         onClick={() => {
           if (recording) recorder.stop();
           else {
@@ -78,6 +79,7 @@ export function SpeakIt({
                   className={cn(ok ? "text-success" : "text-danger underline decoration-dotted")}
                 >
                   {word}
+                  {!ok && <span className="sr-only"> (not heard)</span>}
                 </motion.span>
               ))}
             </p>
@@ -89,7 +91,7 @@ export function SpeakIt({
         </div>
       )}
       {(recorder.problem || check.error) && (
-        <Text variant="subhead" tone="danger">
+        <Text variant="subhead" tone="danger" role="alert">
           {recorder.problem ?? messageOf(check.error)}
         </Text>
       )}

@@ -267,6 +267,55 @@ test("a live call", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("leaving while it connects leaves no microphone open", async ({ page }) => {
+  test.skip(deployed, "Uses the scripted line.");
+  await page.addInitScript(() => {
+    const devices = navigator.mediaDevices;
+    const open = devices.getUserMedia.bind(devices);
+    const tracks: MediaStreamTrack[] = [];
+    Object.assign(window, { tracks });
+    devices.getUserMedia = async (constraints) => {
+      const stream = await open(constraints);
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+  });
+  const live = () =>
+    page.evaluate(() =>
+      (window as unknown as { tracks: MediaStreamTrack[] }).tracks.map((t) => t.readyState),
+    );
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/live")) calls.push(request.url());
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+  const call = page.getByRole("button", { name: "Call", exact: true });
+
+  // During the dial tone
+  await call.click();
+  await page.getByRole("link", { name: "Not now" }).click();
+  await expect(page).toHaveURL(/\/app\/speak$/);
+  await page.waitForTimeout(2500);
+  expect(calls).toEqual([]);
+  expect(await live()).toEqual([]);
+
+  // And while the call is being made
+  await page.route("**/api/talks/*/live", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goBack();
+  await call.click();
+  await page.waitForRequest("**/api/talks/*/live");
+  const answered = page.waitForResponse("**/api/talks/*/live");
+  await page.getByRole("link", { name: "Not now" }).click();
+  await answered;
+  await page.waitForTimeout(500);
+  expect(await live()).toEqual(["ended"]);
+  await expect(page.getByText(/device's voice instead/)).toBeHidden();
+});
+
 test("a learner's first day", async ({ page, request }) => {
   test.skip(deployed, "Uses the scripted AI and the local sign-in code.");
   test.setTimeout(120_000);

@@ -384,6 +384,7 @@ function Heard({ result }: { result: SpeechCheck }) {
         {result.words.map(({ word, ok }, i) => (
           <span key={i} className={ok ? "text-success" : "text-danger underline decoration-dotted"}>
             {word}
+            {!ok && <span className="sr-only"> (not heard)</span>}
           </span>
         ))}
       </p>

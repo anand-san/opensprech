@@ -23,14 +23,12 @@ interface Line {
 /** Nothing is made up: how they opened, what they got wrong, what locals say. */
 export function sheetOf(talk: Talk): { title: string; lines: Line[] }[] {
   const { corrections = [], dismissed = [], native = [] } = talk.review ?? {};
-  const said = talk.turns
-    .filter((turn) => turn.role === "learner")
-    .map((turn) => correctedLine(turn.text, dismissed));
+  const said = talk.turns.filter((turn) => turn.role === "learner").map((turn) => turn.text);
   const first = said.find((text) => words(text).length >= 4);
-  const opening = first && correctedLine(first, corrections);
+  const opening = first && correctedLine(first, [...corrections, ...dismissed]);
   const known = new Set(opening ? [plain(opening)] : []);
   const own = [
-    ...inSentences(said, corrections).map((s) => s.right),
+    ...inSentences(said, { corrections, dismissed }).map((s) => s.right),
     ...native.map((n) => n.better),
   ]
     .filter((text) => words(text).length >= 3 && !plain(opening ?? "").includes(plain(text)))

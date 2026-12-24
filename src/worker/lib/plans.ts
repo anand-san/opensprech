@@ -29,6 +29,8 @@ export async function useGuestAllowance(
     .bind(userId)
     .first<string>("ipAddress");
   const key = await addressKey(ip ?? "unknown");
+  // Looking at a second scene isn't a second guest
+  const known = "EXISTS (SELECT 1 FROM talk WHERE user_id = ?1)";
   // All local Playwright projects share an address and a database.
   const scale = env.APP_ENV === "development" && env.AI_MODE === "fake" ? 100 : 1;
   return db.batch([
@@ -36,14 +38,17 @@ export async function useGuestAllowance(
     db
       .prepare(`INSERT INTO usage (user_id, kind, period, count)
       SELECT ?1, ?2, 'guest', 1
-      WHERE (SELECT COUNT(*) FROM starts WHERE kind = 'guest' AND at > unixepoch() - 86400) < ?3
+      WHERE ${known}
+        OR (SELECT COUNT(*) FROM starts WHERE kind = 'guest' AND at > unixepoch() - 86400) < ?3
         AND (SELECT COUNT(*) FROM starts WHERE kind = 'guest' AND address = ?4 AND at > unixepoch() - 86400) < ?5
       ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1 WHERE usage.count < ?6
       RETURNING count`)
       .bind(userId, kind, GUEST_BUDGET.all * scale, key, GUEST_BUDGET.address * scale, limit),
     db
-      .prepare("INSERT INTO starts (kind, address) SELECT 'guest', ? WHERE changes() = 1")
-      .bind(key),
+      .prepare(
+        `INSERT INTO starts (kind, address) SELECT 'guest', ?2 WHERE changes() = 1 AND NOT ${known}`,
+      )
+      .bind(userId, key),
     db.prepare("DELETE FROM starts WHERE kind = 'guest' AND at <= unixepoch() - 86400"),
   ]);
 }

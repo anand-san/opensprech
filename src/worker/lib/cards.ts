@@ -4,8 +4,8 @@
  */
 import { DefaultScheduler, Rating } from "ts-fsrs";
 
-import type { Card, CardKind, Correction } from "@/shared/api.ts";
-import { inSentences } from "@/shared/german/corrected.ts";
+import type { Card, CardKind } from "@/shared/api.ts";
+import { type Heard, inSentences } from "@/shared/german/corrected.ts";
 import { wordKey } from "@/shared/german/text.ts";
 
 export type GradeName = "again" | "hard" | "good" | "easy";
@@ -92,12 +92,8 @@ export interface NewCard {
  * A mistake is learned in the sentence it was made in. Two mistakes in one
  * sentence make one card, or saying the first right would repeat the second.
  */
-export const sentenceCards = (
-  lines: string[],
-  corrections: Correction[],
-  source: string,
-): NewCard[] =>
-  inSentences(lines, corrections).map(({ wrong, right, fixes }) => ({
+export const sentenceCards = (lines: string[], review: Heard, source: string): NewCard[] =>
+  inSentences(lines, review).map(({ wrong, right, fixes }) => ({
     kind: "mistake",
     wrong,
     front: right,

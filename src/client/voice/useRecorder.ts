@@ -14,6 +14,8 @@ export function useRecorder(onDone: (wav: Blob) => void) {
   const [state, setState] = useState<RecorderState>("idle");
   const [problem, setProblem] = useState<string>();
   const mic = useRef<Mic | null>(null);
+  /** Goes up with every stop, so a microphone that opens too late is closed again. */
+  const stops = useRef(0);
   const silence = useRef<ReturnType<typeof setTimeout>>(undefined);
   const done = useRef(onDone);
   useEffect(() => {
@@ -21,6 +23,7 @@ export function useRecorder(onDone: (wav: Blob) => void) {
   });
 
   const stop = useCallback(() => {
+    stops.current++;
     clearTimeout(silence.current);
     mic.current?.close();
     mic.current = null;
@@ -32,6 +35,7 @@ export function useRecorder(onDone: (wav: Blob) => void) {
     setProblem(undefined);
     setState("opening");
     hush();
+    const before = stops.current;
     try {
       const opened = await Mic.open(
         {
@@ -46,6 +50,10 @@ export function useRecorder(onDone: (wav: Blob) => void) {
         },
         Math.min(settings.get().patience, 1.6),
       );
+      if (stops.current !== before) {
+        opened.close();
+        return;
+      }
       mic.current = opened;
       opened.listen();
       setState("listening");
@@ -54,6 +62,7 @@ export function useRecorder(onDone: (wav: Blob) => void) {
         setProblem("Nothing came through. A little louder?");
       }, SILENT_MS);
     } catch (error) {
+      if (stops.current !== before) return;
       setState("idle");
       setProblem(
         error instanceof MicError && error.problem === "denied"

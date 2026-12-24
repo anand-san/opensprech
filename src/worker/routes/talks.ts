@@ -29,7 +29,6 @@ import type {
   TurnEvent,
 } from "@/shared/api.ts";
 import { findPart } from "@/shared/content/exams.ts";
-import { correctedLine } from "@/shared/german/corrected.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
 import { usesEntry } from "@/shared/german/used.ts";
@@ -470,25 +469,28 @@ export const talkRoutes = new Hono<AuthedEnv>()
       ? { ...before, corrections: [...before.corrections, correction], dismissed: rest }
       : { ...before, corrections: rest, dismissed: [...(before.dismissed ?? []), correction] };
     const review = JSON.stringify(after);
-    const saved = await env.DB.prepare(
-      "UPDATE talk SET review = ? WHERE id = ? AND user_id = ? AND review = ?",
-    )
-      .bind(review, row.id, userId, row.review)
-      .run();
-    if (!saved.meta.changes) {
-      throw new HttpError(409, "changed", "This review has just changed. Try again.");
-    }
     const turns = await loadTurns(env.DB, row.id);
     const said = turns.filter((t) => t.role === "learner").map((t) => t.text);
-    await env.DB.batch([
-      ...(await swapCards(
-        env.DB,
-        userId,
-        cardsFrom(row.id, said, before),
-        cardsFrom(row.id, said, after),
-      )),
-      countMistake(env.DB, userId, correction.topic, undo ? 1 : -1),
-    ]);
+    const swap = await swapCards(
+      env.DB,
+      userId,
+      cardsFrom(row.id, said, before),
+      cardsFrom(row.id, said, after),
+    );
+    try {
+      await env.DB.batch([
+        // A review that has changed meanwhile gets no user id. NOT NULL then stops the whole batch.
+        env.DB.prepare(
+          `UPDATE talk SET review = ?1, user_id = CASE WHEN review = ?2 THEN user_id END
+           WHERE id = ?3 AND user_id = ?4`,
+        ).bind(review, row.review, row.id, userId),
+        ...swap,
+        countMistake(env.DB, userId, correction.topic, undo ? 1 : -1),
+      ]);
+    } catch (error) {
+      if ((await loadTalk(env.DB, userId, row.id)).review === row.review) throw error;
+      throw new HttpError(409, "changed", "This review has just changed. Try again.");
+    }
     if (!undo) capture("correction dismissed", userId, { topic: correction.topic });
     return c.json(await toTalk(env.DB, { ...row, review }, turns));
   })
@@ -507,13 +509,8 @@ export const talkRoutes = new Hono<AuthedEnv>()
     return c.json(await toTalk(env.DB, row, turns));
   });
 
-/** What was misheard was said right, so no card may teach it as it was heard. */
-const cardsFrom = (id: string, said: string[], { corrections, dismissed = [] }: Review) =>
-  sentenceCards(
-    said.map((line) => correctedLine(line, dismissed)),
-    corrections,
-    `talk:${id}`,
-  );
+const cardsFrom = (id: string, said: string[], review: Review) =>
+  sentenceCards(said, review, `talk:${id}`);
 
 /** Reviews the talk, stores what came out, and updates `row` to match. */
 async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<typeof loadTurns>>) {

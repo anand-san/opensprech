@@ -14,8 +14,20 @@ export interface CorrectedSentence {
 /** Longer than this, nobody says it from memory. */
 const MAX_WORDS = 14;
 
+export interface Heard {
+  corrections: Correction[];
+  /** Misheard, so it was said right: nothing may teach it the way it was heard. */
+  dismissed?: Correction[];
+}
+
 /** Each sentence that has mistakes in it, once, with all of them corrected. */
-export function inSentences(lines: string[], corrections: Correction[]): CorrectedSentence[] {
+export function inSentences(heard: string[], review: Heard): CorrectedSentence[] {
+  const { dismissed = [] } = review;
+  const lines = heard.map((line) => correctedLine(line, dismissed));
+  // A longer correction can quote the misheard words too
+  const corrections = review.corrections
+    .map((fix) => ({ ...fix, wrong: correctedLine(fix.wrong, dismissed) }))
+    .filter((fix) => wordKey(fix.wrong) !== wordKey(fix.right));
   const remaining = longestFirst(corrections);
   const out: CorrectedSentence[] = [];
   for (const line of lines) {

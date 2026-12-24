@@ -241,7 +241,7 @@ export async function allowances(
          SELECT COUNT(*) FROM talk WHERE ${reserved} AND ${unused}
        )) AS count FROM usage WHERE user_id = ? AND period IN (?, ?, ?, ?)`,
     )
-    .bind(user.id, "guest", day, periodKey("week", day), periodKey("month", day))
+    .bind(user.id, "guest", periodKey("day", day), periodKey("week", day), periodKey("month", day))
     .all<{ kind: Metered; period: string; count: number }>();
   const read = (kind: Metered): Allowance => {
     const limit = user.guest ? guestLimit(kind) : limitsFor(plan)[kind];

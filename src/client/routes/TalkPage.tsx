@@ -101,7 +101,7 @@ import { type Dial, dialVapi } from "../voice/line.ts";
 import { LiveCall } from "../voice/live-call.ts";
 import { Mic as Microphone, type MicProblem, openMicrophone, watchLevel } from "../voice/mic.ts";
 import { dial, hangUp, ring } from "../voice/sounds.ts";
-import { Speaker } from "../voice/speaker.ts";
+import { Speaker, hush } from "../voice/speaker.ts";
 import { RequireLearner } from "./AppLayout.tsx";
 
 export function TalkPage() {
@@ -196,32 +196,49 @@ function TalkStage({ talk }: { talk: Talk }) {
 
   /** As a call with a natural voice. false: not possible right now. */
   const byCall = useCallback(async (): Promise<boolean> => {
+    // Connecting takes seconds. Whoever leaves meanwhile must not end up on a call
+    const before = current.current;
+    const gone = () => !current.current || current.current !== before;
+    if (gone()) return true;
+    hush();
     let stream: MediaStream;
     try {
       stream = await openMicrophone();
     } catch {
+      if (gone()) return true;
       toast("We couldn't use your microphone. You can type instead.");
       await current.current?.begin("text");
       return true;
     }
-    const before = current.current;
     const { patience, turns: turnsEnd, rate } = settings.get();
     const release = () => {
       for (const track of stream.getTracks()) track.stop();
     };
+    if (gone()) {
+      release();
+      return true;
+    }
     try {
       const answer = await api.goLive(talk.id, {
         patience: turnsEnd === "button" ? 4 : patience + (talk.pace === "patient" ? 0.4 : 0),
         rate,
       });
-      if (answer.url === null || current.current !== before) {
+      if (gone()) {
         release();
-        const title = answer.url === null && NO_CALL[answer.reason];
+        return true;
+      }
+      if (answer.url === null) {
+        release();
+        const title = NO_CALL[answer.reason];
         if (title)
           toast(title, { description: "You're talking with your device's voice instead." });
         return false;
       }
       const dial = await dialler(answer.url, stream);
+      if (gone()) {
+        release();
+        return true;
+      }
       const call = new LiveCall({
         answer,
         turns: talk.turns,
@@ -274,10 +291,12 @@ function TalkStage({ talk }: { talk: Talk }) {
 
   const start = useCallback(
     async (input: "voice" | "text") => {
-      if (input === "voice" && talk.live && (await byCall())) return;
+      // A call that broke off still holds its minutes until the next one starts, so ask
+      const callable = talk.live !== null && (talk.live > 0 || talk.turns.length > 0);
+      if (input === "voice" && callable && (await byCall())) return;
       await current.current?.begin(input);
     },
-    [talk.live, byCall],
+    [talk, byCall],
   );
 
   if (!conversation) return null;
@@ -445,6 +464,7 @@ function Briefing({
   const { briefing } = talk;
   const { sounds } = useSettings();
   const [starting, setStarting] = useState(false);
+  const changing = useRef<Promise<void>>(undefined);
   const incoming = briefing.mode === "incoming-call";
   const resuming = talk.turns.length > 0;
 
@@ -455,6 +475,7 @@ function Briefing({
 
   async function start(input: "voice" | "text") {
     setStarting(true);
+    await changing.current;
     track("talk opened", { kind: talk.kind, input });
     if (briefing.mode === "outgoing-call" && sounds) await dial();
     await begin(input);
@@ -536,7 +557,15 @@ function Briefing({
           />
         </Field>
       )}
-      {talk.kind !== "exam" && !resuming && !blind && <PaceSwitch talk={talk} />}
+      {talk.kind !== "exam" && !resuming && !blind && (
+        <PaceSwitch
+          talk={talk}
+          disabled={starting}
+          onChange={(saved) => {
+            changing.current = saved;
+          }}
+        />
+      )}
       <div className="contents md:flex md:flex-col md:gap-3">
         <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-2 bg-canvas px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:p-0">
           <Button size="lg" loading={starting} onClick={() => void start("voice")}>
@@ -567,7 +596,7 @@ function Briefing({
             ? "This is a live call: your voice goes to our call service while you talk, and nothing is recorded."
             : "What you say is turned into text and the recording is deleted right away."}
         </Text>
-        {talk.live === 0 && (
+        {talk.live === 0 && !resuming && (
           <Text variant="caption">
             Live calls are unavailable right now, so you'll take turns with your device's voice.
           </Text>
@@ -628,7 +657,16 @@ const PACE_TEXT: Record<Pace, string> = {
   real: "The way people talk, slang and impatience included.",
 };
 
-function PaceSwitch({ talk }: { talk: Talk }) {
+function PaceSwitch({
+  talk,
+  disabled,
+  onChange,
+}: {
+  talk: Talk;
+  disabled: boolean;
+  /** Resolves once it's saved, or taken back. The conversation starts after that. */
+  onChange: (saved: Promise<void>) => void;
+}) {
   const change = useMutation({
     mutationFn: (pace: Pace) => api.setPace(talk.id, pace),
     onMutate: (pace) =>
@@ -640,10 +678,24 @@ function PaceSwitch({ talk }: { talk: Talk }) {
   });
   return (
     <div className="flex flex-col gap-2">
-      <Tabs value={talk.pace} onValueChange={(pace) => change.mutate(pace as Pace)}>
+      <Tabs
+        value={talk.pace}
+        onValueChange={(pace) =>
+          onChange(
+            change.mutateAsync(pace as Pace).then(
+              () => {},
+              () => {},
+            ),
+          )
+        }
+      >
         <TabsList aria-label="How they speak" className="w-full sm:w-64">
-          <TabsTrigger value="patient">Patient</TabsTrigger>
-          <TabsTrigger value="real">Real</TabsTrigger>
+          <TabsTrigger value="patient" disabled={disabled}>
+            Patient
+          </TabsTrigger>
+          <TabsTrigger value="real" disabled={disabled}>
+            Real
+          </TabsTrigger>
         </TabsList>
       </Tabs>
       <Text variant="caption">{PACE_TEXT[talk.pace]}</Text>
@@ -806,6 +858,10 @@ function Panel({
             {mine}
           </Text>
         )}
+        {/* Once and whole, not word by word as it comes in */}
+        <p className="sr-only" lang="de" aria-live="polite">
+          {visible && !speaking ? partner : ""}
+        </p>
         <AnimatePresence mode="wait" initial={false}>
           {visible ? (
             <motion.div
@@ -814,12 +870,7 @@ function Panel({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.1 } }}
             >
-              <Text
-                as="div"
-                variant="title-1"
-                className="text-pretty font-medium"
-                aria-live="polite"
-              >
+              <Text as="div" variant="title-1" className="text-pretty font-medium">
                 {speaking ? (
                   <span lang="de">{partner}</span>
                 ) : (
@@ -1179,7 +1230,11 @@ function hint(state: ConversationState, byHand: boolean): string {
         ? "Your turn. Tap to start, tap when you're done."
         : "Your turn. Take your time.";
     case "hearing":
-      return byHand ? "Tap when you're done" : "Listening";
+      return onCall
+        ? "Listening"
+        : byHand
+          ? "Tap when you're done"
+          : "Listening. Tap if you're done.";
     default:
       return "";
   }
@@ -1235,9 +1290,9 @@ function MicButton({
       ? "Cut in"
       : byHand && phase === "listening"
         ? "Start speaking"
-        : byHand && phase === "hearing"
+        : phase === "hearing"
           ? "Done speaking"
-          : "Microphone";
+          : "The microphone is on";
   return (
     <div className="relative flex size-20 items-center justify-center">
       <motion.span
@@ -1259,12 +1314,14 @@ function MicButton({
         disabled={
           open
             ? input === "text"
-            : phase === "thinking" || (input === "text" && phase !== "speaking")
+            : phase === "thinking" ||
+              (input === "text" && phase !== "speaking") ||
+              (phase === "listening" && !byHand)
         }
         onClick={() => {
           if (open) conversation.toggleTalking();
           else if (phase === "speaking") conversation.interrupt();
-          else if (byHand) conversation.toggleTalking();
+          else conversation.toggleTalking();
         }}
         className={cn(
           "relative flex size-18 items-center justify-center rounded-full [&_svg]:size-7",
@@ -1283,7 +1340,7 @@ function MicButton({
           )
         ) : phase === "speaking" ? (
           <Hand />
-        ) : byHand && phase === "hearing" ? (
+        ) : phase === "hearing" ? (
           <Check />
         ) : (
           <Mic />
@@ -1307,14 +1364,13 @@ function TypeBar({
   useEffect(() => {
     if (unsent) setText((now) => now || unsent);
   }, [unsent]);
-  useEffect(() => {
-    if (!disabled) ref.current?.focus();
-  }, [disabled]);
+  useEffect(() => ref.current?.focus(), []);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!text.trim() || disabled) return;
     onSend(text.trim());
     setText("");
+    ref.current?.focus();
   }
   return (
     <form onSubmit={submit} className="flex gap-2">

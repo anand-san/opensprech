@@ -243,7 +243,7 @@ describe("the budget for live calls", () => {
     const save = (...turns: ReturnType<typeof turn>[]) =>
       api(`${path}/turns`, put({ turns }, headers));
     expect((await save(turn(160, 1))).status).toBe(409);
-    expect((await save(turn(0, 1501))).status).toBe(409);
+    expect((await save(turn(0, 6001))).status).toBe(409);
     expect((await save(...Array.from({ length: 39 }, (_, i) => turn(i, 1000)))).status).toBe(204);
     expect((await save(turn(39, 999))).status).toBe(204);
     expect((await save(turn(0, 1002))).status).toBe(409);

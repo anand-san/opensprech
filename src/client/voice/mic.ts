@@ -127,8 +127,9 @@ export class Mic {
   }
 
   release() {
-    if (this.mode !== "held") return;
+    if (this.mode === "off") return;
     this.mode = "off";
+    this.ears.reset();
     this.deliver(false);
   }
 

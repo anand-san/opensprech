@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Card, Progress, Talk, Today } from "@/shared/api.ts";
+import type { Heard } from "@/shared/german/corrected.ts";
 import { matchSpoken } from "@/shared/german/text.ts";
 import {
   addCards,
@@ -44,11 +45,30 @@ describe("cards from corrections", () => {
     why: `why ${topic}`,
     weight: "noticeable" as const,
   });
-  const cut = (line: string, ...fixes: ReturnType<typeof fix>[]) =>
-    sentenceCards([line], fixes as Parameters<typeof sentenceCards>[1], "talk:1").map((c) => [
+  const cut = (line: string, ...fixes: ReturnType<typeof fix>[]) => after([line], fixes);
+  const after = (
+    lines: string[],
+    corrections: ReturnType<typeof fix>[],
+    dismissed: ReturnType<typeof fix>[] = [],
+  ) =>
+    sentenceCards(lines, { corrections, dismissed } as Heard, "talk:1").map((c) => [
       c.wrong,
       c.front,
     ]);
+
+  it("doesn't teach what was misheard, also inside a longer correction", () => {
+    const line = "Ich rufe an, weil ich habe ein Termin.";
+    const verb = fix("weil ich habe ein Termin", "weil ich einen Termin habe");
+    const article = fix("ein Termin", "einen Termin", "akkusativ");
+    expect(after([line], [verb, article])).toEqual([
+      [line, "Ich rufe an, weil ich einen Termin habe."],
+    ]);
+    expect(after([line], [verb], [article])).toEqual([
+      ["Ich rufe an, weil ich habe einen Termin.", "Ich rufe an, weil ich einen Termin habe."],
+    ]);
+    // Nothing wrong is left of a correction that said the same
+    expect(after([line], [fix("habe ein Termin", "habe einen Termin")], [article])).toEqual([]);
+  });
 
   it("puts the correction back into its sentence", () => {
     expect(
@@ -70,11 +90,13 @@ describe("cards from corrections", () => {
   it("never asks for another mistake in the same sentence", () => {
     const [card, ...more] = sentenceCards(
       ["Die Heizung ist seit drei Tage kaputt und ich habe kein Schlüssel."],
-      [
-        fix("kein Schlüssel", "keinen Schlüssel", "akkusativ"),
-        fix("seit drei Tage", "seit drei Tagen", "dativ"),
-        fix("drei Tage", "drei Tagen", "dativ"),
-      ] as Parameters<typeof sentenceCards>[1],
+      {
+        corrections: [
+          fix("kein Schlüssel", "keinen Schlüssel", "akkusativ"),
+          fix("seit drei Tage", "seit drei Tagen", "dativ"),
+          fix("drei Tage", "drei Tagen", "dativ"),
+        ],
+      } as Heard,
       "talk:1",
     );
     expect(more).toEqual([]);

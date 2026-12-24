@@ -39,6 +39,7 @@ import type {
   Turn,
 } from "@/shared/api.ts";
 import { isTopicId, topicTitle } from "@/shared/content/topics.ts";
+import { inSentences } from "@/shared/german/corrected.ts";
 import { plain } from "@/shared/german/text.ts";
 import { usesEntry } from "@/shared/german/used.ts";
 
@@ -224,7 +225,13 @@ function Fixes({ talk, corrections }: { talk: Talk; corrections: Correction[] })
   const sorted = [...corrections].sort((a, b) => WEIGHTS[a.weight] - WEIGHTS[b.weight]);
   const shown = all ? sorted : sorted.slice(0, FIRST);
   const mine = saved?.cards.filter((c) => c.source === `talk:${talk.id}` && c.wrong) ?? [];
-  const cardOf = ({ right }: Correction) => mine.find((c) => plain(c.front).includes(plain(right)));
+  const said = talk.turns.filter((turn) => turn.role === "learner").map((turn) => turn.text);
+  const sentences = inSentences(said, talk.review!);
+  /** The card with the sentence this mistake was made in. */
+  const cardOf = ({ right, why }: Correction) => {
+    const it = sentences.find((s) => s.fixes.some((fix) => fix.right === right && fix.why === why));
+    return it && mine.find((c) => c.wrong === it.wrong && plain(c.front) === plain(it.right));
+  };
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>

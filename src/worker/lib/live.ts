@@ -324,7 +324,11 @@ export async function goLive(
   }
   try {
     const { id, url } = await calls.start(assistantFor({ ...options, seconds: reserved.seconds }));
-    await db.prepare("UPDATE live_call SET vapi_id = ? WHERE id = ?").bind(id, reserved.id).run();
+    const note = () =>
+      db.prepare("UPDATE live_call SET vapi_id = ? WHERE id = ?").bind(id, reserved.id).run();
+    // Without this note nobody would count the call or delete it at Vapi. If it can't be
+    // written, the browser never gets the address either, and the call ends by itself.
+    await note().catch(note);
     return { url, seconds: reserved.seconds, asides: ASIDES };
   } catch (error) {
     // Out of credit, too many calls at once, or Vapi is down. The conversation goes on without it

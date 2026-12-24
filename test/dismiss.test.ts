@@ -55,6 +55,17 @@ describe("I didn't say that", () => {
     expect(await count(user.id, "dativ")).toBe(1);
   });
 
+  it("changes nothing when it can't change everything", async () => {
+    const { user, headers } = await signedInUser();
+    const id = await reviewed(headers);
+    const before = await mistakes(headers);
+    const both = await Promise.all([dismiss(id, headers, DATIVE), dismiss(id, headers, DATIVE)]);
+    expect(both.map((r) => r.status).filter((s) => s === 200)).toHaveLength(1);
+    expect(await count(user.id, "dativ")).toBe(0);
+    await dismiss(id, headers, DATIVE, true);
+    expect((await mistakes(headers)).map((c) => c.wrong)).toEqual(before.map((c) => c.wrong));
+  });
+
   it("leaves a card alone that has been practised", async () => {
     const { headers } = await signedInUser();
     const id = await reviewed(headers);

@@ -103,7 +103,8 @@ export const liveTurnsSchema = z.object({
           .min(0)
           .max(MAX_TURNS - 1, TALK_FULL),
         role: z.enum(["learner", "partner"]),
-        text: turnText.max(1500, TALK_FULL),
+        // Several stretches without an answer in between are one turn
+        text: turnText.max(6000, TALK_FULL),
         seconds: z.number().min(0).max(600).nullable(),
         thinking: z.number().min(0).max(600).nullable(),
       }),
