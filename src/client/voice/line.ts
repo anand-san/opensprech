@@ -90,8 +90,32 @@ export function readMessage(message: Message): LineEvent | null {
   }
 }
 
+/** Vapi's own line fetches this once a call starts. The version is its package's, which a test compares. */
+export const LINE_PROGRAM =
+  "https://c.daily.co/call-machine/versioned/0.94.0/static/call-machine-object-bundle.js";
+
 /** Not part of the app's own code: it's as big as all the rest. */
 export const loadLine = () => import("@vapi-ai/web");
+
+/** Everything a call needs, while there's still something to read. Half a megabyte is seconds on a train. */
+export function warmLine() {
+  void loadLine().catch(() => {});
+  if (document.head.querySelector("link[data-line]")) return;
+  const program = Object.assign(document.createElement("link"), {
+    rel: "preload",
+    as: "script",
+    href: LINE_PROGRAM,
+  });
+  const room = Object.assign(document.createElement("link"), {
+    rel: "preconnect",
+    href: "https://gs.daily.co",
+    crossOrigin: "anonymous",
+  });
+  for (const link of [program, room]) {
+    link.dataset["line"] = "";
+    document.head.append(link);
+  }
+}
 
 /** Joins the call with a microphone that's already open, so nobody is asked twice. */
 export const dialVapi =

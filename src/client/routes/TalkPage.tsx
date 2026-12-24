@@ -112,7 +112,7 @@ import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts
 import { settings, useSettings } from "../lib/settings.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
 import { LOUDEST } from "../voice/ears.ts";
-import { type Dial, dialVapi, loadLine } from "../voice/line.ts";
+import { type Dial, dialVapi, warmLine } from "../voice/line.ts";
 import { LiveCall } from "../voice/live-call.ts";
 import {
   listenAround,
@@ -224,7 +224,7 @@ function TalkStage({ talk }: { talk: Talk }) {
 
   // It's big, and until they've read what to do there's time
   useEffect(() => {
-    if (talk.live || (talk.live === 0 && talk.turns.length)) void loadLine().catch(() => {});
+    if (talk.live || (talk.live === 0 && talk.turns.length)) warmLine();
   }, [talk.live, talk.turns.length]);
 
   const tone = talk.briefing.mode === "outgoing-call" && settings.get().sounds ? dial : undefined;
@@ -1051,6 +1051,10 @@ function Panel({
         ref={line}
         className="flex min-h-40 flex-1 scroll-mb-40 flex-col justify-center gap-4 md:scroll-mb-0"
       >
+        {/* It takes seconds until they answer, and nobody has said anything yet */}
+        {!blind && !partner && !mine && state.phase === "thinking" && !talk.words.length && (
+          <LastLook briefing={briefing} />
+        )}
         <MyLine state={state} conversation={conversation} mode={briefing.mode} />
         {/* Once and whole, not word by word as it comes in */}
         <p className="sr-only" lang="de" aria-live="polite">
@@ -1187,6 +1191,28 @@ function Panel({
               }
         }
       />
+    </div>
+  );
+}
+
+/** The words of the scene once more, while it connects. */
+function LastLook({ briefing }: { briefing: Talk["briefing"] }) {
+  if (!briefing.keyVocab.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <Text variant="headline">You might need</Text>
+      <ul className="flex flex-col gap-1">
+        {briefing.keyVocab.map((word) => (
+          <li key={word} className="flex flex-wrap items-baseline gap-x-3">
+            <Text as="span">
+              <German text={word} />
+            </Text>
+            <Text as="span" variant="subhead" tone="secondary">
+              {briefing.glosses?.[word]}
+            </Text>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
