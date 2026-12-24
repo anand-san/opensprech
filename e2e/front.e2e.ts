@@ -96,7 +96,7 @@ test("somebody describes their own conversation without an account", async ({ pa
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "My deposit hasn't come back" }).click();
+  await page.getByRole("button", { name: "I moved out six months ago" }).click();
   await expect(dialog.getByLabel("What's coming up?")).toHaveValue(
     "I moved out six months ago and still don't have my deposit back.",
   );
