@@ -168,13 +168,16 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
 
     let scene: Scene | undefined;
-    // Only when it goes on from an earlier one
+    // Only when it goes on from an earlier one, or is one once more
     let before: TalkRow | undefined;
     if (input.kind === "scene") {
       scene = SCENE_BY_ID.get(input.sceneId);
     } else if (input.kind === "next") {
       before = await loadTalk(env.DB, user.id, input.talkId);
       scene = sequelScene(before) ?? undefined;
+    } else if (input.kind === "again") {
+      before = await loadTalk(env.DB, user.id, input.talkId);
+      if (before.kind === "rehearsal") scene = JSON.parse(before.scene) as Scene;
     } else if (input.kind === "exam") {
       const found = findPart(input.examId, input.partId);
       const prompt = found?.part.prompts.find((p) => p.id === input.promptId);
@@ -215,7 +218,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       const row: TalkRow = {
         id: crypto.randomUUID(),
         user_id: user.id,
-        kind: input.kind === "next" ? "scene" : input.kind,
+        kind: input.kind === "next" ? "scene" : input.kind === "again" ? "rehearsal" : input.kind,
         scene_id: input.kind === "scene" || input.kind === "next" ? played.id : null,
         title: played.title,
         scene: JSON.stringify(played),

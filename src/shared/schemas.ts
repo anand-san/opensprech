@@ -48,6 +48,8 @@ export const dismissSchema = z.object({
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
   z.object({ kind: z.literal("next"), talkId: needed(80, "Pick a conversation") }),
+  // The same rehearsal once more: same person, same scene
+  z.object({ kind: z.literal("again"), talkId: needed(80, "Pick a conversation") }),
   z.object({ kind: z.literal("scene"), sceneId: needed(80, "Pick a scene"), pace: paceSchema }),
   z.object({
     kind: z.literal("rehearsal"),

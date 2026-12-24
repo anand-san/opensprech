@@ -411,15 +411,18 @@ function Measured({ metrics }: { metrics: Metrics }) {
 function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: boolean }) {
   const start = useStartTalk();
   const topic = review.corrections.map((c) => c.topic).find(isTopicId);
-  const again: StartTalkInput | null = talk.after
-    ? { kind: "next", talkId: talk.after }
-    : talk.sceneId
-      ? {
-          kind: "scene",
-          sceneId: talk.sceneId,
-          pace: review.outcome === "reached" ? "real" : talk.pace,
-        }
-      : null;
+  const again: StartTalkInput | null =
+    talk.kind === "rehearsal"
+      ? { kind: "again", talkId: talk.id }
+      : talk.after
+        ? { kind: "next", talkId: talk.after }
+        : talk.sceneId
+          ? {
+              kind: "scene",
+              sceneId: talk.sceneId,
+              pace: review.outcome === "reached" ? "real" : talk.pace,
+            }
+          : null;
   // Somebody they may really have to talk to, not a friend and not an examiner
   const forReal =
     talk.kind === "rehearsal" || (talk.kind !== "exam" && talk.briefing.register === "Sie");
@@ -460,9 +463,11 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
             onClick={() => start.mutate(again)}
           >
             <RotateCcw />
-            {again.kind === "scene" && again.pace !== talk.pace
-              ? "Again, at real speed"
-              : "Play it again"}
+            {again.kind === "again"
+              ? "Rehearse it again"
+              : again.kind === "scene" && again.pace !== talk.pace
+                ? "Again, at real speed"
+                : "Play it again"}
           </Button>
         )}
         {!topic && !again && (
