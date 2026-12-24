@@ -16,7 +16,7 @@ const MINUTES = 30;
 
 /** 20261225T093000Z */
 const stamp = (at: Date) => at.toISOString().replace(/[-:]|\.\d+/g, "");
-const dayAfter = (day: string) =>
+export const dayAfter = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /** What a clock there shows at this moment, read as if it were UTC. */
@@ -74,6 +74,26 @@ export const appointmentEvent = (
   timezone,
   note: "Your sentences for it:",
   link: `${origin}/app/appointment/${id}`,
+});
+
+/** "What happened next", when they want to go on. The link leads to where it's offered. */
+export const nextEvent = (
+  {
+    talkId,
+    title,
+    teaser,
+    day,
+    time,
+  }: { talkId: string; title: string; teaser: string; day: string; time: string | null },
+  timezone: string,
+  origin: string,
+): CalendarEvent => ({
+  title,
+  day,
+  time,
+  timezone,
+  note: teaser,
+  link: `${origin}/app/talk/${talkId}`,
 });
 
 export function googleLink(event: CalendarEvent): string {

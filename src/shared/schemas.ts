@@ -53,6 +53,9 @@ const when = {
 export const appointmentSchema = z.object({ talkId: needed(80, "Pick a rehearsal"), ...when });
 export type AppointmentInput = z.input<typeof appointmentSchema>;
 
+/** When they want to go on with a story. It's only in their calendar, not here. */
+export const reminderSchema = z.object({ day: z.iso.date(), time: when.time });
+
 /** How the real one went. */
 export const wentSchema = z.object({
   outcome: z.enum(["german", "partly", "english"]),

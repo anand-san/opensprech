@@ -219,3 +219,24 @@ test("how the real one went", async ({ page }) => {
   await expect(page.getByText("real conversation after rehearsing, all in German")).toBeVisible();
   await screenshot(page, "progress-real");
 });
+
+test("what happened next goes into their calendar", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/check");
+  await learner(page);
+  const scene = { kind: "scene", sceneId: "neu-im-haus", pace: "patient" };
+  const { id } = await call<Talk>(page, "POST", "/talks", scene);
+  await finish(page, id);
+  await page.goto(`/app/talk/${id}`);
+  const next = page.getByRole("region", { name: "What happened next" });
+  await next.getByRole("button", { name: "Later" }).click();
+  const dialog = page.getByRole("dialog", { name: "When would you like to go on?" });
+  await dialog.getByLabel("Time").fill("19:15");
+  await screenshot(page, "go-on-later");
+  await dialog.getByRole("button", { name: "Add to my calendar" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Apple or Outlook" }).click();
+  const event = await readFile(await (await download).path(), "utf8");
+  expect(event.replaceAll("\r\n ", "")).toContain(`/app/talk/${id}\r\n`);
+  expect(event).toMatch(new RegExp(`DTSTART:${day(1).replaceAll("-", "")}T\\d\\d1500Z`));
+});

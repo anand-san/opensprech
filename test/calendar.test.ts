@@ -232,3 +232,33 @@ describe("GET /api/calendar/appointment", () => {
     expect((await get(new Headers())).status).toBe(401);
   });
 });
+
+describe("GET /api/calendar/next", () => {
+  it("puts what happened next where they want it", async () => {
+    const { headers } = await signedInUser();
+    const scene = { kind: "scene", sceneId: "neu-im-haus", pace: "patient" };
+    const { id } = await (await api("/api/talks", post(scene, headers))).json<Talk>();
+    const text = "Guten Tag, ich rufe an, weil meine Heizung ist kaputt.";
+    await (await api(`/api/talks/${id}/turn`, post({ text }, headers))).text();
+    const talk = await (await api(`/api/talks/${id}/finish`, post({}, headers))).json<Talk>();
+    const { file: path, title, teaser } = talk.next!;
+
+    const response = await api(`${path}&day=2027-01-08&time=18:00`);
+    expect(response.headers.get("content-type")).toBe("text/calendar; charset=utf-8");
+    const event = parse(await response.text());
+    expect(event.DTSTART?.value).toBe("20270108T170000Z");
+    expect(event.SUMMARY!.value.replaceAll("\\", "")).toBe(title);
+    expect(event.DESCRIPTION!.value.replaceAll("\\", "")).toContain(teaser);
+    expect(event.URL?.value).toMatch(new RegExp(`/app/talk/${id}$`));
+    expect(parse(await (await api(`${path}&day=2027-01-08`)).text()).DTSTART?.value).toBe(
+      "20270108",
+    );
+
+    expect((await api(path)).status).toBe(400);
+    expect((await api(`${path}&day=soon`)).status).toBe(400);
+    expect((await api(`${path.replace(/key=.*/, "key=")}&day=2027-01-08`)).status).toBe(404);
+    expect((await api(await calendarPath("next", crypto.randomUUID()))).status).toBe(400);
+    await api(`/api/talks/${id}`, { ...post({}, headers), method: "DELETE" });
+    expect((await api(`${path}&day=2027-01-08`)).status).toBe(404);
+  });
+});

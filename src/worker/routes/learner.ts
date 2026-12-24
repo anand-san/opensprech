@@ -189,7 +189,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       day,
       cards: counts,
       drill: chooseDrill(progress, profile.level, day, profile.timezone),
-      next: goesOn ? nextOf(goesOn) : null,
+      next: goesOn ? await nextOf(goesOn) : null,
       scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],

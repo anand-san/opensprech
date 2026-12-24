@@ -196,6 +196,8 @@ export interface Next {
   mode: SceneMode;
   motif: string;
   person: Person;
+  /** Where its calendar file is, for two days. Takes `&day=` and `&time=`. */
+  file: string;
 }
 
 export interface Talk {

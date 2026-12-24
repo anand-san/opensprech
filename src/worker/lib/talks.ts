@@ -169,7 +169,7 @@ export async function toTalk(
     exam: attempt ? (JSON.parse(attempt.feedback) as ExamFeedback) : null,
     words: JSON.parse(row.words) as TalkWord[],
     live,
-    next: nextOf(row),
+    next: await nextOf(row),
     after: scene.after ?? null,
     appointment: await appointmentOf(db, row),
   };

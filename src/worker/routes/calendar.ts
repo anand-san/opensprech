@@ -3,14 +3,18 @@
  * (`file` in Appointment), and work without a session: see lib/calendar.ts.
  *
  * GET /api/calendar/appointment/:id.ics?until&key   a real conversation, on its day
+ * GET /api/calendar/next/:id.ics?until&key&day&time what happened next, when they like
  */
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 
-import { appointmentEvent, calendarFile } from "@/shared/calendar.ts";
+import { appointmentEvent, calendarFile, nextEvent } from "@/shared/calendar.ts";
+import { reminderSchema } from "@/shared/schemas.ts";
 
 import { mayOpen } from "../lib/calendar.ts";
 import { HttpError } from "../lib/errors.ts";
+import { nextOf } from "../lib/sequels.ts";
+import type { TalkRow } from "../lib/talks.ts";
 import { rateLimit } from "../middleware.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -24,10 +28,8 @@ const FILE = {
 const gone = () =>
   new HttpError(404, "not_found", "This link has run out. Open OpenSprech and tap it there again.");
 
-export const calendarRoutes = new Hono<AppEnv>().get(
-  "/appointment/:file{[\\w-]+\\.ics}",
-  rateLimit,
-  async (c) => {
+export const calendarRoutes = new Hono<AppEnv>()
+  .get("/appointment/:file{[\\w-]+\\.ics}", rateLimit, async (c) => {
     const id = c.req.param("file").slice(0, -4);
     if (!(await mayOpen("appointment", id, c.req.query()))) throw gone();
     const row = await env.DB.prepare(
@@ -59,5 +61,28 @@ export const calendarRoutes = new Hono<AppEnv>().get(
       200,
       FILE,
     );
-  },
-);
+  })
+  .get("/next/:file{[\\w-]+\\.ics}", rateLimit, async (c) => {
+    const id = c.req.param("file").slice(0, -4);
+    if (!(await mayOpen("next", id, c.req.query()))) throw gone();
+    const when = reminderSchema.safeParse(c.req.query());
+    if (!when.success) throw new HttpError(400, "invalid_day", "Pick a day first.");
+    const row = await env.DB.prepare(
+      `SELECT talk.*, COALESCE(timezone, 'Europe/Berlin') AS timezone
+       FROM talk LEFT JOIN profile USING (user_id) WHERE talk.id = ?`,
+    )
+      .bind(id)
+      .first<TalkRow & { timezone: string }>();
+    const next = row && (await nextOf(row));
+    if (!next) throw gone();
+    const { origin } = new URL(c.req.url);
+    return c.body(
+      calendarFile({
+        ...nextEvent({ ...next, ...when.data }, row.timezone, origin),
+        uid: `next-${id}@opensprech`,
+        sequence: Math.floor((Date.now() - Date.parse(row.started_at)) / 1000),
+      }),
+      200,
+      FILE,
+    );
+  });
