@@ -45,6 +45,14 @@ export const dismissSchema = z.object({
   undo: z.boolean().default(false),
 });
 
+/** When the real one is. A time alone says nothing, so it's ignored without a day. */
+const when = {
+  day: z.iso.date("Use a date like 2027-03-14").nullable().default(null),
+  time: z.iso.time({ precision: -1, error: "Use a time like 14:30" }).nullable().default(null),
+};
+export const appointmentSchema = z.object({ talkId: needed(80, "Pick a rehearsal"), ...when });
+export type AppointmentInput = z.input<typeof appointmentSchema>;
+
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
   z.object({ kind: z.literal("next"), talkId: needed(80, "Pick a conversation") }),
@@ -58,6 +66,7 @@ export const startTalkSchema = z.discriminatedUnion("kind", [
     mode: z.enum(["in-person", "outgoing-call"]),
     letterId: z.string().max(60).optional(),
     pace: paceSchema,
+    ...when,
   }),
   z.object({
     kind: z.literal("words"),

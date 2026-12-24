@@ -58,6 +58,7 @@ import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Onward } from "../features/again.tsx";
+import { TheRealOne } from "../features/appointments.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
@@ -118,6 +119,7 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
       )}
       <Onward talk={talk} guest={guest} />
       <NextStep talk={talk} review={review} guest={guest} />
+      <TheRealOne talk={talk} />
       {talk.words.length > 0 && <YourWords words={talk.words} turns={talk.turns} />}
 
       {review.native.length > 0 && (

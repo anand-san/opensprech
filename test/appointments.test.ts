@@ -1,7 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { Talk, Today } from "@/shared/api.ts";
+import type { Appointment, Talk, Today } from "@/shared/api.ts";
+import { isOver } from "@/worker/lib/appointments.ts";
+import { moveLearner } from "@/worker/lib/guests.ts";
+import { addDays, localDay } from "@/worker/lib/learner.ts";
 
 import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
 
@@ -19,6 +22,17 @@ const json = async <T>(response: Response | Promise<Response>) => {
   return (await answer.json()) as T;
 };
 const today = (headers: Headers) => json<Today>(api("/api/today", { headers }));
+
+const put = (headers: Headers, body: object) =>
+  api("/api/appointments", { ...post(body, headers), method: "PUT" });
+const remove = (headers: Headers, id: string) =>
+  api(`/api/talks/${id}`, { ...post({}, headers), method: "DELETE" });
+
+/** Days are the learner's. Nobody here has said where they are, so it's Berlin. */
+const inDays = (days: number) => addDays(localDay("Europe/Berlin"), days);
+/** The clock can't be moved, so the date is. */
+const moveTo = (id: string, day: string, time: string | null = null) =>
+  env.DB.prepare("UPDATE appointment SET day = ?, time = ? WHERE id = ?").bind(day, time, id).run();
 
 /** A rehearsal, spoken and reviewed. */
 async function rehearsed(headers: Headers, input: object = REHEARSAL) {
@@ -89,5 +103,207 @@ describe("rehearsing it again", () => {
     expect((await again("", mine.headers)).status).toBe(400);
     expect((await again(first.id, new Headers())).status).toBe(401);
     expect((await today(other.headers)).allowance.talk.used).toBe(0);
+  });
+});
+
+describe("when an appointment is over", () => {
+  const over = (day: string, time: string | null, now: string, zone = "Europe/Berlin") =>
+    isOver({ day, time }, zone, new Date(now));
+
+  it("is the day after, or two hours after it began", () => {
+    expect(over("2026-12-30", null, "2026-12-30T22:30:00Z")).toBe(false);
+    expect(over("2026-12-30", null, "2026-12-30T23:30:00Z")).toBe(true);
+    expect(over("2026-12-30", "10:30", "2026-12-30T09:00:00Z")).toBe(false);
+    // Still in the waiting room
+    expect(over("2026-12-30", "10:30", "2026-12-30T11:29:00Z")).toBe(false);
+    expect(over("2026-12-30", "10:30", "2026-12-30T11:30:00Z")).toBe(true);
+    expect(over("2026-12-30", "23:30", "2026-12-30T22:45:00Z")).toBe(false);
+    expect(isOver({ day: null, time: null }, "Europe/Berlin")).toBe(false);
+  });
+
+  it("goes by the learner's clock", () => {
+    const now = "2026-12-30T23:30:00Z";
+    expect(over("2026-12-30", null, now, "Europe/London")).toBe(false);
+    expect(over("2026-12-30", null, now, "Europe/Berlin")).toBe(true);
+    expect(over("2026-12-30", "17:00", now, "America/New_York")).toBe(false);
+    // The night the clocks go forward
+    expect(over("2027-03-28", "01:30", "2027-03-28T01:59:00Z")).toBe(false);
+    expect(over("2027-03-28", "01:30", "2027-03-28T02:30:00Z")).toBe(true);
+  });
+});
+
+describe("an appointment", () => {
+  it("is on Today, with the way back in and the sheet", async () => {
+    const { headers } = await signedInUser();
+    const talk = await json<Talk>(start(headers, { ...REHEARSAL, day: inDays(1), time: "10:30" }));
+    expect(talk.appointment).toMatchObject({
+      day: inDays(1),
+      time: "10:30",
+      over: false,
+      outcome: null,
+      missed: "",
+    });
+    const [fresh, ...others] = (await today(headers)).appointments;
+    expect(others).toEqual([]);
+    expect(fresh).toMatchObject({
+      ...talk.appointment,
+      title: talk.briefing.title,
+      mode: "outgoing-call",
+      place: talk.briefing.place,
+      talkId: talk.id,
+      talk: "fresh",
+      sheetId: null,
+    });
+    await (await api(`/api/talks/${talk.id}/turn`, post({ text: "Hallo!" }, headers))).text();
+    expect((await today(headers)).appointments[0]).toMatchObject({ talk: "begun", sheetId: null });
+
+    // However often it's rehearsed, it's one appointment. The latest sheet counts
+    const first = await rehearsed(headers, { kind: "again", talkId: talk.id });
+    expect(first.appointment?.id).toBe(talk.appointment!.id);
+    const second = await rehearsed(headers, { kind: "again", talkId: first.id });
+    const { appointments } = await today(headers);
+    expect(appointments).toHaveLength(1);
+    expect(appointments[0]).toMatchObject({ talkId: second.id, sheetId: second.id, talk: "over" });
+  });
+
+  it("can get its date later, another one, and none", async () => {
+    const { headers } = await signedInUser();
+    const talk = await rehearsed(headers);
+    expect(talk.appointment).toMatchObject({ day: null, time: null });
+    expect((await today(headers)).appointments).toEqual([]);
+    const set = (when: object) => json<Appointment>(put(headers, { talkId: talk.id, ...when }));
+    expect(await set({ day: inDays(0) })).toMatchObject({
+      day: inDays(0),
+      time: null,
+      over: false,
+    });
+    expect(await set({ day: inDays(3), time: "09:05" })).toMatchObject({ time: "09:05" });
+    expect((await today(headers)).appointments).toMatchObject([{ day: inDays(3), time: "09:05" }]);
+    // A time alone says nothing
+    expect(await set({ time: "09:05" })).toMatchObject({ day: null, time: null });
+    expect((await today(headers)).appointments).toEqual([]);
+  });
+
+  it("works for rehearsals from before there were dates", async () => {
+    const { user, headers } = await signedInUser();
+    await setPlan(user.id, "plus");
+    const old = await rehearsed(headers);
+    const other = await rehearsed(headers);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE talk SET appointment_id = NULL WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM appointment WHERE user_id = ?").bind(user.id),
+    ]);
+    const get = (id: string) => json<Talk>(api(`/api/talks/${id}`, { headers }));
+    expect((await get(old.id)).appointment).toBeNull();
+    const again = await json<Talk>(start(headers, { kind: "again", talkId: old.id }));
+    expect(again.appointment).not.toBeNull();
+    expect((await get(old.id)).appointment?.id).toBe(again.appointment!.id);
+
+    // Two tabs at once make one appointment
+    await Promise.all([1, 2].map((n) => put(headers, { talkId: other.id, day: inDays(n) })));
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM appointment WHERE user_id = ?")
+      .bind(user.id)
+      .first<number>("n");
+    expect(count).toBe(2);
+  });
+
+  it("comes in order, and the past only for two weeks", async () => {
+    const { user, headers } = await signedInUser();
+    await setPlan(user.id, "plus");
+    const add = async (days: number, time: string | null) => {
+      const talk = await rehearsed(headers, { ...REHEARSAL, day: inDays(30) });
+      await moveTo(talk.appointment!.id, inDays(days), time);
+      return talk.appointment!.id;
+    };
+    const later = await add(1, "14:00");
+    const open = await add(1, null);
+    const sooner = await add(1, "09:00");
+    const past = await add(-14, null);
+    await add(-15, null);
+    const { appointments } = await today(headers);
+    expect(appointments.map((a) => a.id)).toEqual([past, sooner, later, open]);
+    expect(appointments.map((a) => a.over)).toEqual([true, false, false, false]);
+  });
+
+  it("refuses dates that don't exist or are gone, and doesn't count the conversation", async () => {
+    const { headers } = await signedInUser();
+    const bad = [
+      { day: "2027-02-30" },
+      { day: "tomorrow" },
+      { day: inDays(2), time: "25:00" },
+      { day: inDays(2), time: "10:30:15" },
+      { day: inDays(-2) },
+    ];
+    for (const when of bad) {
+      expect((await start(headers, { ...REHEARSAL, ...when })).status, when.day).toBe(400);
+    }
+    expect((await today(headers)).allowance.talk.used).toBe(0);
+    const talk = await rehearsed(headers);
+    for (const when of bad) {
+      expect((await put(headers, { talkId: talk.id, ...when })).status, when.day).toBe(400);
+    }
+  });
+
+  it("belongs to one person", async () => {
+    const mine = await signedInUser();
+    const other = await signedInUser();
+    const talk = await rehearsed(mine.headers, { ...REHEARSAL, day: inDays(1) });
+    const change = { talkId: talk.id, day: inDays(5) };
+    expect((await put(other.headers, change)).status).toBe(404);
+    expect((await put(new Headers(), change)).status).toBe(401);
+    expect((await today(mine.headers)).appointments[0]?.day).toBe(inDays(1));
+    expect((await today(other.headers)).appointments).toEqual([]);
+    const scene = await json<Talk>(
+      start(mine.headers, { kind: "scene", sceneId: "baeckerei-morgens", pace: "real" }),
+    );
+    expect(scene.appointment).toBeNull();
+    expect((await put(mine.headers, { ...change, talkId: scene.id })).status).toBe(404);
+  });
+
+  it("goes with its last conversation, and not before", async () => {
+    const { user, headers } = await signedInUser();
+    const first = await rehearsed(headers, { ...REHEARSAL, day: inDays(1) });
+    const second = await rehearsed(headers, { kind: "again", talkId: first.id });
+    // One they only looked at. Nobody sees it in their list, so it can't hold on to anything
+    const third = await json<Talk>(start(headers, { kind: "again", talkId: first.id }));
+    await start(headers, { kind: "scene", sceneId: "baeckerei-morgens", pace: "real" });
+    expect((await remove(headers, second.id)).status).toBe(204);
+    expect((await today(headers)).appointments).toMatchObject([{ sheetId: first.id }]);
+    expect((await remove(headers, first.id)).status).toBe(204);
+    expect((await today(headers)).appointments).toEqual([]);
+    for (const [table, id] of [
+      ["appointment", first.appointment!.id],
+      ["talk", third.id],
+    ]) {
+      expect(
+        await env.DB.prepare(`SELECT id FROM ${table} WHERE id = ? AND user_id = ?`)
+          .bind(id, user.id)
+          .first(),
+      ).toBeNull();
+    }
+  });
+
+  it("moves along when a guest signs up, is in the export, and goes with the account", async () => {
+    const guest = await guestSession("198.51.100.82");
+    const talk = await rehearsed(guest, { ...REHEARSAL, day: inDays(1), time: "10:30" });
+    const { user, headers } = await signedInUser();
+    const from = await env.DB.prepare("SELECT user_id FROM talk WHERE id = ?")
+      .bind(talk.id)
+      .first<string>("user_id");
+    await moveLearner(env.DB, from!, user.id);
+    expect((await today(headers)).appointments).toMatchObject([{ id: talk.appointment!.id }]);
+    const data = await json<{ appointments: object[]; conversations: object[] }>(
+      api("/api/export", { headers }),
+    );
+    expect(data.appointments).toMatchObject([
+      { id: talk.appointment!.id, day: inDays(1), time: "10:30", outcome: null, missed: "" },
+    ]);
+    expect(data.conversations).toMatchObject([{ appointment_id: talk.appointment!.id }]);
+
+    await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(user.id).run();
+    const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM appointment WHERE user_id = ?")
+      .bind(user.id)
+      .first<number>("n");
+    expect(left).toBe(0);
   });
 });

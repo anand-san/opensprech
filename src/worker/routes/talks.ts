@@ -50,6 +50,7 @@ import {
 } from "@/shared/schemas.ts";
 
 import { type Message, streamReply, structured, transcribe } from "../lib/ai.ts";
+import { appointmentFor, forgetAppointment, whenOf } from "../lib/appointments.ts";
 import { addCards, gradeCards, sentenceCards, swapCards } from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import {
@@ -189,6 +190,8 @@ export const talkRoutes = new Hono<AuthedEnv>()
       throw new HttpError(404, "not_found", "That scene doesn't exist.");
     }
 
+    const when = whenOf(input.kind === "rehearsal" ? input : {}, profile.timezone);
+
     const giveBack = await useAllowance(
       env.DB,
       asLearner(user),
@@ -214,6 +217,10 @@ export const talkRoutes = new Hono<AuthedEnv>()
         scene.keyVocab = scene.keyVocab.filter((v) => !own.some((word) => usesEntry(word, v)));
       }
       const played = scene!;
+      const appointment =
+        input.kind === "rehearsal" || input.kind === "again"
+          ? await appointmentFor(env.DB, user.id, when, before)
+          : null;
       const random = seeded(crypto.getRandomValues(new Uint32Array(1))[0]!);
       const row: TalkRow = {
         id: crypto.randomUUID(),
@@ -233,29 +240,35 @@ export const talkRoutes = new Hono<AuthedEnv>()
         review: null,
         metrics: null,
         words: JSON.stringify(words),
+        appointment_id: appointment?.id ?? null,
         started_at: new Date().toISOString(),
         ended_at: null,
       };
       const live = await liveMinutesLeft(env.DB, asLearner(user), profile.timezone, played);
-      await env.DB.prepare(
-        `INSERT INTO talk (id, user_id, kind, scene_id, title, scene, person, pace, words, started_at, usage_period)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-        .bind(
-          row.id,
-          row.user_id,
-          row.kind,
-          row.scene_id,
-          row.title,
-          row.scene,
-          row.person,
-          row.pace,
-          row.words,
-          row.started_at,
-          giveBack.period,
-        )
-        .run();
-      capture("talk started", user.id, { kind: input.kind, scene: row.scene_id, pace: row.pace });
+      const write = env.DB.prepare(
+        `INSERT INTO talk (id, user_id, kind, scene_id, title, scene, person, pace, words, appointment_id, started_at, usage_period)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        row.id,
+        row.user_id,
+        row.kind,
+        row.scene_id,
+        row.title,
+        row.scene,
+        row.person,
+        row.pace,
+        row.words,
+        row.appointment_id,
+        row.started_at,
+        giveBack.period,
+      );
+      await env.DB.batch([...(appointment?.writes ?? []), write]);
+      capture("talk started", user.id, {
+        kind: input.kind,
+        scene: row.scene_id,
+        pace: row.pace,
+        ...(input.kind === "rehearsal" && { dated: when.day !== null }),
+      });
       return c.json(await toTalk(env.DB, row, [], live), 201);
     } catch (error) {
       await giveBack();
@@ -291,10 +304,11 @@ export const talkRoutes = new Hono<AuthedEnv>()
   .delete("/:id", rateLimit, async (c) => {
     const row = await loadTalk(env.DB, c.get("user").id, c.req.param("id"));
     await settleTalk(env.DB, row.id);
-    const result = await env.DB.prepare("DELETE FROM talk WHERE id = ? AND user_id = ?")
-      .bind(c.req.param("id"), c.get("user").id)
-      .run();
-    if (result.meta.changes === 0) {
+    const [result] = await env.DB.batch([
+      env.DB.prepare("DELETE FROM talk WHERE id = ? AND user_id = ?").bind(row.id, row.user_id),
+      ...(row.appointment_id ? forgetAppointment(env.DB, row.user_id, row.appointment_id) : []),
+    ]);
+    if (result!.meta.changes === 0) {
       throw new HttpError(404, "not_found", "That conversation doesn't exist.");
     }
     return c.body(null, 204);

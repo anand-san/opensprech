@@ -6,6 +6,7 @@ import type { Metered, PlanSlug } from "./plans.ts";
 
 export type {
   AddCardsInput,
+  AppointmentInput,
   DrillResultInput,
   GoLiveInput,
   LiveTurnsInput,
@@ -99,6 +100,8 @@ export interface Today {
   }[];
   /** How their exam went is written down. */
   examRecorded: boolean;
+  /** Real conversations with a date: still to come, or just over. The next one first. */
+  appointments: ComingUp[];
   /** The last seven days, oldest first. */
   week: ActivityDay[];
 }
@@ -213,6 +216,33 @@ export interface Talk {
   next: Next | null;
   /** The conversation this one went on from. */
   after: string | null;
+  /** Rehearsals only. */
+  appointment: Appointment | null;
+}
+
+/** The real conversation behind a rehearsal. All rehearsals for it share one. */
+export interface Appointment {
+  id: string;
+  /** YYYY-MM-DD and HH:MM on the learner's own clock. */
+  day: string | null;
+  time: string | null;
+  /** Its time has come and gone. */
+  over: boolean;
+  /** How it went. null: they haven't said. */
+  outcome: "german" | "partly" | "english" | null;
+  /** What they didn't understand there, in their own words. */
+  missed: string;
+}
+
+export interface ComingUp extends Appointment {
+  title: string;
+  mode: SceneMode;
+  place: string;
+  /** Its latest rehearsal: not started, left in the middle, or over. */
+  talkId: string;
+  talk: "fresh" | "begun" | "over";
+  /** The latest one with a sheet to take along. */
+  sheetId: string | null;
 }
 
 /** The way into a live call, or why there isn't one. The device's voice takes over then. */

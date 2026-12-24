@@ -4,6 +4,8 @@
  */
 import type {
   AddCardsInput,
+  Appointment,
+  AppointmentInput,
   ApiError,
   AppConfig,
   Billing,
@@ -200,6 +202,8 @@ export const api = {
   dismiss: (id: string, wrong: string, undo = false) =>
     request<Talk>(`/talks/${id}/corrections`, post({ wrong, undo })),
   deleteTalk: (id: string) => request<void>(`/talks/${id}`, remove),
+  setAppointment: (input: AppointmentInput) =>
+    request<Appointment>("/appointments", json("PUT", input)),
 
   cards: () => request<{ cards: Card[] }>("/cards"),
   dueCards: () => request<DueCards>("/cards/due"),

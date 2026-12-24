@@ -45,6 +45,21 @@ export function weekday(day: string): string {
   return at(day).toLocaleDateString("en-GB", { weekday: "long" });
 }
 
+/** "Tomorrow, 10:30", "Friday, 9:15" or "Tuesday 12 January". */
+export function whenText(
+  from: string,
+  { day, time }: { day: string; time: string | null },
+): string {
+  const days = daysBetween(from, day);
+  const name =
+    Math.abs(days) < 2
+      ? inDays(from, day).replace(/^./, (c) => c.toUpperCase())
+      : days > 0 && days < 7
+        ? weekday(day)
+        : at(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return time ? `${name}, ${time.replace(/^0/, "")}` : name;
+}
+
 export function nextCards(dueAt: string, now = new Date()): string {
   const due = new Date(dueAt);
   if (due <= now) return "More are due now";

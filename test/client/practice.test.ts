@@ -43,6 +43,7 @@ it("doesn't call a writing mistake a speaking mistake or ask for a saved result"
     day: "2026-12-23",
     week: [],
     letters: [],
+    appointments: [],
     name: "",
     cards: { due: 0, total: 0 },
     drill: { topic: "negation", reason: "mistakes", mistakes: 1 },
@@ -65,6 +66,7 @@ it("leads with what's the learner's own", () => {
     week: [{ day: "2026-12-23", counts: {} }],
     openTalk: null,
     next: null,
+    appointments: [],
     examPart: "planen",
     profile: { examId: null, examDate: null },
     allowance: {

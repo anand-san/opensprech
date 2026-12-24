@@ -12,6 +12,7 @@ import type {
   Turn,
 } from "@/shared/api.ts";
 
+import { appointmentOf } from "./appointments.ts";
 import { HttpError } from "./errors.ts";
 import type { TimedTurn } from "./review.ts";
 import { briefingOf, type Scene, SCENE_BY_ID } from "./scenes.ts";
@@ -30,6 +31,7 @@ export interface TalkRow {
   review: string | null;
   metrics: string | null;
   words: string;
+  appointment_id: string | null;
   started_at: string;
   ended_at: string | null;
 }
@@ -169,5 +171,6 @@ export async function toTalk(
     live,
     next: nextOf(row),
     after: scene.after ?? null,
+    appointment: await appointmentOf(db, row),
   };
 }

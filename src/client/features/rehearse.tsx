@@ -21,6 +21,7 @@ import type { Pace } from "@/shared/api.ts";
 
 import { AllowanceNote } from "../components/bits.tsx";
 import { todayQuery } from "../lib/queries.ts";
+import { type When, WhenFields } from "./appointments.tsx";
 import { PaceChoice, StartError, useStartTalk } from "./scenes.tsx";
 
 const IDEAS = [
@@ -55,6 +56,7 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
   const [mode, setMode] = useState<"in-person" | "outgoing-call">(
     letterId ? "outgoing-call" : "in-person",
   );
+  const [when, setWhen] = useState<When>({ day: null, time: null });
   const [chosen, setChosen] = useState<Pace>();
   const pace = chosen ?? today?.profile.pace ?? "patient";
   const start = useStartTalk();
@@ -71,6 +73,7 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
           mode,
           pace,
           ...(letterId && { letterId }),
+          ...when,
         });
       }}
     >
@@ -101,6 +104,12 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
           </TabsTrigger>
         </TabsList>
       </Tabs>
+      <WhenFields
+        label="When is it?"
+        value={when}
+        onChange={setWhen}
+        hint="If you know it already. Your sentences are ready the day before."
+      />
       <PaceChoice value={pace} onChange={setChosen} />
       <StartError error={start.error} />
       <DialogFooter className="sm:items-center">
