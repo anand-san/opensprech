@@ -594,7 +594,9 @@ function Languages() {
           {LANGUAGE_CODES.map((code, i) => (
             <Fragment key={code}>
               {i > 0 && " · "}
-              <bdi lang={code}>{LANGUAGES[code].own}</bdi>
+              <bdi lang={code} className="whitespace-nowrap">
+                {LANGUAGES[code].own}
+              </bdi>
             </Fragment>
           ))}
         </Text>
