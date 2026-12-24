@@ -209,7 +209,7 @@ function toHttpError(error: unknown, message: string, model: string): unknown {
   // 4006 is "daily free allocation used up"
   if (/4006|neurons|allocation/i.test(message)) {
     // Replies come from somewhere else, so whoever types can carry on
-    if (model === SPEECH_MODEL) {
+    if (model === SPEECH_MODEL && env.AI_MODEL) {
       return new HttpError(
         503,
         "speech_exhausted",

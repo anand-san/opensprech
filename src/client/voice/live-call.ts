@@ -190,7 +190,10 @@ export class LiveCall implements Talking {
         else this.learnerWasHeard(event.text, event.final);
         return;
       case "interrupted":
-        if (this.answer) this.answer.cut = true;
+        if (this.answer) {
+          this.answer.cut = true;
+          this.writeAnswer();
+        }
         return;
       case "over":
         if (event.dropped) this.drop();
@@ -206,9 +209,9 @@ export class LiveCall implements Talking {
       this.answered();
       this.early = 0;
       this.cancel("silence", "answer", "goodbye");
+      this.unclaimed = this.log.at(-1)?.role === "learner" ? null : this.times();
       this.timed();
-      this.voice = null;
-      this.ears.reset();
+      this.forgetVoice();
       this.partnerSince = Date.now();
       this.answer = null;
       this.set({
@@ -220,6 +223,7 @@ export class LiveCall implements Talking {
       return;
     }
     this.partnerUntil = Date.now();
+    this.unclaimed = null;
     const said = this.answer ? this.log[this.answer.at]!.text : "";
     this.set({ live: "" });
     if (this.speaking.learner) {
@@ -247,6 +251,8 @@ export class LiveCall implements Talking {
 
   private partnerSays(text: string, turn: number) {
     if (this.answer && this.answer.turn === turn) {
+      // What comes after the cut is never heard
+      if (this.answer.cut) return;
       const { written } = this.answer;
       this.answer.written = text.startsWith(written) ? text : joinSpeech(written, text);
       this.write(this.answer.at, { text: this.answer.written });
@@ -280,9 +286,14 @@ export class LiveCall implements Talking {
       return;
     }
     this.answer.heard = joinSpeech(this.answer.heard, text);
+    this.writeAnswer();
+  }
+
+  /** Cut off: only what could be heard was said. */
+  private writeAnswer() {
+    if (!this.answer?.heard) return;
     const { at, written, heard, cut } = this.answer;
     if (!written) this.write(at, { text: heard });
-    // Cut off: only what could be heard was said
     else if (cut) this.write(at, { text: asFarAs(written, heard) });
   }
 
@@ -327,10 +338,15 @@ export class LiveCall implements Talking {
     let said = text;
     if (at === null) {
       const waited = (this.learnerSince - this.partnerUntil) / 1000;
-      this.add("learner", text, {
-        seconds: this.early || null,
-        thinking: this.partnerUntil && waited >= 0 && waited < LONGEST_THOUGHT ? waited : null,
-      });
+      this.add(
+        "learner",
+        text,
+        this.unclaimed ?? {
+          seconds: this.early || null,
+          thinking: this.partnerUntil && waited >= 0 && waited < LONGEST_THOUGHT ? waited : null,
+        },
+      );
+      this.unclaimed = null;
       this.early = 0;
     } else {
       said = joinSpeech(before, text);
@@ -367,18 +383,28 @@ export class LiveCall implements Talking {
     else if (event === "end") this.voice.until = now - PAUSE * 1000;
   }
 
-  /** Writes down how long the learner spoke, pauses included, and how long they thought before. */
-  private timed() {
-    const last = this.log.at(-1);
-    if (!this.voice || last?.role !== "learner" || last.position < this.options.turns.length)
-      return;
+  /** What was measured, when they're answered before their words have arrived. */
+  private unclaimed: Pick<LiveTurn, "seconds" | "thinking"> | null = null;
+
+  private forgetVoice() {
+    this.voice = null;
+    this.ears.reset();
+  }
+
+  /** How long the learner spoke, pauses included, and how long they thought before. */
+  private times(): Pick<LiveTurn, "seconds" | "thinking"> | null {
+    if (!this.voice) return null;
     const seconds = Math.round((this.voice.until - this.voice.from) / 100) / 10;
     const waited = (this.voice.from - this.partnerUntil) / 1000;
     const thought = this.partnerUntil && !this.answer?.cut && waited < LONGEST_THOUGHT;
-    this.write(last.position, {
-      seconds,
-      thinking: thought ? Math.max(0, Math.round(waited * 10) / 10) : null,
-    });
+    return { seconds, thinking: thought ? Math.max(0, Math.round(waited * 10) / 10) : null };
+  }
+
+  private timed() {
+    const last = this.log.at(-1);
+    const times = this.times();
+    if (!times || last?.role !== "learner" || last.position < this.options.turns.length) return;
+    this.write(last.position, times);
   }
 
   /** Where the learner's words belong: the turn they're in the middle of, or none yet. */
@@ -455,6 +481,7 @@ export class LiveCall implements Talking {
       return;
     // Half a sentence isn't what they said
     this.unsure = "";
+    this.forgetVoice();
     this.early = 0;
     this.loud = 0;
     this.speaking.learner = false;
@@ -531,6 +558,9 @@ export class LiveCall implements Talking {
   }
 
   private mute(muted: boolean) {
+    // Nobody listens while it's off, so that time isn't speaking
+    if (muted && this.voice && this.ears.speaking) this.voice.until = Date.now();
+    this.ears.reset();
     this.line?.mute(muted);
     this.set({ muted });
   }
@@ -580,7 +610,7 @@ export class LiveCall implements Talking {
     this.early = 0;
     this.loud = 0;
     this.unsure = "";
-    this.voice = null;
+    this.forgetVoice();
     this.speaking.learner = false;
     this.asked = false;
     this.set({ saying: "" });

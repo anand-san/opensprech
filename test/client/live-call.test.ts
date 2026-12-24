@@ -249,14 +249,51 @@ describe("a live call", () => {
     expect(line.up).toBe(false);
   });
 
+  const sounds = (call: LiveCall) => async (level: number, seconds: number) => {
+    for (let i = 0; i < seconds * 20; i++) {
+      call.hears(level);
+      await vi.advanceTimersByTimeAsync(50);
+    }
+  };
+
+  it("doesn't count time with the microphone off, or a sentence nobody heard", async () => {
+    const { call, on, server, partner } = await stage();
+    const sound = sounds(call);
+    await partner("Woher kommen Sie?");
+    await sound(0.5, 2);
+    // Nothing arrives: they ask, and nothing arrives again
+    await sound(0.02, 6);
+    await partner("Wie bitte?");
+    await sound(0.5, 2);
+    await sound(0.02, 6);
+    await sound(0.5, 1);
+    call.toggleTalking();
+    await vi.advanceTimersByTimeAsync(3000);
+    call.toggleTalking();
+    await sound(0.02, 1);
+    on({ type: "heard", role: "learner", text: "Aus Indien.", final: true });
+    await call.saved();
+    expect(server.get(2)!.seconds).toBeCloseTo(1, 0);
+  });
+
+  it("times words that arrive after the answer to them has begun", async () => {
+    const { call, on, server, partner } = await stage();
+    const sound = sounds(call);
+    await partner("Woher kommen Sie?");
+    await sound(0.02, 2);
+    await sound(0.3, 3);
+    await sound(0.02, 1);
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "heard", role: "learner", text: "Aus Indien.", final: true });
+    await call.saved();
+    const { seconds, thinking } = [...server.values()].find((t) => t.role === "learner")!;
+    expect(seconds).toBeCloseTo(3, 0);
+    expect(thinking).toBeCloseTo(2, 0);
+  });
+
   it("times slow speech by the learner's own microphone, because the line misses it", async () => {
     const { call, on, server, partner } = await stage();
-    const sound = async (level: number, seconds: number) => {
-      for (let i = 0; i < seconds * 20; i++) {
-        call.hears(level);
-        await vi.advanceTimersByTimeAsync(50);
-      }
-    };
+    const sound = sounds(call);
     await partner("Woher kommen Sie?");
     // A door bangs, then they think
     await sound(0.9, 0.2);
@@ -343,6 +380,18 @@ describe("a live call", () => {
     on({ type: "heard", role: "partner", text: "Der Techniker kommt", final: true });
     await learner("Moment!");
     expect(said()).toEqual(["p: Der Techniker kommt …", "l: Moment!"]);
+  });
+
+  it("keeps to the cut, whatever arrives first", async () => {
+    const { on, said } = await stage();
+    const text = "Der Techniker kommt morgen zwischen acht und zwölf.";
+    on({ type: "speech", role: "partner", on: true });
+    on({ type: "says", text, turn: 0 });
+    on({ type: "heard", role: "partner", text: "Der Techniker", final: true });
+    on({ type: "interrupted" });
+    expect(said()).toEqual(["p: Der Techniker …"]);
+    on({ type: "says", text: `${text} Auf Wiederhören!`, turn: 0 });
+    expect(said()).toEqual(["p: Der Techniker …"]);
   });
 
   it("writes it down as it was written, not as the machine misheard it", () => {

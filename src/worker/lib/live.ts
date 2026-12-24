@@ -13,7 +13,7 @@ import { localDay } from "./learner.ts";
 import { capture } from "./posthog.ts";
 import type { Scene } from "./scenes.ts";
 import { asidesFor, livePrompt, quietPrompt, talkPrompt } from "./talk-prompt.ts";
-import { type Assistant, vapi } from "./vapi.ts";
+import { type Assistant, ONE_CALL, vapi } from "./vapi.ts";
 
 /** No conversation needs longer. */
 const LONGEST = 600;
@@ -68,14 +68,17 @@ export function recentTurns(turns: CallOptions["turns"]) {
  */
 const QUESTION = "\\?\\s*$";
 const SHORT =
-  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte|(ich )?verstehe|ich danke)[\\s,.!?]*)+$";
+  "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte|(ich )?verstehe|ach so|aha|ah|oh)[\\s,.!?]*)+$";
 const UNFINISHED =
   "(^|\\s)(und|oder|aber|weil|dass|denn|wenn|ob|also|äh|ähm|hm|für|von|im|am|in|zur|zum|beim|ohne|dem|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|kein|keine|keinen|sehr|(ich|wir) (möchten?|haben?|hab|bin|sind|will|wollen|kann|können|muss|müssen|brauchen?|war|waren)|(aber|weil|dass|wenn|ob) (ich|wir|er|sie|es|du|das)|und (ich|wir|er|es|das)|es gibt|hier (ist|spricht)|heiße|name ist)[\\s.,…]*$";
 /** "Hallo. … Ich habe einen Termin." */
 const GREETING = "^((hallo|hi|hey|moin|servus|grüß gott|guten? (tag|morgen|abend))[\\s,.!…]*)+$";
-/** Only a subject, or a subject and its verb: "Ich arbeite … in einem Hotel." Beginners search most right there. */
+/**
+ * Only a subject, or a subject and its verb: "Ich arbeite … in einem Hotel." Beginners
+ * search most right there. Not "Das mache ich gerne.", so it has to begin a sentence.
+ */
 const BEGUN =
-  "((^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann)[ ,]+)*(ich|wir)|(^|[\\s.,!?…])ich[\\s.,…]+[a-zäöüß]+e)[\\s.,…]*$";
+  "(^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann|hallo|hi|hey|moin|guten tag|entschuldigung)[ ,]+)*(ich|wir|ich[\\s.,…]+[a-zäöüß]+e)[\\s.,…]*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
 /** Everything Vapi needs to know. The settings come from a few dozen real calls with learners. */
@@ -85,7 +88,7 @@ export function assistantFor(options: CallOptions): Assistant {
   const speed = between(0.7, rate * (pace === "patient" ? 0.92 : 1), 1.3);
   const quietAfter = pace === "patient" ? 25 : 15;
   return {
-    name: "Moin",
+    name: ONE_CALL,
     // Azure keeps "weil meine Heizung ist kaputt" as it was said. Others dropped halting answers.
     transcriber: { provider: "azure", language: "de-DE" },
     model: {
@@ -433,5 +436,8 @@ export const settleUser = (db: D1Database, userId: string) => settle(db, "user_i
 export const settleTalk = (db: D1Database, talkId: string) => settle(db, "talk_id = ?", talkId);
 
 /** Calls whose browser vanished. No call lasts longer than LONGEST, so older ones are over. */
-export const settleOld = (db: D1Database, now = Date.now()) =>
-  settle(db, "started_at < ?", new Date(now - (LONGEST + 120) * 1000).toISOString());
+export async function settleOld(db: D1Database, now = Date.now()) {
+  const before = new Date(now - (LONGEST + 120) * 1000).toISOString();
+  await settle(db, "started_at < ?", before);
+  await vapi()?.sweep(before);
+}

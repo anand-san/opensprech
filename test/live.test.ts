@@ -397,6 +397,8 @@ describe("what Vapi is asked for", () => {
       "Ich.",
       "Ja, ich",
       "Ich. Komme.",
+      "Guten Tag, ich suche",
+      "Hallo ich nehme",
       "Wohne allein. Ich arbeite.",
       "Und ich suche",
     ]) {
@@ -405,7 +407,13 @@ describe("what Vapi is asked for", () => {
     for (const said of ["Hallo.", "Guten Tag!", "Hallo, guten Morgen."]) {
       expect(wait(said), said).toBe(2);
     }
-    for (const said of ["Das weiß ich.", "Kann ich bezahlen", "Das mache ich."]) {
+    for (const said of [
+      "Das weiß ich.",
+      "Das mache ich gerne.",
+      "Heute esse ich alleine.",
+      "Kann ich bezahlen",
+      "Das mache ich.",
+    ]) {
       expect(wait(said), said).toBeUndefined();
     }
     for (const said of ["Ich habe am Montag Zeit.", "Meine Heizung ist kalt.", "Und Sie."]) {
@@ -499,14 +507,12 @@ describe("what Vapi is asked for", () => {
 
   it("leaves nothing personal in what Vapi keeps of a call", async () => {
     const asked: string[] = [];
-    let refuse = false;
     const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const path = (input as string).replace("https://api.vapi.ai", "");
       asked.push(
         `${init?.method} ${path} ${/Du spielst/.test(init?.body as string) ? "told" : ""}`,
       );
       if (path === "/assistant") return Response.json({ id: "a1" }, { status: 201 });
-      if (refuse) return new Response("no credit", { status: 402 });
       return Response.json({ id: "c1", webCallUrl: "https://x", assistantId: "a1" });
     });
     await realVapi.start(assistantFor(options), true);
@@ -515,10 +521,34 @@ describe("what Vapi is asked for", () => {
     asked.length = 0;
     await realVapi.forget("c1", assistantId);
     expect(asked).toEqual(["DELETE /assistant/a1 ", "DELETE /call/c1 "]);
-    // Not even when the call never came about
+    // Whatever went wrong, the hourly run finds what's left, and nothing of anybody else's
+    fetching.mockImplementation(async (input, init) => {
+      asked.push(`${init?.method} ${(input as string).replace("https://api.vapi.ai", "")}`);
+      return Response.json([
+        { id: "a2", name: assistantFor(options).name },
+        { id: "a3", name: "Pizza hotline" },
+      ]);
+    });
     asked.length = 0;
-    refuse = true;
-    fetching.mockClear();
+    await realVapi.sweep("2026-12-24T00:00:00.000Z");
+    expect(asked).toEqual([
+      "GET /assistant?limit=100&createdAtLt=2026-12-24T00%3A00%3A00.000Z",
+      "DELETE /assistant/a2",
+    ]);
+    fetching.mockRestore();
+  });
+
+  it("deletes a saved character when the call never came about", async () => {
+    const asked: string[] = [];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = (input as string).replace("https://api.vapi.ai", "");
+      asked.push(`${init?.method} ${path} `);
+      if (path === "/assistant") return Response.json({ id: "a1" }, { status: 201 });
+      if (path === "/call/web") return new Response("no credit", { status: 402 });
+      return new Response("busy", { status: 429 });
+    });
+    // What's reported is why there was no call, not that cleaning up failed too
     await expect(realVapi.start(assistantFor(options), true)).rejects.toThrow("402");
     expect(asked.at(-1)).toBe("DELETE /assistant/a1 ");
     fetching.mockRestore();

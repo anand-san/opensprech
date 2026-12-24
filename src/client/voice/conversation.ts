@@ -284,6 +284,11 @@ export class Conversation implements Talking {
     } catch (error) {
       if (this.closed && !saved) this.unsaved.push(input);
       this.set({ notice: this.explain(error) });
+      if (!this.closed && this.options.deaf?.(error)) {
+        this.mic?.pause();
+        this.set({ input: "text" });
+        if (!this.busy) this.yourTurn();
+      }
     }
   }
 

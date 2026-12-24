@@ -42,7 +42,12 @@ export interface Vapi {
   hangUp(controlUrl: string): Promise<void>;
   /** Deletes what was said and what the character was told. Only works once a call has ended. */
   forget(id: string, assistantId: string | null): Promise<void>;
+  /** Deletes saved characters from before then: whatever went wrong, none may stay. */
+  sweep(before: string): Promise<void>;
 }
+
+/** What characters are called at Vapi. Everything with this name is deleted after its call. */
+export const ONE_CALL = "Moin, for one call";
 
 const API = "https://api.vapi.ai";
 
@@ -103,7 +108,11 @@ export const realVapi: Vapi = {
       }
       return { id: call.id, url: call.webCallUrl };
     } catch (error) {
-      if (saved) await ask("DELETE", `/assistant/${String(saved.id)}`, key);
+      if (saved) {
+        await ask("DELETE", `/assistant/${String(saved.id)}`, key).catch((left: unknown) =>
+          console.error("A saved character is left for the hourly sweep", left),
+        );
+      }
       throw error;
     }
   },
@@ -142,6 +151,16 @@ export const realVapi: Vapi = {
     if (assistantId) await ask("DELETE", `/assistant/${assistantId}`, key);
     await ask("DELETE", `/call/${id}`, key);
   },
+  async sweep(before) {
+    const key = secret("VAPI_PRIVATE_KEY");
+    const query = new URLSearchParams({ limit: "100", createdAtLt: before });
+    const found = (await ask("GET", `/assistant?${query.toString()}`, key)) as unknown as
+      | { id: string; name?: string }[]
+      | null;
+    for (const { id, name } of found ?? []) {
+      if (name === ONE_CALL) await ask("DELETE", `/assistant/${id}`, key);
+    }
+  },
 };
 
 /** For tests and e2e: every call lasts 42 seconds. The browser's half is voice/line-fake.ts. */
@@ -150,6 +169,7 @@ export const fakeVapi: Vapi = {
   find: async () => ({ ended: true, seconds: 42, cost: 0.06, controlUrl: null, assistantId: null }),
   hangUp: async () => {},
   forget: async () => {},
+  sweep: async () => {},
 };
 
 /** null when there are no live calls here: conversations then use the device's voice. */
