@@ -82,6 +82,8 @@ const GREETING = "^((hallo|hi|hey|moin|servus|grüß gott|guten? (tag|morgen|abe
  */
 const BEGUN =
   "(^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann|hallo|hi|hey|moin|guten tag|entschuldigung)[ ,]+)*(ich|wir|ich[\\s.,…]+[a-zäöüß]+e)[\\s.,…]*$";
+const DIGIT =
+  "(\\d|null|eins|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|zig|ßig|zehn)[\\s.,…]*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
 /** What people say while they listen. It isn't meant as an interruption. */
@@ -132,6 +134,15 @@ function hearing({ scene, person, words }: CallOptions): Assistant["transcriber"
     model: "stt-rt-v6" as "stt-rt-v5",
     languages: ["de"],
     customVocabulary: likelyWords(scene, person, words),
+    contextGeneral: [
+      { key: "topic", value: "Rollenspiel zum Deutschüben" },
+      { key: "speaker", value: "lernt Deutsch, ausländischer Akzent, macht Grammatikfehler" },
+      // Else "einen Kaffee" turns into "1 Kaffee", and nobody knows which article they used
+      {
+        key: "number format",
+        value: "numbers as words, never digits: ein, eine, einen, zwei, drei",
+      },
+    ],
     fallbackPlan: { transcribers: [{ provider: "azure", language: "de-DE" }] },
   };
 }
@@ -223,7 +234,7 @@ export function assistantFor(options: CallOptions): Assistant {
             type: "both",
             assistantRegex: "nummer|geburtsdatum|iban|buchstabier",
             assistantRegexOptions: anyCase,
-            customerRegex: "\\d[\\s.,]*$",
+            customerRegex: DIGIT,
             customerRegexOptions: anyCase,
             timeoutSeconds: between(1.2, patience + 0.5, 4),
           },

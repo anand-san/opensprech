@@ -468,6 +468,21 @@ describe("what Vapi is asked for", () => {
     expect(startSpeakingPlan?.transcriptionEndpointingPlan?.onPunctuationSeconds).toBe(3);
   });
 
+  it("waits for the rest of a phone number, in digits or in words", () => {
+    const rules = assistantFor(options).startSpeakingPlan!.customEndpointingRules as {
+      type: string;
+      customerRegex: string;
+    }[];
+    const number = new RegExp(rules.find((r) => r.type === "both")!.customerRegex, "i");
+    for (const said of [
+      "0176.",
+      "Null, eins, sieben, sechs.",
+      "Der vierzehnte ist sechsundzwanzig …",
+    ])
+      expect(number.test(said), said).toBe(true);
+    expect(number.test("Null eins, das ist meine Nummer.")).toBe(false);
+  });
+
   it("answers a finished sentence sooner than one that's still going on", () => {
     const rules = (patience: number, pace: "patient" | "real" = options.pace) =>
       assistantFor({ ...options, patience, pace }).startSpeakingPlan?.customEndpointingRules as
