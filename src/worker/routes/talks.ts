@@ -63,7 +63,7 @@ import { makePerson } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
 import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
-import { briefingOf, examScene, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
+import { briefingOf, examScene, inSeason, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
 import { saidBefore, sequelScene } from "../lib/sequels.ts";
 import {
   farewell,
@@ -110,7 +110,14 @@ export const sceneRoutes = new Hono<AuthedEnv>().use(requireUser).get("/", async
     .bind(c.get("user").id)
     .all<{ scene_id: string; played: number }>();
   const played = new Map(results.map((r) => [r.scene_id, r.played]));
-  return c.json({ scenes: SCENES.map((s) => sceneCard(s, played.get(s.id) ?? 0)) });
+  const { timezone } = await getProfile(env.DB, c.get("user").id);
+  const day = localDay(timezone, new Date());
+  const now = SCENES.filter((s) => inSeason(s, day) || played.has(s.id));
+  // What only happens at this time of year comes first
+  now.sort(
+    (a, b) => Number(inSeason(b, day) && !!b.season) - Number(inSeason(a, day) && !!a.season),
+  );
+  return c.json({ scenes: now.map((s) => sceneCard(s, played.get(s.id) ?? 0)) });
 });
 
 export function sceneCard(scene: Scene, played: number): SceneCard {

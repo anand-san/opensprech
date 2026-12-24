@@ -27,7 +27,7 @@ import {
   saveProfile,
 } from "../lib/learner.ts";
 import { capture } from "../lib/posthog.ts";
-import { SCENES } from "../lib/scenes.ts";
+import { inSeason, SCENES } from "../lib/scenes.ts";
 import { liveAllowance } from "../lib/live.ts";
 import { nextOf, openSequel } from "../lib/sequels.ts";
 import type { TalkRow } from "../lib/talks.ts";
@@ -89,15 +89,20 @@ export function chooseDrill(
   return { topic: pool[hash(day) % pool.length]!.id, reason: "weak", mistakes: 0 };
 }
 
-/** The scene of the day: the learner's level, not played yet, the same all day. */
+/**
+ * The scene of the day: the learner's level, not played yet, the same all day.
+ * What only happens at this time of year comes first.
+ */
 export function chooseScene(
   played: ReadonlyMap<string, number>,
   level: string,
+  day: string,
   seed: string,
 ): SceneCard {
-  const fits = SCENES.filter((s) => s.level === level);
+  const fits = SCENES.filter((s) => s.level === level && inSeason(s, day));
   const fresh = fits.filter((s) => !played.has(s.id));
-  const pool = fresh.length ? fresh : fits;
+  const now = fresh.filter((s) => s.season);
+  const pool = now.length ? now : fresh.length ? fresh : fits;
   const scene = pool[hash(seed) % pool.length]!;
   return sceneCard(scene, played.get(scene.id) ?? 0);
 }
@@ -169,7 +174,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       cards: counts,
       drill: chooseDrill(progress, profile.level, day, profile.timezone),
       next: goesOn ? nextOf(goesOn) : null,
-      scene: chooseScene(seen, profile.level, `${user.id}:${day}`),
+      scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
       mistake: (mistake!.results[0] as Today["mistake"] | undefined) ?? null,

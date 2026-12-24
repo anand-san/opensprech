@@ -322,6 +322,41 @@
     }
   },
   {
+    "id": "kunde-lieferung-verspaetet",
+    "level": "B2",
+    "motif": "parcel",
+    "category": "Arbeit",
+    "mode": "incoming-call",
+    "title": "Ärger mit einer Lieferung",
+    "summary": "A customer's order is eight days late and their shop opens on Saturday. You're the one who picks up.",
+    "place": "Am Telefon – du bist im Büro",
+    "register": "Sie",
+    "character": {
+      "role": "Kunde mit einem eigenen Café",
+      "gender": "any",
+      "ageRange": [32, 60],
+      "moods": ["genervt", "ernst"]
+    },
+    "goal": "Will genau wissen, wann die Lieferung kommt, und dass sich endlich jemand darum kümmert.",
+    "complication": "Bestellt ist ein großer Backofen für das Café. Er sollte vor acht Tagen da sein, und niemand hat Bescheid gesagt. Am Samstag eröffnet das Café. Ausreden machen alles schlimmer. Ruhiger wird es erst, wenn du dich entschuldigst, ehrlich sagst, was du weißt, und etwas Konkretes anbietest. Auf ein vages „so bald wie möglich“ kommt sofort die Frage: „Und was heißt das genau?“",
+    "learnerSituation": "Du arbeitest bei einer Firma für Küchengeräte. Im System steht, dass ein bestellter Backofen noch beim Hersteller ist und frühestens am Freitagvormittag kommt. Ein Leihgerät könntest du morgen schicken. Das Telefon klingelt.",
+    "mission": "Take the anger seriously, say honestly what you know, and offer something concrete without promising what you can't keep.",
+    "keyVocab": [
+      "die Lieferung",
+      "sich um etwas kümmern",
+      "die Verzögerung",
+      "das Leihgerät",
+      "jemandem entgegenkommen"
+    ],
+    "glosses": {
+      "die Lieferung": "delivery",
+      "sich um etwas kümmern": "to take care of something",
+      "die Verzögerung": "delay",
+      "das Leihgerät": "loan unit",
+      "jemandem entgegenkommen": "to meet somebody halfway"
+    }
+  },
+  {
     "id": "post-paket-ausland",
     "level": "A2",
     "motif": "parcel",
@@ -561,6 +596,70 @@
     }
   },
   {
+    "id": "anerkennung-beratung",
+    "level": "B2",
+    "motif": "stamp",
+    "category": "Behörden & Bank",
+    "mode": "in-person",
+    "title": "Zählt mein Abschluss hier?",
+    "summary": "An advice session about getting your foreign qualification recognised. The first answer is only half good news.",
+    "place": "Beratungsstelle in Stuttgart",
+    "register": "Sie",
+    "character": {
+      "role": "Berater für die Anerkennung von Abschlüssen",
+      "gender": "any",
+      "ageRange": [35, 60],
+      "moods": ["freundlich", "ernst"]
+    },
+    "goal": "Will herausfinden, was du gelernt hast und wo du arbeiten willst, und dir den richtigen Weg zeigen.",
+    "complication": "Zuerst kommen genaue Fragen: Was hast du gelernt, wie lange, und was hast du seitdem gemacht? Dann heißt es: Wahrscheinlich wird dein Abschluss nur teilweise anerkannt. Was fehlt, kannst du mit einer Anpassungsqualifizierung nachholen, zum Teil neben der Arbeit. Berufserfahrung kann helfen, aber nur mit schriftlichen Nachweisen, zum Beispiel Arbeitszeugnissen. Dass es auch Hilfe bei den Kosten geben kann, erfährst du nur, wenn du danach fragst.",
+    "learnerSituation": "Du hast in deinem Heimatland einen Beruf gelernt und mehrere Jahre darin gearbeitet. In Deutschland willst du wieder in deinem Beruf arbeiten. Heute hast du einen Beratungstermin.",
+    "mission": "Describe your training and experience clearly. Find out what's missing, what you can do about it, and what it costs.",
+    "keyVocab": [
+      "die Anerkennung",
+      "der Abschluss",
+      "die Berufserfahrung",
+      "das Arbeitszeugnis",
+      "etwas nachholen"
+    ],
+    "glosses": {
+      "die Anerkennung": "recognition",
+      "der Abschluss": "qualification, degree",
+      "die Berufserfahrung": "work experience",
+      "das Arbeitszeugnis": "reference from an employer",
+      "etwas nachholen": "to catch up on something you missed"
+    }
+  },
+  {
+    "id": "wasserschaden-versicherung",
+    "level": "B2",
+    "motif": "tap",
+    "category": "Behörden & Bank",
+    "mode": "outgoing-call",
+    "title": "Die Versicherung will nicht zahlen",
+    "summary": "Your washing machine leaked while you were away. The insurance says you reported it too late.",
+    "place": "Am Telefon – Hausratversicherung",
+    "register": "Sie",
+    "character": {
+      "role": "Sachbearbeiter der Versicherung",
+      "gender": "any",
+      "ageRange": [30, 60],
+      "moods": ["ernst", "genervt"]
+    },
+    "goal": "Will nur einen Teil bezahlen, weil der Schaden angeblich zu spät gemeldet wurde.",
+    "complication": "Im Brief steht, der Schaden sei erst nach zehn Tagen gemeldet worden, deshalb werde die Zahlung gekürzt. Entscheidend ist aber, wann du ihn bemerkt hast. Wenn du sagst, dass du im Urlaub warst und dich am Tag nach der Rückkehr gemeldet hast, wird die Sache neu geprüft. Dafür brauchst du einen Beleg für die Reise und Fotos vom Schaden. Eine Zusage gibt es am Telefon nicht.",
+    "learnerSituation": "Während deines Urlaubs ist die Waschmaschine ausgelaufen, der Teppich und ein Regal sind kaputt. Du hast es sofort nach der Rückkehr gemeldet. Jetzt kommt ein Brief: Die Versicherung will nur die Hälfte zahlen. Du rufst an.",
+    "mission": "Explain why it wasn't too late, ask them to look at it again, and find out what they need from you and by when.",
+    "keyVocab": ["der Schaden", "etwas melden", "kürzen", "der Beleg", "etwas erneut prüfen"],
+    "glosses": {
+      "der Schaden": "damage",
+      "etwas melden": "to report something",
+      "kürzen": "to cut, to reduce",
+      "der Beleg": "proof, receipt",
+      "etwas erneut prüfen": "to look at something again"
+    }
+  },
+  {
     "id": "baeckerei-morgens",
     "level": "A1",
     "motif": "bread",
@@ -686,6 +785,64 @@
       "die Farbe": "colour",
       "zu klein": "too small",
       "die Umkleidekabine": "changing room"
+    }
+  },
+  {
+    "id": "supermarkt-wo-ist",
+    "level": "A1",
+    "motif": "basket",
+    "category": "Einkaufen & Essen",
+    "mode": "in-person",
+    "title": "Wo finde ich die Hefe?",
+    "summary": "You want to bake and can't find the yeast. The directions come fast, and then there are two kinds.",
+    "place": "Supermarkt in Leipzig",
+    "register": "Sie",
+    "character": {
+      "role": "Mitarbeiter im Supermarkt",
+      "gender": "any",
+      "ageRange": [20, 60],
+      "moods": ["freundlich", "gestresst"]
+    },
+    "goal": "Will dir schnell helfen und dann weiter die Regale einräumen.",
+    "complication": "Zuerst kommt nur eine schnelle Antwort: Frische Hefe liegt im Kühlregal, ganz hinten links, neben der Butter. Dann die Frage: Willst du frische Hefe oder Trockenhefe? Die Trockenhefe steht woanders, in Gang drei beim Mehl. Das große Paket Mehl ist heute leider aus, es gibt nur noch kleine Pakete. Wenn du sagst, dass du Pizza backst, kommt die Frage, ob du auch Tomatensoße und Käse brauchst.",
+    "learnerSituation": "Du willst heute Pizza backen. Dafür brauchst du Hefe und Mehl, aber du findest nichts. Jemand räumt gerade ein Regal ein.",
+    "mission": "Ask where the yeast and the flour are. Repeat the way, so you know you've understood it.",
+    "keyVocab": ["die Hefe", "das Mehl", "das Regal", "hinten links", "neben"],
+    "glosses": {
+      "die Hefe": "yeast",
+      "das Mehl": "flour",
+      "das Regal": "shelf",
+      "hinten links": "at the back on the left",
+      "neben": "next to"
+    }
+  },
+  {
+    "id": "pizza-telefon",
+    "level": "A1",
+    "motif": "phone",
+    "category": "Einkaufen & Essen",
+    "mode": "outgoing-call",
+    "title": "Zwei Pizzen zum Abholen",
+    "summary": "You order pizza by phone. It's loud there, and one of your pizzas is sold out today.",
+    "place": "Am Telefon – Pizzeria um die Ecke",
+    "register": "Sie",
+    "character": {
+      "role": "Mitarbeiter der Pizzeria",
+      "gender": "any",
+      "ageRange": [20, 55],
+      "moods": ["gestresst", "gut gelaunt"]
+    },
+    "goal": "Will deine Bestellung schnell aufnehmen, denn das Telefon klingelt den ganzen Abend.",
+    "complication": "Im Hintergrund ist es laut, deshalb sollst du vielleicht etwas wiederholen. Die Pizza mit Thunfisch gibt es heute nicht, der Thunfisch ist aus. Zu jeder Pizza kommt die Frage: klein oder groß? Am Ende braucht dein Gegenüber noch einen Namen. Die Pizzen sind in 25 Minuten fertig und kosten zusammen etwa 20 Euro.",
+    "learnerSituation": "Es ist Freitagabend. Du willst für zwei Personen Pizza holen: eine Margherita und eine mit Thunfisch. Du rufst in der Pizzeria an.",
+    "mission": "Order two pizzas to pick up. If something isn't available, choose something else, and find out when you can come.",
+    "keyVocab": ["zum Abholen", "der Thunfisch", "klein oder groß", "Auf welchen Namen?", "fertig"],
+    "glosses": {
+      "zum Abholen": "for pickup",
+      "der Thunfisch": "tuna",
+      "klein oder groß": "small or large",
+      "Auf welchen Namen?": "What name is it under?",
+      "fertig": "ready"
     }
   },
   {
@@ -866,6 +1023,70 @@
       "ausgebucht": "fully booked",
       "die Person": "person",
       "die Handynummer": "mobile number"
+    }
+  },
+  {
+    "id": "geschenk-umtauschen",
+    "level": "A2",
+    "motif": "gift",
+    "category": "Einkaufen & Essen",
+    "mode": "in-person",
+    "title": "Ein Geschenk umtauschen",
+    "summary": "The jumper was a present and it's too small. You don't have the receipt.",
+    "place": "Modegeschäft in Mannheim",
+    "register": "Sie",
+    "character": {
+      "role": "Verkäufer im Modegeschäft",
+      "gender": "any",
+      "ageRange": [22, 60],
+      "moods": ["freundlich", "gestresst"]
+    },
+    "goal": "Will wissen, was mit dem Pullover nicht stimmt, und sich an die Regeln des Geschäfts halten.",
+    "complication": "Zuerst heißt es: ohne Kassenbon kein Umtausch. Der Pullover ist ja nicht kaputt. Aber sobald du freundlich nachfragst oder um eine Ausnahme bittest, wird dir doch etwas angeboten: ein Umtausch in eine andere Größe oder ein Gutschein über 40 Euro. Geld zurück gibt es nicht. In Blau gibt es den Pullover in deiner Größe nicht mehr, nur in Grün und in Grau.",
+    "learnerSituation": "Du hast einen blauen Pullover geschenkt bekommen, aber er ist dir zu klein. Das Etikett ist noch dran, den Kassenbon hast du nicht. Du stehst an der Kasse.",
+    "mission": "Explain what's wrong and that it was a present. Stay friendly when they say no, and find a solution you like.",
+    "keyVocab": ["umtauschen", "der Kassenbon", "die Größe", "der Gutschein", "das Etikett"],
+    "glosses": {
+      "umtauschen": "to exchange",
+      "der Kassenbon": "receipt",
+      "die Größe": "size",
+      "der Gutschein": "voucher",
+      "das Etikett": "tag"
+    }
+  },
+  {
+    "id": "arztpraxis-anmeldung",
+    "level": "A1",
+    "motif": "heart",
+    "category": "Gesundheit",
+    "mode": "in-person",
+    "title": "Zum ersten Mal in der Praxis",
+    "summary": "Your first visit to a doctor's practice. The front desk wants your card, your date of birth and a form.",
+    "place": "Hausarztpraxis in Nürnberg",
+    "register": "Sie",
+    "character": {
+      "role": "Medizinischer Fachangestellter in der Praxis",
+      "gender": "any",
+      "ageRange": [22, 60],
+      "moods": ["freundlich", "gestresst"]
+    },
+    "goal": "Will dich schnell anmelden, weil das Wartezimmer voll ist.",
+    "complication": "Es kommen viele kurze Fragen: Haben Sie einen Termin? Waren Sie schon einmal hier? Ihre Versicherungskarte bitte. Wie schreibt man Ihren Namen? Wann sind Sie geboren? Dann bekommst du ein Formular und sollst im Wartezimmer Platz nehmen. Es dauert etwa vierzig Minuten.",
+    "learnerSituation": "Du hast um zehn Uhr einen Termin. Dein Rücken tut weh. Du bist zum ersten Mal in dieser Praxis und stehst an der Anmeldung.",
+    "mission": "Register at the front desk: spell your name, say your date of birth and why you're here. Ask how long you'll have to wait.",
+    "keyVocab": [
+      "der Termin",
+      "die Versicherungskarte",
+      "das Formular",
+      "das Wartezimmer",
+      "Wie schreibt man das?"
+    ],
+    "glosses": {
+      "der Termin": "appointment",
+      "die Versicherungskarte": "insurance card",
+      "das Formular": "form",
+      "das Wartezimmer": "waiting room",
+      "Wie schreibt man das?": "How do you spell that?"
     }
   },
   {
@@ -1159,6 +1380,41 @@
       "die Versichertenkarte": "insurance card",
       "der Impfpass": "vaccination record",
       "seit gestern": "since yesterday"
+    }
+  },
+  {
+    "id": "facharzt-knie-op",
+    "level": "B2",
+    "motif": "heart",
+    "category": "Gesundheit",
+    "mode": "in-person",
+    "title": "Muss ich wirklich operiert werden?",
+    "summary": "The specialist recommends knee surgery and talks fast. You want to understand your options before you decide.",
+    "place": "Orthopädische Praxis in Freiburg",
+    "register": "Sie",
+    "character": {
+      "role": "Facharzt für Orthopädie",
+      "gender": "any",
+      "ageRange": [38, 64],
+      "moods": ["gestresst", "ernst"]
+    },
+    "goal": "Hält eine Operation am Knie für sinnvoll und will den Termin am liebsten gleich ausmachen.",
+    "complication": "Die Erklärung kommt schnell und mit Fachwörtern: Meniskus, Arthroskopie, ambulant. Erst wenn du nachfragst, wird es verständlich. Dass man es auch erst ein paar Wochen mit Physiotherapie versuchen kann, erfährst du nur, wenn du nach anderen Möglichkeiten fragst. Eine zweite Meinung findet dein Gegenüber völlig in Ordnung, wenn du sie ansprichst.",
+    "learnerSituation": "Dein Knie tut seit Wochen weh. Heute werden die Bilder vom MRT besprochen. Du hast Respekt vor einer Operation und willst nichts überstürzen.",
+    "mission": "Have the technical terms explained, ask about alternatives and risks, and don't let yourself be rushed.",
+    "keyVocab": [
+      "der Eingriff",
+      "ambulant",
+      "die zweite Meinung",
+      "das Risiko",
+      "sich etwas in Ruhe überlegen"
+    ],
+    "glosses": {
+      "der Eingriff": "procedure, operation",
+      "ambulant": "as an outpatient",
+      "die zweite Meinung": "second opinion",
+      "das Risiko": "risk",
+      "sich etwas in Ruhe überlegen": "to think something over"
     }
   },
   {
@@ -1505,6 +1761,35 @@
     }
   },
   {
+    "id": "spielplatz-schaufel",
+    "level": "A1",
+    "motif": "ball",
+    "category": "Smalltalk & Soziales",
+    "mode": "in-person",
+    "title": "Auf dem Spielplatz",
+    "summary": "Two children, one shovel. While they sort it out, you get talking to the other parent.",
+    "place": "Spielplatz in Münster",
+    "register": "du",
+    "character": {
+      "role": "Besucher auf dem Spielplatz, mit Kind",
+      "gender": "any",
+      "ageRange": [26, 45],
+      "moods": ["freundlich", "neugierig"]
+    },
+    "goal": "Will das mit der Schaufel nett lösen und dich ein bisschen kennenlernen.",
+    "complication": "Dein Kind hat die rote Schaufel genommen, aber sie gehört dem anderen Kind. Danach fragt dein Gegenüber, wie alt dein Kind ist, wie es heißt und ob ihr oft hier seid. Zum Schluss kommt ein Vorschlag: am Donnerstag um vier wieder hier?",
+    "learnerSituation": "Du sitzt mit deinem Kind im Sand. Es spielt mit einer roten Schaufel. Jemand kommt mit einem Kind zu euch.",
+    "mission": "Sort out the shovel, talk a little about your children, and say whether you can meet again.",
+    "keyVocab": ["die Schaufel", "gehören", "teilen", "Wie alt ist …?", "wieder"],
+    "glosses": {
+      "die Schaufel": "shovel",
+      "gehören": "to belong to",
+      "teilen": "to share",
+      "Wie alt ist …?": "How old is …?",
+      "wieder": "again"
+    }
+  },
+  {
     "id": "kneipe-fussball",
     "level": "A2",
     "motif": "ball",
@@ -1560,7 +1845,8 @@
       "die Tasse": "mug",
       "der Stehtisch": "standing table",
       "die Bratwurst": "grilled sausage"
-    }
+    },
+    "season": ["11-20", "12-24"]
   },
   {
     "id": "einladung-zum-grillen",
@@ -1589,7 +1875,44 @@
       "der Salat": "salad",
       "das Grillgut": "food for the grill",
       "die Kosten": "costs"
-    }
+    },
+    "season": ["04-15", "09-30"]
+  },
+  {
+    "id": "silvester-einladung",
+    "level": "A2",
+    "motif": "glass",
+    "category": "Smalltalk & Soziales",
+    "mode": "incoming-call",
+    "title": "Was machst du an Silvester?",
+    "summary": "A friend invites you to New Year's Eve. Everybody brings something, and the classics are already taken.",
+    "place": "Am Telefon",
+    "register": "du",
+    "character": {
+      "role": "Freund aus dem Sportverein",
+      "gender": "any",
+      "ageRange": [24, 45],
+      "moods": ["gut gelaunt", "neugierig"]
+    },
+    "goal": "Will dich zu Silvester einladen und wissen, ob du kommst, mit wem und was du mitbringst.",
+    "complication": "Es gibt Raclette, und alle bringen etwas mit. Nudelsalat und Kartoffelsalat haben schon andere angeboten. Es fehlen noch etwas ohne Fleisch und ein Nachtisch. Um Mitternacht wollen alle auf die Brücke gehen und das Feuerwerk ansehen. Los geht es um sieben. Wer mit dem Zug kommt, kann auf dem Sofa schlafen.",
+    "learnerSituation": "Es ist kurz vor Silvester, und du hast noch nichts vor. Da klingelt dein Handy.",
+    "mission": "Say whether you're coming and with whom, agree on what you'll bring, and ask how you'll get home.",
+    "keyVocab": [
+      "Silvester",
+      "mitbringen",
+      "das Feuerwerk",
+      "der Nachtisch",
+      "Ich habe noch nichts vor."
+    ],
+    "glosses": {
+      "Silvester": "New Year's Eve",
+      "mitbringen": "to bring along",
+      "das Feuerwerk": "fireworks",
+      "der Nachtisch": "dessert",
+      "Ich habe noch nichts vor.": "I don't have any plans yet."
+    },
+    "season": ["12-26", "12-31"]
   },
   {
     "id": "hausparty-verwechslung",
@@ -1705,6 +2028,41 @@
       "einerseits": "on the one hand",
       "andererseits": "on the other hand",
       "der Vorteil": "advantage"
+    }
+  },
+  {
+    "id": "elternabend-klassenfahrt",
+    "level": "B2",
+    "motif": "book",
+    "category": "Smalltalk & Soziales",
+    "mode": "in-person",
+    "title": "Elternabend: 420 Euro für die Klassenfahrt",
+    "summary": "The class trip is expensive, and nobody says anything. After the parents' evening you do.",
+    "place": "Klassenzimmer einer Grundschule in Köln",
+    "register": "Sie",
+    "character": {
+      "role": "Klassenlehrer deines Kindes",
+      "gender": "any",
+      "ageRange": [30, 62],
+      "moods": ["freundlich", "ernst"]
+    },
+    "goal": "Will die Klassenfahrt retten, für die schon viel vorbereitet ist, und möglichst alle Kinder mitnehmen.",
+    "complication": "Zuerst heißt es, bisher habe sich niemand beschwert, und das Haus sei schon reserviert. Dein Gegenüber weiß nicht, dass 420 Euro für einige Familien zu viel sind. Ein Vorschlag von dir wird ernst genommen: ein näheres Ziel, weniger Tage, Raten oder Geld vom Förderverein. Wer Hilfe braucht, soll sich nicht vor allen melden müssen.",
+    "learnerSituation": "Beim Elternabend wurde die Klassenfahrt vorgestellt: fünf Tage an die Nordsee, 420 Euro pro Kind. Niemand hat etwas gesagt, aber du weißt, dass es für manche Familien zu teuer ist. Nach dem Ende gehst du nach vorn.",
+    "mission": "Raise the subject without blaming anyone, make a suggestion, and agree on what happens next.",
+    "keyVocab": [
+      "der Elternabend",
+      "die Klassenfahrt",
+      "der Förderverein",
+      "in Raten zahlen",
+      "etwas ansprechen"
+    ],
+    "glosses": {
+      "der Elternabend": "parents' evening",
+      "die Klassenfahrt": "class trip",
+      "der Förderverein": "school support association",
+      "in Raten zahlen": "to pay in instalments",
+      "etwas ansprechen": "to bring something up"
     }
   },
   {
@@ -2103,6 +2461,65 @@
     }
   },
   {
+    "id": "treppenhaus-guten-rutsch",
+    "level": "A1",
+    "motif": "stairs",
+    "category": "Wohnen & Nachbarn",
+    "mode": "in-person",
+    "title": "Guten Rutsch!",
+    "summary": "The last days of the year. A neighbour stops you on the stairs, wishes you a good slide and needs a small favour.",
+    "place": "Treppenhaus in deinem Haus",
+    "register": "Sie",
+    "character": {
+      "role": "Nachbar aus dem dritten Stock",
+      "gender": "any",
+      "ageRange": [48, 75],
+      "moods": ["freundlich", "gut gelaunt"]
+    },
+    "goal": "Fährt morgen für vier Tage weg, zur Familie nach Bremen, und sucht jemanden, der so lange den Briefkasten leert.",
+    "complication": "Zuerst kommt ein bisschen Smalltalk: Wie war Weihnachten, und was machst du an Silvester? Dann kommt die Bitte: Du bleibst ja hier, kannst du jeden Tag den Briefkasten leeren? Wenn du Ja sagst, bekommst du sofort den kleinen Schlüssel. Wenn du Nein sagst, ist das auch in Ordnung. Zum Abschied heißt es: „Guten Rutsch!“",
+    "learnerSituation": "Es sind die Tage zwischen Weihnachten und Neujahr. Du kommst mit deinen Einkäufen nach Hause. Auf der Treppe triffst du jemanden aus dem dritten Stock.",
+    "mission": "Say what you're doing on New Year's Eve, say yes or no to the favour, and wish them well too.",
+    "keyVocab": ["Guten Rutsch!", "an Silvester", "der Briefkasten", "Ihnen auch!", "wegfahren"],
+    "glosses": {
+      "Guten Rutsch!": "Happy New Year! (said before 1 January)",
+      "an Silvester": "on New Year's Eve",
+      "der Briefkasten": "letterbox",
+      "Ihnen auch!": "you too! (formal)",
+      "wegfahren": "to go away"
+    },
+    "season": ["12-27", "12-31"]
+  },
+  {
+    "id": "neu-im-haus",
+    "level": "A1",
+    "motif": "door",
+    "category": "Wohnen & Nachbarn",
+    "mode": "in-person",
+    "title": "Neu im Haus",
+    "summary": "You've just moved in, and somebody from next door wants to know who you are.",
+    "place": "Hausflur in Kassel",
+    "register": "Sie",
+    "character": {
+      "role": "Nachbar von nebenan",
+      "gender": "any",
+      "ageRange": [35, 75],
+      "moods": ["neugierig", "freundlich"]
+    },
+    "goal": "Will wissen, wer jetzt nebenan wohnt, und dir die wichtigsten Regeln im Haus sagen.",
+    "complication": "Dein Gegenüber fragt nach deinem Namen, woher du kommst, ob du allein wohnst und was du arbeitest. Dann kommen zwei Regeln: Die Haustür soll nachts zu sein, und nach 22 Uhr ist Ruhe. Zum Schluss gibt es noch eine Einladung zum Kaffee, am Sonntag um drei.",
+    "learnerSituation": "Du bist gestern eingezogen. Im Flur stehen noch deine Kartons. Da geht die Tür nebenan auf.",
+    "mission": "Introduce yourself, ask something back, and say yes or no to the invitation.",
+    "keyVocab": ["einziehen", "nebenan", "die Haustür", "Freut mich!", "die Einladung"],
+    "glosses": {
+      "einziehen": "to move in",
+      "nebenan": "next door",
+      "die Haustür": "front door of the building",
+      "Freut mich!": "Nice to meet you!",
+      "die Einladung": "invitation"
+    }
+  },
+  {
     "id": "paket-beim-nachbarn",
     "level": "A2",
     "motif": "parcel",
@@ -2411,6 +2828,41 @@
       "die Abrechnung": "bill, statement",
       "der Zeitraum": "period",
       "einziehen": "to move in"
+    }
+  },
+  {
+    "id": "vermieter-eigenbedarf",
+    "level": "B2",
+    "motif": "house",
+    "category": "Wohnen & Nachbarn",
+    "mode": "in-person",
+    "title": "Eigenbedarf: Du sollst ausziehen",
+    "summary": "Your landlord wants your flat for their daughter, in three months. You've lived there for six years.",
+    "place": "Deine Wohnung in Frankfurt",
+    "register": "Sie",
+    "character": {
+      "role": "Vermieter deiner Wohnung",
+      "gender": "any",
+      "ageRange": [52, 74],
+      "moods": ["freundlich", "ernst"]
+    },
+    "goal": "Will, dass du in drei Monaten ausziehst, weil die eigene Tochter in die Wohnung einziehen soll.",
+    "complication": "Es klingt nett, aber es soll schnell gehen, am besten mündlich und ohne Papierkram. Wenn du nachfragst, wird klar: Eine Kündigung muss schriftlich kommen und den Grund nennen. Weil du schon sechs Jahre hier wohnst, sind es außerdem mindestens sechs Monate und nicht drei. Das gibt dein Gegenüber nur zu, wenn du es ansprichst. Hilfe beim Umzug oder etwas Geld ist möglich, wenn ihr euch einigt.",
+    "learnerSituation": "Du wohnst seit sechs Jahren in deiner Wohnung. Heute steht dein Vermieter oder deine Vermieterin vor der Tür und möchte „kurz etwas besprechen“. Du bittest die Person herein.",
+    "mission": "Stay calm and don't agree to anything today. Ask for it in writing, and say how long you've lived here.",
+    "keyVocab": [
+      "der Eigenbedarf",
+      "die Kündigung",
+      "die Frist",
+      "etwas schriftlich bekommen",
+      "sich einigen"
+    ],
+    "glosses": {
+      "der Eigenbedarf": "the landlord's own need for the flat",
+      "die Kündigung": "notice to leave",
+      "die Frist": "period, deadline",
+      "etwas schriftlich bekommen": "to get something in writing",
+      "sich einigen": "to come to an agreement"
     }
   }
 ]

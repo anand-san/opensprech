@@ -6,7 +6,7 @@ Moin does. You talk to somebody, out loud, in a situation that doesn't go to pla
 
 ## The loop
 
-1. **Speak.** 76 scenes, your own upcoming appointment, an exam task, or a scene written around your words. Or "Surprise me": somebody starts talking, and you work out who and why. People are patient or real, as you choose. It's a live call with a natural voice: they hear you while you talk, wait while you look for a word, and you can interrupt them. Some come back a few days later: the appointment has moved, the neighbour wants the drill again, and they remember what you agreed.
+1. **Speak.** 90 scenes, your own upcoming appointment, an exam task, or a scene written around your words. Or "Surprise me": somebody starts talking, and you work out who and why. People are patient or real, as you choose. It's a live call with a natural voice: they hear you while you talk, wait while you look for a word, and you can interrupt them. Some come back a few days later: the appointment has moved, the neighbour wants the drill again, and they remember what you agreed.
 2. **Fix.** The review says one thing that worked and three to fix. Each shows your own sentence turning into the right one, with the reason in your language. You say it, then you say it again without looking. Speech recognition mishears, so you can throw a correction out: "I didn't say that". For the real conversation there's a sheet to take along, with your own sentences put right.
 3. **Keep.** Mistakes and words become cards that return just before you'd forget them. A mistake comes back as the whole sentence, the next day at the latest, and you answer out loud. What keeps going wrong moves to the front of the drills. Your words come back in a conversation, and saying one counts as remembering it.
 

@@ -27,6 +27,8 @@ export interface Scene {
   keyVocab: string[];
   /** What the words above mean, in English. */
   glosses?: Record<string, string>;
+  /** First and last day ("12-26") of the time of year it belongs to. */
+  season?: [string, string];
   /** The conversation this one goes on from (lib/sequels.ts). */
   after?: string;
   /** Exam parts only. */
@@ -36,6 +38,12 @@ export interface Scene {
 
 export const SCENES = list as unknown as Scene[];
 export const SCENE_BY_ID = new Map(SCENES.map((scene) => [scene.id, scene]));
+
+/** Nobody plans a barbecue in December. Scenes that belong to no season always fit. */
+export function inSeason({ season }: Pick<Scene, "season">, day: string): boolean {
+  const today = day.slice(5);
+  return !season || (season[0] <= today && today <= season[1]);
+}
 
 export function briefingOf(scene: Scene): Briefing {
   return {

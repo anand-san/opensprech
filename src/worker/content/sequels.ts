@@ -183,6 +183,91 @@ export const SEQUELS: Record<string, Sequel> = {
     },
   },
 
+  "neu-im-haus": {
+    done: {
+      title: "Zwei Eier und etwas Zucker",
+      mode: "in-person",
+      place: "An deiner Wohnungstür",
+      goal: "Backt gerade einen Kuchen und will sich bei dir zwei Eier und etwas Zucker leihen.",
+      complication:
+        "Zuerst fragt {er|sie}, wie dir die neue Wohnung gefällt. Dann kommt die Bitte. Wenn du keine Eier hast, fragt {er|sie}, ob du weißt, was noch offen hat: Es ist nämlich Sonntag. Zum Dank will {er|sie} dir später ein Stück Kuchen bringen und fragt, ob du Nüsse essen darfst.",
+      learnerSituation:
+        "Es ist Sonntagvormittag. Es klingelt. {name} von nebenan steht vor deiner Tür und hat eine leere Schüssel in der Hand.",
+      mission:
+        "{name} needs something for a cake. Say what you have and what you don't, and whether you'd like a piece later.",
+      teaser: "{name} from next door is baking, and something is missing.",
+      vocab: [
+        ["das Ei, die Eier", "egg, eggs"],
+        ["leihen", "to borrow, to lend"],
+        ["der Zucker", "sugar"],
+        ["die Nuss, die Nüsse", "nut, nuts"],
+        ["ein Stück Kuchen", "a piece of cake"],
+      ],
+    },
+    open: {
+      title: "Die Kartons im Flur",
+      mode: "in-person",
+      place: "Hausflur in Kassel",
+      goal: "Will freundlich sagen, dass deine Kartons nicht im Flur stehen dürfen, und dir beim Tragen helfen.",
+      complication:
+        "Der Hausmeister hat sich beschwert: Der Flur muss frei sein. {Er|Sie} fragt, wann die Kartons wegkommen. Die Papiertonne im Hof ist voll und wird erst am Mittwoch geleert. Aber im Keller ist Platz, und {er|sie} hat den Schlüssel und Zeit.",
+      learnerSituation:
+        "Ein paar Tage später stehen deine leeren Kartons immer noch im Flur. {name} kommt gerade nach Hause und bleibt stehen.",
+      mission:
+        "Your boxes are in the way. Say sorry, find out where they can go, and say yes or no to some help.",
+      teaser: "Your moving boxes are still in the hall, and {name} has noticed.",
+      vocab: [
+        ["der Karton, die Kartons", "cardboard box, boxes"],
+        ["der Flur", "hallway"],
+        ["der Keller", "basement"],
+        ["die Papiertonne", "bin for paper"],
+        ["tragen", "to carry"],
+      ],
+    },
+  },
+
+  "arztpraxis-anmeldung": {
+    done: {
+      title: "Ein Termin zur Kontrolle",
+      mode: "incoming-call",
+      place: "Am Telefon – die Hausarztpraxis",
+      goal: "Will mit dir einen Termin zur Kontrolle ausmachen.",
+      complication:
+        "{Er|Sie} fragt zuerst, wie es deinem Rücken geht. Frei ist nur am Dienstag um 7:40 Uhr oder am Donnerstag um 17:30 Uhr. Am Mittwochnachmittag ist die Praxis zu. Du sollst deine Versicherungskarte mitbringen und zehn Minuten früher da sein.",
+      learnerSituation:
+        "Zwei Wochen später klingelt dein Handy. {name} aus der Hausarztpraxis ist dran.",
+      mission: "Say how your back is, choose a time, and repeat it so that nothing goes wrong.",
+      teaser: "{name} from the doctor's practice is calling about your next appointment.",
+      vocab: [
+        ["die Kontrolle", "check-up"],
+        ["besser", "better"],
+        ["Das passt mir gut.", "That suits me well."],
+        ["früher", "earlier"],
+        ["mitbringen", "to bring along"],
+      ],
+    },
+    open: {
+      title: "Auf dem Formular fehlt etwas",
+      mode: "in-person",
+      place: "Hausarztpraxis in Nürnberg",
+      goal: "Will das Formular mit dir fertig ausfüllen, bevor du zur Ärztin gehst.",
+      complication:
+        "Es fehlen noch drei Dinge: deine Telefonnummer, ob du Medikamente nimmst und ob du Allergien hast. Die Telefonnummer versteht {er|sie} beim ersten Mal falsch und liest sie dir zur Kontrolle vor. Danach bist du gleich dran, in Zimmer zwei.",
+      learnerSituation:
+        "Du sitzt im Wartezimmer. {name} ruft deinen Namen und hat dein Formular in der Hand.",
+      mission:
+        "Something is missing on your form. Answer the questions, and check that your phone number is right.",
+      teaser: "{name} is calling you back to the front desk with your form.",
+      vocab: [
+        ["ausfüllen", "to fill in"],
+        ["das Medikament", "medicine"],
+        ["die Allergie", "allergy"],
+        ["die Telefonnummer", "phone number"],
+        ["Sie sind dran.", "It's your turn."],
+      ],
+    },
+  },
+
   /* ── A2 ──────────────────────────────────────────────────────────────── */
 
   "paket-beim-nachbarn": {
@@ -579,6 +664,93 @@ export const SEQUELS: Record<string, Sequel> = {
   },
 
   /* ── B2 ──────────────────────────────────────────────────────────────── */
+
+  "kunde-lieferung-verspaetet": {
+    done: {
+      title: "Noch ein Auftrag, aber mit Rabatt",
+      mode: "incoming-call",
+      place: "Am Telefon – du bist im Büro",
+      goal: "Will ein zweites Gerät kaufen und dafür einen ordentlichen Rabatt, weil beim ersten Mal so viel schiefgegangen ist.",
+      complication:
+        "{Er|Sie} verlangt zwanzig Prozent. Du darfst höchstens zehn geben, dazu die Lieferung und den Einbau umsonst. Mit „Das geht leider nicht“ gibt {er|sie} sich nicht zufrieden. Mit einem guten Grund und einem Gegenangebot schon. Den Liefertermin will {er|sie} diesmal schriftlich.",
+      learnerSituation:
+        "Drei Wochen später ruft {name} wieder an. Das Café läuft gut, und jetzt fehlt noch eine Spülmaschine. Du darfst höchstens zehn Prozent Rabatt geben.",
+      mission:
+        "Win the order without giving away too much: explain your limit, make a counter-offer, and confirm the delivery date.",
+      teaser:
+        "{name} is back on the line. The café is doing well, and there's another order in it.",
+      vocab: [
+        ["der Rabatt", "discount"],
+        ["das Gegenangebot", "counter-offer"],
+        ["der Einbau", "installation"],
+        ["der Spielraum", "room for manoeuvre"],
+        ["Ich kann Ihnen anbieten, …", "I can offer you …"],
+      ],
+    },
+    open: {
+      title: "Der Auftrag steht auf der Kippe",
+      mode: "incoming-call",
+      place: "Am Telefon – du bist im Büro",
+      goal: "Will den Auftrag stornieren und das Geld zurückhaben.",
+      complication:
+        "{Er|Sie} hat schon ein Angebot von einer anderen Firma auf dem Tisch. Noch eine Entschuldigung will {er|sie} nicht hören. {Er|Sie} bleibt nur, wenn du ein festes Datum nennst und etwas anbietest, falls es wieder nicht klappt. Wenn du das nicht kannst, will {er|sie} wissen, wann das Geld zurück ist.",
+      learnerSituation:
+        "Am nächsten Morgen ruft {name} wieder an und klingt sehr entschlossen. Inzwischen weißt du mehr: Der Backofen ist da und kann am Freitag um neun geliefert werden.",
+      mission:
+        "The customer wants to cancel. Tell them what has changed since yesterday, and give them a good reason to stay.",
+      teaser: "{name} is calling again, and this time it's about cancelling the order.",
+      vocab: [
+        ["stornieren", "to cancel (an order)"],
+        ["das Angebot", "offer, quote"],
+        ["verbindlich", "binding, definite"],
+        ["die Entschädigung", "compensation"],
+        ["Sie können sich darauf verlassen.", "You can rely on it."],
+      ],
+    },
+  },
+
+  "vermieter-eigenbedarf": {
+    done: {
+      title: "Geld für einen schnellen Auszug",
+      mode: "in-person",
+      place: "Deine Wohnung in Frankfurt",
+      goal: "Will, dass du heute einen Aufhebungsvertrag unterschreibst und schon in vier Monaten ausziehst.",
+      complication:
+        "{Er|Sie} bietet dir 1.500 Euro, wenn du früher gehst. Es ist mehr möglich, bis zu 4.000 Euro, aber nur, wenn du gute Gründe nennst: höhere Miete, Umzugskosten, wenig Zeit für die Suche. {Er|Sie} drängt auf eine Unterschrift noch heute. Wenn du sagst, dass du den Vertrag erst prüfen lassen willst, akzeptiert {er|sie} eine Woche Bedenkzeit.",
+      learnerSituation:
+        "Die Kündigung ist mit der Post gekommen, und du hast noch mehrere Monate Zeit. Heute steht {name} wieder vor der Tür, mit einem Vertrag in der Hand.",
+      mission:
+        "You're being offered money to leave early. Negotiate, give reasons, and don't sign anything today.",
+      teaser: "{name} is at the door again, with a contract and an offer.",
+      vocab: [
+        ["der Aufhebungsvertrag", "agreement to end a contract"],
+        ["die Bedenkzeit", "time to think it over"],
+        ["die Umzugskosten", "moving costs"],
+        ["etwas prüfen lassen", "to have something checked"],
+        ["Darüber lässt sich reden.", "We can talk about that."],
+      ],
+    },
+    open: {
+      title: "Ein Brief ohne Grund",
+      mode: "outgoing-call",
+      place: "Am Telefon",
+      goal: "Will, dass du den Brief einfach akzeptierst und in drei Monaten ausziehst.",
+      complication:
+        "In dem Brief steht kein Grund, und die Frist ist zu kurz: Nach sechs Jahren sind es mindestens sechs Monate. {Er|Sie} nennt das „eine Formsache“ und wird ungeduldig. Erst wenn du ruhig sagst, was fehlt, oder den Mieterverein erwähnst, verspricht {er|sie} einen neuen Brief.",
+      learnerSituation:
+        "Heute lag ein Brief von {namen} im Briefkasten: Du sollst in drei Monaten ausziehen. Ein Grund steht nicht darin. Du wohnst seit sechs Jahren hier und rufst an.",
+      mission:
+        "The letter gives no reason and too little time. Say so calmly, and ask for a new one that's correct.",
+      teaser: "A letter from {name} has arrived, and something in it can't be right.",
+      vocab: [
+        ["die Kündigungsfrist", "notice period"],
+        ["unwirksam", "invalid"],
+        ["der Mieterverein", "tenants' association"],
+        ["einen Grund angeben", "to give a reason"],
+        ["Das sehe ich anders.", "I see that differently."],
+      ],
+    },
+  },
 
   gehaltsgespraech: {
     done: {

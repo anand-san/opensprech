@@ -249,7 +249,7 @@ function Scenes() {
       <Section className="py-0 pb-8 md:py-0 md:pb-12">
         <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-16">
           <Text variant="title-1" as="h2">
-            76 scenes from life in Germany, and in every one something goes wrong
+            90 scenes from life in Germany, and in every one something goes wrong
           </Text>
           <Text tone="secondary">
             The machine eats your bottles. The doctor has no appointments. The neighbour complains

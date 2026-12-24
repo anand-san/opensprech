@@ -13,7 +13,8 @@ import {
 import { TOPIC_IDS } from "@/shared/content/topics.ts";
 import { genderOf, wordKey } from "@/shared/german/text.ts";
 import { seeded } from "@/shared/random.ts";
-import { SCENES } from "@/worker/lib/scenes.ts";
+import { inSeason, SCENES } from "@/worker/lib/scenes.ts";
+import { chooseScene } from "@/worker/routes/learner.ts";
 
 /** Someone who gets everything up to and including `level` right. */
 function sit(level: number, random = seeded(level + 1)): CheckAnswer[] {
@@ -77,6 +78,24 @@ describe("scenes", () => {
     for (const scene of SCENES) {
       expect(scene.mission, scene.id).toMatch(/[.?!]$/);
       expect(Object.keys(scene.glosses ?? {}), scene.id).toEqual(scene.keyVocab);
+    }
+    expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
+  });
+
+  it("belong to the time of year they happen in", () => {
+    const offered = (day: string, played = new Map<string, number>()) =>
+      chooseScene(played, "A2", day, "somebody").id;
+    expect(offered("2026-12-24")).toBe("weihnachtsmarkt-stehtisch");
+    expect(offered("2026-12-27")).toBe("silvester-einladung");
+    const played = new Map([["silvester-einladung", 1]]);
+    expect(offered("2026-12-27", played)).not.toMatch(/^(silvester|weihnachtsmarkt|einladung)-/);
+    for (const [day, barbecue] of [
+      ["2027-01-15", false],
+      ["2027-07-01", true],
+    ] as const) {
+      const now = SCENES.filter((s) => inSeason(s, day)).map((s) => s.id);
+      expect(now.includes("einladung-zum-grillen"), day).toBe(barbecue);
+      expect(now).not.toContain("silvester-einladung");
     }
   });
 });
