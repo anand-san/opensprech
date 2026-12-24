@@ -4,10 +4,13 @@
  */
 import type {
   AddCardsInput,
+  Appointment,
+  AppointmentInput,
   ApiError,
   AppConfig,
   Billing,
   Card,
+  ComingUp,
   DrillResultInput,
   DueCards,
   ExamAttempt,
@@ -32,6 +35,7 @@ import type {
   Today,
   Translation,
   TurnEvent,
+  WentInput,
   WordEntry,
 } from "@/shared/api.ts";
 
@@ -200,6 +204,11 @@ export const api = {
   dismiss: (id: string, wrong: string, undo = false) =>
     request<Talk>(`/talks/${id}/corrections`, post({ wrong, undo })),
   deleteTalk: (id: string) => request<void>(`/talks/${id}`, remove),
+  appointment: (id: string) => request<ComingUp>(`/appointments/${id}`),
+  setAppointment: (input: AppointmentInput) =>
+    request<Appointment>("/appointments", json("PUT", input)),
+  saveWent: (id: string, input: WentInput) =>
+    request<void>(`/appointments/${id}/outcome`, json("PUT", input)),
 
   cards: () => request<{ cards: Card[] }>("/cards"),
   dueCards: () => request<DueCards>("/cards/due"),

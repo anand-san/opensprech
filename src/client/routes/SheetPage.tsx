@@ -12,7 +12,8 @@ import { plain, words } from "@/shared/german/text.ts";
 import { LoadError, PageSkeleton } from "../components/bits.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { TakeAlong } from "../components/TakeAlong.tsx";
-import { talkQuery } from "../lib/queries.ts";
+import { whenText } from "../lib/dates.ts";
+import { talkQuery, todayQuery } from "../lib/queries.ts";
 
 interface Line {
   de: string;
@@ -73,9 +74,12 @@ function Sheet({ talk }: { talk: Talk }) {
             Back to the review
           </Link>
         </Button>
-        <Text variant="title-1" lang="de">
-          {talk.briefing.title}
-        </Text>
+        <div className="flex flex-col gap-1">
+          <Text variant="title-1" lang="de">
+            {talk.briefing.title}
+          </Text>
+          <SheetDate talk={talk} />
+        </div>
         <TakeAlong text={asText(talk.briefing.title, parts)} />
       </header>
       {parts.map((part) => (
@@ -107,6 +111,13 @@ function Sheet({ talk }: { talk: Talk }) {
       ))}
     </article>
   );
+}
+
+function SheetDate({ talk }: { talk: Talk }) {
+  const { data: today } = useQuery(todayQuery);
+  const { day = null, time = null } = talk.appointment ?? {};
+  if (!today || !day) return null;
+  return <Text tone="secondary">{whenText(today.day, { day, time })}</Text>;
 }
 
 const asText = (title: string, parts: ReturnType<typeof sheetOf>) =>

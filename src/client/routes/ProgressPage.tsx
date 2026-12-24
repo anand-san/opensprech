@@ -131,10 +131,18 @@ function Month({ progress, day }: { progress: Progress; day: string }) {
 }
 
 function Totals({ progress }: { progress: Progress }) {
-  const { cards, talks, spokenWords } = progress;
+  const { cards, real, talks, spokenWords } = progress;
   const facts = [
     { value: spokenWords.toLocaleString("en"), label: "German words said out loud or typed" },
     { value: String(talks.length), label: talks.length === 1 ? "conversation" : "conversations" },
+    ...(real.total
+      ? [
+          {
+            value: String(real.total),
+            label: `real ${real.total === 1 ? "conversation" : "conversations"} after rehearsing${real.german ? `, ${real.german === real.total ? "all" : real.german} in German` : ""}`,
+          },
+        ]
+      : []),
     ...(cards.mistakes
       ? [
           {

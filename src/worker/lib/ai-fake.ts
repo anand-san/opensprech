@@ -142,6 +142,9 @@ const ANSWERS: Record<string, unknown> = {
     situation: "Du rufst wegen eines Wasserschadens an.",
     mission: "Report the water damage and find out what they need from you.",
     keyVocab: ["der Schaden", "die Vertragsnummer", "melden"],
+    // Only asked for after the real conversation
+    recap:
+      "Du: Die Selbstbeteiligung beträgt 300 Euro, die ziehen wir ab.\nDein Gegenüber: Ja, okay.",
   },
   letter: {
     isLetter: true,

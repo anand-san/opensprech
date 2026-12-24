@@ -58,6 +58,7 @@ import { CorrectionCard } from "../components/CorrectionCard.tsx";
 import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Onward } from "../features/again.tsx";
+import { TheRealOne } from "../features/the-real-one.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
@@ -118,6 +119,7 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
       )}
       <Onward talk={talk} guest={guest} />
       <NextStep talk={talk} review={review} guest={guest} />
+      <TheRealOne talk={talk} />
       {talk.words.length > 0 && <YourWords words={talk.words} turns={talk.turns} />}
 
       {review.native.length > 0 && (
@@ -411,15 +413,18 @@ function Measured({ metrics }: { metrics: Metrics }) {
 function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: boolean }) {
   const start = useStartTalk();
   const topic = review.corrections.map((c) => c.topic).find(isTopicId);
-  const again: StartTalkInput | null = talk.after
-    ? { kind: "next", talkId: talk.after }
-    : talk.sceneId
-      ? {
-          kind: "scene",
-          sceneId: talk.sceneId,
-          pace: review.outcome === "reached" ? "real" : talk.pace,
-        }
-      : null;
+  const again: StartTalkInput | null =
+    talk.kind === "rehearsal"
+      ? { kind: "again", talkId: talk.id }
+      : talk.after
+        ? { kind: "next", talkId: talk.after }
+        : talk.sceneId
+          ? {
+              kind: "scene",
+              sceneId: talk.sceneId,
+              pace: review.outcome === "reached" ? "real" : talk.pace,
+            }
+          : null;
   // Somebody they may really have to talk to, not a friend and not an examiner
   const forReal =
     talk.kind === "rehearsal" || (talk.kind !== "exam" && talk.briefing.register === "Sie");
@@ -460,9 +465,11 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
             onClick={() => start.mutate(again)}
           >
             <RotateCcw />
-            {again.kind === "scene" && again.pace !== talk.pace
-              ? "Again, at real speed"
-              : "Play it again"}
+            {again.kind === "again"
+              ? "Rehearse it again"
+              : again.kind === "scene" && again.pace !== talk.pace
+                ? "Again, at real speed"
+                : "Play it again"}
           </Button>
         )}
         {!topic && !again && (

@@ -2,6 +2,7 @@
 import type { Next, Person, Review } from "@/shared/api.ts";
 
 import { SEQUELS, type SequelText } from "../content/sequels.ts";
+import { calendarPath } from "./calendar.ts";
 import type { Scene } from "./scenes.ts";
 import type { TalkRow } from "./talks.ts";
 
@@ -51,7 +52,7 @@ export function sequelScene(row: Finished): Scene | null {
 }
 
 /** What the review and Today say about it. */
-export function nextOf(row: Finished): Next | null {
+export async function nextOf(row: Finished): Promise<Next | null> {
   const scene = sequelScene(row);
   if (!scene) return null;
   return {
@@ -61,6 +62,7 @@ export function nextOf(row: Finished): Next | null {
     mode: scene.mode,
     motif: scene.motif,
     person: JSON.parse(row.person) as Person,
+    file: await calendarPath("next", row.id),
   };
 }
 
@@ -82,6 +84,7 @@ export function openSequel(db: D1Database, userId: string, since: string) {
 
 /** What was said the last time. Gone when the learner has deleted that conversation. */
 export async function saidBefore(db: D1Database, userId: string, scene: Scene): Promise<string> {
+  if (scene.recap) return scene.recap;
   if (!scene.after) return "";
   const { results } = await db
     .prepare(

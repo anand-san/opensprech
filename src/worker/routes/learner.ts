@@ -15,6 +15,7 @@ import { TOPICS, type TopicId, isTopicId } from "@/shared/content/topics.ts";
 import { hash } from "@/shared/random.ts";
 import { feedbackSchema, profileSchema } from "@/shared/schemas.ts";
 
+import { comingUp, type ComingUpRow, toComingUp } from "../lib/appointments.ts";
 import { getBilling } from "../lib/billing.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import {
@@ -117,43 +118,55 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     const profile = await getProfile(env.DB, user.id);
     const day = localDay(profile.timezone, now);
     const { plan } = await getBilling(env.DB, user.id);
-    const [cards, topics, played, open, letters, outcome, sequel, attempts, activity, mistake] =
-      await env.DB.batch<Record<string, unknown>>([
-        env.DB.prepare(
-          "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due, MIN(due_at) FILTER (WHERE due_at > ?2) AS nextDueAt FROM card WHERE user_id = ?1",
-        ).bind(user.id, now.toISOString()),
-        env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(user.id),
-        env.DB.prepare(
-          "SELECT scene_id, COUNT(*) AS n FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
-        ).bind(user.id),
-        env.DB.prepare(
-          `SELECT id, title, json_extract(scene, '$.motif') AS motif
+    const [
+      cards,
+      topics,
+      played,
+      open,
+      letters,
+      outcome,
+      sequel,
+      attempts,
+      activity,
+      mistake,
+      coming,
+    ] = await env.DB.batch<Record<string, unknown>>([
+      env.DB.prepare(
+        "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due, MIN(due_at) FILTER (WHERE due_at > ?2) AS nextDueAt FROM card WHERE user_id = ?1",
+      ).bind(user.id, now.toISOString()),
+      env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?").bind(user.id),
+      env.DB.prepare(
+        "SELECT scene_id, COUNT(*) AS n FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
+      ).bind(user.id),
+      env.DB.prepare(
+        `SELECT id, title, json_extract(scene, '$.motif') AS motif
          FROM talk WHERE user_id = ? AND status = 'active'
          AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner' AND trim(text) != '')
          AND started_at > ? ORDER BY started_at DESC LIMIT 1`,
-        ).bind(user.id, new Date(now.getTime() - 48 * 3600_000).toISOString()),
-        env.DB.prepare(
-          "SELECT id, title, deadline, COALESCE(json_extract(analysis, '$.deadlineSource'), 'printed') AS deadlineSource FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
-        ).bind(user.id, addDays(day, -7)),
-        env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
-          user.id,
-          profile.examId,
-        ),
-        openSequel(env.DB, user.id, new Date(now.getTime() - 30 * 86_400_000).toISOString()),
-        // SQLite takes percent from the row with the latest date in each group.
-        env.DB.prepare(
-          `SELECT part_id, percent, MAX(created_at) AS latest FROM exam_attempt
+      ).bind(user.id, new Date(now.getTime() - 48 * 3600_000).toISOString()),
+      env.DB.prepare(
+        "SELECT id, title, deadline, COALESCE(json_extract(analysis, '$.deadlineSource'), 'printed') AS deadlineSource FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
+      ).bind(user.id, addDays(day, -7)),
+      env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
+        user.id,
+        profile.examId,
+      ),
+      openSequel(env.DB, user.id, new Date(now.getTime() - 30 * 86_400_000).toISOString()),
+      // SQLite takes percent from the row with the latest date in each group.
+      env.DB.prepare(
+        `SELECT part_id, percent, MAX(created_at) AS latest FROM exam_attempt
          WHERE user_id = ? AND exam_id = ? GROUP BY part_id ORDER BY percent, latest`,
-        ).bind(user.id, profile.examId),
-        env.DB.prepare("SELECT COUNT(DISTINCT day) AS days FROM activity WHERE user_id = ?").bind(
-          user.id,
-        ),
-        // Slept on: saying it again right after the review proves nothing
-        env.DB.prepare(
-          `SELECT id, wrong, front FROM card WHERE user_id = ?1 AND kind = 'mistake' AND wrong IS NOT NULL
+      ).bind(user.id, profile.examId),
+      env.DB.prepare("SELECT COUNT(DISTINCT day) AS days FROM activity WHERE user_id = ?").bind(
+        user.id,
+      ),
+      // Slept on: saying it again right after the review proves nothing
+      env.DB.prepare(
+        `SELECT id, wrong, front FROM card WHERE user_id = ?1 AND kind = 'mistake' AND wrong IS NOT NULL
          AND due_at <= ?2 AND created_at < ?3 ORDER BY created_at DESC LIMIT 1`,
-        ).bind(user.id, now.toISOString(), new Date(now.getTime() - 6 * 3600_000).toISOString()),
-      ]);
+      ).bind(user.id, now.toISOString(), new Date(now.getTime() - 6 * 3600_000).toISOString()),
+      comingUp(env.DB, user.id, day),
+    ]);
     const goesOn = sequel!.results[0] as unknown as TalkRow | undefined;
     const parts = profile.examId ? EXAM_BY_ID.get(profile.examId)?.parts : undefined;
     const tried = attempts!.results.map((a) => a.part_id as string);
@@ -176,7 +189,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       day,
       cards: counts,
       drill: chooseDrill(progress, profile.level, day, profile.timezone),
-      next: goesOn ? nextOf(goesOn) : null,
+      next: goesOn ? await nextOf(goesOn) : null,
       scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
@@ -184,6 +197,11 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       activeDays: activity!.results[0]!.days as number,
       examPart: parts?.find((part) => !tried.includes(part.id))?.id ?? tried[0] ?? null,
       examRecorded: outcome!.results.length > 0,
+      appointments: await Promise.all(
+        (coming!.results as unknown as ComingUpRow[]).map((row) =>
+          toComingUp(row, profile.timezone),
+        ),
+      ),
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };
     return c.json(today);
@@ -206,7 +224,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
   .get("/progress", requireUser, async (c) => {
     const userId = c.get("user").id;
     const day = localDay((await getProfile(env.DB, userId)).timezone);
-    const [talks, topics, cards] = await env.DB.batch<Record<string, never>>([
+    const [talks, topics, cards, real] = await env.DB.batch<Record<string, never>>([
       env.DB.prepare(
         "SELECT id, title, started_at, metrics FROM talk WHERE user_id = ? AND status = 'done' AND metrics IS NOT NULL ORDER BY started_at",
       ).bind(userId),
@@ -217,6 +235,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
                 COALESCE(SUM(kind = 'mistake'), 0) AS mistakes,
                 COALESCE(SUM(kind = 'mistake' AND stability >= 21), 0) AS fixed
          FROM card WHERE user_id = ?`,
+      ).bind(userId),
+      env.DB.prepare(
+        "SELECT COUNT(outcome) AS total, COALESCE(SUM(outcome = 'german'), 0) AS german FROM appointment WHERE user_id = ?",
       ).bind(userId),
     ]);
     const done = (
@@ -238,6 +259,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       topics: (topics!.results as unknown as TopicRow[]).map(toTopic),
       cards: cards!.results[0] as unknown as Progress["cards"],
       spokenWords: done.reduce((sum, t) => sum + t.metrics.words, 0),
+      real: real!.results[0] as unknown as Progress["real"],
     };
     return c.json(progress);
   })
@@ -280,7 +302,10 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         "SELECT kind, front, back, example, wrong, topic, why, source, due_at, reps, lapses, created_at FROM card WHERE user_id = ?",
       ),
       conversations: await own(
-        "SELECT id, kind, title, scene, person, review, metrics, words, started_at, ended_at FROM talk WHERE user_id = ?",
+        "SELECT id, kind, title, scene, person, review, metrics, words, appointment_id, started_at, ended_at FROM talk WHERE user_id = ?",
+      ),
+      appointments: await own(
+        "SELECT id, day, time, outcome, missed, answered_at, created_at FROM appointment WHERE user_id = ?",
       ),
       turns: await own(
         "SELECT turn.talk_id, turn.position, turn.role, turn.text FROM turn JOIN talk ON talk.id = turn.talk_id WHERE talk.user_id = ? ORDER BY turn.talk_id, turn.position",

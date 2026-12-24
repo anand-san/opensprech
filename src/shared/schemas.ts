@@ -45,9 +45,32 @@ export const dismissSchema = z.object({
   undo: z.boolean().default(false),
 });
 
+/** When the real one is. A time alone says nothing, so it's ignored without a day. */
+const when = {
+  day: z.iso.date("Use a date like 2027-03-14").nullable().default(null),
+  time: z.iso.time({ precision: -1, error: "Use a time like 14:30" }).nullable().default(null),
+};
+export const appointmentSchema = z.object({ talkId: needed(80, "Pick a rehearsal"), ...when });
+export type AppointmentInput = z.input<typeof appointmentSchema>;
+
+/** When they want to go on with a story. It's only in their calendar, not here. */
+export const reminderSchema = z.object({ day: z.iso.date(), time: when.time });
+
+/** How the real one went. */
+export const wentSchema = z.object({
+  outcome: z.enum(["german", "partly", "english"]),
+  /** What they didn't understand there, in any language. */
+  missed: text(600).default(""),
+});
+export type WentInput = z.input<typeof wentSchema>;
+
 export const startTalkSchema = z.discriminatedUnion("kind", [
   // Meeting the person from an earlier conversation again
   z.object({ kind: z.literal("next"), talkId: needed(80, "Pick a conversation") }),
+  // The same rehearsal once more: same person, same scene
+  z.object({ kind: z.literal("again"), talkId: needed(80, "Pick a conversation") }),
+  // What they didn't understand in the real one, with the same person
+  z.object({ kind: z.literal("missed"), appointmentId: needed(80, "Pick an appointment") }),
   z.object({ kind: z.literal("scene"), sceneId: needed(80, "Pick a scene"), pace: paceSchema }),
   z.object({
     kind: z.literal("rehearsal"),
@@ -56,6 +79,7 @@ export const startTalkSchema = z.discriminatedUnion("kind", [
     mode: z.enum(["in-person", "outgoing-call"]),
     letterId: z.string().max(60).optional(),
     pace: paceSchema,
+    ...when,
   }),
   z.object({
     kind: z.literal("words"),

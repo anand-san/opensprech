@@ -33,6 +33,8 @@ export interface Scene {
   season?: [string, string];
   /** The conversation this one goes on from (lib/sequels.ts). */
   after?: string;
+  /** What was said the last time, when that was a real conversation and not one of ours. */
+  recap?: string;
   /** Exam parts only. */
   exam?: Briefing["exam"];
   partner?: string;

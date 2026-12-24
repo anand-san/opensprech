@@ -34,6 +34,8 @@ export const scenesQuery = queryOptions({
 export const talksQuery = queryOptions({ queryKey: ["talks"], queryFn: api.talks });
 export const talkQuery = (id: string) =>
   queryOptions({ queryKey: ["talks", id], queryFn: () => api.talk(id) });
+export const appointmentQuery = (id: string) =>
+  queryOptions({ queryKey: ["appointment", id], queryFn: () => api.appointment(id), staleTime: 0 });
 export const cardsQuery = queryOptions({ queryKey: ["cards"], queryFn: api.cards });
 export const dueQuery = queryOptions({
   queryKey: ["cards", "due"],

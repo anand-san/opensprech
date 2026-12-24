@@ -6,11 +6,13 @@ import type { Metered, PlanSlug } from "./plans.ts";
 
 export type {
   AddCardsInput,
+  AppointmentInput,
   DrillResultInput,
   GoLiveInput,
   LiveTurnsInput,
   FeedbackInput,
   OutcomeInput,
+  WentInput,
   ProfileInput,
   StartTalkInput,
 } from "./schemas.ts";
@@ -99,6 +101,11 @@ export interface Today {
   }[];
   /** How their exam went is written down. */
   examRecorded: boolean;
+  /**
+   * Real conversations with a date: still to come, the next one first, then those just over.
+   * With an outcome only as long as what they didn't understand there waits to be rehearsed.
+   */
+  appointments: ComingUp[];
   /** The last seven days, oldest first. */
   week: ActivityDay[];
 }
@@ -189,6 +196,8 @@ export interface Next {
   mode: SceneMode;
   motif: string;
   person: Person;
+  /** Where its calendar file is, for two days. Takes `&day=` and `&time=`. */
+  file: string;
 }
 
 export interface Talk {
@@ -213,6 +222,34 @@ export interface Talk {
   next: Next | null;
   /** The conversation this one went on from. */
   after: string | null;
+  /** Rehearsals only. */
+  appointment: Appointment | null;
+}
+
+/** The real conversation behind a rehearsal. All rehearsals for it share one. */
+export interface Appointment {
+  id: string;
+  /** YYYY-MM-DD and HH:MM on the learner's own clock. */
+  day: string | null;
+  time: string | null;
+  /** Its time has come and gone. */
+  over: boolean;
+  /** Where its calendar file is, for two days. */
+  file: string;
+  /** How it went. null: they haven't said. */
+  outcome: "german" | "partly" | "english" | null;
+  /** What they didn't understand there, in their own words. Empty once they've rehearsed it. */
+  missed: string;
+}
+
+export interface ComingUp extends Appointment {
+  title: string;
+  mode: SceneMode;
+  /** Its latest rehearsal: not started, left in the middle, or over. */
+  talkId: string;
+  talk: "fresh" | "begun" | "over";
+  /** The latest one with a sheet to take along. */
+  sheetId: string | null;
 }
 
 /** The way into a live call, or why there isn't one. The device's voice takes over then. */
@@ -427,6 +464,8 @@ export interface Progress {
   topics: TopicProgress[];
   cards: { learning: number; known: number; fixed: number; mistakes: number };
   spokenWords: number;
+  /** Conversations they rehearsed for and then really had, and how many were all in German. */
+  real: { total: number; german: number };
 }
 
 /** POST /api/speech/check */

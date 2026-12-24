@@ -20,6 +20,7 @@ import type { SceneCard, Today } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
 
+import { DateLeaf } from "../art/DateLeaf.tsx";
 import { DayStamp } from "../art/Poster.tsx";
 import { Morph } from "../art/Morph.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
@@ -28,6 +29,8 @@ import { SpeakIt } from "../components/SpeakIt.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
 import { Return } from "../features/again.tsx";
+import { Later, Soon, soonest } from "../features/appointments.tsx";
+import { Afterwards } from "../features/how-it-went.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
 import {
   daysBetween,
@@ -41,14 +44,19 @@ import {
 import { practised, scenesQuery, todayQuery } from "../lib/queries.ts";
 
 /**
- * One thing leads, and it's the learner's own: a conversation left open,
+ * One thing leads, and it's the learner's own: an appointment today or tomorrow, a conversation left open,
  * somebody who's back, the exam part that's next. Only then a new scene.
  */
 export function TodayPage() {
-  const { data: today, error, refetch } = useQuery(todayQuery);
-  if (error && !today) return <LoadError error={error} retry={() => void refetch()} />;
-  if (!today) return <PageSkeleton />;
+  const { data, error, refetch } = useQuery(todayQuery);
+  // They know before the clock does that it's over
+  const [over, setOver] = useState<string>();
+  if (error && !data) return <LoadError error={error} retry={() => void refetch()} />;
+  if (!data) return <PageSkeleton />;
+  const appointments = data.appointments.map((a) => (a.id === over ? { ...a, over: true } : a));
+  const today = { ...data, appointments };
   const lead = leadOf(today);
+  const soon = soonest(today);
   const resume = weeklyReset(today);
   return (
     <>
@@ -64,6 +72,16 @@ export function TodayPage() {
         {/* Before that it's a row of empty boxes */}
         {today.activeDays >= 3 && <Week today={today} />}
       </header>
+      <Afterwards today={today} onDone={() => setOver(undefined)} />
+      {lead === "appointment" && soon && (
+        <Lead
+          name="Your appointment"
+          label={<span lang="de">{soon.title}</span>}
+          picture={<DateLeaf poster day={soon.day} className="size-full max-h-64 md:max-h-none" />}
+        >
+          <Soon today={today} appointment={soon} onOver={() => setOver(soon.id)} />
+        </Lead>
+      )}
       {lead === "open" && <OpenTalk talk={today.openTalk!} />}
       {lead === "cards" && <CardsStep today={today} />}
       {lead === "drill" && <DrillStep today={today} />}
@@ -75,12 +93,16 @@ export function TodayPage() {
       {lead === "scene" && <Conversation today={today} />}
       <SayItRight today={today} />
       <div className="grid gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+        {lead === "appointment" && today.openTalk && today.openTalk.id !== soon?.talkId && (
+          <OpenStep talk={today.openTalk} />
+        )}
         {lead !== "scene" && !resume && <SceneStep today={today} />}
         {lead !== "drill" && <DrillStep today={today} />}
         {lead !== "cards" && <CardsStep today={today} />}
         {!today.letters.length && <LetterStep />}
       </div>
       {lead !== "exam" && <ExamStep today={today} />}
+      <Later today={today} />
       <Deadlines today={today} />
     </>
   );
@@ -92,6 +114,7 @@ function weeklyReset(today: Today) {
 }
 
 export function leadOf(today: Today) {
+  if (soonest(today)) return "appointment";
   if (today.openTalk) return "open";
   if (weeklyReset(today)) return today.cards.due ? "cards" : "drill";
   if (today.next) return "next";
@@ -112,7 +135,7 @@ function Lead({
   picture,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   name: string;
   picture: ReactNode;
   children: ReactNode;
@@ -155,6 +178,22 @@ function OpenTalk({ talk }: { talk: NonNullable<Today["openTalk"]> }) {
         <Link to={`/talk/${talk.id}`}>Carry on</Link>
       </Button>
     </Lead>
+  );
+}
+
+/** The same, when their appointment leads. */
+function OpenStep({ talk }: { talk: NonNullable<Today["openTalk"]> }) {
+  return (
+    <StepCard
+      to={`/talk/${talk.id}`}
+      done={false}
+      label="Still open"
+      title={<span lang="de">{talk.title}</span>}
+      text="You left in the middle. Carry on."
+      art={
+        <ScenePoster motif={talk.motif} seed={talk.id} className="size-16 shrink-0 rounded-xs" />
+      }
+    />
   );
 }
 
