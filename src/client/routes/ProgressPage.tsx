@@ -146,12 +146,16 @@ function Totals({ progress }: { progress: Progress }) {
     ...(cards.mistakes
       ? [
           {
-            value: `${cards.fixed} of ${cards.mistakes}`,
-            label: "mistakes you no longer make on your cards",
+            value: `${cards.right} of ${cards.mistakes}`,
+            label: `mistakes you got right the last time they came back${cards.fixed ? `, ${cards.fixed} of them for good` : ""}`,
           },
         ]
       : []),
-    { value: String(cards.known), label: `cards known, ${cards.learning} on their way` },
+    ...(cards.known
+      ? [{ value: String(cards.known), label: `cards known, ${cards.learning} on their way` }]
+      : cards.learning
+        ? [{ value: String(cards.learning), label: "cards on their way into your memory" }]
+        : []),
   ];
   return (
     <dl className="flex flex-col divide-y divide-separator border-y border-separator md:self-start">

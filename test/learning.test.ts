@@ -735,8 +735,10 @@ describe("cards", () => {
       api(`/api/cards/${card!.id}/review`, post({ grade: "good" }, headers)),
     );
     expect(reviewed.reps).toBe(1);
-    const minutes = (Date.parse(reviewed.dueAt) - Date.now()) / 60_000;
-    expect(Math.abs(minutes - next.good) / next.good).toBeLessThan(0.1);
+    // On the day the button said, but in the morning
+    const early = next.good - (Date.parse(reviewed.dueAt) - Date.now()) / 60_000;
+    expect(early).toBeGreaterThan(-1);
+    expect(early).toBeLessThan(1440);
     expect((await json<DueCards>(api("/api/cards/due", { headers }))).due).toBe(1);
 
     const patch = { ...post({ back: "time limit" }, headers), method: "PATCH" };

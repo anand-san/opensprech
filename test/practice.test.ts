@@ -7,11 +7,12 @@ import { matchSpoken } from "@/shared/german/text.ts";
 import {
   addCards,
   type CardRow,
+  gradeCard,
   gradeCards,
   type NewCard,
   sentenceCards,
 } from "@/worker/lib/cards.ts";
-import { strengthAfter } from "@/worker/lib/learner.ts";
+import { localDay, strengthAfter } from "@/worker/lib/learner.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
 
 import { api, post, setPlan, signedInUser } from "./helpers.ts";
@@ -164,7 +165,8 @@ describe("cards from corrections", () => {
     for (let i = 0; i < 3; i++) {
       await api(`/api/cards/${card!.id}/review`, post({ grade: "easy" }, headers));
       const [{ dueAt }] = (await cardsOf(headers)) as [Card];
-      days.push(Math.round((Date.parse(dueAt) - now.getTime()) / 86_400_000));
+      const berlin = (at: Date) => Date.parse(localDay("Europe/Berlin", at));
+      days.push((berlin(new Date(dueAt)) - berlin(now)) / 86_400_000);
       now = new Date();
     }
     expect(days.slice(0, 2)).toEqual([1, 3]);
@@ -174,6 +176,23 @@ describe("cards from corrections", () => {
 });
 
 describe("learning from cards", () => {
+  it("brings them back in the morning, wherever that is", async () => {
+    const { user } = await signedInUser();
+    await env.DB.batch(await addCards(env.DB, user.id, [mistake]));
+    const row = (await env.DB.prepare("SELECT * FROM card WHERE user_id = ?")
+      .bind(user.id)
+      .first<CardRow>())!;
+    const due = async (now: string, zone?: string, grade: "good" | "again" = "good") =>
+      (await gradeCard(row, grade, new Date(now), zone)).dueAt;
+    expect(await due("2027-01-10T17:24:00Z")).toBe("2027-01-11T03:00:00.000Z");
+    expect(await due("2027-07-10T17:24:00Z")).toBe("2027-07-11T02:00:00.000Z");
+    expect(await due("2027-01-10T17:24:00Z", "America/New_York")).toBe("2027-01-11T09:00:00.000Z");
+    // Still up at one: not again three hours later
+    expect(await due("2027-01-10T00:10:00Z")).toBe("2027-01-11T00:10:00.000Z");
+    // Forgotten: in ten minutes, as before
+    expect(await due("2027-01-10T17:24:00Z", undefined, "again")).toBe("2027-01-10T17:34:00.000Z");
+  });
+
   it("keeps two mistakes with the same correction separate, including after an edit", async () => {
     const { user, headers } = await signedInUser();
     const verb = {

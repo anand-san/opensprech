@@ -81,17 +81,19 @@ export function clearSentences(line: string, review: Heard) {
  * words in a sentence without mistakes. Only what's certain: better no praise
  * than praise for something they still get wrong. The latest one counts.
  */
-export function gotRight(
-  said: string[],
-  review: Review,
-  earlier: { at: string; corrections: Correction[] }[],
-): GotRight | null {
+export function gotRight(said: string[], review: Review, earlier: Earlier): GotRight | null {
   if (review.checkFailed !== false) return null;
   const clean = said
     .flatMap((line) => clearSentences(line, review))
     .filter(({ fixes }) => !fixes.length)
     .map(({ right }) => right)
     .filter((sentence) => !review.recast?.some(({ from }) => wordKey(from) === wordKey(sentence)));
+  return sameWords(said, clean, earlier) ?? sameRule(review, clean, earlier);
+}
+
+type Earlier = { at: string; corrections: Correction[] }[];
+
+function sameWords(said: string[], clean: string[], earlier: Earlier): GotRight | null {
   for (const { at, corrections } of earlier) {
     for (const { wrong, right } of corrections) {
       // Two words can be right by accident
@@ -100,6 +102,42 @@ export function gotRight(
       const now = clean.find((sentence) => findWords(sentence, right));
       if (!now) continue;
       return { at, wrong, now: wordsIn(now).length > MAX_WORDS ? bare(right) : now };
+    }
+  }
+  return null;
+}
+
+const VERBS =
+  "bin bist ist sind seid war waren habe hast hat haben hatte hatten muss musst müssen kann kannst können konnte will willst wollen wollte soll sollst sollen darf darfst dürfen möchte möchten werde wirst wird werden wurde".split(
+    " ",
+  );
+
+/**
+ * "weil ich muss arbeiten" on Tuesday, and today every weil has its verb at the
+ * end. Counts only clauses that end in a verb we know, and have none before it.
+ */
+function sameRule(review: Review, clean: string[], earlier: Earlier): GotRight | null {
+  if (review.corrections.some(({ topic }) => topic === "verb-last")) return null;
+  for (const { at, corrections } of earlier) {
+    for (const { wrong, topic } of corrections) {
+      const word = /\b(weil|dass|wenn|ob|obwohl)\b/i.exec(wrong)?.[0].toLowerCase();
+      if (topic !== "verb-last" || !word) continue;
+      const right = clean.flatMap((sentence) =>
+        sentence
+          .split(/[,.;:!?]/)
+          .map((clause) => clause.trim())
+          .filter((clause) => {
+            const [first, ...rest] = wordKey(clause).split(" ");
+            return (
+              first === word &&
+              rest.length >= 3 &&
+              VERBS.includes(rest.at(-1)!) &&
+              !rest.slice(0, -2).some((other) => VERBS.includes(other))
+            );
+          })
+          .map((clause) => (wordsIn(sentence).length > MAX_WORDS ? clause : sentence)),
+      );
+      if (right.length >= 2) return { at, wrong, now: right[0]!, times: right.length };
     }
   }
   return null;

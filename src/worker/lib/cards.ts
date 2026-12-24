@@ -5,8 +5,11 @@
 import { DefaultScheduler, Rating } from "ts-fsrs";
 
 import type { Card, CardKind } from "@/shared/api.ts";
+import { momentOf } from "@/shared/calendar.ts";
 import { type Heard, inSentences } from "@/shared/german/corrected.ts";
 import { wordKey } from "@/shared/german/text.ts";
+
+import { localDay } from "./learner.ts";
 
 export type GradeName = "again" | "hard" | "good" | "easy";
 const RATING = {
@@ -228,6 +231,19 @@ function schedule(fsrs: Scheduler, row: CardRow, grade: GradeName, now: Date) {
   return card;
 }
 
+/** Late enough that nobody is still up, early enough for breakfast. */
+const MORNING = "04:00";
+
+/**
+ * Whoever practises in the evening finds the cards there the next morning. A
+ * card that's back tomorrow at 18:24 leaves them with an empty page until then.
+ */
+function byMorning(due: Date, now: Date, timezone: string): Date {
+  if (due.getTime() - now.getTime() < 20 * 3600_000) return due;
+  const morning = momentOf(localDay(timezone, due), MORNING, timezone);
+  return morning < due ? morning : due;
+}
+
 /** Minutes until the card returns, for each answer. */
 export async function preview(row: CardRow, now: Date): Promise<Record<GradeName, number>> {
   const fsrs = await getScheduler();
@@ -235,12 +251,17 @@ export async function preview(row: CardRow, now: Date): Promise<Record<GradeName
   return { again: at("again"), hard: at("hard"), good: at("good"), easy: at("easy") };
 }
 
-export async function gradeCard(row: CardRow, grade: GradeName, now: Date) {
+export async function gradeCard(
+  row: CardRow,
+  grade: GradeName,
+  now: Date,
+  timezone = "Europe/Berlin",
+) {
   const fsrs = await getScheduler();
   const card = schedule(fsrs, row, grade, now);
   return {
     memory: JSON.stringify(card),
-    dueAt: card.dueAt.toISOString(),
+    dueAt: byMorning(card.dueAt, now, timezone).toISOString(),
     reps: card.reps,
     lapses: card.lapses,
     // Even a very stable card is back in learning after a lapse.
@@ -257,6 +278,7 @@ export async function gradeCards(
   userId: string,
   ids: string[],
   now: Date,
+  timezone?: string,
 ): Promise<D1PreparedStatement[]> {
   if (!ids.length) return [];
   const { results } = await db
@@ -265,7 +287,7 @@ export async function gradeCards(
     .all<CardRow>();
   return Promise.all(
     results.map(async (row) => {
-      const next = await gradeCard(row, "good", now);
+      const next = await gradeCard(row, "good", now, timezone);
       return db
         .prepare(
           "UPDATE card SET memory = ?, due_at = ?, reps = ?, lapses = ?, stability = ? WHERE id = ? AND user_id = ?",

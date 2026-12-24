@@ -33,6 +33,12 @@ const IDEAS = [
   "I want to ask my boss for a raise. I've been there for two years and took over the training of new people.",
 ];
 
+const WORK_IDEAS = [
+  "Tomorrow I give my first update in the standup in German. The release is two days late because tests failed.",
+  "I have a one-on-one with my manager. I want to say that I have too much on my plate.",
+  IDEAS[2]!,
+];
+
 export function RehearseDialog({
   open,
   onClose,
@@ -65,6 +71,7 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
   const [chosen, setChosen] = useState<Pace>();
   const pace = chosen ?? today?.profile.pace ?? "patient";
   const start = useStartTalk();
+  const ideas = today?.profile.goal === "work" ? WORK_IDEAS : IDEAS;
   const tooShort = situation.trim().length < 15;
   return (
     <form
@@ -92,7 +99,7 @@ function Rehearse({ letterId, initial }: { letterId: string | undefined; initial
         <Textarea
           rows={5}
           maxLength={1200}
-          placeholder={IDEAS[new Date().getDate() % IDEAS.length]}
+          placeholder={ideas[new Date().getDate() % ideas.length]}
           value={situation}
           onChange={(event) => setSituation(event.target.value)}
         />

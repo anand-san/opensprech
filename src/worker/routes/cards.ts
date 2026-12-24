@@ -133,8 +133,9 @@ export const cardRoutes = new Hono<AuthedEnv>()
     const { grade } = await parseJson(c.req.raw, reviewCardSchema);
     const row = await ownCard(userId, c.req.param("id"));
     const now = new Date();
-    const next = await gradeCard(row, grade, now);
-    const day = localDay((await getProfile(env.DB, userId)).timezone, now);
+    const { timezone } = await getProfile(env.DB, userId);
+    const next = await gradeCard(row, grade, now, timezone);
+    const day = localDay(timezone, now);
     await env.DB.batch([
       env.DB.prepare(
         "UPDATE card SET memory = ?, due_at = ?, reps = ?, lapses = ?, stability = ? WHERE id = ? AND user_id = ?",

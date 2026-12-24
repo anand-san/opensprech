@@ -273,7 +273,7 @@ it("uses the browser's calendar across midnight and year end", () => {
   const local = (day: number, hour: number, minute = 0) =>
     new Date(2026, 11, day, hour, minute).toISOString();
   expect(nextCards(local(31, 18, 30), now)).toBe("Next ones today at 18:30");
-  expect(nextCards(local(32, 9), now)).toBe("Next ones tomorrow at 9:00");
+  expect(nextCards(local(32, 9), now)).toBe("Next ones tomorrow");
   expect(nextCards(local(33, 12), now)).toBe("Next ones on Saturday");
   expect(nextCards(local(39, 12), now)).toBe("Next ones on 8 Jan");
 });

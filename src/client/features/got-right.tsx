@@ -24,7 +24,10 @@ export function GotRight({ pair }: { pair: Pair }) {
         <s lang="de" className="decoration-die decoration-1">
           {pair.wrong}
         </s>
-        . This time you said it right.
+        .{" "}
+        {pair.times
+          ? `This time the verb went to the end, ${pair.times === 2 ? "twice" : `${pair.times} times`}.`
+          : "This time you said it right."}
       </Text>
     </section>
   );

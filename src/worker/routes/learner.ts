@@ -241,6 +241,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         `SELECT COALESCE(SUM(stability < 21 AND reps > 0), 0) AS learning,
                 COALESCE(SUM(stability >= 21), 0) AS known,
                 COALESCE(SUM(kind = 'mistake'), 0) AS mistakes,
+                COALESCE(SUM(kind = 'mistake' AND json_extract(memory, '$.scheduleStatus') = 'review'), 0) AS right,
                 COALESCE(SUM(kind = 'mistake' AND stability >= 21), 0) AS fixed
          FROM card WHERE user_id = ?`,
       ).bind(userId),

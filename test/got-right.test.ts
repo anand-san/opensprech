@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { Correction, Review } from "@/shared/api.ts";
 import { gotRight } from "@/shared/german/corrected.ts";
@@ -52,6 +52,28 @@ describe("wrong the last time, right today", () => {
     none([now], { checkFailed: true });
     none([now], { checkFailed: undefined });
     none(["Am Montag muss ich arbeiten."]);
+  });
+
+  it("is also the same rule, kept twice", () => {
+    const first = "Ich rufe an, weil meine Heizung seit drei Tagen kaputt ist.";
+    const second = "Es ist dringend, weil wir ein Baby haben.";
+    expect(gotRight([first, second], review(), earlier)).toEqual({
+      at,
+      wrong: "weil ich muss arbeiten",
+      now: first,
+      times: 2,
+    });
+    const none = (said: string[], change?: Partial<Review>) =>
+      expect(gotRight(said, review(change), earlier)).toBeNull();
+    none([first]);
+    // The reviewer let one slip through: it isn't counted
+    none([first, "Es ist dringend, weil wir haben ein Baby."]);
+    none([first, "Das geht nicht, weil ich habe gearbeitet und müde war."]);
+    // Another word, and one that was wrong today
+    none([first, "Ich glaube, dass wir ein Baby haben."]);
+    none([first, second, "Und weil es ist kalt."], {
+      corrections: [{ ...fix("weil es ist kalt", "weil es kalt ist") }],
+    });
   });
 
   it("isn't about one or two words", () => {

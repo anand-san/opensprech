@@ -32,6 +32,7 @@ import { AllowanceNote, LoadError, PageSkeleton } from "../components/bits.tsx";
 import { Return } from "../features/again.tsx";
 import { Later, Soon, soonest } from "../features/appointments.tsx";
 import { Afterwards } from "../features/how-it-went.tsx";
+import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
 import {
   daysBetween,
@@ -93,6 +94,7 @@ export function TodayPage() {
       {lead === "exam" && <ExamLead today={today} />}
       {lead === "scene" && <Conversation today={today} />}
       <SayItRight today={today} />
+      {!today.appointments.length && !resume && <ComingUpStep today={today} />}
       <div className="grid gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
         {lead === "appointment" && today.openTalk && today.openTalk.id !== soon?.talkId && (
           <OpenStep talk={today.openTalk} />
@@ -351,6 +353,37 @@ function SceneStep({ today }: { today: Today }) {
         <ScenePoster motif={scene.motif} seed={scene.id} className="size-16 shrink-0 rounded-xs" />
       }
     />
+  );
+}
+
+/** Their own week is better than any scene of ours. */
+function ComingUpStep({ today }: { today: Today }) {
+  const [open, setOpen] = useState(false);
+  const { used, limit } = today.allowance.talk;
+  if (used >= limit) return null;
+  return (
+    <>
+      <StepCard
+        onClick={() => setOpen(true)}
+        done={false}
+        label="Rehearse"
+        title="What do you have to say in German this week?"
+        text={
+          today.profile.goal === "work"
+            ? "The standup, a one-on-one, a customer on the phone. Say it here first."
+            : "The doctor, the landlord, the parents' evening. Say it here first."
+        }
+        art={
+          <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">
+            <rect width="64" height="64" className="fill-art-coal" />
+            <circle cx="21" cy="21" r="10" className="fill-der" />
+            <rect x="35" y="11" width="19" height="19" className="fill-die" />
+            <path d="M32 35 44 55H20Z" className="fill-das" />
+          </svg>
+        }
+      />
+      <RehearseDialog open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 

@@ -733,6 +733,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
       userId,
       words.filter((w) => w.used).map((w) => w.id),
       now,
+      profile.timezone,
     )),
     ...review.corrections.map((correction) => recordMistake(env.DB, userId, correction.topic)),
     ...(exam

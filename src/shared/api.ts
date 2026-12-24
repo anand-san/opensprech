@@ -234,6 +234,8 @@ export interface GotRight {
   wrong: string;
   /** What they said this time. */
   now: string;
+  /** Not the same words, but the same rule, this many times. Only where the verb goes to the end. */
+  times?: number;
 }
 
 /** The real conversation behind a rehearsal. All rehearsals for it share one. */
@@ -477,7 +479,15 @@ export interface Progress {
   days: ActivityDay[];
   talks: { id: string; title: string; startedAt: string; metrics: Metrics }[];
   topics: TopicProgress[];
-  cards: { learning: number; known: number; fixed: number; mistakes: number };
+  cards: {
+    learning: number;
+    known: number;
+    mistakes: number;
+    /** Mistakes they got right the last time they came back. */
+    right: number;
+    /** Right for so long that they won't come back soon. */
+    fixed: number;
+  };
   spokenWords: number;
   /** Conversations they rehearsed for and then really had, and how many were all in German. */
   real: { total: number; german: number };

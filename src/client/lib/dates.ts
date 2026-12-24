@@ -67,10 +67,11 @@ export function nextCards(dueAt: string, now = new Date()): string {
   const days = daysBetween(today(now), day);
   if (days > 6) return `Next ones on ${shortDay(day)}`;
   if (days > 1) return `Next ones on ${weekday(day)}`;
+  if (days === 1) return "Next ones tomorrow";
   const time = due
     .toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hourCycle: "h23" })
     .replace(/^0/, "");
-  return `Next ones ${days === 1 ? "tomorrow" : "today"} at ${time}`;
+  return `Next ones today at ${time}`;
 }
 
 /** "10 min", "3 days": how long until a card comes back. */

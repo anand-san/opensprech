@@ -197,6 +197,9 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   await expect(page.getByRole("link", { name: /2 cards due/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "What happened next" })).toBeVisible();
   await screenshot(page, "today-next");
+  await page.getByRole("button", { name: /What do you have to say in German this week/ }).click();
+  await expect(page.getByRole("dialog", { name: "Rehearse a real conversation" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   const today = await (await page.request.get("/api/today")).json();
   today.allowance.talk.used = today.allowance.talk.limit;
