@@ -100,6 +100,11 @@ export const GUIDES: Guide[] = [
       {
         title: "When it doesn't go to plan",
         lines: [
+          say(
+            "Können Sie mir eine andere Praxis empfehlen?",
+            "Can you recommend another practice?",
+            "For when they aren't taking new patients, which happens a lot.",
+          ),
           say("Haben Sie auch einen früheren Termin?", "Do you have an earlier appointment?"),
           say(
             "Da kann ich leider nicht. Geht es auch an einem anderen Tag?",
