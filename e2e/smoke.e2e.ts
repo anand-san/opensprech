@@ -214,22 +214,27 @@ test("a guest can type without a microphone and delete their data", async ({ pag
   const box = page.getByLabel("Your answer in German");
   await expect(box).toBeEnabled();
   await expect(page.getByRole("button", { name: "What does that mean?" })).toBeVisible();
-  const replies = page.getByRole("switch", { name: "Hear replies" });
-  await expect(replies).not.toBeChecked();
+  // Typing is silent until you want to hear them
+  const replies = page.getByRole("button", { name: "Hear replies" });
   await replies.click();
-  await expect(replies).toBeChecked();
+  await expect(page.getByRole("button", { name: "Mute replies" })).toBeVisible();
   // Looking around was free. This is what counts
   await page.goto("/#talk");
   await expect(page.getByRole("button", { name: /Heizung ist kalt/ })).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: /Type instead/ }).click();
-  await expect(replies).not.toBeChecked();
+  await expect(replies).toBeVisible();
+  // Two words aren't enough for a review, and leaving says so
+  await box.fill("Guten Tag.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(box).toBeEnabled({ timeout: 20_000 });
+  await expect(onScreen(page, /^Guten Tag\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Hang up" }).click();
   await expect(page.getByText(/Say a little more to get a review/)).toBeVisible();
   await page.getByRole("button", { name: "Carry on" }).click();
   await box.fill("Guten Tag, meine Heizung ist kalt.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(onScreen(page, /natürlich nicht schön/)).toBeVisible({ timeout: 20_000 });
+  await expect(onScreen(page, /das nehme ich auf/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Finish and review" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await screenshot(page, "typing");

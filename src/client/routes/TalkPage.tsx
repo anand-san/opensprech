@@ -19,6 +19,8 @@ import {
   SendHorizontal,
   SlidersHorizontal,
   Snail,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -992,16 +994,32 @@ function Panel({
         )}
         {yours && partner && (
           <div className="-ml-3 flex flex-wrap items-center">
-            <Button
-              size="sm"
-              variant="plain"
-              tone="neutral"
-              disabled={!state.audible || state.sound === "silent" || state.phase !== "listening"}
-              onClick={() => void conversation.repeat()}
-            >
-              <Snail />
-              Again, slower
-            </Button>
+            {state.sound !== "silent" && (
+              <Button
+                size="sm"
+                variant="plain"
+                tone="neutral"
+                disabled={!state.audible || state.phase !== "listening"}
+                onClick={() => void conversation.repeat()}
+              >
+                <Snail />
+                Again, slower
+              </Button>
+            )}
+            {/* Whoever types may be sitting on a train */}
+            {conversation instanceof Conversation &&
+              state.audible &&
+              (state.sound === "silent" || state.input === "text") && (
+                <Button
+                  size="sm"
+                  variant="plain"
+                  tone="neutral"
+                  onClick={() => conversation.setReplies(state.sound === "silent")}
+                >
+                  {state.sound === "silent" ? <Volume2 /> : <VolumeX />}
+                  {state.sound === "silent" ? "Hear replies" : "Mute replies"}
+                </Button>
+              )}
             {!meaning.data && (
               <Button
                 size="sm"
@@ -1102,7 +1120,10 @@ function LeaveButton({
         size="sm"
         variant="tinted"
         tone="danger"
-        onClick={review ? leave : () => setAsking(true)}
+        // Nothing said, nothing to ask about
+        onClick={
+          review || !state.turns.some((t) => t.role === "learner") ? leave : () => setAsking(true)
+        }
       >
         {inPerson ? <Hand aria-hidden /> : <PhoneOff aria-hidden />}
         {review ? "Finish and review" : action}
@@ -1210,18 +1231,6 @@ function Controls({
         <Text variant="caption" className="text-center">
           This device has no German voice, so they answer in writing.
         </Text>
-      )}
-      {conversation instanceof Conversation && state.audible && (
-        <label htmlFor="talk-replies" className="flex items-center justify-center gap-3">
-          <Text as="span" variant="subhead">
-            Hear replies
-          </Text>
-          <Switch
-            id="talk-replies"
-            checked={state.sound === "device"}
-            onCheckedChange={(on) => conversation.setReplies(on)}
-          />
-        </label>
       )}
       {input === "text" && (
         <TypeBar
