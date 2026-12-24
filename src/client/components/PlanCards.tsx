@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-import { Badge, Card, Tabs, TabsList, TabsTrigger, Text } from "@/design-system";
+import { Badge, Card, Tabs, TabsContent, TabsList, TabsTrigger, Text } from "@/design-system";
 import { type PaidPlanSlug, PLANS, type PlanSlug } from "@/shared/plans.ts";
 
 /**
@@ -36,15 +36,15 @@ export function PlanCards({
             <TabsTrigger value="plus">Monthly</TabsTrigger>
             <TabsTrigger value="year">Yearly</TabsTrigger>
           </TabsList>
+          <TabsContent value={paid} tabIndex={-1} className="flex flex-col gap-1">
+            <Price price={plan.price} period={plan.period} />
+            <Text variant="subhead">
+              {paid === "year"
+                ? "That's €5.75 a month, 42% less than paying monthly."
+                : "Cancel any time. It runs until the end of the month you paid for."}
+            </Text>
+          </TabsContent>
         </Tabs>
-        <div className="flex flex-col gap-1">
-          <Price price={plan.price} period={plan.period} />
-          <Text variant="subhead">
-            {paid === "year"
-              ? "That's €5.75 a month, 42% less than paying monthly."
-              : "Cancel any time. It runs until the end of the month you paid for."}
-          </Text>
-        </div>
         <Features list={PLANS.plus.features} />
         <div className="mt-auto">{action(paid)}</div>
       </Card>

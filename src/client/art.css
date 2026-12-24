@@ -26,8 +26,8 @@
 
 .dark,
 .light .dark {
-  --der: oklch(0.58 0.19 262);
-  --die: oklch(0.62 0.205 29);
+  --der: oklch(0.57 0.19 262);
+  --die: oklch(0.59 0.205 29);
   --das: oklch(0.82 0.155 86);
   --der-ink: oklch(0.78 0.12 262);
   --die-ink: oklch(0.78 0.13 29);
