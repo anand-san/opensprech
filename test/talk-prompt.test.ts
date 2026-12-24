@@ -77,15 +77,58 @@ describe("reminding the character", () => {
       "Was heißt das?",
       "Langsamer, bitte.",
       "Das habe ich nicht verstanden.",
+      "Wie bitte",
+      "Ich verstehe kein Wort.",
+      "Können Sie das wiederholen?",
+      "Bitte etwas langsamer.",
+      "Das ist mir zu schnell.",
+      "Was bedeutet Kühlregal?",
       "Noch einmal, bitte.",
     ])
-      expect(reminder([asked, learner(text)], beginner), text).toContain("acht ganz einfachen");
+      expect(reminder([asked, learner(text)], beginner), text).toContain("zwei ganz kurzen Sätzen");
     for (const text of [
       "Ich verstehe Sie gut.",
       "Ich möchte noch einen Kaffee, bitte.",
       "Bitte nicht so viel.",
+      "Ein einfacher Kaffee, bitte.",
+      "Mit der Bahn ist es einfacher.",
+      "Wir verstehen uns nicht.",
+      "Ich verstehe nicht, warum du nie fragst.",
+      "Du hast mich nicht verstanden.",
+      "Was heißt das für uns?",
+      "Zwei Brötchen und noch mal bitte ein Croissant.",
     ])
       expect(reminder([asked, learner(text)], beginner), text).toBeNull();
+  });
+
+  it("lets nothing come up while a beginner is still lost", () => {
+    const talk = [
+      partner("Hallo!"),
+      learner("Guten Tag."),
+      partner("Was möchten Sie?"),
+      learner("Einen Kaffee, bitte."),
+      partner("Zum Mitnehmen?"),
+      learner("Wie bitte?"),
+    ];
+    const beginner = { scene: true, beginner: true };
+    expect(reminder(talk, beginner)).not.toContain("dazwischen");
+    const clear = [...talk, partner("Trinken Sie ihn hier?"), learner("Ja, hier.")];
+    expect(reminder(clear, beginner)).toContain("dazwischen");
+  });
+
+  it("remembers at the counter what was ordered", () => {
+    const talk = [
+      partner("Guten Tag!"),
+      learner("Einen Kaffee und Käsekuchen, bitte."),
+      partner("Käsekuchen haben wir heute nicht. Apfelkuchen?"),
+      learner("Ja, gern."),
+    ];
+    const note = reminder(talk, { scene: true, shop: true })!;
+    expect(note).toContain("„Einen Kaffee und Käsekuchen, bitte.“");
+    // They've only just heard that
+    expect(note).not.toContain("Ja, gern.");
+    expect(reminder(talk.slice(0, 2), { scene: true, shop: true })).toBeNull();
+    expect(reminder(talk, { scene: true })).toBeNull();
   });
 
   it("recognises introductions with a capitalised name", () => {

@@ -48,14 +48,14 @@ export const PHRASES: Phrase[] = [
     "again",
     "A2",
     "Das habe ich nicht verstanden. Können Sie das bitte einfacher sagen?",
-    "I didn't understand that. Can you say it another way?",
+    "I didn't understand that. Could you say it more simply, please?",
     "Sie",
   ),
   phrase(
     "again",
     "A2",
     "Das habe ich nicht verstanden. Kannst du das bitte einfacher sagen?",
-    "I didn't understand that. Can you say it another way?",
+    "I didn't understand that. Can you say it more simply, please?",
     "du",
   ),
   phrase(
@@ -127,7 +127,7 @@ export const PHRASES: Phrase[] = [
     "no",
     "B2",
     "Das passt für mich so nicht. Welche anderen Möglichkeiten gibt es?",
-    "I don't agree with that. What other options are there?",
+    "That doesn't work for me. What other options are there?",
   ),
 
   phrase(
@@ -169,6 +169,29 @@ export const PHRASES: Phrase[] = [
   phrase("goodbye", "A1", "Danke dir! Tschüss, bis bald!", "Thank you! See you soon, bye!", "du"),
 ];
 
+/** At home nobody gets back to you tomorrow, and nobody confirms anything in writing. */
+const AT_HOME: Phrase[] = [
+  phrase("time", "A1", "Einen Moment, bitte.", "One moment, please."),
+  phrase("time", "A2", "Moment, ich muss kurz überlegen.", "One moment, I have to think."),
+  phrase("time", "B1", "Darüber muss ich erst nachdenken.", "I have to think about that first."),
+  phrase(
+    "time",
+    "B2",
+    "Das möchte ich nicht sofort entscheiden. Reden wir morgen noch mal darüber?",
+    "I don't want to decide that right away. Shall we talk about it again tomorrow?",
+    "du",
+  ),
+  phrase("goodbye", "A1", "Das war schön. Bis bald!", "That was nice. See you soon!", "du"),
+  phrase("goodbye", "B1", "Schön, dass wir geredet haben.", "I'm glad we talked.", "du"),
+  phrase(
+    "goodbye",
+    "A1",
+    "Vielen Dank für die Einladung! Auf Wiedersehen!",
+    "Thank you for having me. Goodbye!",
+    "Sie",
+  ),
+];
+
 const ORDER: Level[] = ["A1", "A2", "B1", "B2"];
 
 /** Three for when it gets difficult, and a goodbye: as hard as they can manage, no harder. */
@@ -176,14 +199,16 @@ export function phrasesFor({
   register,
   level,
   mode,
-}: Pick<Briefing, "register" | "level" | "mode">): Phrase[] {
-  const pick = (purpose: Purpose) =>
-    PHRASES.findLast(
+  atHome,
+}: Pick<Briefing, "register" | "level" | "mode" | "atHome">): Phrase[] {
+  const pick = (purpose: Purpose, from = PHRASES) =>
+    from.findLast(
       (p) =>
         p.purpose === purpose &&
         (!p.register || p.register === register) &&
         ORDER.indexOf(p.level) <= ORDER.indexOf(level),
     )!;
+  if (atHome) return [pick("again"), pick("time", AT_HOME), pick("no"), pick("goodbye", AT_HOME)];
   const goodbye: Phrase =
     register === "du"
       ? pick("goodbye")

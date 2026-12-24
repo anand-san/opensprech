@@ -158,6 +158,8 @@ export interface Briefing {
   motif: string;
   level: Level;
   register: "du" | "Sie";
+  /** With a partner, on a date or with the partner's family. */
+  atHome?: true;
   /** The situation, in German. */
   situation: string;
   /** What to get done, in English. null when the scene is open-ended. */

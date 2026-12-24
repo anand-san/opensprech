@@ -481,6 +481,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
                     strangers: !scene.exam && !before && scene.mode !== "incoming-call",
                     english: scene.english,
                     beginner: row.pace === "patient" && ["A1", "A2"].includes(level),
+                    shop: Boolean(scene.stock),
                   }),
           ),
         });

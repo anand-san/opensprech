@@ -63,15 +63,17 @@ const ARTICLES: Record<
 export function ArticlePage() {
   const { slug } = useParams();
   const article = ARTICLE_LINKS.find((a) => a.slug === slug);
-  const start = useGuestTalk();
   if (!article) return <NotFoundPage />;
+  // A start that failed belongs to its own article
+  return <Article key={article.slug} article={article} />;
+}
+
+function Article({ article }: { article: (typeof ARTICLE_LINKS)[number] }) {
+  const start = useGuestTalk();
   const { Text: Body, practice } = ARTICLES[article.slug];
   return (
     <PublicPage>
-      <article
-        key={article.slug}
-        className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 pt-6 md:pt-12"
-      >
+      <article className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 pt-6 md:pt-12">
         <header className="flex flex-col items-start gap-5">
           <ScenePoster
             motif={article.motif}

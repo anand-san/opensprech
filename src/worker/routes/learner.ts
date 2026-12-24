@@ -28,7 +28,7 @@ import {
   saveProfile,
 } from "../lib/learner.ts";
 import { capture } from "../lib/posthog.ts";
-import { inSeason, SCENE_BY_ID, type Scene, SCENES } from "../lib/scenes.ts";
+import { LOVE, inSeason, SCENE_BY_ID, type Scene, SCENES } from "../lib/scenes.ts";
 import { liveAllowance } from "../lib/live.ts";
 import { nextOf, openSequel } from "../lib/sequels.ts";
 import type { TalkRow } from "../lib/talks.ts";
@@ -90,7 +90,7 @@ export function chooseDrill(
   return { topic: pool[hash(day) % pool.length]!.id, reason: "weak", mistakes: 0 };
 }
 
-const THEMES: Partial<Record<Goal, string>> = { work: "Arbeit", love: "Liebe & Beziehung" };
+const THEMES: Partial<Record<Goal, string>> = { work: "Arbeit", love: LOVE };
 
 const EASY = ["paar-was-essen-wir", "cafe-kaffee-bestellen"].map((id) => SCENE_BY_ID.get(id)!);
 /** Dinner with a partner is a good beginning only for those who came for that. */

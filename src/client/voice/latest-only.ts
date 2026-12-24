@@ -18,6 +18,8 @@ const ASK_AGAIN = 2800;
 const ASK_AT_MOST = 3;
 /** Talk that never stops is the next table's, and nobody should wait for its end without a sound. */
 const TALKING_AT_MOST = 5;
+/** However much they add or the next table says: after this, whatever comes is heard. */
+const SILENT_AT_MOST = 20_000;
 /** Between writing an answer and beginning to say it. In test calls it was more for 1190 of 1200 answers. */
 const VOICE_TAKES = 700;
 
@@ -47,6 +49,7 @@ export const latestOnly =
     let heardAt = 0;
     /** An answer was stopped, and the next one hasn't begun. */
     let waiting = false;
+    let waitingSince = 0;
     let stopped: number | null = null;
     /** What's planned from now on is the answer to everything. */
     let asked = false;
@@ -85,6 +88,7 @@ export const latestOnly =
 
     const stop = (turn: number, second = false) => {
       stopped = turn;
+      if (!waiting) waitingSince = Date.now();
       waiting = true;
       asked = false;
       planned = null;
@@ -95,9 +99,10 @@ export const latestOnly =
     };
 
     const begins = (event: LineEvent) => {
-      if (planned && outdated) return stop(planned.turn);
+      const enough = waiting && Date.now() - waitingSince > SILENT_AT_MOST;
+      if (planned && outdated && !enough) return stop(planned.turn);
       // Too soon for the second one: it's the first that begins
-      if (planned?.second && Date.now() - planned.since < VOICE_TAKES)
+      if (!enough && planned?.second && Date.now() - planned.since < VOICE_TAKES)
         return stop(planned.turn, true);
       if (waiting) {
         // Only the end of what was stopped
@@ -108,6 +113,7 @@ export const latestOnly =
         line?.silence(false);
       }
       planned = null;
+      outdated = false;
       speaking = true;
       on(event);
     };

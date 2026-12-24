@@ -54,7 +54,7 @@ export function Alone() {
         </Text>
         <Lines
           lines={[
-            { de: "Waren Sie schon mal bei uns?", en: "Have you been to us before?" },
+            { de: "Waren Sie schon mal bei uns?", en: "Have you been here before?" },
             { de: "Was für Beschwerden haben Sie?", en: "What symptoms do you have?" },
             { de: "Passt Ihnen Donnerstag um neun?", en: "Does Thursday at nine suit you?" },
           ]}

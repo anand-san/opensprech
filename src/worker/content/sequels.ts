@@ -23,6 +23,8 @@ export interface SequelText {
   teaser: string;
   /** German and English, five of them. */
   vocab: [string, string][];
+  /** How people part here, when it isn't the way they did the first time. */
+  bye?: string;
 }
 
 /** `done`: the learner reached their goal the first time. `open`: something was left. */
@@ -231,17 +233,18 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Ein Anruf nach dem Date",
       mode: "incoming-call",
       place: "Am Telefon",
+      bye: "Bis bald",
       goal: "Fand das erste Treffen schön und möchte dich wiedersehen.",
       complication:
-        "{Er|Sie} schlägt Samstag vor, muss am Samstag aber bis sechs Uhr arbeiten. Danach geht es, oder am Sonntag. {Er|Sie} möchte, dass du dieses Mal sagst, was ihr macht. Wenn du nicht möchtest, ist das in Ordnung: Dann bedankt {er|sie} sich für den schönen Tag.",
+        "{Er|Sie} schlägt Samstag vor, muss am Samstag aber bis sechs Uhr arbeiten. Danach geht es, oder am Sonntag. {Er|Sie} möchte, dass du dieses Mal sagst, was ihr macht. Wenn du nicht möchtest, ist das in Ordnung: Dann bedankt {er|sie} sich für das schöne Treffen.",
       learnerSituation:
-        "Zwei Tage nach eurem ersten Date klingelt dein Handy. Es ist {name}. Du freust dich, aber am Telefon ist es gar nicht so leicht.",
+        "Zwei Tage nach eurem ersten Date klingelt dein Handy. Es ist {name}. Am Telefon ist Deutsch gar nicht so leicht.",
       mission:
         "Say how you liked the first date, suggest something, and agree on a day and a time.",
       teaser: "{name} has been thinking about you, and is calling.",
       vocab: [
         ["sich wiedersehen", "to see each other again"],
-        ["Mir hat es auch gefallen.", "I liked it, too."],
+        ["Es war sehr schön.", "It was really nice."],
         ["Wann hast du Zeit?", "When do you have time?"],
         ["Wollen wir … gehen?", "Shall we go …?"],
         ["Ich freue mich.", "I'm looking forward to it."],
@@ -251,9 +254,10 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Noch ein Versuch",
       mode: "incoming-call",
       place: "Am Telefon",
-      goal: "Möchte dich noch einmal treffen, in Ruhe, weil beim ersten Mal so wenig Zeit war.",
+      bye: "Bis bald",
+      goal: "Möchte dich noch einmal treffen, weil beim ersten Mal so wenig Zeit war.",
       complication:
-        "{Er|Sie} war beim ersten Treffen nervös und sagt das auch. {Er|Sie} fragt, was du am Wochenende gern machst, und schlägt einen Ort vor, an dem es sehr laut ist. Wenn du etwas Ruhiges möchtest, findet {er|sie} das besser. Wenn du nicht möchtest, ist das in Ordnung: Dann bedankt {er|sie} sich.",
+        "{Er|Sie} war beim ersten Treffen nervös und sagt das auch. {Er|Sie} fragt, was du am Wochenende gern machst, und schlägt dann ein Konzert vor, weil {er|sie} glaubt, dass dir das gefällt. Möchtest du lieber etwas Ruhiges, ist {er|sie} froh und sagt, dass {er|sie} laute Orte eigentlich auch nicht mag. Wenn du nicht möchtest, ist das in Ordnung: Dann bedankt {er|sie} sich.",
       learnerSituation:
         "Zwei Tage nach eurem ersten Date klingelt dein Handy. Es ist {name}. Beim ersten Mal habt ihr nicht viel voneinander erfahren.",
       mission:
@@ -293,12 +297,12 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Der Kühlschrank ist immer noch leer",
       mode: "in-person",
       place: "Eure Küche",
-      goal: "Will heute wirklich wissen, was es zu essen gibt, und nicht wieder so lange überlegen.",
+      goal: "Will nicht mehr jeden Abend lange überlegen, was es zu essen gibt, sondern einen Plan für die Woche.",
       complication:
-        "{Er|Sie} hat eine Idee: Jeder kocht zweimal in der Woche. Aber {er|sie} kann mittwochs nicht, da ist Sport. Freitags möchte {er|sie} lieber essen gehen. Dann fragt {er|sie}, was du am besten kochen kannst.",
+        "{Er|Sie} hat eine Idee: Jeder kocht zweimal in der Woche. Aber {er|sie} kann mittwochs nicht, da ist Sport. Freitags möchte {er|sie} lieber essen gehen. Dann fragt {er|sie}, was du am besten kochen kannst und ob du heute anfängst.",
       learnerSituation:
         "Am nächsten Abend steht ihr wieder in der Küche, und der Kühlschrank ist immer noch leer. {name} sieht dich an.",
-      mission: "Decide who cooks on which days, and say what you can cook.",
+      mission: "Decide who cooks tonight and on which days, and say what you can cook.",
       teaser: "It's evening again, and the fridge is still empty. {name} has an idea.",
       vocab: [
         ["der Plan", "plan"],

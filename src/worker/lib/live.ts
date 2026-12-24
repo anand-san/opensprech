@@ -12,7 +12,7 @@ import { getBilling } from "./billing.ts";
 import { localDay } from "./learner.ts";
 import { likelyWords } from "./likely-words.ts";
 import { capture } from "./posthog.ts";
-import type { Scene } from "./scenes.ts";
+import { LOVE, type Scene } from "./scenes.ts";
 import { asidesFor, livePrompt, quietPrompt, talkPrompt } from "./talk-prompt.ts";
 import { type Assistant, ONE_CALL, vapi } from "./vapi.ts";
 
@@ -195,8 +195,8 @@ export function assistantFor(options: CallOptions): Assistant {
       "Tschüss",
       "Tschau",
       "Ciao",
-      // "Das sehe ich mir bis morgen an" isn't a goodbye. For those, the app hangs up itself
-      ...(scene.bye && !/^Bis (morgen|später)$/.test(scene.bye) ? [scene.bye] : []),
+      // "Das sehe ich mir bis morgen an" isn't a goodbye, and nor is "Ich hatte keine gute
+      // Nacht". What people say at home (scene.bye) the app understands, and hangs up itself
     ],
     // In a quiet room Vapi's filter took quiet or foreign-sounding words for noise. In a café
     // it's the other way round: without it, the next table's words end up in the learner's
@@ -425,7 +425,12 @@ export async function goLive(
   try {
     const { id, url } = await calls.start(
       assistantFor({ ...options, seconds: reserved.seconds }),
-      own || options.words.length > 0 || options.before !== "" || options.turns.length > 0,
+      own ||
+        // Whom they live with is about them, too
+        options.scene.category === LOVE ||
+        options.words.length > 0 ||
+        options.before !== "" ||
+        options.turns.length > 0,
     );
     const note = () =>
       db.prepare("UPDATE live_call SET vapi_id = ? WHERE id = ?").bind(id, reserved.id).run();

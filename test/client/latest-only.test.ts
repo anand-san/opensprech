@@ -178,6 +178,23 @@ describe("when somebody adds something after a pause", () => {
     expect(did.at(-1)).toBe("audible");
   });
 
+  it("lets an answer through when words keep coming for too long", async () => {
+    const { did, wait, plans, partner, learner } = await stage();
+    plans("Zwei, gern.", 1);
+    learner("und eins");
+    partner(true);
+    // Every new answer is followed by new words before it begins
+    for (let i = 2; i < 30; i++) {
+      await wait(1500);
+      plans(`Antwort ${i}.`, i);
+      await wait(100);
+      learner(`und noch ${i}`);
+      partner(true);
+      if (did.at(-1) === "audible") break;
+    }
+    expect(did.at(-1)).toBe("audible");
+  });
+
   it("does it again when they add something once more", async () => {
     const { did, wait, plans, partner, learner } = await stage();
     plans("Zwei, gern.", 1);

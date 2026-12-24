@@ -46,6 +46,9 @@ export interface Scene {
   partner?: string;
 }
 
+/** The theme about life with a partner. */
+export const LOVE = "Liebe & Beziehung";
+
 export const SCENES = list as unknown as Scene[];
 export const SCENE_BY_ID = new Map(SCENES.map((scene) => [scene.id, scene]));
 
@@ -63,6 +66,7 @@ export function briefingOf(scene: Scene): Briefing {
     motif: scene.motif,
     level: scene.level,
     register: scene.register,
+    ...(scene.category === LOVE && { atHome: true as const }),
     situation: scene.learnerSituation,
     mission: scene.mission ?? (scene.exam ? null : scene.summary),
     keyVocab: scene.keyVocab,

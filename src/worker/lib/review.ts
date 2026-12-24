@@ -42,7 +42,7 @@ const inLanguage = (code: LanguageCode) =>
 
 /** They don't know the names of the cases yet, but they can see what changes. */
 const BEGINNER = `
-- They're a beginner. In "why", use no grammar terms such as accusative, dative, neuter, infinitive or direct object. Say what changes and when, with their own words as the example: "It's der Kaffee. When it's what you want or have, ein becomes einen." Simpler, but still true: "After mit, die Äpfel becomes den Äpfeln", and never "mit always goes with den", because it's mit dem Bus and mit der Karte.`;
+- They're a beginner. In "why", use no grammar terms such as accusative, dative, neuter, infinitive or direct object. Say what changes and when, with their own words as the example: "It's der Kaffee. When it's what you want or have, ein becomes einen." Simpler, but still true: "After mit, die Äpfel becomes den Äpfeln", and never "mit always goes with den", because it's mit dem Bus and mit der Karte. This comes before what the rules above say about naming the case.`;
 
 const RULES = `Rules for corrections:
 - Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. Only when a verb is in the wrong place, quote the whole clause, from its first word to the next comma or full stop, however long. "right" then has all its words in the order a native would say them, and any other mistake in that clause is corrected there too, not in an entry of its own.

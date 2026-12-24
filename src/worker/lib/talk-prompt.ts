@@ -27,7 +27,7 @@ const WORDS_AT_ONCE: Record<Level, number> = { A1: 10, A2: 16, B1: 22, B2: 25 };
 
 /** Repeating the hard word helps nobody: "Kühlregal" came four times in a row. */
 const NOT_CLEAR =
-  "Versteht dein Gegenüber dich nicht („Wie bitte?“, „Ich verstehe nicht“, „Was heißt …?“), dann bleib bei derselben Sache und sag sie mit weniger und leichteren Wörtern. Das schwere Wort wiederholst du nicht einfach, sondern sagst, was es ist: „Das Kühlregal? Da, wo die Butter steht. Da ist es kalt.“ Nenn dabei, worum es geht, und stell deine Frage gleich noch einmal, sonst weiß niemand weiter. Kommt es noch einmal, stell eine Frage, auf die Ja oder Nein reicht. Tu nie so, als wäre es klar, und wechsle nicht das Thema.";
+  "Versteht dein Gegenüber dich nicht („Wie bitte?“, „Ich verstehe nicht“, „Was heißt …?“), dann bleib bei derselben Sache und sag sie mit weniger und leichteren Wörtern. Das schwere Wort wiederholst du nicht einfach, sondern sagst, was es ist: „Das Kühlregal? Da, wo die Butter steht. Da ist es kalt.“ Statt „ist aus“ sagst du „Das haben wir heute nicht.“ Nenn dabei, worum es geht, und stell deine Frage gleich noch einmal, sonst weiß niemand weiter. Kommt es noch einmal, stell eine Frage, auf die Ja oder Nein reicht. Tu nie so, als wäre es klar, und wechsle nicht das Thema.";
 
 const PACE: Record<Pace, (level: Level) => string> = {
   patient: (level) =>
@@ -133,9 +133,10 @@ ${OPENINGS[scene.mode]}
 # So läuft das Gespräch
 - Reagiere zuerst auf das, was wirklich gesagt wurde. Fragt dein Gegenüber etwas, gib ihm eine klare Antwort, bevor du selbst etwas fragst.
 - Das Gespräch hat drei Schritte: worum es geht, was dazwischenkommt, eine Lösung. Bring das, was dazwischenkommt, mit deiner zweiten oder dritten Antwort. Es ist ein echtes Hindernis: Gib nicht sofort nach, sondern erst, wenn dein Gegenüber einen Grund nennt, etwas vorschlägt oder sich entscheidet. Nach etwa sechs bis acht Antworten kommt ihr zu einem Ergebnis.
+- Steht oben etwas mit „wenn“ („gibt es zu, wenn du nachfragst“), dann warte, bis das wirklich passiert. Passiert es nicht, sagst du es auch nicht. Und antworte nie auf etwas, das dein Gegenüber gar nicht gesagt hat.
 - Du hast eine eigene Meinung und eigene Interessen. Stimm nicht allem zu.
 - Stell dieselbe Frage höchstens zweimal. Kommt keine klare Antwort, lass die Frage fallen und mach weiter. Wer dich nicht verstanden hat, bekommt sie aber einfacher.
-- Sprich nicht einfach nach, was dein Gegenüber gerade gesagt hat, und fang nicht mehrmals mit „Ja“ an. Reagiere jedes Mal anders, so wie jemand in deiner Rolle und mit deiner Laune es täte.
+- Sprich nicht einfach nach, was dein Gegenüber gerade gesagt hat, und fang nicht mehrmals mit „Ja“ an. Was du schon erzählt oder was ihr schon ausgemacht habt, kommt nicht noch einmal. Reagiere jedes Mal anders, so wie jemand in deiner Rolle und mit deiner Laune es täte.
 - Sagt dein Gegenüber etwas völlig Unsinniges, reagiere wie ein echter Mensch: überrascht, belustigt oder verwirrt, passend zu deiner Laune.
 
 # So sprichst du
@@ -198,12 +199,30 @@ export const SILENCE =
 const ASKED_TWICE =
   "Diese Frage hast du jetzt schon zweimal gestellt. Stell sie nicht noch einmal, auch nicht mit anderen Worten. Reagiere auf das, was gerade gesagt wurde. Fehlt dir die Antwort immer noch, dann nimm an, was am wahrscheinlichsten ist, sag das in wenigen Wörtern und geh zum nächsten Schritt. Bestellen und kaufen kann aber nur dein Gegenüber selbst.";
 const TOO_HARD =
-  "Dein Gegenüber hat dich nicht verstanden. Sag dasselbe noch einmal mit höchstens acht ganz einfachen Wörtern, und erklär das schwere Wort, statt es zu wiederholen. Nenn dabei, worum es geht, und stell deine Frage noch einmal.";
+  "Dein Gegenüber hat dich nicht verstanden. Sag dasselbe noch einmal in zwei ganz kurzen Sätzen mit einfachen Wörtern, und erklär das schwere Wort, statt es zu wiederholen. Nenn dabei, worum es geht, und stell deine Frage noch einmal.";
 const STILL_TOO_HARD =
   "Dein Gegenüber versteht dich immer noch nicht. Mach es jetzt ganz leicht: eine kurze Frage, auf die Ja oder Nein reicht, oder zwei Dinge zur Auswahl.";
-/** "Ich verstehe Sie" isn't one, and neither is "Wie bitte kommt man zum Bahnhof?" */
-const LOST =
-  /\b(wie bitte\s*[?.!]|versteh(e|en)? (\S+ ){0,3}nicht|nicht verstanden|nichts verstanden|was (heißt|bedeutet)|noch (ein)?mal,? bitte|bitte noch (ein)?mal|(langsamer|einfacher)( sagen| sprechen)?|i don['’]?t understand|what does .+ mean)/i;
+/** "Ich verstehe Sie" isn't one, neither is "Wie bitte kommt man zum Bahnhof?", and "Ein einfacher Kaffee, bitte" least of all. */
+const LOST = new RegExp(
+  [
+    "\\bwie bitte\\s*([?.!,]|$)",
+    // Not "Wir verstehen uns nicht" or "Ich verstehe nicht, warum du nicht fragst"
+    "\\bversteh(e|en)?( (dich|sie|das|es|den|die|wort|satz|frage|leider|noch|immer|gar|auch|ganz|wirklich|so|gut|alles))* (nicht(?!,? (warum|wieso|weshalb|dass|nur))|nichts|kein wort)\\b",
+    "(?<!\\b(mich|uns) )\\b(nicht|nichts) verstanden",
+    "\\bwas (heißt|bedeutet)(?! das für)",
+    "\\bnoch ?(ein)?mal,? bitte\\s*([.?!]|$)",
+    "\\bbitte noch ?(ein)?mal\\s*([.?!]|$)",
+    "^noch ?(ein)?mal[.?!]*$",
+    "\\b(können|könnten|kannst|könntest) (sie|du) [^.?!]*(wiederholen|noch ?(ein)?mal sagen)",
+    "\\b(langsamer|einfacher),? (bitte|sagen|sprechen|reden|erklären)",
+    "\\bbitte (etwas |ein bisschen )?(langsamer|einfacher)",
+    "^(etwas )?(langsamer|einfacher)[.?!]*$",
+    "^((das|es) (ist|war|geht) )?((mir|ein bisschen|etwas|viel) )*zu schnell",
+    "\\b(don|didn)['’]?t understand",
+    "\\bwhat does .+ mean",
+  ].join("|"),
+  "i",
+);
 const NO_TITLE =
   "Ob dein Gegenüber ein Mann oder eine Frau ist, weißt du nicht: Nenn den ganzen Namen oder keinen, ohne Anrede davor.";
 const FIRST_HEARD =
@@ -319,15 +338,26 @@ function speaksNow(
   return `Antworte auf Englisch, auch wenn dein Gegenüber Deutsch spricht. Nur ${english.until ?? ASKED}, sprichst du ab jetzt Deutsch.`;
 }
 
+/** At the counter nothing is worse than being asked again for what you've just ordered. */
+const ordered = (turns: Pick<Turn, "role" | "text">[]) =>
+  `Bisher hat dein Gegenüber gesagt: ${turns
+    .filter((turn) => turn.role === "learner")
+    .slice(0, -1)
+    .map((turn) => `„${turn.text}“`)
+    .join(
+      " ",
+    )} Was es davon bestellt hat und was da ist, hast du notiert. Frag nicht noch einmal, ob es das möchte.`;
+
 /** Rules a small model forgets as a conversation gets longer, said again at the moment they matter. */
 export function reminder(
   turns: Pick<Turn, "role" | "text">[],
-  /** Whether it's a scene with a snag, not an exam, whether the character can't know what the learner wants, and whether they're patient with a beginner. */
+  /** Whether it's a scene with a snag, not an exam, whether the character can't know what the learner wants, whether they're patient with a beginner, and whether something is sold. */
   {
     scene = false,
     strangers = false,
     english = undefined as Scene["english"],
     beginner = false,
+    shop = false,
   } = {},
 ): string | null {
   const asked = turns.filter((turn) => turn.role === "partner").slice(-4);
@@ -342,13 +372,19 @@ export function reminder(
     .toReversed()
     .findIndex((turn) => !LOST.test(turn.text));
   const unclear = last?.role !== "learner" ? 0 : lost === -1 ? answers : lost;
+  const stuck = beginner && unclear > 0;
+  const got = beginner
+    ? answers - turns.filter((turn) => turn.role === "learner" && LOST.test(turn.text)).length
+    : answers;
   const notes = [
-    beginner && unclear > 0 && (unclear > 1 ? STILL_TOO_HARD : TOO_HARD),
+    stuck && (unclear > 1 ? STILL_TOO_HARD : TOO_HARD),
+    shop && answers > 1 && ordered(turns),
     strangers && last?.role === "learner" && answers > 0 && answers <= 2 && FIRST_HEARD,
-    scene && answers === 3 && NOW_THE_SNAG,
-    scene && answers >= 8 && TO_THE_POINT,
+    // First they have to understand, then something may come up
+    scene && !stuck && got === 3 && NOW_THE_SNAG,
+    scene && !stuck && answers >= 8 && TO_THE_POINT,
     newest &&
-      !(beginner && unclear) &&
+      !stuck &&
       asked.some((turn) => sameQuestion(turn.text, newest.text)) &&
       (scene
         ? ASKED_TWICE

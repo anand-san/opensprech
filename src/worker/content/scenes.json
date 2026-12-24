@@ -487,8 +487,8 @@
       "moods": ["neugierig", "ein bisschen nervös"]
     },
     "goal": "Möchte dich kennenlernen: was du machst, was du magst, warum du in Deutschland bist.",
-    "complication": "{Er|Sie} erzählt, dass {er|sie} gern wandert und keinen Kaffee trinkt. Dann macht das Café schon zu. {Er|Sie} schlägt vor, noch ein bisschen am Fluss spazieren zu gehen, und will wissen, ob du Lust hast. Wenn du nicht möchtest, ist das völlig in Ordnung, dann fragt {er|sie}, ob ihr euch noch einmal seht.",
-    "learnerSituation": "Ihr habt euch bis jetzt nur geschrieben. Heute trefft ihr euch zum ersten Mal, in einem Café.",
+    "complication": "{Er|Sie} erzählt, dass {er|sie} gern wandert und keinen Kaffee trinkt. Dann macht das Café schon zu. {Er|Sie} schlägt vor, noch ein bisschen am Fluss spazieren zu gehen, und will wissen, ob du Lust hast. Wenn du nicht möchtest, ist das völlig in Ordnung, dann fragt {er|sie}, ob ihr euch noch einmal seht. Zum Schluss geht {er|sie} schnell zur Kasse und bezahlt.",
+    "learnerSituation": "Ihr kennt euch noch nicht, nur vom Schreiben. Heute ist euer erstes Treffen, in einem Café.",
     "mission": "Say something about yourself, and ask at least two questions back. Then decide how the evening goes on.",
     "keyVocab": [
       "sich kennenlernen",
@@ -504,7 +504,8 @@
       "spazieren gehen": "to go for a walk",
       "Hast du Lust?": "Do you feel like it?"
     },
-    "bond": "date"
+    "bond": "date",
+    "bye": "Bis gleich"
   },
   {
     "id": "paar-restaurant-zu-zweit",
@@ -523,16 +524,16 @@
       "moods": ["verliebt", "gut gelaunt"]
     },
     "goal": "Freut sich auf den Abend und will mit dir aussuchen, was ihr esst und trinkt.",
-    "complication": "{Er|Sie} kann sich nicht entscheiden: Fisch oder Nudeln? {Er|Sie} fragt, was du nimmst, und will gern etwas teilen. Dann merkt {er|sie}, dass das Handy zu Hause liegt, und fragt, ob du heute bezahlen kannst. Am Ende geht {er|sie} schnell noch die Hände waschen.",
+    "complication": "{Er|Sie} kann sich nicht entscheiden: Fisch oder Nudeln? {Er|Sie} fragt, was du nimmst, und will gern etwas teilen. Dann merkt {er|sie}, dass Geld und Handy zu Hause liegen, und fragt, ob du heute bezahlen kannst. Am Ende geht {er|sie} sich schnell noch die Hände waschen.",
     "stock": "Tomatensuppe, Salat, Lachs mit Reis, Nudeln mit Pilzen, Steak mit Pommes und zum Nachtisch Schokoladeneis oder Apfelkuchen. Zu trinken Wein, Bier, Wasser und Saft.",
     "learnerSituation": "Ihr sitzt in einem schönen Restaurant. Vor euch liegt die Karte, und die Bedienung kommt gleich wieder.",
     "mission": "Choose food and drinks together, and sort out who pays tonight.",
-    "keyVocab": ["die Speisekarte", "Ich nehme …", "teilen", "die Nachspeise", "bezahlen"],
+    "keyVocab": ["die Speisekarte", "Ich nehme …", "teilen", "der Nachtisch", "bezahlen"],
     "glosses": {
       "die Speisekarte": "menu",
       "Ich nehme …": "I'll have …",
       "teilen": "to share",
-      "die Nachspeise": "dessert",
+      "der Nachtisch": "dessert",
       "bezahlen": "to pay"
     },
     "bond": "partner",
@@ -556,7 +557,7 @@
     },
     "goal": "Will am Samstag lange schlafen und den ganzen Tag zu Hause bleiben, mit Kaffee und einer Serie.",
     "complication": "{Er|Sie} hat eine anstrengende Woche hinter sich. Am Vormittag geht gar nichts. Ab zwei Uhr geht {er|sie} mit, wenn es nicht zu teuer ist. Am Abend kommen aber schon Freunde zum Essen, um sieben.",
-    "learnerSituation": "Es ist Donnerstagabend, ihr sitzt auf dem Sofa. Am Samstag habt ihr beide frei, und du möchtest gern etwas unternehmen.",
+    "learnerSituation": "Es ist Donnerstagabend, ihr sitzt auf dem Sofa. Am Samstag habt ihr beide frei, und du möchtest gern etwas zusammen machen.",
     "mission": "Say what you'd like to do, and find a plan that works for both of you, with a time.",
     "keyVocab": ["das Wochenende", "lange schlafen", "Ich möchte gern …", "zusammen", "die Idee"],
     "glosses": {
@@ -626,7 +627,7 @@
       "moods": ["genervt", "müde"]
     },
     "goal": "Will, dass ihr die Hausarbeit fair aufteilt, und zwar ab heute.",
-    "complication": "{Er|Sie} hat diese Woche schon dreimal abgewaschen, eingekauft und den Müll rausgebracht. „Ich mache es später“ reicht {ihm|ihr} nicht mehr. {Er|Sie} hasst Putzen im Bad und kocht dafür gern. {Er|Sie} will wissen, was genau du ab jetzt machst und an welchen Tagen.",
+    "complication": "{Er|Sie} hat diese Woche schon dreimal abgewaschen, eingekauft und den Müll rausgebracht. „Ich mache es später“ reicht {ihm|ihr} nicht mehr. {Er|Sie} hasst es, das Bad zu putzen, und kocht dafür gern. {Er|Sie} will wissen, was genau du ab jetzt machst und an welchen Tagen.",
     "learnerSituation": "Du kommst in die Küche. Überall stehen schmutzige Teller, und die Stimmung ist nicht gut. Diese Woche hast du wirklich wenig gemacht.",
     "mission": "Say sorry without excuses, and agree on who does what, and when.",
     "keyVocab": [
@@ -693,9 +694,9 @@
       "ageRange": [27, 42],
       "moods": ["enttäuscht", "gelangweilt"]
     },
-    "goal": "Hat genug vom Regen und will morgen nach Hause fahren, zwei Tage früher als geplant.",
+    "goal": "Heute ist Mittwoch. {Er|Sie} hat genug vom Regen und will morgen nach Hause fahren, zwei Tage früher als geplant.",
     "complication": "{Er|Sie} hat auf Sonne gehofft und schon dreimal Karten gespielt. Museen findet {er|sie} langweilig. Schwimmen im Hallenbad, Sauna oder gut Fisch essen gehen klingt schon besser. Am Freitag soll die Sonne scheinen, das weiß {er|sie} noch nicht.",
-    "learnerSituation": "Ihr seid im Urlaub an der Ostsee. Seit drei Tagen regnet es. Im Wetterbericht hast du gelesen: Am Freitag kommt die Sonne.",
+    "learnerSituation": "Es ist Mittwoch, und ihr seid im Urlaub an der Ostsee. Seit drei Tagen regnet es. Im Wetterbericht hast du gelesen: Am Freitag kommt die Sonne.",
     "mission": "Cheer them up, suggest things to do in the rain, and decide together whether you stay.",
     "keyVocab": [
       "der Regen",
@@ -732,7 +733,7 @@
     },
     "goal": "Wartet darauf, dass du von selbst an euren Jahrestag denkst: Heute seid ihr drei Jahre zusammen.",
     "complication": "{Er|Sie} fragt zuerst nur, ob du weißt, welcher Tag heute ist. {Er|Sie} hat gekocht und ein kleines Geschenk für dich: ein Foto von eurem ersten Urlaub. {Er|Sie} ist ein bisschen verletzt, aber nicht lange böse. Eine ehrliche Entschuldigung und eine schöne Idee für das Wochenende helfen.",
-    "learnerSituation": "Du kommst spät von der Arbeit. Im Wohnzimmer brennen Kerzen, und der Tisch ist gedeckt. Du hast keine Ahnung, warum. Dann fällt es dir ein: euer Jahrestag!",
+    "learnerSituation": "Du kommst spät von der Arbeit. Im Wohnzimmer brennen Kerzen, und der Tisch ist gedeckt. Du weißt nicht, warum. Dann siehst du auf den Kalender: Heute ist euer Jahrestag!",
     "mission": "Be honest, apologise, and make up for it with a plan for the weekend.",
     "keyVocab": [
       "der Jahrestag",
@@ -804,22 +805,22 @@
       "moods": ["herzlich", "neugierig"]
     },
     "goal": "Will herausfinden, mit wem [ihr Sohn|ihre Tochter] {schatz} da eigentlich zusammen ist: Beruf, Familie, Pläne.",
-    "complication": "Sie bietet dir schon das dritte Stück Kuchen an und ist schnell beleidigt, wenn man ohne Grund ablehnt. Dann fragt sie, ob ihr beide in Deutschland bleiben wollt und wie du dir Weihnachten vorstellst: bei ihr oder bei deiner Familie? Wenn das Gespräch gut läuft, bietet sie dir das Du an.",
+    "complication": "Sie bietet dir schon das dritte Stück Kuchen an und ist schnell beleidigt, wenn man ohne Grund ablehnt. Dann fragt sie, ob ihr beide in Deutschland bleiben wollt und wie du dir Weihnachten vorstellst: bei ihr oder bei deiner Familie? Wenn das Gespräch gut läuft, bietet sie dir das Du an. Zum Schluss geht sie in die Küche und kocht frischen Kaffee.",
     "learnerSituation": "Du bist mit {schatz} zusammen und heute zum ersten Mal bei [seiner|ihrer] Mutter zum Kaffee. {schatz} sucht im Keller alte Fotos, und du sitzt mit ihr allein am Tisch.",
     "mission": "Make a good impression: answer her questions, ask some yourself, and turn down the third piece of cake politely.",
     "keyVocab": [
       "die Schwiegermutter",
-      "Ich bin schon satt.",
-      "Wie haben Sie …?",
+      "Danke, ich bin wirklich satt.",
+      "Wie war … als Kind?",
       "sich vorstellen",
-      "jemandem das Du anbieten"
+      "sich duzen"
     ],
     "glosses": {
       "die Schwiegermutter": "mother-in-law",
-      "Ich bin schon satt.": "I'm full.",
-      "Wie haben Sie …?": "How did you …?",
+      "Danke, ich bin wirklich satt.": "Thank you, I'm really full.",
+      "Wie war … als Kind?": "What was … like as a child?",
       "sich vorstellen": "to imagine",
-      "jemandem das Du anbieten": "to suggest saying du"
+      "sich duzen": "to say du to each other"
     },
     "bye": "Bis gleich"
   },
@@ -885,14 +886,14 @@
       "die Miete teilen",
       "Mir ist wichtig, dass …",
       "der Arbeitsweg",
-      "eigener Raum"
+      "ein eigenes Zimmer"
     ],
     "glosses": {
       "zusammenziehen": "to move in together",
       "die Miete teilen": "to split the rent",
       "Mir ist wichtig, dass …": "It's important to me that …",
       "der Arbeitsweg": "commute",
-      "eigener Raum": "space of one's own"
+      "ein eigenes Zimmer": "a room of your own"
     },
     "bond": "partner",
     "bye": "Bis morgen"
@@ -988,8 +989,8 @@
       "moods": ["aufgeregt", "unsicher"]
     },
     "goal": "Möchte die Stelle in München unbedingt annehmen, dich aber nicht verlieren.",
-    "complication": "Bis Freitag muss {er|sie} zusagen. {Er|Sie} hat schon mit einer Freundin darüber gesprochen, bevor {er|sie} es dir erzählt hat, und gibt das nur zu, wenn du nachfragst. Fernbeziehung, umziehen oder ablehnen: Für jede Lösung findet {er|sie} ein Gegenargument. Ein halbes Jahr auf Probe wäre denkbar.",
-    "learnerSituation": "Ihr lebt zusammen in Hamburg, du arbeitest hier gern und hast deine Freunde hier. Heute Abend sagt dein Schatz: „Ich muss dir etwas erzählen.“",
+    "complication": "Heute ist Montag, und bis Freitag muss {er|sie} zusagen. Eine Freundin weiß schon länger davon. Das bleibt {sein|ihr} Geheimnis, außer du fragst, wer noch davon weiß oder seit wann. Fernbeziehung, umziehen oder ablehnen: Für jede Lösung findet {er|sie} ein Gegenargument. Ein halbes Jahr auf Probe wäre denkbar.",
+    "learnerSituation": "Ihr lebt zusammen in Hamburg, du arbeitest hier gern und hast deine Freunde hier. Es ist Montagabend, und plötzlich sagt dein Schatz: „Ich muss dir etwas erzählen.“",
     "mission": "Say honestly what this means for you without killing the joy, and work out what happens by Friday.",
     "keyVocab": [
       "die Fernbeziehung",
@@ -1024,8 +1025,8 @@
       "ageRange": [27, 42],
       "moods": ["stolz", "trotzig"]
     },
-    "goal": "Freut sich über das neue E-Bike und findet, dass es eine vernünftige Entscheidung war.",
-    "complication": "{Er|Sie} hat das Rad gestern ganz allein gekauft, für 2900 Euro vom gemeinsamen Konto, auf dem ihr für eine neue Küche spart. Dass du vorher nichts davon wusstest, gibt {er|sie} nur ungern zu. {Er|Sie} rechnet dir vor, wie viel Benzin ihr jetzt spart, und wirft dir vor, dass du auch schon Dinge gekauft hast, ohne zu fragen. 14 Tage lang kann man es zurückgeben. Am Ende geht es weniger um das Rad als um eine Regel für größere Ausgaben.",
+    "goal": "Hat sich gestern ein E-Bike gekauft, freut sich darüber, zeigt es dir stolz und findet, dass es eine vernünftige Entscheidung war.",
+    "complication": "{Er|Sie} hat das Rad gestern ganz allein gekauft, für 2900 Euro vom gemeinsamen Konto, auf dem ihr für eine neue Küche spart. Dass es nicht richtig war, dich nicht zu fragen, gibt {er|sie} nur ungern zu. {Er|Sie} rechnet dir vor, wie viel Benzin ihr jetzt spart, und wirft dir vor, dass du auch schon Dinge gekauft hast, ohne zu fragen. Der Laden nimmt es 14 Tage lang zurück, das sagt {er|sie} aber nur, wenn du danach fragst. Am Ende geht es weniger um das Rad als um eine Regel für größere Ausgaben.",
     "learnerSituation": "Du kommst nach Hause, und im Flur steht ein nagelneues E-Bike. Ihr spart eigentlich auf eine neue Küche. Gefragt hat dich niemand.",
     "mission": "Say what bothers you without attacking, and agree on how you'll decide about big expenses.",
     "keyVocab": [
@@ -1038,7 +1039,7 @@
     "glosses": {
       "das gemeinsame Konto": "joint account",
       "die Ausgabe": "expense",
-      "Ich hätte mir gewünscht, dass …": "I would have wished that …",
+      "Ich hätte mir gewünscht, dass …": "I wish … had …",
       "jemandem etwas vorwerfen": "to accuse somebody of something",
       "sich absprechen": "to check with each other"
     },

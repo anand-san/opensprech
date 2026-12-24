@@ -11,6 +11,7 @@ import { api, ApiRequestError } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { checkedLevel } from "../lib/check.ts";
 import { practised, profileQuery, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
+import { settings } from "../lib/settings.ts";
 import { PAGES } from "../pages.ts";
 
 /** The browser's languages, if one of them is among ours. */
@@ -106,7 +107,13 @@ export function useGuestTalk() {
       if (!session) await enter(level);
       else if (session.user.isAnonymous && level) await saveLevel(level);
       if ("sceneId" in input) {
-        return api.startTalk({ kind: "scene", sceneId: input.sceneId, pace: "patient" });
+        const { partner } = settings.get();
+        return api.startTalk({
+          kind: "scene",
+          sceneId: input.sceneId,
+          pace: "patient",
+          ...(partner && { partner }),
+        });
       }
       const task = input.exam === "theirs" ? await theirExamTask() : input.exam;
       return api.startTalk({ kind: "exam", ...task });

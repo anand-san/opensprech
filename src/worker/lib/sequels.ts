@@ -47,6 +47,7 @@ export function sequelScene(row: Finished): Scene | null {
     mission: say(text.mission),
     keyVocab: text.vocab.map(([de]) => de),
     glosses: Object.fromEntries(text.vocab),
+    ...(text.bye && { bye: text.bye }),
     after: row.id,
   };
 }

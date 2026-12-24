@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Talk } from "@/shared/api.ts";
+import { phrasesFor } from "@/shared/content/phrases.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { seeded } from "@/shared/random.ts";
 import { feminineRole, makePartner, personFor, sceneWith } from "@/worker/lib/people.ts";
-import { SCENES } from "@/worker/lib/scenes.ts";
+import { briefingOf, SCENES } from "@/worker/lib/scenes.ts";
 import { farewell, talkPrompt } from "@/worker/lib/talk-prompt.ts";
 import { chooseScene } from "@/worker/routes/learner.ts";
 
@@ -68,8 +69,23 @@ describe("scenes about love", () => {
       );
     }
     expect(AT_HOME.every((scene) => scene.bye)).toBe(true);
+    expect(saysGoodbye("Bis gleich, mein Schatz!")).toBe(true);
+    expect(saysGoodbye("Bis morgen, denke ich.")).toBe(false);
     for (const text of ["Bis gleich ist noch Zeit.", "Ich mache das nachher.", "Bis wann?"])
       expect(saysGoodbye(text), text).toBe(false);
+  });
+
+  it("give phrases for home to take along, not for an office", () => {
+    for (const scene of LOVE) {
+      const text = phrasesFor(briefingOf(scene))
+        .map((phrase) => phrase.de)
+        .join(" ");
+      expect(text, scene.id).not.toMatch(/schriftlich|Hilfe|melde mich|nachsehen/);
+      expect(text, scene.id).not.toMatch(
+        scene.register === "du" ? /\b(Sie|Ihnen)\b/ : /\b(du|dir|dich|kannst|hast)\b/i,
+      );
+    }
+    expect(phrasesFor(briefingOf(by("paar-bei-den-eltern"))).at(-1)!.de).toContain("Einladung");
   });
 
   it("come first for whoever learns German for their partner", () => {

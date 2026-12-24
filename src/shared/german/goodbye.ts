@@ -8,7 +8,7 @@ const GOODBYE =
 const DAY =
   "(nächste woche|zum nächsten mal|nachher|(mon|diens|donners|frei|sams|sonn)tag|mittwoch)";
 const UNTIL =
-  /(^|[.!?,–—]\s*)((also|okay|ok|gut|danke|dann)[ ,]+)*bis (dann|bald|gleich|nachher|morgen|später)( dann)?(, [\p{L}-]+)?[.!…,\s]*$/iu;
+  /(^|[.!?,–—]\s*)((also|okay|ok|gut|danke|dann)[ ,]+)*bis (dann|bald|gleich|nachher|morgen|später)( dann)?(, (meine? )?[\p{L}-]+)?[.!…,\s]*$/iu;
 /** "Super, dann bis Montag!", but not the bare "Bis Montag." that answers "Until when?" */
 const UNTIL_DAY = new RegExp(
   `\\b(danke|dank|super|okay|ok|gut|klar|spaß|perfekt|prima|toll)( (schön|sehr|ihnen|dir|euch))?[ ,!]+((und|dann|also)[ ,]+)*bis ${DAY}[.!…\\s]*$`,
