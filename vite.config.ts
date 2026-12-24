@@ -54,7 +54,7 @@ export default defineConfig({
   // The front page loads about 270 kB, compressed: React, the router, Motion and
   // Better Auth's client. Signed-in pages and PostHog load separately.
   build: {
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 800,
     rolldownOptions: {
       // One import path for everything, but the front page shouldn't load the calendar
       treeshake: {
