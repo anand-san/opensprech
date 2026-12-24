@@ -276,6 +276,25 @@ export function approved(corrections: Correction[], native: Tip[], checks: Check
   };
 }
 
+/**
+ * "In. Lindenstraße 12": where the machine hears a pause, it can lose a word. So
+ * when all that's missing would have been said right there, nobody knows it was.
+ */
+function lostInAPause(c: Correction, lines: string[]): boolean {
+  const said = words(plain(c.wrong));
+  const right = words(plain(c.right));
+  const at = said.findIndex((word, i) => word !== right[i]);
+  const rest = said.slice(at);
+  if (at < 1 || right.length <= said.length) return false;
+  if (rest.join(" ") !== right.slice(-rest.length).join(" ")) return false;
+  return lines.some((line) => {
+    const parts = line.split(/[.!?…]+/).map((part) => words(plain(part)));
+    return parts.some(
+      (part, i) => i > 0 && parts[i - 1]!.at(-1) === said[at - 1] && part[0] === said[at],
+    );
+  });
+}
+
 /** Drops corrections that quote something never said, change nothing audible, or repeat another. */
 export function keepReal(list: Correction[], lines: string[]): Correction[] {
   const seen = new Set<string>();
@@ -290,6 +309,7 @@ export function keepReal(list: Correction[], lines: string[]): Correction[] {
         return false;
       // A "correction" three times as long is a rewrite, not a correction
       if (words(c.right).length > words(c.wrong).length * 2 + 3) return false;
+      if (lostInAPause(c, lines)) return false;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

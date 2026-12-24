@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { type CustomerState, getBilling, saveCustomerState } from "@/worker/lib/billing.ts";
 import { ensureMigrated, splitStatements } from "@/worker/lib/migrations.ts";
-import { approved, shareWords } from "@/worker/lib/review.ts";
+import { approved, keepReal, shareWords } from "@/worker/lib/review.ts";
 
 import { signedInUser } from "./helpers.ts";
 
@@ -109,5 +109,27 @@ describe("the second opinion on a review", () => {
   it("sees when two quotes are about the same words", () => {
     expect(shareWords("ein Termin mit der Techniker", "Ich brauche ein Termin")).toBe(true);
     expect(shareWords("seit drei Tage", "drei Brötchen")).toBe(false);
+  });
+});
+
+describe("corrections about words the machine may have lost", () => {
+  const kept = (line: string, wrong: string, right: string) =>
+    keepReal([{ wrong, right, why: "", topic: "articles", weight: "small" }], [line]).length > 0;
+
+  it("lets a word go that would have been said during a pause", () => {
+    expect(kept("In. Lindenstraße 12.", "In Lindenstraße 12", "In der Lindenstraße 12")).toBe(
+      false,
+    );
+  });
+
+  it("keeps everything else", () => {
+    for (const [line, wrong, right] of [
+      ["Ich wohne in Lindenstraße 12.", "in Lindenstraße 12", "in der Lindenstraße 12"],
+      ["Ich habe. Gegangen nach Hause.", "Ich habe gegangen", "Ich bin gegangen"],
+      ["Guten Tag. Ich habe Termin.", "Ich habe Termin", "Ich habe einen Termin"],
+      ["Weil ich. Arbeite bis acht.", "Weil ich arbeite bis acht", "Weil ich bis acht arbeite"],
+    ] as const) {
+      expect(kept(line, wrong, right), line).toBe(true);
+    }
   });
 });
