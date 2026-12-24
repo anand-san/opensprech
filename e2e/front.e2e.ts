@@ -49,7 +49,7 @@ test("the first screen says what it is, what it costs and shows a correction", a
 
   const prices = page.locator("#prices");
   await expect(prices.getByText("Opens soon")).toBeVisible();
-  await expect(prices.getByText(/200 minutes|€9\.90|Yearly/)).toHaveCount(0);
+  await expect(prices.getByText(/80 minutes|€9\.90|Yearly/)).toHaveCount(0);
 });
 
 test("without motion, both sentences are there", async ({ page }) => {
@@ -181,7 +181,7 @@ test("prices are there once Plus can be bought", async ({ page }) => {
   await page.goto("/#prices");
   const prices = page.locator("#prices");
   await expect(prices.getByText("€9.90")).toBeVisible();
-  await expect(prices.getByText(/200 minutes/)).toBeVisible();
+  await expect(prices.getByText(/80 minutes/)).toBeVisible();
   await expect(prices.getByRole("link", { name: "Get Plus" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Can I cancel?" })).toBeVisible();
 });
