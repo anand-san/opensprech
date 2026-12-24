@@ -400,6 +400,7 @@ function Order({ exercise, answer, submit }: BodyProps<OrderExercise>) {
     <>
       {exercise.en && !answer && <Text tone="secondary">{exercise.en}</Text>}
       <div
+        role="group"
         aria-label="Your sentence"
         className="flex min-h-32 flex-wrap content-start gap-2 border-y-2 border-separator py-4"
       >

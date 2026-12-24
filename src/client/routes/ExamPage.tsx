@@ -231,7 +231,7 @@ function When({ today, onChange }: { today: Today; onChange: (day: string | null
   return (
     <Card className="gap-5 md:flex-row md:items-center">
       <div className="flex flex-1 flex-col gap-1">
-        <Text variant="title-3">
+        <Text variant="title-3" as="h2">
           {days === null
             ? "When is it?"
             : days >= 0

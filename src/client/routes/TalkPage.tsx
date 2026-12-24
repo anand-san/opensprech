@@ -391,7 +391,7 @@ function Live({
   );
   const typing = state.input === "text" && state.phase !== "ready" && !over;
   return (
-    <div className="flex min-h-dvh flex-col md:grid md:h-dvh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <main className="flex min-h-dvh flex-col md:grid md:h-dvh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div
         className={cn(
           "relative flex shrink-0 flex-col justify-end overflow-hidden transition-[height] duration-300 md:h-auto",
@@ -442,7 +442,7 @@ function Live({
           />
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

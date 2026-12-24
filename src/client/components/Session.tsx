@@ -87,7 +87,7 @@ export function Key({ children, className }: { children: ReactNode; className?: 
     <kbd
       aria-hidden
       className={cn(
-        "hidden min-w-5 items-center justify-center rounded-xs border border-current/25 px-1 font-sans text-caption opacity-70 pointer-fine:inline-flex",
+        "hidden min-w-5 items-center justify-center rounded-xs border border-current/25 px-1 font-sans text-caption opacity-85 pointer-fine:inline-flex",
         className,
       )}
     >

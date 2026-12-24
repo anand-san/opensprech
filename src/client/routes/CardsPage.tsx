@@ -182,6 +182,7 @@ function Review({ due, more }: { due: DueCards; more: () => void }) {
   return (
     <Session value={due.cards.length - queue.length} total={due.cards.length} exit="/app/words">
       <div className="flex flex-1 flex-col gap-6">
+        <h1 className="sr-only">Your cards</h1>
         {practice > 0 && (
           <Text tone="secondary" className="text-center">
             Practice only. Your grade is saved.
