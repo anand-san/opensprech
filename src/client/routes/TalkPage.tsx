@@ -94,6 +94,7 @@ import {
   MODE_NAMES,
 } from "../components/bits.tsx";
 import { GuestPreferences } from "../features/GuestPreferences.tsx";
+import { MyLine } from "../features/MyLine.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
@@ -1017,12 +1018,7 @@ function Panel({
         ref={line}
         className="flex min-h-40 flex-1 scroll-mb-40 flex-col justify-center gap-4 md:scroll-mb-0"
       >
-        {mine && (
-          <Text variant="subhead" tone="secondary" lang="de">
-            <span className="sr-only">You said: </span>
-            {mine}
-          </Text>
-        )}
+        <MyLine state={state} conversation={conversation} mode={briefing.mode} />
         {/* Once and whole, not word by word as it comes in */}
         <p className="sr-only" lang="de" aria-live="polite">
           {visible && !speaking ? partner : ""}
