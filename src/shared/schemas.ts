@@ -194,6 +194,8 @@ export const languageModelSchema = z.object({
     .meta({ maxItems: 3 }),
 });
 export const reviewModelSchema = z.object({
+  /** Written first, so that everything after it is true. Nobody gets to see it. */
+  facts: z.array(z.object({ point: z.string(), line: z.string(), settled: z.boolean() })),
   outcome: z.enum(["reached", "partly", "missed"]),
   summary: z.string(),
   wentWell: z.array(z.string()),

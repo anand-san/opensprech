@@ -38,7 +38,8 @@ const inLanguage = (code: LanguageCode) =>
     : `Write every explanation in ${LANGUAGES[code].name}, and quote German words as they are.`;
 
 const RULES = `Rules for corrections:
-- Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. Only when a verb is in the wrong place, quote the whole clause, from its first word to the next comma or full stop, however long. "right" then has all its words in the order a native would say them.
+- Correct only what the learner really said. "wrong" must be copied word for word from a learner line: the shortest stretch that shows the mistake with enough context to make sense, 2 to 9 words. Only when a verb is in the wrong place, quote the whole clause, from its first word to the next comma or full stop, however long. "right" then has all its words in the order a native would say them, and any other mistake in that clause is corrected there too, not in an entry of its own.
+- "und" and "oder" carry a clause on: after weil, dass, wenn, ob or obwohl the verb goes to the end in the second half as well.
 - "right" is the same stretch, corrected, with nothing else changed.
 - Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
 - The machine puts full stops at pauses and often leaves out question marks and commas. If a stretch is right when it's read as two sentences ("Für das Geschenk? Ich weiß nicht."), it isn't a mistake. A sentence that breaks off ("weil ich bin") isn't one either: never guess how it would have gone on.
@@ -48,7 +49,7 @@ const RULES = `Rules for corrections:
 - If you aren't sure that something is wrong, leave it out. A false correction does more harm than a missed one. An empty list is fine.
 - If the very same words are wrong again, one entry is enough. At most 6, the most useful first.
 - "why": the rule in one short sentence, in plain words. No jargon beyond the usual case names.
-- "weight": blocks = people get it wrong or don't know what is meant, such as the wrong word or a missing "nicht". Word order and endings hardly ever do that; noticeable = people notice; small = a detail.
+- "weight": blocks = people get it wrong or don't know what is meant, such as the wrong word or a missing "nicht". Word order and endings hardly ever do that; noticeable = people notice, such as a verb in the wrong place, a wrong tense or preposition; small = a detail, such as one wrong article or ending.
 - "topic": the id from this list that fits best, or "word-choice" for a wrong word. When the infinitive after können, müssen, wollen isn't at the end, that's "modal". Wrong case after in, an, auf, über for a place or direction is "two-way".
 ${TOPIC_LIST}`;
 
@@ -77,17 +78,24 @@ export async function reviewTalk(input: {
       userId,
       purpose: "review",
       schema: reviewModelSchema,
-      maxTokens: 1300,
+      maxTokens: 1800,
+      temperature: 0.3,
       messages: [
         {
           role: "system",
           content: `${teacher}
 
+Everything you write has to be true of this conversation, so "facts" comes first, at most 10:
+- "point": in a few words, one thing the situation asks the learner to do or say, or one question the other person asked. All of the important ones, in order.
+- "line": the first words of the LEARNER line that dealt with it, or "" if there's none.
+- "settled": true only if that line really did it. A line that doesn't fit the question isn't an answer, and a "yes" to a question with "or", "which", "when" or "how" isn't one either.
+The rest follows from the facts. What isn't settled was not done, said or answered.
+
 - "outcome": did they get done what the situation asked for? reached, partly or missed. Another way to the same goal counts. So does a conversation where the learner did their part and only the other person's last step wasn't said aloud.
 - "summary": two sentences on what they got done and what stayed open. Concrete, no praise phrases and no blame: "The address is still open", not "You failed to give your address". Nothing about grammar: that's covered elsewhere. Never write "the partner": say who it is ("the baker", "your neighbour") or "they".
-- "wentWell": up to 3 specific things that worked, such as "You asked for another day when Friday didn't suit you". Describe what they did in your own words. Never quote their German: it's checked elsewhere and may be wrong.
-- "words": up to 5 German words or phrases worth keeping: ones the partner used that are new at ${level}, or ones the learner was missing. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". Nouns with article (der, die, das), verbs in the infinitive. Fewer is fine. "meaning" is a short translation, "example" one short German sentence.
-- "tip": one concrete thing to try next time, one sentence.`,
+- "wentWell": up to 3 specific things that worked, such as "You asked for another day when Friday didn't suit you". Describe what they did in your own words. Never quote their German: it's checked elsewhere and may be wrong. Leave out what anybody would do, such as saying hello or yes. Fewer is fine.
+- "words": up to 5 German words or phrases worth keeping: ones the partner used that are new at ${level}, or ones the learner was missing. ${level === "A1" ? "" : `Skip everyday words anyone at ${level} already knows, such as Wohnung, Termin, Name, Adresse, helfen. `}Prefer whole phrases people really use, such as "Bescheid geben" or "sich um etwas kümmern". As a dictionary has them: nouns with article (der, die, das), verbs in the infinitive, never a whole sentence or question. Fewer is fine. "meaning" is a short translation of exactly that, "example" one short German sentence they didn't say.
+- "tip": the one thing that would have helped most in this conversation, for next time, one sentence. It answers something that really happened, and they can do it with the German they have.`,
         },
         {
           role: "user",
@@ -317,7 +325,7 @@ ${BANDS.replace("LEVEL", exam.level)}
 Criteria:
 ${CRITERIA_LIST}
 
-"notes": for each criterion one or two sentences with evidence, quoting the candidate. Write the notes first, then choose the band that follows from them.
+"notes": for each criterion one or two sentences with evidence, quoting the candidate. Write the notes first, then choose the band that follows from them. For the task, go through the points one by one, and for an exchange through the questions: was each one asked, and was each one answered with something that fits? Call the other person "your partner" or "they", never "he" or "she". If a note names a clear gap, such as a missing point, an answer that doesn't fit or no words for the topic, the band can't be A or B.
 "priority": the single change that would gain the most points, one sentence.`;
 }
 

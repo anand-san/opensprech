@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Download, Volume2 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { toast } from "sonner";
 
 import {
@@ -35,9 +35,8 @@ import { LANGUAGES, type LanguageCode } from "@/shared/languages.ts";
 
 import { save as saveFile } from "../art/Poster.tsx";
 import { PageSkeleton } from "../components/bits.tsx";
-import { resetAnalytics } from "../lib/analytics.ts";
 import { api, messageOf } from "../lib/api.ts";
-import { forgetDrafts } from "../lib/drafts.ts";
+import { leave } from "../lib/leave.ts";
 import { authClient } from "../lib/auth.ts";
 import { today } from "../lib/dates.ts";
 import { practised, profileQuery, queryClient } from "../lib/queries.ts";
@@ -307,8 +306,6 @@ function betterVoices(): string {
 
 function Data() {
   const { data: session } = authClient.useSession();
-  const navigate = useNavigate();
-  const client = useQueryClient();
   const exporting = useMutation({
     mutationFn: api.exportAll,
     onSuccess: (data) =>
@@ -331,13 +328,7 @@ function Data() {
         );
       }
     },
-    onSuccess: () => {
-      forgetDrafts();
-      resetAnalytics();
-      client.clear();
-      toast("Your account and everything in it is gone");
-      void navigate("/", { replace: true });
-    },
+    onSuccess: () => leave("Your account and everything in it is gone"),
     onError: (error) => toast.error(error.message),
   });
   return (

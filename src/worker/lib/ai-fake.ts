@@ -61,6 +61,7 @@ const NOTES = {
 
 const ANSWERS: Record<string, unknown> = {
   review: {
+    facts: [{ point: "Say what's broken", line: "Guten Tag, ich rufe an", settled: true }],
     outcome: "reached",
     summary:
       "You reported the broken heating and got an appointment for tomorrow morning. The only thing left open was a contact number for the technician.",

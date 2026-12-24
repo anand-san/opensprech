@@ -432,6 +432,10 @@ function track(call: {
   latency: number;
   error?: string;
 }) {
+  // On this machine only: what took how long
+  if (env.APP_ENV === "development") {
+    console.info(`AI ${call.purpose}: ${call.latency.toFixed(1)} s, ${call.model}`);
+  }
   posthog()?.captureAi({
     distinctId: call.userId,
     event: "$ai_generation",

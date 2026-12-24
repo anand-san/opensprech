@@ -433,6 +433,7 @@ test("a learner's first day", async ({ page, request }) => {
   await screenshot(page, "settings");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("Your account and everything in it is gone")).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   expect(errors).toEqual([]);
 });

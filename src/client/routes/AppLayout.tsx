@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   ChartNoAxesColumn,
   CreditCard,
@@ -14,7 +14,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
-import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useNavigate } from "react-router";
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration } from "react-router";
 
 import {
   Avatar,
@@ -33,9 +33,9 @@ import {
 
 import { Brand } from "../components/Brand.tsx";
 import { PageSkeleton } from "../components/bits.tsx";
-import { identify, resetAnalytics } from "../lib/analytics.ts";
+import { identify } from "../lib/analytics.ts";
 import { authClient } from "../lib/auth.ts";
-import { forgetDrafts } from "../lib/drafts.ts";
+import { leave } from "../lib/leave.ts";
 import { dueQuery, profileQuery } from "../lib/queries.ts";
 import { warmUpWhenIdle } from "../pages.ts";
 
@@ -161,18 +161,13 @@ function DueDot({ count }: { count: number }) {
 
 function AccountMenu() {
   const { data: session } = authClient.useSession();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   if (!session) return null;
   const { user } = session;
   const guest = (user as { isAnonymous?: boolean | null }).isAnonymous === true;
 
   async function signOut() {
     await authClient.signOut();
-    forgetDrafts();
-    resetAnalytics();
-    queryClient.clear();
-    void navigate("/", { replace: true });
+    leave();
   }
 
   if (guest) {
