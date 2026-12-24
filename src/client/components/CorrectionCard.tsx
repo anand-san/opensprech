@@ -91,7 +91,8 @@ export function CorrectionCard({
             </Text>
           )}
           <Text as="div" variant="title-1" className="font-medium">
-            <Morph wrong={wrong} right={right} corrected={corrected} />
+            {/* A new sentence, not the old one with its words on the move */}
+            <Morph key={wrong} wrong={wrong} right={right} corrected={corrected} />
           </Text>
           {step !== "recall" && <Explained tone="secondary">{why}</Explained>}
         </div>
