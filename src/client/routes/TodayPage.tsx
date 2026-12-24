@@ -72,7 +72,7 @@ export function TodayPage() {
         {/* Before that it's a row of empty boxes */}
         {today.activeDays >= 3 && <Week today={today} />}
       </header>
-      <Afterwards today={today} />
+      <Afterwards today={today} onDone={() => setOver(undefined)} />
       {lead === "appointment" && soon && (
         <Lead
           name="Your appointment"

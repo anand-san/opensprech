@@ -102,7 +102,7 @@ export interface Today {
   /** How their exam went is written down. */
   examRecorded: boolean;
   /**
-   * Real conversations with a date: still to come, or just over. The next one first.
+   * Real conversations with a date: still to come, the next one first, then those just over.
    * With an outcome only as long as what they didn't understand there waits to be rehearsed.
    */
   appointments: ComingUp[];
@@ -238,7 +238,7 @@ export interface Appointment {
   file: string;
   /** How it went. null: they haven't said. */
   outcome: "german" | "partly" | "english" | null;
-  /** What they didn't understand there, in their own words. */
+  /** What they didn't understand there, in their own words. Empty once they've rehearsed it. */
   missed: string;
 }
 

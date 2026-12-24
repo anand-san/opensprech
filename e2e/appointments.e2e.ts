@@ -180,6 +180,13 @@ test("how the real one went", async ({ page }) => {
   await expect(went.getByRole("heading", { name: "How did it go?" })).toBeVisible();
   await expect(lead).toHaveCount(0);
 
+  // It wasn't, after all
+  await went.getByRole("button", { name: "It hasn't happened yet" }).click();
+  await page.getByLabel("Time").fill("23:59");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(lead.getByRole("heading", { name: "Today, 23:59" })).toBeVisible();
+  await expect(went).toHaveCount(0);
+
   // The day after, it asks by itself. Yesterday is as far back as a date can go
   await call(page, "PUT", "/appointments", { talkId: id, day: day(-1), time: "10:30" });
   await page.reload();

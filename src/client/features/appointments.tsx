@@ -82,17 +82,29 @@ export function WhenDialog({
   when,
   title = "When is it?",
   onClose,
+  onSaved,
 }: {
   talkId: string;
   /** What's known. null: the dialog is closed. */
   when: When | null;
   title?: string;
   onClose: () => void;
+  onSaved?: () => void;
 }) {
   return (
     <Dialog open={when !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
-        {when && <WhenForm talkId={talkId} when={when} title={title} onDone={onClose} />}
+        {when && (
+          <WhenForm
+            talkId={talkId}
+            when={when}
+            title={title}
+            onDone={() => {
+              onClose();
+              onSaved?.();
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

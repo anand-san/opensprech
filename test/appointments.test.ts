@@ -220,8 +220,8 @@ describe("an appointment", () => {
     const past = await add(-14, null);
     await add(-15, null);
     const { appointments } = await today(headers);
-    expect(appointments.map((a) => a.id)).toEqual([past, sooner, later, open]);
-    expect(appointments.map((a) => a.over)).toEqual([true, false, false, false]);
+    expect(appointments.map((a) => a.id)).toEqual([sooner, later, open, past]);
+    expect(appointments.map((a) => a.over)).toEqual([false, false, false, true]);
   });
 
   it("refuses dates that don't exist or are gone, and doesn't count the conversation", async () => {
@@ -367,6 +367,8 @@ describe("how it went", () => {
       await api(`/api/talks/${next.id}/turn`, post({ text: "Was heißt das?" }, headers))
     ).text();
     expect(await waits()).toEqual([]);
+    const first = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(first.appointment).toMatchObject({ outcome: "partly", missed: "" });
     // It counts as a conversation like any other
     expect((await today(headers)).allowance.talk.used).toBe(2);
   });

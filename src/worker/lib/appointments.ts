@@ -79,6 +79,12 @@ export async function loadAppointment(db: D1Database, userId: string, id: string
   return row;
 }
 
+/** They've talked about what they didn't understand there. */
+const REHEARSED = `EXISTS (
+  SELECT 1 FROM appointment AS later JOIN talk ON talk.appointment_id = later.id
+  WHERE later.after_id = a.id
+    AND (talk.status = 'done' OR EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner')))`;
+
 /** What a conversation shows about it. null: it was no rehearsal, or from before there were dates. */
 export async function appointmentOf(
   db: D1Database,
@@ -87,13 +93,13 @@ export async function appointmentOf(
   if (!id) return null;
   const row = await db
     .prepare(
-      `SELECT appointment.*, COALESCE(profile.timezone, 'Europe/Berlin') AS timezone
-       FROM appointment LEFT JOIN profile USING (user_id)
-       WHERE appointment.id = ? AND appointment.user_id = ?`,
+      `SELECT a.*, COALESCE(profile.timezone, 'Europe/Berlin') AS timezone, ${REHEARSED} AS rehearsed
+       FROM appointment AS a LEFT JOIN profile USING (user_id)
+       WHERE a.id = ? AND a.user_id = ?`,
     )
     .bind(id, userId)
-    .first<AppointmentRow & { timezone: string }>();
-  return row && toAppointment(row, row.timezone);
+    .first<AppointmentRow & { timezone: string; rehearsed: number }>();
+  return row && toAppointment(row.rehearsed ? { ...row, missed: "" } : row, row.timezone);
 }
 
 function insert(
@@ -202,6 +208,8 @@ export async function setWhen(db: D1Database, talk: TalkRow, { day, time }: When
       .prepare("SELECT appointment_id FROM talk WHERE id = ?")
       .bind(talk.id)
       .first<string>("appointment_id");
+    // Deleted in the meantime, in another tab
+    if (!talk.appointment_id) throw new HttpError(404, "not_found", "That rehearsal is gone.");
   }
   await db
     .prepare(
@@ -242,19 +250,15 @@ const WITH_TALKS = `SELECT a.*, t.id AS talk_id, t.title, json_extract(t.scene, 
        FROM appointment AS a JOIN talk AS t ON t.id =
          (SELECT id FROM talk WHERE appointment_id = a.id ORDER BY started_at DESC LIMIT 1)`;
 
-/** What Today shows, the next one first: today's and later ones, and those we'd ask about. */
+/** What Today shows: today's and later ones, the next one first, then those we'd ask about. */
 export function comingUp(db: D1Database, userId: string, day: string) {
   return db
     .prepare(
       `${WITH_TALKS}
-       WHERE a.user_id = ? AND a.day >= ? AND (a.outcome IS NULL OR a.missed != '' AND NOT EXISTS (
-         SELECT 1 FROM appointment AS later JOIN talk ON talk.appointment_id = later.id
-         WHERE later.after_id = a.id
-           AND (talk.status = 'done' OR EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner'))
-       ))
-       ORDER BY a.day, COALESCE(a.time, '~') LIMIT 20`,
+       WHERE a.user_id = ? AND a.day >= ? AND (a.outcome IS NULL OR a.missed != '' AND NOT ${REHEARSED})
+       ORDER BY a.day < ?, a.day, COALESCE(a.time, '~') LIMIT 20`,
     )
-    .bind(userId, addDays(day, -ASKED_DAYS));
+    .bind(userId, addDays(day, -ASKED_DAYS), day);
 }
 
 export type ComingUpRow = AppointmentRow & {

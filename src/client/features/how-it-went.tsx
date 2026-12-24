@@ -28,7 +28,7 @@ const ANSWERS: { outcome: Outcome; label: string; reply: string }[] = [
     reply: "Most people do that to be nice, not because your German is bad. Next time, say this:",
   },
 ];
-const BACK_TO_GERMAN = "Können wir bitte Deutsch sprechen? Ich lerne es gerade.";
+const BACK_TO_GERMAN = "Können wir bitte Deutsch sprechen? Ich möchte üben.";
 
 export const answerOf = (outcome: Outcome) => ANSWERS.find((a) => a.outcome === outcome)!;
 
@@ -73,13 +73,17 @@ export function HowDidItGo({
             variant="tinted"
             disabled={save.isPending}
             loading={save.isPending && save.variables.outcome === answer.outcome}
-            onClick={() => {
-              onAnswer();
+            onClick={() =>
               save.mutate(
                 { outcome: answer.outcome, missed: appointment.missed },
-                { onSuccess: () => setOutcome(answer.outcome) },
-              );
-            }}
+                {
+                  onSuccess: () => {
+                    onAnswer();
+                    setOutcome(answer.outcome);
+                  },
+                },
+              )
+            }
           >
             {answer.label}
           </Button>
@@ -87,12 +91,18 @@ export function HowDidItGo({
         <Button variant="plain" tone="neutral" onClick={() => setMoving(true)}>
           It hasn't happened yet
         </Button>
+        {appointment.outcome && (
+          <Button variant="plain" tone="neutral" onClick={onDone}>
+            Cancel
+          </Button>
+        )}
       </div>
       {save.error && <Problem error={save.error} />}
       <WhenDialog
         talkId={talkId}
         title="When is it now?"
         when={moving ? appointment : null}
+        onSaved={onDone}
         onClose={() => setMoving(false)}
       />
     </Frame>
@@ -164,7 +174,7 @@ function AndWhatNot({
             tone="neutral"
             onClick={() =>
               // What they wrote down before isn't true any more
-              asked.appointment.missed
+              asked.appointment.missed || save.isSuccess
                 ? save.mutate({ outcome, missed: "" }, { onSuccess: onDone })
                 : onDone()
             }
@@ -222,7 +232,7 @@ export function StillOpen(asked: Asked) {
 }
 
 /** On Today, on top: one question at a time, then what's still open. */
-export function Afterwards({ today }: { today: Today }) {
+export function Afterwards({ today, onDone }: { today: Today; onDone: () => void }) {
   // Once it's answered, Today doesn't list it any more. The second question still comes
   const [answering, setAnswering] = useState<ComingUp>();
   const asked = answering ?? today.appointments.find((a) => a.over && !a.outcome);
@@ -232,7 +242,10 @@ export function Afterwards({ today }: { today: Today }) {
         key={asked.id}
         {...{ today, title: asked.title, talkId: asked.talkId, appointment: asked }}
         onAnswer={() => setAnswering(asked)}
-        onDone={() => setAnswering(undefined)}
+        onDone={() => {
+          setAnswering(undefined);
+          onDone();
+        }}
       />
     );
   }

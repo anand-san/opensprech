@@ -25,6 +25,10 @@ const FILE = {
   "cache-control": "private, no-store",
 };
 
+/** Goes up with every change, and is never negative, whatever the clocks say. */
+const secondsFrom = (start: string, end: number) =>
+  Math.max(0, Math.floor((end - Date.parse(start)) / 1000));
+
 const gone = () =>
   new HttpError(404, "not_found", "This link has run out. Open OpenSprech and tap it there again.");
 
@@ -56,7 +60,7 @@ export const calendarRoutes = new Hono<AppEnv>()
           origin,
         ),
         uid: `${id}@opensprech`,
-        sequence: Math.floor((Date.parse(row.updated_at) - Date.parse(row.created_at)) / 1000),
+        sequence: secondsFrom(row.created_at, Date.parse(row.updated_at)),
       }),
       200,
       FILE,
@@ -80,7 +84,7 @@ export const calendarRoutes = new Hono<AppEnv>()
       calendarFile({
         ...nextEvent({ ...next, ...when.data }, row.timezone, origin),
         uid: `next-${id}@opensprech`,
-        sequence: Math.floor((Date.now() - Date.parse(row.started_at)) / 1000),
+        sequence: secondsFrom(row.started_at, Date.now()),
       }),
       200,
       FILE,
