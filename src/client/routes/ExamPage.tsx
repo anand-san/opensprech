@@ -22,6 +22,7 @@ import {
   Text,
 } from "@/design-system";
 import type { ExamsResponse, ProfileInput, Today } from "@/shared/api.ts";
+import { EXAM_OF_LEVEL } from "@/shared/content/doorstep.ts";
 import {
   type Exam,
   EXAM_BY_ID,
@@ -39,13 +40,6 @@ import { api, messageOf } from "../lib/api.ts";
 import { daysBetween, longDay, shortDay } from "../lib/dates.ts";
 import { examsQuery, practised, profileQuery, queryClient, todayQuery } from "../lib/queries.ts";
 
-const DEFAULT: Record<string, ExamId> = {
-  A1: "goethe-a1",
-  A2: "goethe-a2",
-  B1: "goethe-b1",
-  B2: "goethe-b2",
-};
-
 export function ExamPage() {
   const { data: today, error: todayError, refetch: reloadToday } = useQuery(todayQuery);
   const { data, error, refetch } = useQuery(examsQuery);
@@ -61,7 +55,7 @@ export function ExamPage() {
     return <LoadError error={todayError} retry={() => void reloadToday()} />;
   if (error && !data) return <LoadError error={error} retry={() => void refetch()} />;
   if (!today || !data) return <PageSkeleton />;
-  const examId = today.profile.examId ?? DEFAULT[today.profile.level]!;
+  const examId = today.profile.examId ?? EXAM_OF_LEVEL[today.profile.level];
   const exam = EXAM_BY_ID.get(examId)!;
   return (
     <>

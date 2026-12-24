@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import type { Level } from "@/shared/api.ts";
+import { EXAM_DOOR, EXAM_OF_LEVEL, type ExamTask } from "@/shared/content/doorstep.ts";
 import { LANGUAGES, type LanguageCode } from "@/shared/languages.ts";
 
 import { track } from "../lib/analytics.ts";
@@ -10,6 +11,7 @@ import { api, ApiRequestError } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { checkedLevel } from "../lib/check.ts";
 import { practised, profileQuery, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
+import { PAGES } from "../pages.ts";
 
 /** The browser's languages, if one of them is among ours. */
 export function guessLanguage(): LanguageCode {
@@ -22,8 +24,13 @@ export function guessLanguage(): LanguageCode {
 
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** Who's here. A tap can be faster than the page finding out, and a guest account would sign them out. */
+export async function sessionNow({ data, isPending }: ReturnType<typeof authClient.useSession>) {
+  return isPending ? (await authClient.getSession()).data : data;
+}
+
 /** Signs somebody in as a guest, without asking them anything. */
-async function enter(level = checkedLevel()) {
+export async function enter(level = checkedLevel()) {
   const { error } = await authClient.signIn.anonymous();
   if (error) {
     throw new ApiRequestError(
@@ -46,9 +53,10 @@ async function enter(level = checkedLevel()) {
 /** Into the app as a guest, to try something other than a conversation. */
 export function useGuestVisit(level?: Level) {
   const navigate = useNavigate();
-  const { data: session } = authClient.useSession();
+  const known = authClient.useSession();
   return useMutation({
     mutationFn: async (to: string) => {
+      const session = await sessionNow(known);
       if (!session) await enter(level);
       else if (session.user.isAnonymous && level) await saveLevel(level);
       return to;
@@ -63,29 +71,56 @@ async function saveLevel(level: Level) {
   practised();
 }
 
+/** The exam they're preparing for, else the one for their level. Planning something together at B1 comes up most. */
+async function theirExamTask(): Promise<ExamTask> {
+  const { examId, level, levelKnown } = await queryClient.fetchQuery(profileQuery);
+  return EXAM_DOOR[examId ?? EXAM_OF_LEVEL[levelKnown ? level : "B1"]];
+}
+
+type Start = { sceneId: string; level?: Level } | { exam: ExamTask | "theirs" };
+
+/**
+ * Starts a conversation or an exam task for whoever is here, with or without
+ * an account. Guests have one of each: `limit` and `examLimit` say when it's used.
+ */
 export function useGuestTalk() {
   const navigate = useNavigate();
-  const { data: session } = authClient.useSession();
-  const isGuest = session?.user.isAnonymous === true;
+  const known = authClient.useSession();
+  const isGuest = known.data?.user.isAnonymous === true;
   const { data: today } = useQuery({ ...todayQuery, enabled: isGuest });
   const start = useMutation({
-    mutationFn: async ({ sceneId, level }: { sceneId: string; level?: Level }) => {
+    mutationFn: async (input: Start) => {
+      // Has the next page ready by the time the conversation is
+      void PAGES.talk().catch(() => {});
+      const session = await sessionNow(known);
+      const level = "sceneId" in input ? input.level : undefined;
       if (!session) await enter(level);
-      else if (isGuest && level) await saveLevel(level);
-      return api.startTalk({ kind: "scene", sceneId, pace: "patient" });
+      else if (session.user.isAnonymous && level) await saveLevel(level);
+      if ("sceneId" in input) {
+        return api.startTalk({ kind: "scene", sceneId: input.sceneId, pace: "patient" });
+      }
+      const task = input.exam === "theirs" ? await theirExamTask() : input.exam;
+      return api.startTalk({ kind: "exam", ...task });
     },
     onSuccess: (talk) => {
-      track("guest talk", { scene: talk.sceneId });
+      track("guest talk", { kind: talk.kind, scene: talk.sceneId });
       queryClient.setQueryData(talkQuery(talk.id).queryKey, talk);
       practised();
       void navigate(`/talk/${talk.id}`);
     },
   });
-  const limit =
+  const refused =
     start.error instanceof ApiRequestError && start.error.code === "guest_limit"
       ? start.error.message
-      : isGuest && today?.guest && today.allowance.talk.used >= today.allowance.talk.limit
-        ? "You've used your guest conversation. Sign in for free to keep going."
-        : null;
-  return { ...start, isGuest, limit };
+      : null;
+  const wantedExam = start.variables !== undefined && "exam" in start.variables;
+  const used = (kind: "talk" | "exam") =>
+    isGuest && today?.guest && today.allowance[kind].used >= today.allowance[kind].limit;
+  const limit =
+    (!wantedExam && refused) ||
+    (used("talk") ? "You've used your guest conversation. Sign in for free to keep going." : null);
+  const examLimit =
+    (wantedExam && refused) ||
+    (used("exam") ? "You've used your guest exam task. Sign in for free to keep going." : null);
+  return { ...start, isGuest, limit, examLimit };
 }
