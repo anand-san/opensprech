@@ -13,7 +13,13 @@ import {
 const ANSWER = {
   url: "https://call",
   seconds: 300,
-  asides: { leaving: "(geht)", slower: "(langsamer)", closing: "(Schluss)", again: "Wie bitte?" },
+  asides: {
+    leaving: "(geht)",
+    slower: "(langsamer)",
+    closing: "(Schluss)",
+    again: "Wie bitte?",
+    misheard: "(verhört)",
+  },
 };
 
 /** A call whose other side is this test. */
@@ -831,6 +837,45 @@ describe("a live call", () => {
       expect([...server.values()].map((t) => t.text)).toEqual(["Danke.", "Gern."]);
     });
 
+    it("saves it when the line breaks right then", async () => {
+      const { on, learner, server, call } = await stage();
+      await learner("Danke.");
+      begins(on, "Gern.", 1);
+      await wait(100);
+      on({ type: "over", dropped: true });
+      await call.saved();
+      expect([...server.values()].map((t) => t.text)).toEqual(["Danke.", "Gern."]);
+    });
+
+    it("cuts nothing off that was already said to the end", async () => {
+      const { on, said, partner } = await stage();
+      await partner("Der Techniker kommt morgen zwischen acht und zwölf.", 1);
+      await wait(1000);
+      on({ type: "interrupted" });
+      expect(said()).toEqual(["p: Der Techniker kommt morgen zwischen acht und zwölf."]);
+    });
+
+    it("keeps a question that was asked right after an interruption", async () => {
+      const { on, said, partner, call, told } = await stage();
+      await partner("Was möchten Sie?");
+      begins(on, "Gern, das macht drei Euro.", 1);
+      await wait(200);
+      cut(on);
+      for (let i = 0; i < 40; i++) {
+        call.hears(0.6);
+        await wait(50);
+      }
+      await wait(4600);
+      expect(told).toEqual(["says: Wie bitte?"]);
+      begins(on, "Schon gut, drei Euro bitte.", 2);
+      await wait(200);
+      cut(on);
+      on({ type: "speech", role: "partner", on: true });
+      await wait(500);
+      on({ type: "heard", role: "partner", text: "wie bitte", final: true });
+      expect(said()).toEqual(["p: Was möchten Sie?", "p: Wie bitte?"]);
+    });
+
     it("writes the learner's words once when they're confirmed after the answer began", async () => {
       const { on, said, partner } = await stage();
       await partner("Darf es noch etwas sein?");
@@ -901,6 +946,43 @@ describe("a live call", () => {
         1,
       );
       expect(said().at(-1)).toBe("p: Waren Sie schon einmal bei uns?");
+    });
+  });
+
+  describe("when the learner says they were misheard", () => {
+    it("forgets the sentence, and the character asks again", async () => {
+      const { call, partner, learner, said, told, server } = await stage();
+      await partner("Was darf's sein?");
+      await learner("Ein Privatanlagen, bitte.");
+      await partner("Meinen Sie ein Brötchen?");
+      await call.misheard();
+      expect(told).toEqual(["aside: (verhört)", "says: Wie bitte?"]);
+      expect(call.getState().phase).toBe("thinking");
+      await partner("Wie bitte?");
+      await learner("Ein Ciabatta, bitte.");
+      const all = [
+        "p: Was darf's sein?",
+        "l: …",
+        "p: Meinen Sie ein Brötchen?",
+        "p: Wie bitte?",
+        "l: Ein Ciabatta, bitte.",
+      ];
+      expect(said()).toEqual(all);
+      await call.saved();
+      expect([...server.values()].map((t) => t.text)).toEqual(all.map((line) => line.slice(3)));
+    });
+
+    it("does nothing without a sentence of theirs, or when it's not their turn", async () => {
+      const { call, partner, learner, told } = await stage();
+      await partner("Was darf's sein?");
+      await call.misheard();
+      await learner("Ein Privatanlagen, bitte.");
+      await call.misheard();
+      expect(told).toEqual([]);
+      await partner("Wie bitte?");
+      await call.misheard();
+      await call.misheard();
+      expect(told).toHaveLength(2);
     });
   });
 
