@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * How it's going: people, conversations, live minutes and what they cost, and
- * what people wrote to us. Counts only, never what was said in a conversation.
+ * How it's going: the five numbers to watch, then everything else we count, and
+ * what people wrote to us. Counts only: no names, no emails, never what was said
+ * in a conversation.
  *
  *   npm run numbers              the last 24 hours, production
  *   npm run numbers -- 7         the last 7 days
@@ -10,6 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
+import { fiveLines, fiveSql } from "./lib/five.mjs";
 import { root } from "./lib/project.mjs";
 
 const args = process.argv.slice(2);
@@ -53,15 +55,18 @@ function query(sql) {
   return JSON.parse(run.stdout);
 }
 
+const print = (name, value) => console.log(`${name.padEnd(46)}${value}`);
+
+console.log(`${days === 1 ? "The last 24 hours" : `The last ${days} days`}\n`);
+for (const [name, value] of fiveLines(query(fiveSql(since))[0])) print(name, value);
+
 const [row] = query(
   `SELECT ${Object.entries(NUMBERS)
     .map(([, sql], i) => `${sql} AS n${i}`)
     .join(", ")}`,
 );
-console.log(days === 1 ? "The last 24 hours" : `The last ${days} days`);
-for (const [i, name] of Object.keys(NUMBERS).entries()) {
-  console.log(`${name.padEnd(28)}${row[`n${i}`]}`);
-}
+console.log("\nEverything else");
+for (const [i, name] of Object.keys(NUMBERS).entries()) print(name, row[`n${i}`]);
 
 const scenes = query(
   `SELECT title, COUNT(*) AS n FROM talk WHERE status = 'done' AND kind = 'scene' AND started_at > '${since}' GROUP BY title ORDER BY n DESC LIMIT 5`,
