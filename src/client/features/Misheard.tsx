@@ -33,7 +33,7 @@ export function Misheard({ talk }: { talk: Talk }) {
   if (!places.length) return null;
   const said = talk.turns.filter((turn) => turn.role === "learner").map((turn) => turn.text);
   // Two odd words in one sentence are one thing to read
-  const sentences = Map.groupBy(places, ({ heard }) => sentenceAround(said, heard));
+  const sentences = Map.groupBy(places, (place) => sentenceAround(said, place));
   const shown = [...sentences].slice(0, all ? undefined : FIRST);
   const hidden = sentences.size - shown.length;
   return (

@@ -25,7 +25,7 @@ import type { ExamFeedback, Level } from "@/shared/api.ts";
 import type { Exam, ExamPart, ExamPrompt } from "@/shared/content/exams.ts";
 
 import { structured } from "./ai.ts";
-import { findMisheard, holdBack, sentenceCheck } from "./heard.ts";
+import { findMisheard, holdBack, judgeSentences, sentenceCheck } from "./heard.ts";
 import type { Scene } from "./scenes.ts";
 
 /** Nouns from the first weeks: past A1, only those need a card who were missing one. */
@@ -149,7 +149,9 @@ ${inLanguage(language)} That goes for every "why".`,
     spoken ? findMisheard({ userId, scene, level, talk: turns, lines }).catch(() => []) : [],
   ]);
   const proposed = keepReal(german.corrections, lines);
-  const checked = sentenceCheck(userId, lines, holdBack(proposed, heard, lines));
+  const checked = sentenceCheck(lines, holdBack(proposed, heard, lines), (sentences) =>
+    judgeSentences(userId, sentences),
+  );
   const {
     corrections: agreed,
     native,
@@ -185,7 +187,7 @@ ${inLanguage(language)} That goes for every "why".`,
     checkFailed: checkFailed ?? false,
     words: uniqueWords(raw.words)
       // "Shadowland" isn't a word they were looking for
-      .filter((w) => !heard.some((quote) => sharesWord(quote, `${w.de} ${w.meaning}`)))
+      .filter((w) => !heard.some((quote) => comesFrom(quote, w)))
       .filter(
         (w) => level === "A1" || !BASICS.has(wordKey(w.de)) || wasMissing(w, corrections, lines),
       )
@@ -216,10 +218,18 @@ export function shareWords(a: string, b: string): boolean {
   return list.some((word, i) => i > 0 && y.includes(` ${list[i - 1]} ${word} `));
 }
 
-/** A longer word that's in both. */
-function sharesWord(a: string, b: string): boolean {
-  const others = new Set(words(plain(b)));
-  return words(plain(a)).some((word) => word.length > 3 && others.has(word));
+/** Longer words that are in half of all sentences, so sharing them means nothing. */
+const COMMON = new Set(
+  `sein sind waren haben habe hast hatte hätte werden wird wurde nicht kein keine keinen eine einen
+   einem einer mein meine meinen dein ihre ihren sich etwas auch noch schon sehr aber oder dass weil
+   wenn dann hier jetzt heute bitte gern gerne kann kannst können möchte möchten muss müssen will
+   machen gehen kommen with have from that this your some`.split(/\s+/),
+);
+
+/** Whether a word to learn is made of words that were misheard. */
+export function comesFrom(heard: string, { de, meaning }: { de: string; meaning: string }) {
+  const learned = new Set(words(plain(`${de} ${meaning}`)));
+  return words(plain(heard)).some((w) => w.length > 3 && !COMMON.has(w) && learned.has(w));
 }
 
 type Tip = Review["native"][number];

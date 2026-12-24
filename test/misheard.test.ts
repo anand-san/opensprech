@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { Card, Correction, Talk } from "@/shared/api.ts";
 import {
+  correctedLine,
   inSentences,
   isAbout,
   openingOf,
@@ -10,8 +11,8 @@ import {
   sentenceAround,
 } from "@/shared/german/corrected.ts";
 import { NOT_UNDERSTOOD } from "@/shared/schemas.ts";
-import { holdBack, reordered } from "@/worker/lib/heard.ts";
-import { measure } from "@/worker/lib/review.ts";
+import { holdBack, inTime, possible, reordered, sentenceCheck } from "@/worker/lib/heard.ts";
+import { comesFrom, measure } from "@/worker/lib/review.ts";
 
 import { api, post, signedInUser } from "./helpers.ts";
 
@@ -141,11 +142,73 @@ describe("holding back", () => {
     expect(isAbout(fix("ein Kaffee", ""), "ein Kaffee und", lines)).toBe(false);
   });
 
+  it("knows every place where the words were heard", () => {
+    const line = "Ich habe Barr bestellt. Weil ich habe Barr verstanden.";
+    const mistake = fix("Weil ich habe Barr verstanden", "Weil ich Barr verstanden habe");
+    const { corrections, misheard } = holdBack([mistake], ["Barr"], [line]);
+    expect(corrections).toEqual([]);
+    expect(misheard[0]!.corrections).toEqual([mistake]);
+    expect(saidRight(line, { corrections: [mistake], misheard: [{ heard: "Barr" }] })).toBe("");
+    // The second one was understood
+    const order = "Ich nehme ein Kaffee mit Barr, und dann ein Kaffee.";
+    expect(isAbout(fix("ein Kaffee", ""), "ein Kaffee mit", [order])).toBe(false);
+  });
+
+  it("still knows the words when a correction has changed some of them", () => {
+    const line = "Ich habe ein Kaffee mit Barr sein und ich habe kein Geld.";
+    const misheard = [{ heard: "ein Kaffee mit Barr" }];
+    const coffee = fix("ein Kaffee", "einen Kaffee");
+    const money = fix("kein Geld", "kein Kleingeld");
+    expect(saidRight(line, { corrections: [coffee, money], misheard })).toBe("");
+    const review = { corrections: [money], dismissed: [coffee], misheard };
+    expect(saidRight(line, review)).toBe("");
+    expect(inSentences([line], review).map((s) => s.right)).toEqual(["kein Kleingeld"]);
+  });
+
   it("shows the sentence it was heard in", () => {
-    expect(sentenceAround(["Guten Tag. Ein. Caba, taran, bitte. Danke."], "Ein. Caba")).toBe(
+    const lines = ["Guten Tag. Ein. Caba, taran, bitte. Danke.", "Ich brauche Caba morgen."];
+    const place = { heard: "Caba", corrections: [] };
+    expect(sentenceAround(lines, { ...place, heard: "Ein. Caba" })).toBe(
       "Ein. Caba, taran, bitte.",
     );
-    expect(sentenceAround([], "Caba")).toBe("Caba");
+    // "I did say that" brings back this one
+    const corrections = [fix("brauche Caba", "brauche Kaffee")];
+    expect(sentenceAround(lines, { ...place, corrections })).toBe("Ich brauche Caba morgen.");
+    expect(sentenceAround([], place)).toBe("Caba");
+  });
+
+  it("keeps words to learn that only share a common one", () => {
+    const bereit = { de: "bereit sein", meaning: "to be ready" };
+    expect(comesFrom("mit Barr sein", bereit)).toBe(false);
+    expect(comesFrom("in the Shadowland", { de: "das Schattenreich", meaning: "shadowland" })).toBe(
+      true,
+    );
+  });
+});
+
+describe("a quick answer instead of a thorough one", () => {
+  const fails = () => Promise.reject(new Error("busy"));
+  const never = () => new Promise<string>(() => {});
+  const after = (ms: number) => () =>
+    new Promise<string>((_, reject) => setTimeout(() => reject(new Error("busy")), ms));
+
+  it("is asked for once, and nobody waits when both fail", async () => {
+    const quick = vi.fn(fails);
+    // With the wait still ahead, this test would time out
+    await expect(inTime(fails, quick, 60_000)).rejects.toThrow("busy");
+    expect(quick).toHaveBeenCalledTimes(1);
+  });
+
+  it("comes when the thorough one fails or takes too long", async () => {
+    const quick = vi.fn(async () => "quick");
+    expect(await inTime(fails, quick, 60_000)).toBe("quick");
+    expect(await inTime(never, quick, 1)).toBe("quick");
+    expect(await inTime(async () => "thorough", quick, 60_000)).toBe("thorough");
+    expect(quick).toHaveBeenCalledTimes(2);
+    // Late and failed as well: the quick one is on its way already
+    const failing = vi.fn(after(20));
+    await expect(inTime(after(10), failing, 1)).rejects.toThrow("busy");
+    expect(failing).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -173,8 +236,52 @@ describe("a sentence with several corrections", () => {
     expect(saidRight(`Guten Tag. ${line}`, review)).toBe("Guten Tag.");
   });
 
+  it("changes nothing in a longer sentence around the same words", () => {
+    const opening = "Guten Tag, ich habe gelesen, dass der Termin morgen ist.";
+    for (const to of ["Der Termin ist morgen", null]) {
+      const recast = [{ from: "Der Termin morgen ist", to }];
+      expect(saidRight(opening, { corrections: [], recast })).toBe(opening);
+    }
+  });
+
+  it("is on no sheet when nobody could check it, and isn't asked about twice", async () => {
+    const opening =
+      "Guten Tag, ich habe eine Termin morgen, und ich komme zu spät weil ich habe keine Auto.";
+    const found = {
+      corrections: [fix("eine Termin", "einen Termin"), fix("keine Auto", "kein Auto")],
+      misheard: [],
+    };
+    const right = correctedLine(opening, found.corrections);
+    expect([...possible([opening], found).values()]).toContainEqual(
+      expect.objectContaining({ right, fixes: 2 }),
+    );
+    const judge = vi.fn(async () => null);
+    const recast = await sentenceCheck([opening], found, judge)(found);
+    expect(judge).toHaveBeenCalledTimes(1);
+    expect(recast).toEqual([{ from: right, to: null }]);
+    expect(saidRight(opening, { ...found, recast })).toBe("");
+  });
+
+  it("is checked for each thing they may say they did say", () => {
+    const said = "Ich rufe an, weil meine Heizung ist kaputt seit Barr Tage, in the Shadowland.";
+    const review = {
+      corrections: [corrections[0]!],
+      misheard: [
+        { heard: "Barr", corrections: [fix("seit Barr Tage", "seit drei Tagen")] },
+        { heard: "in the Shadowland", corrections: [fix("in the Shadowland", "in der Wohnung")] },
+      ],
+    };
+    const checked = [...possible([said], review).values()].map((s) => s.right);
+    expect(checked).toEqual([
+      "weil meine Heizung kaputt ist",
+      "weil meine Heizung kaputt ist seit drei Tagen",
+      "in der Wohnung.",
+      "Ich rufe an, weil meine Heizung kaputt ist seit drei Tagen, in der Wohnung.",
+    ]);
+  });
+
   it("takes only a new order, never new words", () => {
-    expect(reordered("Kann er kommen am Freitag?", "kann er am Freitag kommen?")).toBe(
+    expect(reordered("Kann er kommen am Freitag?", "kann er am Freitag kommen")).toBe(
       "Kann er am Freitag kommen?",
     );
     expect(reordered("Kann er kommen am Freitag?", "Kann er am Montag kommen?")).toBeNull();

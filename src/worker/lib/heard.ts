@@ -4,13 +4,7 @@
  * before anything becomes a correction, a card or a line on the sheet.
  */
 import type { Correction, Review, Turn } from "@/shared/api.ts";
-import {
-  correctedLine,
-  inSentences,
-  isAbout,
-  openingOf,
-  sentencesIn,
-} from "@/shared/german/corrected.ts";
+import { clearSentences, inSentences, isAbout, openingOf } from "@/shared/german/corrected.ts";
 import { plain, words, wordKey } from "@/shared/german/text.ts";
 import { misheardCheckSchema, misheardModelSchema, sentenceModelSchema } from "@/shared/schemas.ts";
 
@@ -65,19 +59,33 @@ ${talk.map((t) => `${t.role === "learner" ? "LEARNER" : "PARTNER"}: ${t.text}`).
   );
   if (!places.length) return [];
   const judge = (careful: boolean) => agreedOn({ userId, scene, turns: talk, places, careful });
-  let timer: number | null = null;
   // Garbled words can keep a model thinking for a minute. Then a quick answer has to do
-  const quick = new Promise<string[]>((resolve, reject) => {
-    timer = setTimeout(() => judge(false).then(resolve, reject), THINK_FOR);
-  });
-  try {
-    return await Promise.any([judge(true).catch(() => judge(false)), quick]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return inTime(
+    () => judge(true),
+    () => judge(false),
+    15_000,
+  );
 }
 
-const THINK_FOR = 15_000;
+/** The thorough answer, or the quick one if that fails or takes too long. Each is asked for once. */
+export async function inTime<T>(
+  thorough: () => Promise<T>,
+  quick: () => Promise<T>,
+  patience: number,
+): Promise<T> {
+  let asked: Promise<T> | null = null;
+  const instead = () => (asked ??= quick());
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const late = new Promise<T>((resolve) => {
+    // If this one fails, the thorough one may still come
+    timer = setTimeout(() => instead().then(resolve, () => {}), patience);
+  });
+  try {
+    return await Promise.race([thorough().catch(instead), late]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /** Whoever looks for odd words finds some, also in good German. So each one is judged again. */
 async function agreedOn(input: {
@@ -156,26 +164,8 @@ export function holdBack(
 }
 
 type Found = Pick<Review, "corrections" | "misheard">;
-type Verdicts = Map<string, Recast["to"] | true>;
-
-/**
- * Checks every sentence that could end up on a card, before and after "I did say that".
- * `guess`: starts early, with corrections that may still be turned down.
- */
-export function sentenceCheck(userId: string, lines: string[], guess: Found) {
-  const early = judge(userId, possible(lines, guess));
-  return async (review: Found): Promise<Recast[]> => {
-    const wanted = possible(lines, review);
-    const verdicts = await early;
-    const missing = new Map([...wanted].filter(([key]) => !verdicts.has(key)));
-    const all: Verdicts = new Map([...verdicts, ...(await judge(userId, missing))]);
-    return [...wanted].flatMap(([key, { right, fixes }]) => {
-      // Nobody has checked it, so only what was checked one by one is safe
-      const verdict = all.has(key) ? all.get(key)! : fixes > 1 ? null : true;
-      return verdict === true ? [] : [{ from: right, to: verdict }];
-    });
-  };
-}
+/** Right, right in another order, or not right at all. */
+type Verdicts = Map<string, true | Recast["to"]>;
 
 interface Candidate {
   wrong: string;
@@ -183,30 +173,58 @@ interface Candidate {
   fixes: number;
 }
 
-function possible(lines: string[], review: Found) {
-  const { corrections, misheard = [] } = review;
-  const all = [...corrections, ...misheard.flatMap((m) => m.corrections)];
-  const sentences = [
-    ...inSentences(lines, { corrections, misheard }),
-    ...inSentences(lines, { corrections: all }),
-  ];
-  // The sheet begins with how they opened, mistakes or not
-  const opening = sentencesIn(openingOf(lines), misheard)
-    .filter(({ unclear }) => !unclear.length)
-    .map(({ sentence }) => ({
-      wrong: sentence,
-      right: correctedLine(sentence, corrections),
-      fixes: [],
-    }));
-  return new Map<string, Candidate>(
-    [...opening, ...sentences].map(({ wrong, right, fixes }) => [
-      wordKey(right),
-      { wrong, right, fixes: fixes.length },
-    ]),
-  );
+/**
+ * Checks every sentence that could end up on a card or the sheet, before and after
+ * "I did say that". `guess`: starts early, with corrections that may still be turned down.
+ */
+export function sentenceCheck(
+  lines: string[],
+  guess: Found,
+  judge: (sentences: Map<string, Candidate>) => Promise<Verdicts | null>,
+) {
+  const early = judge(possible(lines, guess));
+  return async (review: Found): Promise<Recast[]> => {
+    const wanted = possible(lines, review);
+    const first = await early;
+    const missing = new Map([...wanted].filter(([key]) => !first?.has(key)));
+    // If it has just failed, asking again only takes as long again
+    const second = first && (await judge(missing));
+    const verdicts: Verdicts = new Map([...(first ?? []), ...(second ?? [])]);
+    return [...wanted].flatMap(([key, { right, fixes }]) => {
+      // Nobody has checked it, so only what was checked one by one is safe
+      const verdict = verdicts.has(key) ? verdicts.get(key)! : fixes > 1 ? null : true;
+      return verdict === true ? [] : [{ from: right, to: verdict }];
+    });
+  };
 }
 
-async function judge(userId: string, candidates: Map<string, Candidate>): Promise<Verdicts> {
+/** Everything that may be learned from these lines, now and once they've said "I did say that". */
+export function possible(lines: string[], { corrections, misheard = [] }: Found) {
+  const held = misheard.filter((place) => place.corrections.length);
+  const opening = openingOf(lines);
+  const found = new Map<string, Candidate>();
+  for (const said of [[], ...held.map((place) => [place]), held]) {
+    const review = {
+      corrections: [...corrections, ...said.flatMap((place) => place.corrections)],
+      misheard: misheard.filter((place) => !said.includes(place)),
+    };
+    // The sheet begins with how they opened, mistakes or not
+    const all = [
+      ...clearSentences(opening, review).map((sentence) => ({ wrong: opening, ...sentence })),
+      ...inSentences(lines, review),
+    ];
+    for (const { wrong, right, fixes } of all) {
+      found.set(wordKey(right), { wrong, right, fixes: fixes.length });
+    }
+  }
+  return found;
+}
+
+/** Null if nobody could tell. */
+export async function judgeSentences(
+  userId: string,
+  candidates: Map<string, Candidate>,
+): Promise<Verdicts | null> {
   if (!candidates.size) return new Map();
   const list = [...candidates];
   try {
@@ -249,7 +267,7 @@ One entry per id.`,
     );
   } catch {
     console.error("Sentence check failed");
-    return new Map();
+    return null;
   }
 }
 
@@ -258,6 +276,8 @@ export function reordered(text: string, order: string): string | null {
   const sorted = (value: string) => words(plain(value)).toSorted().join(" ");
   const same = sorted(text) === sorted(order) && wordKey(text) !== wordKey(order);
   if (!same) return null;
-  const to = order.trim();
+  // It ends as it did before
+  const [end] = /[.,!?;:…]*$/.exec(text.trim())!;
+  const to = order.trim().replace(/[.,!?;:…]+$/, "") + end;
   return /^\p{Lu}/u.test(text) ? to.charAt(0).toUpperCase() + to.slice(1) : to;
 }

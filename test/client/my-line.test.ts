@@ -31,6 +31,8 @@ it("lets them say that it wasn't that, once it's their turn", () => {
   expect(html({})).toContain("Not what I said");
   expect(html({ phase: "speaking" })).toContain(HEARD);
   expect(html({ phase: "speaking" })).not.toContain("Not what I said");
+  // Nobody can mishear what was typed
+  expect(html({ input: "text" })).not.toContain("Not what I said");
   expect(html({}, false)).toContain(HEARD);
   expect(html({}, false)).not.toContain("Not what I said");
 });

@@ -21,9 +21,9 @@ export function MyLine({
   const last = state.turns.findLast((turn) => turn.role === "learner");
   const [struck, setStruck] = useState<{ position: number; text: string }>();
   // Nobody can mishear what was typed
-  const [line, setLine] = useState({ position: last?.position, typed: false });
-  if (line.position !== last?.position)
-    setLine({ position: last?.position, typed: state.input === "text" });
+  const now = { position: last?.position, typed: state.input === "text" };
+  const [line, setLine] = useState(now);
+  if (line.position !== now.position) setLine(now);
 
   const forgotten = last?.text === NOT_UNDERSTOOD;
   const wrong =
