@@ -30,7 +30,7 @@ export const MISTAKE = {
 export const SCENE_COUNT = 112;
 
 /** Scenes that go on with a second call (src/worker/content/sequels.ts). */
-export const GO_ON = 19;
+export const GO_ON = 21;
 
 /** Conversations people dread. Tapping one starts its rehearsal. */
 export const SITUATIONS = [

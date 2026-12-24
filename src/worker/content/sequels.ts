@@ -226,6 +226,90 @@ export const SEQUELS: Record<string, Sequel> = {
     },
   },
 
+  "date-erstes-treffen": {
+    done: {
+      title: "Ein Anruf nach dem Date",
+      mode: "incoming-call",
+      place: "Am Telefon",
+      goal: "Fand das erste Treffen schön und möchte dich wiedersehen.",
+      complication:
+        "{Er|Sie} schlägt Samstag vor, muss am Samstag aber bis sechs Uhr arbeiten. Danach geht es, oder am Sonntag. {Er|Sie} möchte, dass du dieses Mal sagst, was ihr macht. Wenn du nicht möchtest, ist das in Ordnung: Dann bedankt {er|sie} sich für den schönen Tag.",
+      learnerSituation:
+        "Zwei Tage nach eurem ersten Date klingelt dein Handy. Es ist {name}. Du freust dich, aber am Telefon ist es gar nicht so leicht.",
+      mission:
+        "Say how you liked the first date, suggest something, and agree on a day and a time.",
+      teaser: "{name} has been thinking about you, and is calling.",
+      vocab: [
+        ["sich wiedersehen", "to see each other again"],
+        ["Mir hat es auch gefallen.", "I liked it, too."],
+        ["Wann hast du Zeit?", "When do you have time?"],
+        ["Wollen wir … gehen?", "Shall we go …?"],
+        ["Ich freue mich.", "I'm looking forward to it."],
+      ],
+    },
+    open: {
+      title: "Noch ein Versuch",
+      mode: "incoming-call",
+      place: "Am Telefon",
+      goal: "Möchte dich noch einmal treffen, in Ruhe, weil beim ersten Mal so wenig Zeit war.",
+      complication:
+        "{Er|Sie} war beim ersten Treffen nervös und sagt das auch. {Er|Sie} fragt, was du am Wochenende gern machst, und schlägt einen Ort vor, an dem es sehr laut ist. Wenn du etwas Ruhiges möchtest, findet {er|sie} das besser. Wenn du nicht möchtest, ist das in Ordnung: Dann bedankt {er|sie} sich.",
+      learnerSituation:
+        "Zwei Tage nach eurem ersten Date klingelt dein Handy. Es ist {name}. Beim ersten Mal habt ihr nicht viel voneinander erfahren.",
+      mission:
+        "Tell them what you like doing, and find something you'd both enjoy. Or say no, kindly.",
+      teaser: "The first date went by too fast. {name} would like to try again.",
+      vocab: [
+        ["nervös", "nervous"],
+        ["das Wochenende", "weekend"],
+        ["Was machst du gern?", "What do you like doing?"],
+        ["ruhig", "quiet"],
+        ["Das passt mir gut.", "That suits me well."],
+      ],
+    },
+  },
+
+  "paar-was-essen-wir": {
+    done: {
+      title: "Bringst du noch etwas mit?",
+      mode: "incoming-call",
+      place: "Am Telefon – du bist im Supermarkt",
+      goal: "Ist zu Hause in der Küche und will, dass du noch drei Dinge mitbringst: Milch, Zwiebeln und Brot.",
+      complication:
+        "{Er|Sie} nennt die drei Dinge nicht auf einmal, sondern eins nach dem anderen, und verwechselt dabei etwas: Zuerst sagt {er|sie} Knoblauch, meint aber Zwiebeln. {Er|Sie} merkt es erst, wenn du nachfragst oder alles wiederholst. Am Ende verrät {er|sie}, dass heute Abend Freunde zum Essen kommen: Ihr seid zu viert.",
+      learnerSituation:
+        "Am nächsten Abend stehst du im Supermarkt, und der Laden macht bald zu. Dein Handy klingelt. Es ist {name}.",
+      mission: "Find out what you need to buy, and repeat the list before you hang up.",
+      teaser: "You're at the supermarket when {name} calls. Something is missing at home.",
+      vocab: [
+        ["mitbringen", "to bring along"],
+        ["die Zwiebel", "onion"],
+        ["der Knoblauch", "garlic"],
+        ["Brauchen wir noch etwas?", "Do we need anything else?"],
+        ["zu viert", "four of us"],
+      ],
+    },
+    open: {
+      title: "Der Kühlschrank ist immer noch leer",
+      mode: "in-person",
+      place: "Eure Küche",
+      goal: "Will heute wirklich wissen, was es zu essen gibt, und nicht wieder so lange überlegen.",
+      complication:
+        "{Er|Sie} hat eine Idee: Jeder kocht zweimal in der Woche. Aber {er|sie} kann mittwochs nicht, da ist Sport. Freitags möchte {er|sie} lieber essen gehen. Dann fragt {er|sie}, was du am besten kochen kannst.",
+      learnerSituation:
+        "Am nächsten Abend steht ihr wieder in der Küche, und der Kühlschrank ist immer noch leer. {name} sieht dich an.",
+      mission: "Decide who cooks on which days, and say what you can cook.",
+      teaser: "It's evening again, and the fridge is still empty. {name} has an idea.",
+      vocab: [
+        ["der Plan", "plan"],
+        ["zweimal in der Woche", "twice a week"],
+        ["Ich kann gut … kochen.", "I'm good at cooking …"],
+        ["am Mittwoch", "on Wednesday"],
+        ["essen gehen", "to eat out"],
+      ],
+    },
+  },
+
   "arztpraxis-anmeldung": {
     done: {
       title: "Ein Termin zur Kontrolle",
