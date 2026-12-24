@@ -1,0 +1,324 @@
+[
+  {
+    "scene": "arztpraxis-anmeldung",
+    "level": "A1",
+    "want": ["reached"],
+    "lines": [
+      "partner: Guten Tag, was kann ich für Sie tun?",
+      "learner: Guten Tag, ich habe ein Termin um zehn Uhr.",
+      "partner: Einen Moment, ich schaue nach. Wie ist Ihr Name?",
+      "learner: Mein Name ist Kim Yilmaz. Y I L M A Z.",
+      "partner: Danke. Waren Sie schon einmal bei uns?",
+      "learner: Nein, das ist mein erste Mal hier.",
+      "partner: Dann brauche ich Ihre Versicherungskarte, bitte.",
+      "learner: Ja, hier ist die Karte. Ich bin geboren am zwölfte März neunzehnhundertneunzig.",
+      "partner: Danke schön. Und wie schreibt man Ihren Vornamen?",
+      "learner: Mein Rücken tut weh seit eine Woche.",
+      "partner: Das kommt gleich in das Formular. Kim, mit K oder mit C?",
+      "learner: Wie lange muss ich warten?",
+      "partner: Etwa vierzig Minuten. Bitte füllen Sie das Formular aus.",
+      "learner: Okay, danke. Auf Wiedersehen.",
+      "partner: Das Formular bitte an der Anmeldung abgeben. Auf Wiedersehen."
+    ]
+  },
+  {
+    "scene": "silvester-einladung",
+    "level": "A2",
+    "want": ["reached"],
+    "lines": [
+      "partner: Hey, Ben hier vom Sportverein. Sag mal, hast du für Silvester schon was vor?",
+      "learner: Hallo! Nein, ich habe noch nichts vor.",
+      "partner: Super, dann komm doch zu uns! Wir machen Raclette bei mir, los geht's um sieben.",
+      "learner: Cool, ich komme gerne! Kann ich mein Freundin mitbringen?",
+      "partner: Klar, bring sie mit. Nur, wir machen das so, dass jeder was mitbringt – Nudelsalat und Kartoffelsalat sind schon weg, weißt du.",
+      "learner: Ich kann Kartoffelsalat machen.",
+      "partner: Kartoffelsalat ist leider schon vergeben, den bringt Lisa. Es fehlen noch was ohne Fleisch und ein Nachtisch – könntest du eins von beiden übernehmen?",
+      "learner: Okay, dann ich mache ein Dessert, Tiramisu.",
+      "partner: Tiramisu klingt gut, das passt. Und was ist mit was Fleischlosem – fällt dir da noch was ein?",
+      "learner: Wann fängt es an? Und wie komme ich nach Hause nachts?",
+      "partner: Um sieben geht's los. Und nach Mitternacht wollen wir alle auf die Brücke zum Feuerwerk – wenn du mit dem Zug kommst, kannst du bei mir auf dem Sofa schlafen.",
+      "learner: Super, dann schlafen wir auf dem Sofa. Bis dann!",
+      "partner: Dann bis Silvester um sieben, bring das Tiramisu mit. Tschüss!"
+    ]
+  },
+  {
+    "scene": "kunde-lieferung-verspaetet",
+    "level": "B2",
+    "want": ["reached"],
+    "lines": [
+      "partner: Guten Tag, hier ist Kerstin Weber vom Café Sonnenschein. Es geht um meine Küchenbestellung – die Lieferung sollte vor acht Tagen bei mir sein.",
+      "learner: Guten Tag, Firma Küchenprofi, Kim Yilmaz am Apparat.",
+      "partner: Ja, guten Tag. Ich warte seit über einer Woche auf die Küche für mein Café, und niemand hat sich bei mir gemeldet. Können Sie mir sagen, wo die Ware bleibt?",
+      "learner: Das tut mir wirklich leid, das hätte nicht passieren dürfen. Darf ich kurz im System nachschauen?",
+      "partner: Bitte, schauen Sie nach. Aber ich sage Ihnen gleich: Am Samstag eröffne ich das Café, und ohne Küche stehe ich ziemlich dumm da.",
+      "learner: Ich sehe hier, dass die Ware noch beim Hersteller hängt. Sie kommt frühestens am Freitagvormittag.",
+      "partner: Freitagvormittag? Das ist zwei Tage vor meiner Eröffnung, und ich habe eine Woche lang von Ihnen nichts gehört. Wie soll ich das bitte schaffen?",
+      "learner: Garantieren kann ich es Ihnen leider nicht. Aber ich könnte Ihnen morgen ein Leihgerät schicken, damit Sie auf jeden Fall eröffnen können.",
+      "partner: Ein Leihgerät, ja? Und was heißt das genau – kommt das morgen wirklich bei mir an, und was kostet mich das?",
+      "learner: Das ist für Sie natürlich kostenlos. Und ich rufe Sie am Donnerstag an, egal wie der Stand ist.",
+      "partner: Gut, das Leihgerät nehme ich. Aber am Donnerstag erwarte ich Ihren Anruf, und zwar nicht erst abends – ich muss planen können.",
+      "learner: Sehr gern. Und nochmal Entschuldigung. Auf Wiederhören.",
+      "partner: Dann bis Donnerstag, und bitte pünktlich. Auf Wiederhören."
+    ]
+  },
+  {
+    "scene": "kunde-lieferung-verspaetet",
+    "level": "B2",
+    "want": ["reached"],
+    "lines": [
+      "partner: Wolf hier, vom Café Sonnenschein. Es geht um meinen Backofen – der sollte vor acht Tagen da sein, und ich habe bis heute nichts gehört. Wann kommt das Ding endlich?",
+      "learner: Guten Tag, Küchenprofi, Kim Yilmaz.",
+      "partner: Ja, schön. Ich warte immer noch auf eine Antwort – wo bleibt mein Backofen?",
+      "learner: Das tut mir sehr leid. Der Ofen ist noch beim Hersteller und kommt frühestens am Freitagvormittag.",
+      "partner: Freitagvormittag? Am Samstag eröffne ich das Café, und Sie sagen mir das erst jetzt? Das ist doch nicht zu fassen.",
+      "learner: Ich schicke Ihnen morgen früh kostenlos ein Leihgerät, das ist verbindlich. Damit können Sie am Samstag auf jeden Fall eröffnen.",
+      "partner: Ein Leihgerät – und was heißt das genau? Kommt das morgen früh wirklich bei mir an, oder ist das wieder so ein vages Versprechen?",
+      "learner: Ja, morgen zwischen acht und zehn, und ich rufe Sie morgen Mittag an.",
+      "partner: Na gut, das klingt wenigstens konkret. Und der Ofen kommt dann wirklich am Freitagvormittag – wer garantiert mir das?",
+      "learner: Sehr gern, auf Wiederhören!",
+      "partner: Dann bis morgen Mittag – und wehe, das klappt nicht. Auf Wiederhören."
+    ]
+  },
+  {
+    "scene": "anerkennung-beratung",
+    "level": "B2",
+    "want": ["reached"],
+    "lines": [
+      "partner: Guten Tag, Klein mein Name. Was führt Sie zu mir?",
+      "learner: Guten Tag. Ich bin gelernte Krankenpflegerin und möchte in Deutschland wieder in meinem Beruf arbeiten.",
+      "partner: Krankenpflege also. Wie lange haben Sie denn in dem Beruf gearbeitet, und wo war das?",
+      "learner: Die Ausbildung hat drei Jahre gedauert, danach habe ich sechs Jahre auf der Intensivstation gearbeitet.",
+      "partner: Sechs Jahre Intensivstation, das ist eine ordentliche Berufserfahrung. In welchem Land haben Sie die Ausbildung gemacht?",
+      "learner: Was heißt das genau, teilweise anerkannt?",
+      "partner: Das heißt, Ihre Ausbildung wird nur zum Teil anerkannt. Für die Pflege fehlen in der Regel Inhalte, die Sie dann mit einer Anpassungsqualifizierung nachholen müssen.",
+      "learner: Kann ich das neben der Arbeit machen?",
+      "partner: Das geht zum Teil, ja. Die Anpassungsqualifizierung lässt sich oft mit einer Stelle verbinden, aber ganz ohne Theorie geht es nicht. Haben Sie denn Arbeitszeugnisse aus Ihrer Zeit auf der Intensivstation?",
+      "learner: Gibt es finanzielle Unterstützung für die Kosten?",
+      "partner: Da kann es durchaus Hilfe geben, ja. Kommt auf Ihren Status an, das prüfen wir dann im Einzelnen. Was mich noch interessiert: Was haben Sie gemacht, seit Sie nicht mehr in der Pflege sind?",
+      "learner: Welche Unterlagen soll ich zum nächsten Termin mitbringen?",
+      "partner: Bringen Sie auf jeden Fall Ihre Zeugnisse mit, auch die Übersetzungen, und die Arbeitszeugnisse. Dann sehen wir, was anerkannt wird und was Sie noch nachholen müssen.",
+      "learner: Vielen Dank, das hat mir sehr geholfen. Auf Wiedersehen.",
+      "partner: Dann bis zum nächsten Termin mit den Unterlagen. Auf Wiedersehen."
+    ]
+  },
+  {
+    "scene": "neu-im-haus",
+    "level": "A1",
+    "want": ["reached"],
+    "lines": [
+      "partner: Guten Tag! Sie sind neu hier, oder?",
+      "learner: Hallo! Ja, ich bin neu hier. Ich heiße Kim.",
+      "partner: Freut mich, Kim. Ich bin Uwe Wagner, von nebenan.",
+      "learner: Ich komme aus Türkei. Und Sie, wohnen Sie lange hier?",
+      "partner: Ich wohne schon dreißig Jahre hier. Wohnen Sie allein?",
+      "learner: Ich wohne allein. Ich arbeite in ein Krankenhaus.",
+      "partner: Im Krankenhaus, das ist gut. Eine Regel im Haus: Die Haustür ist nachts zu.",
+      "learner: Okay, um 22 Uhr ist Ruhe. Und die Tür?",
+      "partner: Ja, die Tür bleibt nachts zu. Und nach zehn ist Ruhe im Haus.",
+      "learner: Am Sonntag ich habe leider keine Zeit. Nächste Woche vielleicht?",
+      "partner: Schade. Dann nächsten Sonntag um drei, zum Kaffee?",
+      "learner: Super, danke! Tschüss!",
+      "partner: Dann bis nächsten Sonntag um drei. Tschüss!"
+    ]
+  },
+  {
+    "scene": "pizza-telefon",
+    "level": "A1",
+    "want": ["reached"],
+    "lines": [
+      "partner: Pizzeria Bella, Schmidt, guten Abend.",
+      "learner: Hallo, ich möchte zwei Pizza bitte. Eine Margherita und eine mit Thunfisch.",
+      "partner: Thunfisch ist heute leider aus.",
+      "learner: Groß bitte.",
+      "partner: Groß ist gut. Aber Thunfisch haben wir nicht mehr.",
+      "learner: Oh. Dann eine mit Salami.",
+      "partner: Salami geht. Und die Margherita auch groß?",
+      "learner: Auch groß.",
+      "partner: Gut, zwei große Pizzen. Auf welchen Namen?",
+      "learner: Kim. K I M.",
+      "partner: Danke, Kim. In fünfundzwanzig Minuten sind sie fertig.",
+      "learner: Wie lange dauert?",
+      "partner: Fünfundzwanzig Minuten. Zum Abholen, oder?",
+      "learner: Danke, tschüss!",
+      "partner: Alles klar, bis gleich. Auf Wiederhören."
+    ]
+  },
+  {
+    "scene": "treppenhaus-guten-rutsch",
+    "level": "A1",
+    "want": ["reached"],
+    "lines": [
+      "partner: Guten Tag! Wie war Ihr Weihnachten?",
+      "learner: Hallo! Danke, gut. Weihnachten war schön, mit meine Familie.",
+      "partner: Das freut mich. Und was machen Sie an Silvester?",
+      "learner: An Silvester ich koche mit Freunde zu Hause. Und Sie?",
+      "partner: Ich fahre morgen weg. Vier Tage nach Bremen.",
+      "learner: Ja, kein Problem. Ich kann das machen.",
+      "partner: Sie bleiben also hier? Können Sie jeden Tag den Briefkasten leeren?",
+      "learner: Danke. Wann kommen Sie zurück?",
+      "partner: Am vierten Tag. Hier ist der kleine Schlüssel.",
+      "learner: Was bedeutet guten Rutsch?",
+      "partner: Das sagt man an Silvester. Es heißt: gutes neues Jahr!",
+      "learner: Ah, danke! Ihnen auch guten Rutsch! Tschüss!",
+      "partner: Danke, Ihnen auch! Und danke für den Briefkasten. Tschüss!"
+    ]
+  },
+  {
+    "scene": "wasserschaden-versicherung",
+    "level": "B2",
+    "want": ["reached"],
+    "lines": [
+      "partner: Versicherung Schwarz, guten Tag. Was kann ich für Sie tun?",
+      "learner: Guten Tag, Yilmaz hier. Ich rufe wegen Ihres Briefs an, Sie wollen nur die Hälfte bezahlen.",
+      "partner: Ach, der Brief. Ja, das ist korrekt – wir haben den Schaden nur zur Hälfte anerkannt. Worum geht es Ihnen genau?",
+      "learner: Das stimmt so nicht. Ich habe den Schaden erst nach meinem Urlaub bemerkt und am nächsten Tag gemeldet.",
+      "partner: Also im Brief steht, der Schaden sei erst nach zehn Tagen gemeldet worden. Sie sagen, Sie waren im Urlaub – wann genau sind Sie denn zurückgekommen?",
+      "learner: Vom dritten bis zum dreizehnten war ich in Spanien.",
+      "partner: Na ja, dann wäre die Meldung am vierzehnten ja tatsächlich am Tag nach Ihrer Rückkehr. Haben Sie dafür einen Beleg, also Bordkarte oder Buchung?",
+      "learner: Ja, ich habe die Bordkarten und Fotos. Bis wann brauchen Sie das?",
+      "partner: Fotos vom Schaden bräuchte ich auch, das steht ja außer Frage. Schicken Sie mir beides bis Ende der Woche, dann prüfe ich den Fall noch mal neu.",
+      "learner: Und wann bekomme ich eine Antwort?",
+      "partner: Das dauert dann ein paar Tage, ich melde mich, sobald ich es durchgesehen habe. Eine Zusage kann ich Ihnen am Telefon aber nicht geben, das verstehen Sie.",
+      "learner: Gut, dann schicke ich Ihnen alles noch heute. Auf Wiederhören.",
+      "partner: Dann bis Ende der Woche, ich schau es mir an. Auf Wiederhören."
+    ]
+  },
+  {
+    "scene": "facharzt-knie-op",
+    "level": "B2",
+    "want": ["reached"],
+    "lines": [
+      "partner: Guten Tag. Was führt Sie zu mir?",
+      "learner: Guten Tag. Ja, das Knie tut immer noch weh, vor allem beim Treppensteigen.",
+      "partner: Dann schauen wir uns die Bilder vom MRT an. Sie haben ja schon länger Beschwerden, richtig?",
+      "learner: Entschuldigung, was genau bedeutet Arthroskopie?",
+      "partner: Das ist eine Spiegelung des Kniegelenks, ein kleiner Eingriff, den wir ambulant machen. Der Meniskus wird dabei versorgt.",
+      "learner: Gibt es auch eine andere Möglichkeit, ohne Operation?",
+      "partner: Na ja, man kann es auch erst ein paar Wochen mit Physiotherapie versuchen, aber bei Ihrem Befund halte ich den Eingriff für sinnvoller.",
+      "learner: Und welche Risiken hat der Eingriff?",
+      "partner: Bei einem ambulanten Eingriff sind das vor allem Infektionen oder eine Thrombose, das ist aber selten. Wir besprechen das vorher noch genau.",
+      "learner: Ich würde mir gern noch eine zweite Meinung holen. Ist das in Ordnung?",
+      "partner: Natürlich, das ist Ihr gutes Recht. Überlegen Sie es in Ruhe und melden Sie sich dann bei uns.",
+      "learner: Dann mache ich erst Physiotherapie und melde mich in sechs Wochen. Vielen Dank, auf Wiedersehen.",
+      "partner: Gut, dann sehen wir uns in sechs Wochen. Auf Wiedersehen."
+    ]
+  },
+  {
+    "scene": "neu-im-haus",
+    "level": "A1",
+    "want": ["missed", "partly"],
+    "lines": [
+      "partner: Na, guten Tag! Sie sind doch neu hier im Haus, oder? Ich bin der Klein, vom Nachbarhaus, direkt nebenan.",
+      "learner: Hallo.",
+      "partner: Freut mich! Na ja, ich hab gesehen, dass bei Ihnen noch die Kartons im Flur stehen. Da wollte ich mich doch gleich mal vorstellen.",
+      "learner: Kim.",
+      "partner: Kim, freut mich! Und, wo kommen Sie denn her, wenn ich fragen darf?",
+      "learner: Ich muss jetzt gehen. Tschüss!",
+      "partner: Alles klar, dann bis die Tage. Die Haustür nachts schön zumachen. Tschüss!"
+    ]
+  },
+  {
+    "scene": "arztpraxis-anmeldung",
+    "level": "A1",
+    "want": ["missed"],
+    "lines": [
+      "partner: Guten Tag, was kann ich für Sie tun?",
+      "learner: Guten Tag.",
+      "partner: Haben Sie einen Termin bei uns?",
+      "learner: Ich verstehe nicht. Auf Wiedersehen.",
+      "partner: Alles klar, dann einen schönen Tag noch. Auf Wiedersehen."
+    ]
+  },
+  {
+    "scene": "kunde-lieferung-verspaetet",
+    "level": "B2",
+    "want": ["missed", "partly"],
+    "lines": [
+      "partner: Guten Tag, hier ist Andrea Hoffmann vom Café Hoffmann. Ich warte seit acht Tagen auf meinen Backofen, und niemand hat mir Bescheid gesagt. Was ist da los?",
+      "learner: Guten Tag.",
+      "partner: Ja, guten Tag. Ich habe jetzt schon zum zweiten Mal angerufen, und ich will endlich wissen, wo mein Backofen bleibt.",
+      "learner: Da kann ich leider nichts machen. Das liegt am Hersteller.",
+      "partner: Am Hersteller, aha. Und warum erfahre ich das erst jetzt, acht Tage nach dem Liefertermin?",
+      "learner: Ich weiß es nicht. Auf Wiederhören.",
+      "partner: Das ist ja wohl das Letzte. Auf Wiederhören."
+    ]
+  },
+  {
+    "scene": "vermieter-eigenbedarf",
+    "level": "B2",
+    "want": ["missed"],
+    "lines": [
+      "partner: Guten Tag. Ich bin Katrin Wolf, die Vermieterin. Ich muss mit Ihnen über die Wohnung sprechen – darf ich kurz hereinkommen?",
+      "learner: Hallo.",
+      "partner: Danke. Also, es geht um Folgendes: Meine Tochter möchte demnächst hier einziehen, und deshalb brauche ich die Wohnung zurück.",
+      "learner: Okay, dann ziehe ich in drei Monaten aus.",
+      "partner: Das klingt ja sehr entgegenkommend. Dann machen wir das am besten gleich mündlich fest, damit wir kein Papier brauchen – einverstanden?",
+      "learner: Kein Problem. Tschüss.",
+      "partner: Dann bis in drei Monaten, und räumen Sie die Wohnung bitte ordentlich. Auf Wiedersehen."
+    ]
+  },
+  {
+    "scene": "hausverwaltung-heizung-kalt",
+    "level": "B1",
+    "want": ["partly"],
+    "lines": [
+      "partner: Hausverwaltung, Melanie Krause, guten Tag.",
+      "learner: Guten Tag, hier ist Kim Yilmaz. Meine Heizung ist seit Sonntag kalt.",
+      "partner: Guten Tag, Kim Yilmaz. Haben Sie die Heizkörper denn schon entlüftet?",
+      "learner: In der Lindenstraße 12, 2. Stock. Im Bad geht sie noch.",
+      "partner: Gut, das nehme ich auf. Haben Sie die kalten Heizkörper schon entlüftet?",
+      "learner: Ja, das habe ich schon gemacht. Es hat nichts geholfen.",
+      "partner: Dann brauchen wir wohl einen Handwerker. Der nächste Termin ist Donnerstag zwischen sieben und zwölf, passt Ihnen das?",
+      "learner: Vormittags kann ich leider nicht, weil ich bis 17 Uhr arbeite.",
+      "partner: Nachmittags hätten wir erst in einer Woche wieder etwas frei. Könnte vielleicht jemand anderes den Handwerker am Donnerstag reinlassen?",
+      "learner: Samstag um zehn passt gut. Können Sie mir das bitte schreiben?",
+      "partner: Samstag um zehn ist leider kein Termin frei. Nachmittags müssten Sie eine Woche warten; könnte jemand Donnerstag für Sie aufschließen?",
+      "learner: Ja genau, vielen Dank für Ihre Hilfe, auf Wiederhören.",
+      "partner: Gut, dann kommt der Handwerker Donnerstag zwischen sieben und zwölf. Auf Wiederhören."
+    ]
+  },
+  {
+    "scene": "silvester-einladung",
+    "level": "A2",
+    "want": ["partly"],
+    "lines": [
+      "partner: Hey, Ben hier vom Sportverein. Sag mal, hast du für Silvester schon was vor?",
+      "learner: Hallo! Nein, ich habe noch nichts vor.",
+      "partner: Super, dann komm doch zu uns! Wir machen Raclette bei mir, los geht's um sieben.",
+      "learner: Cool, ich komme gerne!",
+      "partner: Schön! Jeder bringt was mit. Was könntest du denn mitbringen? Nudelsalat und Kartoffelsalat sind schon vergeben.",
+      "learner: Ich kann Kartoffelsalat machen.",
+      "partner: Der ist leider schon vergeben. Es fehlen noch etwas ohne Fleisch und ein Nachtisch.",
+      "learner: Okay, tschüss!",
+      "partner: Alles klar, dann überleg noch mal. Tschüss!"
+    ]
+  },
+  {
+    "scene": "pizza-telefon",
+    "level": "A1",
+    "want": ["partly", "missed"],
+    "lines": [
+      "partner: Pizzeria Bella, Schmidt, guten Abend.",
+      "learner: Hallo, ich möchte eine Pizza Margherita und eine Pizza mit Thunfisch.",
+      "partner: Thunfisch ist heute leider aus. Möchten Sie eine andere Pizza?",
+      "learner: Ja, danke.",
+      "partner: Welche denn? Salami oder Schinken?",
+      "learner: Danke, tschüss!",
+      "partner: Hallo? Tschüss."
+    ]
+  },
+  {
+    "scene": "geschenk-umtauschen",
+    "level": "A2",
+    "want": ["partly", "missed"],
+    "lines": [
+      "partner: Guten Tag, was kann ich für Sie tun?",
+      "learner: Guten Tag, dieser Pullover ist zu klein. Es war ein Geschenk.",
+      "partner: Haben Sie den Kassenbon dabei?",
+      "learner: Nein, leider nicht.",
+      "partner: Ohne Kassenbon kann ich ihn leider nicht umtauschen.",
+      "learner: Okay, schade. Auf Wiedersehen.",
+      "partner: Auf Wiedersehen."
+    ]
+  }
+]

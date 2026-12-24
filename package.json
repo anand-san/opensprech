@@ -18,6 +18,7 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "quality": "node scripts/quality.mjs",
+    "verdicts": "node scripts/verdicts.mjs",
     "e2e": "node scripts/dev-vars.mjs && playwright test",
     "check": "cf workers types && vp check && tsc -b",
     "typecheck": "cf workers types && tsc -b",

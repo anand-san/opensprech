@@ -213,7 +213,15 @@ export const languageModelSchema = z.object({
 });
 export const reviewModelSchema = z.object({
   /** Written first, so that everything after it is true. Nobody gets to see it. */
-  facts: z.array(z.object({ point: z.string(), line: z.string(), settled: z.boolean() })),
+  facts: z.array(
+    z.object({
+      point: z.string(),
+      /** Only what the task asks for decides the outcome, not every question the partner had. */
+      from: z.enum(["task", "partner"]),
+      line: z.string(),
+      settled: z.boolean(),
+    }),
+  ),
   outcome: z.enum(["reached", "partly", "missed"]),
   summary: z.string(),
   wentWell: z.array(z.string()),
