@@ -825,7 +825,7 @@ describe("letters", () => {
     const letter = await json<Letter>(api("/api/letters", post({ text: TEXT }, headers)));
     expect(letter).toMatchObject({ deadline: "2027-01-15", done: false });
     expect(letter.analysis.deadlineSource).toBe("printed");
-    expect(letter.analysis.actions[0]?.by).toBe("2027-01-15");
+    expect(letter.analysis.actions.map((a) => a.by)).toEqual(["2027-01-08", "2027-01-15"]);
     expect(letter.analysis.passages).toHaveLength(1);
     // The script also claims "84,20 €", which this letter doesn't say
     expect(letter.analysis.facts).toEqual([{ label: "Customer number", value: "4711-0815" }]);
