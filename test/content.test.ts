@@ -95,6 +95,20 @@ describe("scenes", () => {
     expect(offers(played).some((scene) => scene.english)).toBe(true);
   });
 
+  it("come from work for whoever needs German there", () => {
+    const at = (played: string[], level = "B1", day = "2026-12-24") =>
+      chooseScene(new Map(played.map((id) => [id, 1])), level, day, "somebody", "work");
+    const work = SCENES.filter((s) => s.category === "Arbeit" && s.level === "B1");
+    expect(work.map((s) => s.id)).toContain(at([]).id);
+    expect(at([]).english).toBeFalsy();
+    // Once they've warmed up: the colleague who switches to English
+    expect(at(["a", "b", "c"]).id).toBe("mittagspause-auf-englisch");
+    // All played, or none at this level: like everybody else
+    expect(at(work.map((s) => s.id)).category).not.toBe("Arbeit");
+    expect(at([], "A2", "2027-02-01").category).toBe("Arbeit");
+    expect(at([], "A1").category).not.toBe("Arbeit");
+  });
+
   it("belong to the time of year they happen in", () => {
     const offered = (day: string, played = new Map<string, number>()) =>
       chooseScene(played, "A2", day, "somebody").id;

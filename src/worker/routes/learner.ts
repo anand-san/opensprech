@@ -9,7 +9,7 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 
-import type { Metrics, Progress, SceneCard, Today, TopicProgress } from "@/shared/api.ts";
+import type { Goal, Metrics, Progress, SceneCard, Today, TopicProgress } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPICS, type TopicId, isTopicId } from "@/shared/content/topics.ts";
 import { hash } from "@/shared/random.ts";
@@ -92,21 +92,29 @@ export function chooseDrill(
 
 /**
  * The scene of the day: the learner's level, not played yet, the same all day.
- * What only happens at this time of year comes first.
+ * Whoever needs German for work gets work first, then what only happens at this time of year.
  */
 export function chooseScene(
   played: ReadonlyMap<string, number>,
   level: string,
   day: string,
   seed: string,
+  goal: Goal = "life",
 ): SceneCard {
   const fits = SCENES.filter(
     // Nobody's first conversations here should be with someone who speaks English
     (s) => s.level === level && inSeason(s, day) && !(s.english && played.size < 3),
   );
   const fresh = fits.filter((s) => !played.has(s.id));
-  const now = fresh.filter((s) => s.season);
-  const pool = now.length ? now : fresh.length ? fresh : fits;
+  const work = goal === "work" ? fresh.filter((s) => s.category === "Arbeit") : [];
+  // Colleagues who switch to English are why many people need it for work
+  const pool = [
+    work.filter((s) => s.english),
+    work,
+    fresh.filter((s) => s.season),
+    fresh,
+    fits,
+  ].find((scenes) => scenes.length)!;
   const scene = pool[hash(seed) % pool.length]!;
   return sceneCard(scene, played.get(scene.id) ?? 0);
 }
@@ -190,7 +198,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       cards: counts,
       drill: chooseDrill(progress, profile.level, day, profile.timezone),
       next: goesOn ? await nextOf(goesOn) : null,
-      scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`),
+      scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`, profile.goal),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
       letters: letters!.results as unknown as Today["letters"],
       mistake: (mistake!.results[0] as Today["mistake"] | undefined) ?? null,

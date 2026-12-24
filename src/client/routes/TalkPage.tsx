@@ -79,6 +79,7 @@ import {
   focusRing,
   pressable,
   springs,
+  textVariants,
 } from "@/design-system";
 import type { LiveAnswer, Pace, Talk, TalkWord, Turn } from "@/shared/api.ts";
 import { usesEntry } from "@/shared/german/used.ts";
@@ -1804,16 +1805,18 @@ function Reviewing({
     >
       <Shapes />
       <div className="flex flex-col gap-1">
-        <Text variant="title-2" role="status">
+        {review && <Text variant="title-1">That was you, in German.</Text>}
+        <Text
+          variant={review ? "body" : "title-2"}
+          tone={review ? "secondary" : "default"}
+          role="status"
+        >
           {!review
             ? "Closing the conversation…"
             : saved
               ? "Saved. Now we're checking your German."
               : "Saving your answers…"}
         </Text>
-        {review && saved && (
-          <Text tone="secondary">Every correction gets checked against your own words.</Text>
-        )}
       </div>
       <div className="relative min-h-24">
         <AnimatePresence mode="wait">
@@ -1825,7 +1828,10 @@ function Reviewing({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3 }}
-              className="line-clamp-3 border-l-4 border-das pl-4 text-body"
+              className={cn(
+                textVariants({ variant: "title-2" }),
+                "line-clamp-4 border-l-4 border-das pl-4",
+              )}
             >
               {mine[at].text}
             </motion.p>

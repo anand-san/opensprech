@@ -23,6 +23,7 @@ import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
 import { DateLeaf } from "../art/DateLeaf.tsx";
 import { DayStamp } from "../art/Poster.tsx";
 import { Morph } from "../art/Morph.tsx";
+import { SentencePoster } from "../art/SentencePoster.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { SpeakIt } from "../components/SpeakIt.tsx";
@@ -376,6 +377,7 @@ function LetterStep() {
 function SayItRight({ today }: { today: Today }) {
   const [said, setSaid] = useState<Today["mistake"]>(null);
   const revealed = useRef(false);
+  const [earned, setEarned] = useState(false);
   const save = useMutation({
     mutationFn: (id: string) => api.reviewCard(id, "good"),
     onSuccess: () => practised("cards"),
@@ -386,11 +388,19 @@ function SayItRight({ today }: { today: Today }) {
     <section aria-label="Say it right today">
       <Card className="gap-4 p-6 md:p-8">
         <Text variant="subhead" tone="secondary" className="font-medium">
-          {said ? "That's how it goes" : "You said this the other day"}
+          {earned
+            ? "You got this wrong the other day. Now it's yours."
+            : said
+              ? "That's how it goes"
+              : "You said this the other day"}
         </Text>
-        <Text as="div" variant="title-1" className="font-medium">
-          <Morph wrong={card.wrong} right={card.front} corrected={said !== null} />
-        </Text>
+        {earned ? (
+          <SentencePoster text={card.front} />
+        ) : (
+          <Text as="div" variant="title-1" className="font-medium">
+            <Morph wrong={card.wrong} right={card.front} corrected={said !== null} />
+          </Text>
+        )}
         <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
           <SpeakIt
             size="lg"
@@ -400,7 +410,10 @@ function SayItRight({ today }: { today: Today }) {
               // The first answer shows the sentence. After that it's reading, not remembering
               if (result.correct && !said) {
                 setSaid(card);
-                if (!revealed.current) save.mutate(card.id);
+                if (!revealed.current) {
+                  setEarned(true);
+                  save.mutate(card.id);
+                }
               }
               revealed.current = true;
             }}

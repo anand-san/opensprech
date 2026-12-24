@@ -44,7 +44,7 @@ import { practised, profileQuery, queryClient } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
 import { loadVoices, quality } from "../voice/voices.ts";
 import { sayGerman } from "../voice/speaker.ts";
-import { LEVEL_TEXT } from "./WelcomePage.tsx";
+import { GOALS, LEVEL_TEXT } from "./WelcomePage.tsx";
 
 export function SettingsPage() {
   const { data: profile } = useQuery(profileQuery);
@@ -133,6 +133,17 @@ function Learning({ profile }: { profile: Profile }) {
                 label: `${level}, ${LEVEL_TEXT[level].name.toLowerCase()}`,
               }))}
               onChange={(level) => save.mutate({ level })}
+            />
+          }
+        />
+        <ListItem
+          title="German for"
+          trailing={
+            <Choice
+              label="German for"
+              value={shown.goal}
+              options={GOALS.map(({ id, title }) => ({ value: id, label: title }))}
+              onChange={(goal) => save.mutate({ goal })}
             />
           }
         />

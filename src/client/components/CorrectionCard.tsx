@@ -8,6 +8,7 @@ import type { Card as Flashcard, Correction, SpeechCheck } from "@/shared/api.ts
 import { isTopicId, topicTitle } from "@/shared/content/topics.ts";
 
 import { Morph } from "../art/Morph.tsx";
+import { SentencePoster } from "../art/SentencePoster.tsx";
 import { api } from "../lib/api.ts";
 import { practised } from "../lib/queries.ts";
 import { Explained } from "./bits.tsx";
@@ -45,6 +46,8 @@ export function CorrectionCard({
   // Said right once, with the answer in view. That's reading: now from memory
   const [step, setStep] = useState<"look" | "recall" | "known">("look");
   const [tries, setTries] = useState(0);
+  /** Said from memory, at the first go. */
+  const [earned, setEarned] = useState(false);
   const save = useMutation({
     mutationFn: (id: string) => api.reviewCard(id, "good"),
     onSuccess: () => practised("cards"),
@@ -66,6 +69,7 @@ export function CorrectionCard({
     if (step === "recall") {
       setCorrected(true);
       setStep("known");
+      setEarned(!tries);
       // A wrong try shows the sentence. After that it's reading again
       if (!tries && card && card.reps === 0) save.mutate(card.id);
     }
@@ -81,13 +85,19 @@ export function CorrectionCard({
             <Text variant="subhead" tone="secondary" className="font-medium" role="status">
               {step === "recall"
                 ? "Now without looking. How does it go?"
-                : "From memory. That one is yours."}
+                : earned
+                  ? "From memory. That one is yours."
+                  : "That's it. It comes back on your cards."}
             </Text>
           )}
-          <Text as="div" variant="title-1" className="font-medium">
-            {/* A new sentence, not the old one with its words on the move */}
-            <Morph key={wrong} wrong={wrong} right={right} corrected={corrected} />
-          </Text>
+          {earned ? (
+            <SentencePoster text={right} className="my-1" />
+          ) : (
+            <Text as="div" variant="title-1" className="font-medium">
+              {/* A new sentence, not the old one with its words on the move */}
+              <Morph key={wrong} wrong={wrong} right={right} corrected={corrected} />
+            </Text>
+          )}
           {step === "look" && (
             <Text
               variant="subhead"

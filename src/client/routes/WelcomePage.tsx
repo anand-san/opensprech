@@ -40,7 +40,7 @@ export const LEVEL_TEXT: Record<Level, { name: string; can: string }> = {
   B2: { name: "Fairly fluent", can: "I follow most things and want to sound better." },
 };
 
-const GOALS: { id: Goal; title: string; text: string; icon: ReactNode }[] = [
+export const GOALS: { id: Goal; title: string; text: string; icon: ReactNode }[] = [
   {
     id: "life",
     title: "Life here",
