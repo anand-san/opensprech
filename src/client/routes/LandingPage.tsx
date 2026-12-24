@@ -142,7 +142,10 @@ function TalkNow() {
         )}
         <div className="grid gap-5 md:grid-cols-3">
           {DOORSTEP.map(({ sceneId, level, person, title, text }) => {
-            const starting = start.isPending && start.variables?.sceneId === sceneId;
+            const starting =
+              start.isPending &&
+              "sceneId" in start.variables &&
+              start.variables.sceneId === sceneId;
             return (
               <button
                 key={sceneId}
