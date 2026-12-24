@@ -249,6 +249,32 @@ describe("a live call", () => {
     expect(line.up).toBe(false);
   });
 
+  it("times slow speech by the learner's own microphone, because the line misses it", async () => {
+    const { call, on, server, partner } = await stage();
+    const sound = async (level: number, seconds: number) => {
+      for (let i = 0; i < seconds * 20; i++) {
+        call.hears(level);
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+    await partner("Woher kommen Sie?");
+    // A door bangs, then they think
+    await sound(0.9, 0.2);
+    await sound(0.02, 2.8);
+    await sound(0.3, 1);
+    await sound(0.02, 2);
+    on({ type: "heard", role: "learner", text: "Ich komme.", final: true });
+    await sound(0.3, 1);
+    await sound(0.02, 1.2);
+    on({ type: "heard", role: "learner", text: "Aus Indien.", final: true });
+    await partner("Ach so.");
+    await call.saved();
+    // One second, a pause of two, one second. The line said nothing about it
+    const { seconds, thinking } = server.get(1)!;
+    expect(seconds).toBeCloseTo(4, 0);
+    expect(thinking).toBeCloseTo(3, 0);
+  });
+
   it("makes one turn of an answer with a pause in it", async () => {
     const { call, server, partner, learner, said } = await stage();
     await partner("Seit wann?");

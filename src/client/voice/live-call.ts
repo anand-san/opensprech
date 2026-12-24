@@ -8,6 +8,7 @@ import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import type { LiveTurnsInput } from "@/shared/schemas.ts";
 
 import type { ConversationState, Talking } from "./conversation.ts";
+import { Ears, LOUDEST } from "./ears.ts";
 import type { Dial, Line, LineEvent } from "./line.ts";
 
 export type LiveTurn = LiveTurnsInput["turns"][number];
@@ -34,6 +35,10 @@ const WRAP_UP = 40;
 const SPEECH = 0.3;
 /** Of loud moments, 20 a second. */
 const A_SECOND = 20;
+/** The learner's voice is gone for this long before it counts as a pause. */
+const PAUSE = 0.6;
+/** A knock or a cough, unless more follows soon. */
+const NOISE = { shorter: 0.35, alone: 2 };
 /** Words usually arrive one and a half seconds after they were said. */
 const LOST_AFTER = 4.5;
 const NOT_HEARD = "That didn't come through. Say it again, a little louder?";
@@ -201,6 +206,9 @@ export class LiveCall implements Talking {
       this.answered();
       this.early = 0;
       this.cancel("silence", "answer", "goodbye");
+      this.timed();
+      this.voice = null;
+      this.ears.reset();
       this.partnerSince = Date.now();
       this.answer = null;
       this.set({
@@ -294,7 +302,7 @@ export class LiveCall implements Talking {
     const at = this.learnerTurn();
     const spoken = (Date.now() - this.learnerSince) / 1000;
     if (at === null) this.early += spoken;
-    else this.write(at, { seconds: (this.log[at]!.seconds ?? 0) + spoken });
+    else if (!this.voice) this.write(at, { seconds: (this.log[at]!.seconds ?? 0) + spoken });
     if (!this.speaking.partner && !this.byHand) this.theirTurn();
   }
   /** Seconds spoken before the words to them arrived. */
@@ -328,10 +336,49 @@ export class LiveCall implements Talking {
       said = joinSpeech(before, text);
       this.write(at, { text: said });
     }
+    this.timed();
     if (saysGoodbye(said) && !this.leaving) {
       this.leaving = true;
       this.line?.tell(this.options.answer.asides.leaving, "aside", false);
     }
+  }
+
+  /**
+   * When the learner's voice began and ended, by their own microphone. The line
+   * misses quiet and halting speech, and calls the rest late.
+   */
+  private voice: { from: number; until: number } | null = null;
+  private ears = new Ears({ patience: PAUSE, blockSeconds: 1 / A_SECOND });
+
+  private follow(level: number) {
+    const event = this.ears.hear(level / LOUDEST);
+    const now = Date.now();
+    if (event === "start") {
+      const { voice } = this;
+      const noise =
+        voice &&
+        this.log.at(-1)?.role !== "learner" &&
+        voice.until - voice.from < NOISE.shorter * 1000 &&
+        now - voice.until > NOISE.alone * 1000;
+      if (!voice || noise) this.voice = { from: now - this.ears.spoken * 1000, until: now };
+    }
+    if (!this.voice) return;
+    if (this.ears.speaking) this.voice.until = now;
+    else if (event === "end") this.voice.until = now - PAUSE * 1000;
+  }
+
+  /** Writes down how long the learner spoke, pauses included, and how long they thought before. */
+  private timed() {
+    const last = this.log.at(-1);
+    if (!this.voice || last?.role !== "learner" || last.position < this.options.turns.length)
+      return;
+    const seconds = Math.round((this.voice.until - this.voice.from) / 100) / 10;
+    const waited = (this.voice.from - this.partnerUntil) / 1000;
+    const thought = this.partnerUntil && !this.answer?.cut && waited < LONGEST_THOUGHT;
+    this.write(last.position, {
+      seconds,
+      thinking: thought ? Math.max(0, Math.round(waited * 10) / 10) : null,
+    });
   }
 
   /** Where the learner's words belong: the turn they're in the middle of, or none yet. */
@@ -366,6 +413,7 @@ export class LiveCall implements Talking {
    * sentence: its words stop halfway, or none come at all.
    */
   hears(level: number) {
+    if (!this.state.muted && !this.speaking.partner) this.follow(level);
     this.quiet = level > SPEECH ? 0 : this.quiet + 1;
     // Knocks and coughs far apart don't add up to a sentence
     if (
@@ -532,6 +580,7 @@ export class LiveCall implements Talking {
     this.early = 0;
     this.loud = 0;
     this.unsure = "";
+    this.voice = null;
     this.speaking.learner = false;
     this.asked = false;
     this.set({ saying: "" });

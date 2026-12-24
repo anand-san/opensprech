@@ -66,6 +66,9 @@ export class Ears {
   }
 }
 
+/** On the screen, loudness goes from 0 to 1: this many times what's measured. */
+export const LOUDEST = 9;
+
 export function loudness(samples: Float32Array): number {
   let sum = 0;
   for (const s of samples) sum += s * s;

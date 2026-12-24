@@ -3,7 +3,7 @@
  * turn as a WAV. Nothing is recorded while it isn't listening, and nothing is
  * kept.
  */
-import { Ears, loudness } from "./ears.ts";
+import { Ears, loudness, LOUDEST } from "./ears.ts";
 import { downsample, RATE, toWav } from "./wav.ts";
 
 const BLOCK = 0.032;
@@ -55,7 +55,7 @@ export function watchLevel(stream: MediaStream, onLevel: (level: number) => void
   const samples = new Float32Array(analyser.fftSize);
   const timer = setInterval(() => {
     analyser.getFloatTimeDomainData(samples);
-    onLevel(Math.min(1, loudness(samples) * 9));
+    onLevel(Math.min(1, loudness(samples) * LOUDEST));
   }, 50);
   return () => {
     clearInterval(timer);
@@ -156,7 +156,7 @@ export class Mic {
     if (this.before.length > PREROLL) this.before.shift();
     if (this.mode === "off") return;
     const rms = loudness(samples);
-    this.handlers.onLevel?.(Math.min(1, rms * 9));
+    this.handlers.onLevel?.(Math.min(1, rms * LOUDEST));
 
     if (this.mode === "held") {
       this.taking.push(samples);
