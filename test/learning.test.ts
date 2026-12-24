@@ -130,7 +130,7 @@ describe("a conversation", () => {
     expect(cards.map((c) => c.kind)).toEqual(["mistake", "mistake"]);
     expect(cards.find((c) => c.topic === "verb-last")).toMatchObject({
       wrong: HEATING,
-      front: "Guten Tag, ich rufe an, weil meine Heizung kaputt ist seit drei Tagen.",
+      front: "Guten Tag, ich rufe an, weil meine Heizung seit drei Tagen kaputt ist.",
     });
 
     const today = await json<Today>(api("/api/today", { headers }));

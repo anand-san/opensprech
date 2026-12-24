@@ -13,11 +13,14 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const dialNobody: Dial = async (_url, on) => {
   let up = true;
+  const script = [...TALK];
+  let at = 0;
   const say = (event: LineEvent) => up && on(event);
   await pause(300);
   void (async () => {
     await pause(200);
-    for (const [turn, [role, text]] of TALK.entries()) {
+    for (const [turn, [role, text]] of script.entries()) {
+      at = turn;
       say({ type: "speech", role, on: true });
       if (role === "partner") say({ type: "says", text, turn });
       for (let word = 1; word <= 8; word++) {
@@ -32,14 +35,19 @@ export const dialNobody: Dial = async (_url, on) => {
       say({ type: "loudness", level: 0 });
       say({ type: "speech", role, on: false });
       say({ type: "heard", role, text, final: true });
-      await pause(900);
+      // Time to tap something before the learner goes on
+      await pause(role === "partner" && turn > 0 ? 1800 : 900);
     }
     say({ type: "over", dropped: false });
   })();
   return {
     mute: () => {},
     tell: () => {},
-    say: () => {},
+    // "Wie bitte?", and the learner says it again
+    say: (text) => {
+      const last = script.slice(0, at + 1).findLast(([role]) => role === "learner");
+      script.splice(at + 1, 0, ["partner", text], ...(last ? [last] : []));
+    },
     hangUp: () => {
       up = false;
     },

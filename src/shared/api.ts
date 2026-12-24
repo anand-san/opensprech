@@ -303,6 +303,10 @@ export interface Review {
   checkFailed?: boolean;
   /** "I didn't say that": misheard, says the learner. */
   dismissed?: Correction[];
+  /** Words that make no sense where they stand, so nobody counts them. "I did say that" brings their corrections back. */
+  misheard?: { heard: string; corrections: Correction[] }[];
+  /** Sentences that weren't right even with every correction in them. `to`: the same words, reordered. null: nothing to learn. */
+  recast?: { from: string; to: string | null }[];
   /** Right already, but a native speaker would say it differently. */
   native: { said: string; better: string; why: string }[];
   words: { de: string; meaning: string; example: string }[];

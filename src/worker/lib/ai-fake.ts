@@ -50,6 +50,14 @@ const CORRECTIONS = [
     why: "A noun without an article is negated with kein.",
     weight: "noticeable",
   },
+  // Heard, but never said
+  {
+    wrong: "mit Barr sein",
+    right: "in bar zahlen",
+    topic: "word-choice",
+    why: "For cash, people say in bar zahlen.",
+    weight: "blocks",
+  },
 ];
 
 const NOTES = {
@@ -95,6 +103,23 @@ const ANSWERS: Record<string, unknown> = {
   "review check": {
     corrections: [0, 1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, reason: "Rule", verdict: "mistake" })),
     tips: [0, 1, 2].map((id) => ({ id, reason: "Idiom", verdict: "better" })),
+  },
+  // Agrees with the first two
+  "review misheard check": {
+    places: ["mit Barr sein", "in the Shadowland"].map((odd, id) => ({
+      id,
+      wants: "",
+      odd,
+      reason: "Nothing to do with it",
+      verdict: "misheard",
+    })),
+  },
+  "review misheard": {
+    odd: [
+      { heard: "mit Barr sein", meant: "bar zahlen", reason: "Not a word", whose: "machine" },
+      { heard: "in the Shadowland", meant: "", reason: "Out of nowhere", whose: "machine" },
+      { heard: "nicht Zeit", meant: "keine Zeit", reason: "Negation", whose: "learner" },
+    ],
   },
   exam: {
     notes: NOTES,
@@ -188,8 +213,20 @@ const ANSWERS: Record<string, unknown> = {
   },
 };
 
-export function fakeStructured(purpose: string, _messages: Message[]): unknown {
-  const answer = ANSWERS[purpose];
+/** Right one by one, but not together: nothing follows the verb after weil. */
+function judged(messages: Message[]) {
+  const list = JSON.parse(messages.at(-1)!.content as string) as { corrected: string }[];
+  return {
+    sentences: list.map(({ corrected }, id) => {
+      const order = corrected.replace("kaputt ist seit drei Tagen", "seit drei Tagen kaputt ist");
+      const right = order === corrected;
+      return { id, reason: "Word order", right, order: right ? "" : order };
+    }),
+  };
+}
+
+export function fakeStructured(purpose: string, messages: Message[]): unknown {
+  const answer = purpose === "review sentences" ? judged(messages) : ANSWERS[purpose];
   if (!answer) throw new Error(`No scripted answer for "${purpose}"`);
   return structuredClone(answer);
 }

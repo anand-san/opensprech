@@ -43,6 +43,40 @@ it("puts only what was said on the sheet, and says it right", () => {
   ]);
 });
 
+it("leaves out what was misheard, and sentences that still aren't right", () => {
+  const talk = {
+    briefing: { title: "Die Heizung", register: "Sie", level: "A2", mode: "outgoing-call" },
+    turns: [
+      { role: "learner", text: "Guten Tag. Meine Heizung ist in the Shadowland." },
+      { role: "learner", text: "Ich habe kein Schlüssel für mit die Barr." },
+      { role: "learner", text: "Können Sie kommen am Freitag mit ein Techniker?" },
+    ],
+    review: {
+      corrections: [
+        fix("kein Schlüssel", "keinen Schlüssel"),
+        fix("kommen am Freitag", "am Freitag kommen"),
+        fix("mit ein Techniker", "mit einem Techniker"),
+      ],
+      misheard: [
+        { heard: "in the Shadowland", corrections: [] },
+        { heard: "Barr", corrections: [fix("mit die Barr", "mit der Bar")] },
+      ],
+      recast: [
+        {
+          from: "Können Sie am Freitag kommen mit einem Techniker?",
+          to: "Können Sie am Freitag mit einem Techniker kommen?",
+        },
+      ],
+      native: [],
+    },
+  } as unknown as Talk;
+  const [own, ...rest] = sheetOf(talk);
+  expect(own!.lines.map((line) => line.de)).toEqual([
+    "Können Sie am Freitag mit einem Techniker kommen?",
+  ]);
+  expect(JSON.stringify(rest)).not.toMatch(/Barr|Shadowland/);
+});
+
 it("has phrases for every level that fit the way people talk to each other", () => {
   for (const level of ["A1", "A2", "B1", "B2"] as const) {
     for (const register of ["du", "Sie"] as const) {

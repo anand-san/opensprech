@@ -21,12 +21,15 @@ import { SpeakIt } from "./SpeakIt.tsx";
 export function CorrectionCard({
   correction,
   speech = true,
+  heard = false,
   card,
   onDismiss,
 }: {
   correction: Correction;
   /** Offer to say it right. Not for writing. */
   speech?: boolean;
+  /** It was spoken, so what's quoted is what we understood. */
+  heard?: boolean;
   /** The card it's on. With one, saying it right leads to saying it from memory. */
   card?: Flashcard;
   onDismiss?: () => void;
@@ -92,7 +95,7 @@ export function CorrectionCard({
               aria-hidden={!corrected}
               className={cn("transition-opacity duration-300", !corrected && "opacity-0")}
             >
-              {speech ? "You said: " : "You wrote: "}
+              {heard ? "We heard: " : speech ? "You said: " : "You wrote: "}
               <s lang="de" className="decoration-die decoration-1">
                 {wrong}
               </s>
