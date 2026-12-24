@@ -468,6 +468,16 @@ describe("what Vapi is asked for", () => {
     expect(startSpeakingPlan?.transcriptionEndpointingPlan?.onPunctuationSeconds).toBe(3);
   });
 
+  it("waits longer for somebody who trails off", () => {
+    const rules = assistantFor({ ...options, patience: 1.2 }).startSpeakingPlan!
+      .customEndpointingRules as { regex?: string; timeoutSeconds: number }[];
+    const wait = (said: string) =>
+      rules.find((r) => r.regex && new RegExp(r.regex, "i").test(said))?.timeoutSeconds;
+    expect(wait("Ich komme aus ...")).toBe(1.7);
+    expect(wait("Das Problem ist …")).toBe(1.7);
+    expect(wait("Ich komme aus Indien.")).toBeUndefined();
+  });
+
   it("waits for the rest of a phone number, in digits or in words", () => {
     const rules = assistantFor(options).startSpeakingPlan!.customEndpointingRules as {
       type: string;
@@ -480,7 +490,13 @@ describe("what Vapi is asked for", () => {
       "Der vierzehnte ist sechsundzwanzig …",
     ])
       expect(number.test(said), said).toBe(true);
-    expect(number.test("Null eins, das ist meine Nummer.")).toBe(false);
+    for (const said of [
+      "Null eins, das ist meine Nummer.",
+      "Gute Nacht.",
+      "Das ist meins.",
+      "Papier.",
+    ])
+      expect(number.test(said), said).toBe(false);
   });
 
   it("answers a finished sentence sooner than one that's still going on", () => {
