@@ -8,7 +8,7 @@ export const FRONT = "German speaking practice with AI, free to start · OpenSpr
 const TITLES: [path: string, title: string][] = [
   ["/sign-in", "Sign in"],
   ["/welcome", "Welcome"],
-  ["/check", "Level check"],
+  ["/check", "German level check, A1 to B2, in two minutes"],
   ["/privacy", "Privacy"],
   ["/imprint", "Imprint"],
   ...GUIDE_LINKS.map(({ slug, title }): [string, string] => [guidePath(slug), title]),

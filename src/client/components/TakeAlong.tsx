@@ -1,12 +1,12 @@
 import { Check, Copy, Printer, Share } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/design-system";
+import { Button, useMediaQuery } from "@/design-system";
 
 /** Into a message to oneself on a phone, to the clipboard elsewhere. */
 export function TakeAlong({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
-  const share = matchMedia("(pointer: coarse)").matches && "share" in navigator;
+  const share = useMediaQuery("(pointer: coarse)") && "share" in navigator;
   return (
     <div className="flex flex-wrap gap-2 print:hidden">
       <Button

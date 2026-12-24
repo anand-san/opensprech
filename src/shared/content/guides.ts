@@ -1,8 +1,8 @@
 /**
  * What to say, and what they'll say, in a few situations nearly everybody new
  * to Germany gets into. Public pages at /say/…, useful without an account. The
- * build also writes each one as plain HTML, for search engines and previews
- * (scripts/lib/guide-html.ts).
+ * build also writes each one as HTML, for search engines and previews
+ * (scripts/lib/page-html.ts).
  */
 import type { ExamId } from "./exams.ts";
 import type { GuideSlug } from "./guide-links.ts";

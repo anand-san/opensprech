@@ -26,15 +26,27 @@ function Notifications() {
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root");
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user">
-        <TooltipProvider>
-          <RouterProvider router={router} />
-          <Notifications />
-        </TooltipProvider>
-      </MotionConfig>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+const render = () =>
+  createRoot(root).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider>
+            <RouterProvider router={router} />
+            <Notifications />
+          </TooltipProvider>
+        </MotionConfig>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+
+// Public pages come with their text (scripts/lib/page-html.ts). It stays until
+// the code of the page is there, so nobody sees a blank one in between.
+if (router.state.initialized) render();
+else {
+  const stop = router.subscribe((state) => {
+    if (!state.initialized) return;
+    stop();
+    render();
+  });
+}

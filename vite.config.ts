@@ -7,7 +7,8 @@ import { defineConfig } from "vite-plus";
 
 import { deployment } from "./scripts/lib/deployment.mjs";
 import { devPort, inspectorPort } from "./scripts/lib/dev-port.ts";
-import { guideFiles } from "./scripts/lib/guide-html.ts";
+import { pageFiles, RENDERED } from "./scripts/lib/page-html.ts";
+import { renderPages } from "./scripts/lib/prerender.ts";
 import { robots, sitemap } from "./scripts/lib/search.mjs";
 
 // src/design-system is san-ui's source, copied from its registry. Leave its
@@ -28,11 +29,13 @@ export default defineConfig({
       generateBundle: {
         // After Vite has put the names of the built files into index.html
         order: "post",
-        handler(_, bundle) {
+        async handler(_, bundle) {
           const index = bundle["index.html"];
           if (index?.type !== "asset") throw new Error("The build has no index.html");
+          const pages = pageFiles(index.source.toString(), ORIGIN, await renderPages(RENDERED));
+          index.source = pages.index;
           for (const file of [
-            ...guideFiles(index.source.toString(), ORIGIN),
+            ...pages.files,
             { fileName: "robots.txt", source: robots(ORIGIN) },
             { fileName: "sitemap.xml", source: sitemap(ORIGIN) },
           ]) {

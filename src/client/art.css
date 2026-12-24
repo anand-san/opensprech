@@ -54,6 +54,11 @@
   --color-art-coal: var(--art-coal);
 }
 
+/* index.html comes with the front page in it: see theme.js */
+[data-elsewhere] [data-front-page] {
+  display: none;
+}
+
 /* German set apart from English around it, without quotes */
 [lang="de"] {
   hyphens: auto;
