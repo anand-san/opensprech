@@ -343,6 +343,7 @@ export const sceneModelSchema = z.object({
   place: z.string(),
   register: z.enum(["du", "Sie"]),
   role: z.string(),
+  gender: z.enum(["male", "female", "any"]).catch("any"),
   goal: z.string(),
   complication: z.string(),
   situation: z.string(),

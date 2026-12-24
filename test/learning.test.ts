@@ -21,7 +21,7 @@ import { saysGoodbye } from "@/shared/german/goodbye.ts";
 import { checkModelSchema, MAX_TURNS } from "@/shared/schemas.ts";
 import * as scripted from "@/worker/lib/ai-fake.ts";
 import { addDays, strengthAfter, useAllowance, weekOf } from "@/worker/lib/learner.ts";
-import { feminineRole } from "@/worker/lib/people.ts";
+import { feminineRole, genderFor } from "@/worker/lib/people.ts";
 import { saveReply } from "@/worker/lib/talks.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
 
@@ -1266,6 +1266,14 @@ describe("the learner", () => {
 });
 
 describe("the people", () => {
+  it("takes a feminine job title for a woman", () => {
+    expect(genderFor("Erzieherin in der Kita", "any")).toBe("female");
+    expect(genderFor("Neue Nachbarin", "any")).toBe("female");
+    expect(genderFor("Erzieher in der Kita", "any")).toBe("any");
+    expect(genderFor("Cousin", "any")).toBe("any");
+    expect(genderFor("Admin in der IT", "any")).toBe("any");
+    expect(genderFor("Vermieter", "male")).toBe("male");
+  });
   it("gives women the feminine role", () => {
     expect(feminineRole("Mitarbeiter im IT-Support")).toBe("Mitarbeiterin im IT-Support");
     expect(feminineRole("Bankangestellter am Serviceschalter")).toBe(

@@ -72,6 +72,13 @@ export function feminineRole(role: string): string {
   );
 }
 
+/** The model was asked for "Erzieher", but "die Erzieherin" was in the description: then it's a woman. */
+export const genderFor = (role: string, said: "male" | "female" | "any") =>
+  said === "any" &&
+  /^(\p{Lu}\p{Ll}+e )?(?!\p{L}*([Cc]ousin|[Aa]dmin)\b)\p{Lu}[\p{L}-]+(in|frau)\b/u.test(role)
+    ? "female"
+    : said;
+
 export function makePerson(scene: Pick<Scene, "character" | "register">, random: Random): Person {
   const { character } = scene;
   const gender =

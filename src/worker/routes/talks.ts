@@ -68,7 +68,7 @@ import {
   recordMistake,
   useAllowance,
 } from "../lib/learner.ts";
-import { makePerson } from "../lib/people.ts";
+import { genderFor, makePerson } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
 import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
@@ -915,6 +915,7 @@ async function writeScene(
 - "place": in German, such as "Bürgeramt in Hannover". ${mode === "outgoing-call" ? 'Begin with "Am Telefon – " and who they call.' : ""} Don't invent a city if none is given.
 - "register": Sie for offices, doctors, companies and strangers; du for friends, neighbours of the same age and most colleagues.
 - "role": who they talk to, in German, masculine form, such as "Sachbearbeiter im Bürgeramt". Never the learner.
+- "gender": of who they talk to, if the description says it: "female" for "meine Chefin", "die Erzieherin" or "she", "male" for "he", "Herr Klein" or "mein Vermieter". Otherwise "any". An English job title such as "my boss" says nothing.
 - "goal": what that person wants from the conversation, one German sentence, addressing the learner as "du".
 - "complication": one realistic thing that doesn't go to plan, in German, with at least one way out. Realistic for Germany, not absurd.
 - "situation": the learner's situation in one or two German sentences at level ${level}, with "du".
@@ -942,7 +943,7 @@ Keep every fact they gave. Invent small plausible details where needed, but no r
     register: raw.register,
     character: {
       role: raw.role,
-      gender: "any",
+      gender: genderFor(raw.role, raw.gender),
       ageRange: [26, 62],
       moods: ["freundlich", "ernst", "gestresst"],
     },
@@ -965,7 +966,7 @@ async function writeFollowUp(
     userId,
     purpose: "scene",
     careful: true,
-    schema: sceneModelSchema.extend({ recap: z.string().min(1).max(1200) }),
+    schema: sceneModelSchema.omit({ gender: true }).extend({ recap: z.string().min(1).max(1200) }),
     maxTokens: 1200,
     temperature: 0.6,
     messages: [
