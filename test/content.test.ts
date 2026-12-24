@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DECKS } from "@/shared/content/decks.ts";
+import { EXAM_DOOR } from "@/shared/content/doorstep.ts";
 import { GUIDE_LINKS } from "@/shared/content/guide-links.ts";
 import { GUIDES } from "@/shared/content/guides.ts";
 import { EXAMS, type ExamId, readiness, scoreBands } from "@/shared/content/exams.ts";
@@ -233,11 +234,17 @@ describe("exam scoring", () => {
 });
 
 describe("guides", () => {
-  it("has a page for every link, and a scene to practise each one in", () => {
+  it("has a page for every link, and somewhere to practise each one", () => {
     expect(GUIDES.map((g) => g.slug)).toEqual(GUIDE_LINKS.map((l) => l.slug));
-    for (const { scene } of GUIDES) {
-      const real = SCENES.find((s) => s.id === scene.id);
-      expect(real?.motif, scene.id).toBe(scene.motif);
+    for (const { slug, practice } of GUIDES) {
+      if ("sceneId" in practice.start) {
+        const { sceneId } = practice.start;
+        expect(SCENES.find((s) => s.id === sceneId)?.motif, slug).toBe(practice.motif);
+      } else {
+        for (const { id } of practice.start.exams) {
+          expect(EXAM_DOOR[id].partId, `${slug} ${id}`).toBe("planen");
+        }
+      }
     }
   });
 

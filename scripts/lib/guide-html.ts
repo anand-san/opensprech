@@ -38,6 +38,15 @@ const body = (guide: Guide) =>
           `<p>${escape(guide.message.en)}</p>`,
         ]
       : []),
+    ...(guide.slips
+      ? [
+          '<h2 class="text-title-2">Easy to get wrong</h2>',
+          ...guide.slips.map(
+            ({ wrong, right, why }) =>
+              `<p><s lang="de">${escape(wrong)}</s> <strong lang="de">${escape(right)}</strong> ${escape(why)}</p>`,
+          ),
+        ]
+      : []),
     '<h2 class="text-title-2">Good to know</h2>',
     ...guide.goodToKnow.map((text) => `<p>${escape(text)}</p>`),
     "</main>",

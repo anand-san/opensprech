@@ -35,3 +35,21 @@ test("one tap leads from a guide into its scene", async ({ page }) => {
   await expect(page).toHaveURL(/\/talk\//);
   await expect(page.getByText("Ein Termin beim Hausarzt")).toBeVisible();
 });
+
+test("the exam guide leads into a planning task, in the format you pick", async ({ page }) => {
+  test.skip(deployed, "Makes a guest account.");
+  await page.goto("/say/gemeinsam-etwas-planen");
+  await page.getByRole("button", { name: "the DTZ" }).first().click();
+  await expect(page).toHaveURL(/\/talk\//);
+  await expect(page.getByText("Zusammen Deutsch üben")).toBeVisible();
+  await expect(page.getByText("6 minutes in the real exam")).toBeVisible();
+  await screenshot(page, "guide-exam-briefing");
+  // Not once you've used it up
+  const today = await (await page.request.get("/api/today")).json();
+  today.allowance.exam.used = today.allowance.exam.limit;
+  await page.route("**/api/today", (route) => route.fulfill({ json: today }));
+  await page.goto("/say/gemeinsam-etwas-planen");
+  await expect(page.getByText("You've used your guest exam task.").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in for free" }).first()).toBeInViewport();
+  await screenshot(page, "guide-exam-limit");
+});

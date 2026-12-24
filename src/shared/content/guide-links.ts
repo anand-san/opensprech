@@ -20,6 +20,11 @@ export const GUIDE_LINKS = [
     label: "When they answer in English",
     title: "They answer in English: how to stay in German",
   },
+  {
+    slug: "gemeinsam-etwas-planen",
+    label: "The B1 speaking exam",
+    title: "Gemeinsam etwas planen: what to say in the B1 exam",
+  },
 ] as const;
 
 export type GuideSlug = (typeof GUIDE_LINKS)[number]["slug"];

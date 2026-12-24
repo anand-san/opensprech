@@ -4,6 +4,7 @@
  * build also writes each one as plain HTML, for search engines and previews
  * (scripts/lib/guide-html.ts).
  */
+import type { ExamId } from "./exams.ts";
 import type { GuideSlug } from "./guide-links.ts";
 
 export interface GuideLine {
@@ -31,9 +32,17 @@ export interface Guide {
   parts: GuidePart[];
   /** Something to send, with gaps in square brackets. */
   message?: { title: string; text: string; de: string; en: string };
+  /** What learners often say here, and what's right. */
+  slips?: { wrong: string; right: string; why: string }[];
   goodToKnow: string[];
-  /** The scene to practise it in, and the poster next to the title. */
-  scene: { id: string; motif: string; action: string; text: string };
+  /** Where to practise it, and the poster next to the title. */
+  practice: {
+    /** The first exam is the one most people take. The others are a second choice. */
+    start: { sceneId: string } | { exams: { id: ExamId; name: string }[] };
+    motif: string;
+    action: string;
+    text: string;
+  };
 }
 
 const say = (de: string, en: string, note?: string) => ({ say: { de, en, ...(note && { note }) } });
@@ -127,8 +136,8 @@ export const GUIDES: Guide[] = [
       "Have your insurance card and a pen ready.",
       "In an emergency, call 112. If it can't wait until the practice opens but nobody's life is in danger, call 116 117, the medical on-call service.",
     ],
-    scene: {
-      id: "hausarzt-neuer-termin",
+    practice: {
+      start: { sceneId: "hausarzt-neuer-termin" },
       motif: "calendar",
       action: "Practise this call",
       text: "You're new in town and need a doctor. The practice picks up, and it isn't quite that easy.",
@@ -211,8 +220,8 @@ export const GUIDES: Guide[] = [
     goodToKnow: [
       "What you're entitled to while the heating is off is a question for a tenants' association („Mieterverein“). This page only helps with the German.",
     ],
-    scene: {
-      id: "hausverwaltung-heizung-kalt",
+    practice: {
+      start: { sceneId: "hausverwaltung-heizung-kalt" },
       motif: "radiator",
       action: "Practise this call",
       text: "It's December and 16 degrees in your flat. The property manager would like to look into it next week.",
@@ -296,8 +305,8 @@ export const GUIDES: Guide[] = [
       "Your tax ID comes by post, usually within a few weeks. Your name has to be on the letterbox by then.",
       "Which documents you need differs a little from city to city. Look at your city's website before you go.",
     ],
-    scene: {
-      id: "buergeramt-anmeldung",
+    practice: {
+      start: { sceneId: "buergeramt-anmeldung" },
       motif: "stamp",
       action: "Practise the appointment",
       text: "After weeks of waiting you're finally at the desk, and one paper is missing.",
@@ -381,11 +390,137 @@ export const GUIDES: Guide[] = [
     goodToKnow: [
       "Start in German before they've said anything. Conversations often stay in the language of the first sentence.",
     ],
-    scene: {
-      id: "cafe-antwortet-englisch",
+    practice: {
+      start: { sceneId: "cafe-antwortet-englisch" },
       motif: "cup",
       action: "Practise it in a café",
       text: "You order in German, and they answer in English. Bring them back.",
+    },
+  },
+  {
+    slug: "gemeinsam-etwas-planen",
+    description:
+      "The planning task in the B1 speaking exam (Goethe, telc, DTZ): how to suggest, disagree and agree in German, and a partner to practise it with.",
+    intro:
+      "You and another candidate get a task and a few keywords, for example a goodbye party for somebody in your course. You suggest, you react, and you agree on a plan. It's part 1 in Goethe B1, and part 3 in telc B1 and the DTZ.",
+    parts: [
+      {
+        title: "How you begin",
+        lines: [
+          say(
+            "Wollen wir zuerst überlegen, wann wir feiern?",
+            "Shall we first think about when we celebrate?",
+          ),
+          say(
+            "Ich schlage vor, dass wir am Samstag feiern.",
+            "I suggest we celebrate on Saturday.",
+          ),
+          say(
+            "Wie wäre es mit dem Kursraum?",
+            "How about the classroom?",
+            "It works for a day or a present too: „mit Freitag“, „mit einem Buch“.",
+          ),
+          say("Wir könnten auch zusammen kochen.", "We could also cook together."),
+        ],
+      },
+      {
+        title: "How you react",
+        text: "If you agree with everything, you soon have nothing left to say. Say no once, with a reason, and suggest something else.",
+        lines: [
+          hear(
+            "Samstag passt mir nicht so gut. Geht auch Freitag?",
+            "Saturday isn't great for me. Would Friday work too?",
+          ),
+          say(
+            "Ja, Freitag geht auch. Da sind sowieso alle im Kurs.",
+            "Yes, Friday works too. Everybody's in class then anyway.",
+          ),
+          hear("Wollen wir im Park feiern?", "Shall we celebrate in the park?"),
+          say(
+            "Den Park finde ich nicht so gut, weil es regnen könnte.",
+            "I'm not so keen on the park, because it might rain.",
+          ),
+          hear("Treffen wir uns um zwei?", "Shall we meet at two?"),
+          say(
+            "Da kann ich leider nicht, weil ich arbeiten muss. Geht auch drei Uhr?",
+            "I'm afraid I can't, because I have to work. Would three o'clock work too?",
+          ),
+          hear("Und was schenken wir ihr?", "And what do we give her?"),
+          say(
+            "Vielleicht ein Buch? Oder hast du eine bessere Idee?",
+            "Maybe a book? Or do you have a better idea?",
+          ),
+          say(
+            "Das ist eine gute Idee. Dann brauchen wir aber auch Musik.",
+            "That's a good idea. But then we need music too.",
+          ),
+        ],
+      },
+      {
+        title: "When it gets stuck",
+        lines: [
+          say(
+            "Und du, was meinst du?",
+            "And you, what do you think?",
+            "For a partner who says little. It's a conversation, so bring them in.",
+          ),
+          say("Entschuldigung, wie meinst du das?", "Sorry, what do you mean by that?"),
+          say("Moment, ich muss kurz überlegen.", "One moment, I need to think."),
+          say(
+            "Wir haben noch nicht über das Essen gesprochen.",
+            "We haven't talked about the food yet.",
+            "This takes you to the next keyword on your sheet.",
+          ),
+        ],
+      },
+      {
+        title: "How you finish",
+        text: "Say at the end what you've agreed: who does what, when and where.",
+        lines: [
+          say(
+            "Ich kümmere mich um die Getränke. Kannst du einen Kuchen mitbringen?",
+            "I'll take care of the drinks. Can you bring a cake?",
+          ),
+          say("Und wer gibt den anderen Bescheid?", "And who tells the others?"),
+          say(
+            "Also, dann machen wir es so: am Freitag um drei im Kursraum, und du bringst den Kuchen mit.",
+            "Right, let's do it like this: Friday at three in the classroom, and you bring the cake.",
+          ),
+          hear("Super, so machen wir es.", "Great, let's do that."),
+        ],
+      },
+    ],
+    slips: [
+      {
+        wrong: "Der Park passt nicht, weil es könnte regnen.",
+        right: "Der Park passt nicht, weil es regnen könnte.",
+        why: "After „weil“ and „dass“, the conjugated verb goes to the very end.",
+      },
+      { wrong: "Du bist recht.", right: "Du hast recht.", why: "In German, you have right." },
+      {
+        wrong: "Im Freitag an drei Uhr.",
+        right: "Am Freitag um drei Uhr.",
+        why: "„Am“ for days, „um“ for the time, „im“ for months: „im Juli“.",
+      },
+    ],
+    goodToKnow: [
+      "It takes about three minutes in Goethe B1 and about six in the DTZ. Goethe B1 gives you 15 minutes to prepare all three parts, telc B1 gives you 20. In the DTZ there's no time to prepare.",
+      "Don't recite something you've learned by heart. React to what the other person has just said.",
+      "Settle on „du“ or „Sie“ with your partner before it starts: „Wollen wir uns duzen?“ (Shall we say „du“?)",
+      "If your DTZ is on or after 1 November 2026: for B1 you need B1 in speaking, B1 in either writing or listening and reading, and at least A2 in the other. So nothing makes up for the speaking.",
+      "OpenSprech has no connection to the Goethe-Institut, telc or BAMF. The tasks here are our own.",
+    ],
+    practice: {
+      start: {
+        exams: [
+          { id: "goethe-b1", name: "Goethe B1" },
+          { id: "telc-b1", name: "telc B1" },
+          { id: "dtz", name: "the DTZ" },
+        ],
+      },
+      motif: "chat",
+      action: "Practise this task",
+      text: "Somebody in your German course is moving away, and the two of you plan the goodbye party.",
     },
   },
 ];

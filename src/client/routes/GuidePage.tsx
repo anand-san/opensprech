@@ -1,9 +1,10 @@
 /** What to say in one situation, for anybody who finds it: no account, nothing to load. */
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { Alert, AlertDescription, Button, cn, Text } from "@/design-system";
+import { EXAM_DOOR } from "@/shared/content/doorstep.ts";
 import { guideTitle } from "@/shared/content/guide-links.ts";
 import { type Guide, type GuidePart, GUIDES } from "@/shared/content/guides.ts";
 
@@ -29,15 +30,15 @@ export function GuidePage() {
       >
         <header className="flex flex-col items-start gap-5">
           <ScenePoster
-            motif={guide.scene.motif}
-            seed={guide.scene.id}
+            motif={guide.practice.motif}
+            seed={"sceneId" in guide.practice.start ? guide.practice.start.sceneId : guide.slug}
             className="h-28 w-37 rounded-card print:hidden"
           />
           <Text variant="title-1" as="h1">
             {guideTitle(guide.slug)}
           </Text>
           <Text tone="secondary">{guide.intro}</Text>
-          <Start guide={guide} start={start} announce>
+          <Start practice={guide.practice} start={start} announce>
             <TakeAlong text={asText(guide)} />
           </Start>
         </header>
@@ -58,6 +59,7 @@ export function GuidePage() {
             </Text>
           </section>
         )}
+        {guide.slips && <Slips slips={guide.slips} />}
         <section className="flex flex-col gap-3 break-inside-avoid">
           <Text variant="title-2" as="h2">
             Good to know
@@ -71,10 +73,10 @@ export function GuidePage() {
             Now say it to somebody
           </Text>
           <Text>
-            {guide.scene.text} You talk to an AI that plays the other person, and afterwards you see
-            what to fix.
+            {guide.practice.text} You talk to an AI that plays the other person, and afterwards you
+            see what to fix.
           </Text>
-          <Start guide={guide} start={start} />
+          <Start practice={guide.practice} start={start} />
         </section>
       </article>
     </PublicPage>
@@ -116,24 +118,61 @@ function Part({ part }: { part: GuidePart }) {
   );
 }
 
+function Slips({ slips }: { slips: NonNullable<Guide["slips"]> }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <Text variant="title-2" as="h2">
+        Easy to get wrong
+      </Text>
+      <ul className="flex flex-col divide-y divide-separator border-y border-separator">
+        {slips.map(({ wrong, right, why }) => (
+          <li key={right} className="flex items-start gap-3 py-3.5 break-inside-avoid">
+            <div className="flex flex-1 flex-col gap-0.5">
+              <Text as="p" tone="secondary">
+                <span className="sr-only">Wrong: </span>
+                <s lang="de">{wrong}</s>
+              </Text>
+              <Text as="p" variant="title-3">
+                <span className="sr-only">Right: </span>
+                <span lang="de">{right}</span>
+              </Text>
+              <Text variant="subhead">{why}</Text>
+            </div>
+            <span className="print:hidden">
+              <SayButton text={right} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The way into the conversation: on top, for whoever came to practise, and again below the sentences. */
 function Start({
-  guide,
+  practice,
   start,
   announce = false,
   children,
 }: {
-  guide: Guide;
+  practice: Guide["practice"];
   start: ReturnType<typeof useGuestTalk>;
   /** Both show why it didn't start. Screen readers should hear it once. */
   announce?: boolean;
   children?: ReactNode;
 }) {
   const { data: session } = authClient.useSession();
+  const exams = "exams" in practice.start ? practice.start.exams : [];
+  const [exam, ...others] = exams;
+  const limit = exam ? start.examLimit : start.limit;
+  const begin = (id = exam?.id) => {
+    if (id) start.mutate({ exam: EXAM_DOOR[id] });
+    else if ("sceneId" in practice.start) start.mutate({ sceneId: practice.start.sceneId });
+  };
   return (
     <div className="flex flex-col items-start gap-3 print:hidden">
-      {start.limit ? (
-        <Text role={announce ? "status" : undefined}>{start.limit}</Text>
+      {limit ? (
+        <Text role={announce ? "status" : undefined}>{limit}</Text>
       ) : (
         start.error && (
           <Alert tone="danger" role={announce ? "alert" : "none"}>
@@ -142,23 +181,33 @@ function Start({
         )
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {start.limit ? (
+        {limit ? (
           <Button size="lg" asChild>
             <Link to="/sign-in">Sign in for free</Link>
           </Button>
         ) : (
-          <Button
-            size="lg"
-            loading={start.isPending}
-            onClick={() => start.mutate({ sceneId: guide.scene.id })}
-          >
-            {guide.scene.action}
+          <Button size="lg" loading={start.isPending} onClick={() => begin()}>
+            {practice.action}
             <ArrowRight />
           </Button>
         )}
         {children}
       </div>
-      {!session && !start.limit && <Text variant="subhead">Five minutes, free, no account.</Text>}
+      {!limit && !session && <Text variant="subhead">Five minutes, free, no account.</Text>}
+      {!limit && exam && (
+        <Text variant="subhead" as="p">
+          The task is in the format of {exam.name}. Start one for{" "}
+          {others.map(({ id, name }, i) => (
+            <Fragment key={id}>
+              {i > 0 && " or "}
+              <Button variant="link" disabled={start.isPending} onClick={() => begin(id)}>
+                {name}
+              </Button>
+            </Fragment>
+          ))}
+          .
+        </Text>
+      )}
     </div>
   );
 }
@@ -175,5 +224,10 @@ const asText = (guide: Guide) =>
         }),
       ].join("\n"),
     ),
+    ...(guide.slips
+      ? [
+          `Easy to get wrong\n${guide.slips.map(({ right, why }) => `• ${right}\n  ${why}`).join("\n")}`,
+        ]
+      : []),
     ...(guide.message ? [`${guide.message.title}\n${guide.message.de}`] : []),
   ].join("\n\n");
