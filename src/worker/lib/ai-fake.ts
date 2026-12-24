@@ -149,7 +149,10 @@ const ANSWERS: Record<string, unknown> = {
     urgency: "soon",
     deadline: "2027-01-15",
     deadlineSource: "printed",
-    actions: [{ what: "Transfer 84.20 euros", by: "2027-01-15" }],
+    actions: [
+      { what: "Tell them if you already paid", by: "2027-01-08" },
+      { what: "Transfer 84.20 euros", by: "2027-01-15" },
+    ],
     passages: [
       {
         german: "Bitte überweisen Sie den offenen Betrag bis zum 15.01.2027.",

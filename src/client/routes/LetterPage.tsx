@@ -107,7 +107,9 @@ function Explanation({ letter }: { letter: Letter }) {
                   <span aria-hidden className="mt-[0.45em] size-2 shrink-0 bg-current" />
                   <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3">
                     <Explained as="span">{action.what}</Explained>
-                    {action.by && <Text variant="subhead">By {longDay(action.by)}</Text>}
+                    {action.by && action.by !== deadline && (
+                      <Text variant="subhead">By {longDay(action.by)}</Text>
+                    )}
                   </div>
                 </li>
               ))}

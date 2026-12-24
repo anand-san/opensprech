@@ -549,7 +549,7 @@ test("a learner's first day", async ({ page, request }) => {
     );
   await page.getByRole("button", { name: "Explain it" }).click();
   await expect(page.getByRole("button", { name: "Mark as done" })).toBeVisible();
-  await expect(page.getByText("By 15 January 2027", { exact: true })).toBeVisible();
+  await expect(page.getByText("By 8 January 2027", { exact: true })).toBeVisible();
   await screenshot(page, "letter");
 
   await page.goto("/app/progress");
