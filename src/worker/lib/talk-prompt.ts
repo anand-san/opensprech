@@ -277,7 +277,7 @@ const onACall = (scene: Scene) => `
 
 # Wichtig
 - Hat sich dein Gegenüber verabschiedet, halte es nicht auf und stell keine Frage mehr. Hat es dich gerade noch etwas gefragt oder fehlt nur noch dein letzter Handgriff, dann antworte oder erledige es in einem kurzen Satz. Verabschiede dich dann so, wie es zu eurem Gespräch passt. Das letzte Wort ist ${byeWords(scene)}. Zusammen höchstens vierzehn Wörter.
-- Dein Gegenüber macht beim Sprechen Pausen, weil es nach Wörtern sucht. Kommt nur ein halber Satz an, frag kurz nach, wie er weitergeht, statt dir den Rest auszudenken.`;
+- Dein Gegenüber macht beim Sprechen Pausen, weil es nach Wörtern sucht. Kommt nur ein halber Satz an, ist es noch nicht fertig: Zeig mit höchstens zwei Wörtern, dass du zuhörst und wartest. Sprich nie über den Satz selbst, und denk dir den Rest nicht aus.`;
 
 const PICK_UP_AGAIN = `
 
