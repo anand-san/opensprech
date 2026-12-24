@@ -320,7 +320,7 @@ function Exam() {
         <Text variant="display" as="p" numeric>
           57–73%
         </Text>
-        <div aria-hidden className="relative h-4 bg-fill">
+        <div aria-hidden className="relative mb-6 h-4 bg-fill">
           <motion.div
             className="absolute inset-y-0 bg-das"
             initial={{ left: "0%", width: "0%" }}
@@ -329,6 +329,13 @@ function Exam() {
             transition={{ ...springs.default, visualDuration: 1 }}
           />
           <span className="absolute -inset-y-1.5 left-[60%] w-0.5 bg-ink" />
+          <Text
+            as="span"
+            variant="caption"
+            className="absolute top-full left-[60%] mt-1.5 -translate-x-1/2 whitespace-nowrap"
+          >
+            60% to pass
+          </Text>
         </div>
         <Text variant="headline">
           It could go either way. Put the verb at the end after weil and dass: it came up three
