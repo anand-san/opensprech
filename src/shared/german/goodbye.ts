@@ -5,14 +5,26 @@
  */
 const GOODBYE =
   /(auf wieder(sehen|hören|schauen)|wiederschauen|wiederhören|tschüss?i?|tschau|ciao|mach'?s gut)[^?]{0,40}$/i;
+const DAY =
+  "(nächste woche|zum nächsten mal|nachher|(mon|diens|donners|frei|sams|sonn)tag|mittwoch)";
 const UNTIL =
-  /(^|[.!?,–—]\s*)((also|okay|ok|gut|danke|dann)[ ,]+)*bis (dann|bald|morgen|später)(, [\p{L}-]+)?[.!…,\s]*$/iu;
+  /(^|[.!?,–—]\s*)((also|okay|ok|gut|danke|dann)[ ,]+)*bis (dann|bald|morgen|später)( dann)?(, [\p{L}-]+)?[.!…,\s]*$/iu;
 /** "Super, dann bis Montag!", but not the bare "Bis Montag." that answers "Until when?" */
-const UNTIL_DAY =
-  /\b(danke|dank|super|okay|ok|gut|klar|spaß|perfekt|prima|toll)[ ,!]+((und|dann|also)[ ,]+)*bis (nächste woche|zum nächsten mal|nachher|(mon|diens|donners|frei|sams|sonn)tag|mittwoch)[.!…\s]*$/i;
+const UNTIL_DAY = new RegExp(
+  `\\b(danke|dank|super|okay|ok|gut|klar|spaß|perfekt|prima|toll)( (schön|sehr|ihnen|dir|euch))?[ ,!]+((und|dann|also)[ ,]+)*bis ${DAY}[.!…\\s]*$`,
+  "i",
+);
+/** "Dann bis Samstag um acht vor dem Kino!" */
+const THEN_UNTIL = new RegExp(`(^|[.!?,–—]\\s*)(also )?dann bis ${DAY}[^.?]{0,40}$`, "i");
 const WISH =
-  /(^|[.!?,–—]\s*|\bwünsche? )((danke|vielen dank|und|dann|noch|ihnen|dir|euch|auch) )*((einen )?schönen (tag|abend|feierabend|urlaub)|(ein )?schönes wochenende|gute nacht)( noch)?[.!…\s]*$/i;
+  /(^|[.!?,–—\s])((einen )?schönen (tag|abend|feierabend|urlaub)|(ein )?schönes wochenende|gute nacht)( noch)?[.!…\s]*$/i;
+/** "Wir hatten einen schönen Abend" tells, it doesn't wish. */
+const TELLS =
+  /(?<!\p{L})(hatten?|hattest|hätten?|hab|habe|war|waren|verbracht|möchten?|will|wollen)(?!\p{L})/iu;
 
 export function saysGoodbye(text: string): boolean {
-  return [GOODBYE, UNTIL, UNTIL_DAY, WISH].some((way) => way.test(text.trim()));
+  const said = text.trim();
+  if ([GOODBYE, UNTIL, UNTIL_DAY, THEN_UNTIL].some((way) => way.test(said))) return true;
+  const last = said.split(/(?<=[.!?…–—])\s+/).at(-1) ?? "";
+  return WISH.test(last) && !TELLS.test(last);
 }
