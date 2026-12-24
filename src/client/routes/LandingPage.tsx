@@ -19,7 +19,7 @@ import {
   springs,
 } from "@/design-system";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
-import { CANCEL, FAQ, FRONT_PAGE, SITUATIONS } from "@/shared/content/front.ts";
+import { CANCEL, FAQ, FRONT_PAGE, GO_ON, SITUATIONS } from "@/shared/content/front.ts";
 import { LANGUAGE_CODES, LANGUAGES } from "@/shared/languages.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
@@ -32,7 +32,7 @@ import {
   LanguageWheel,
   LetterDemo,
   LiveDemo,
-  SecondCall,
+  OneMistake,
 } from "../features/landing-demo.tsx";
 import { isLimit, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
@@ -67,7 +67,7 @@ export function LandingPage() {
       <Hero start={start} tapped={tapped} onTap={setTapped} rehearse={rehearse} />
       <People start={start} tapped={tapped} onTap={setTapped} />
       <Rehearse limited={start.limit !== null} rehearse={rehearse} />
-      <Remembered />
+      <Mistake />
       <Letters />
       <Scenes />
       <Exam />
@@ -75,6 +75,7 @@ export function LandingPage() {
       <Languages />
       <Prices />
       <Questions />
+      <LastWord limited={start.limit !== null} />
       {rehearsal && (
         <Suspense fallback={null}>
           <RehearseDialog
@@ -340,21 +341,21 @@ function People({ start, tapped, onTap }: Ways) {
   );
 }
 
-/** The second call. It's there as soon as somebody wants it. */
-function Remembered() {
+/** Why it's worth coming back: the same mistake, four times, and the last time it's gone. */
+function Mistake() {
   return (
     <Section className="flex flex-col gap-8 md:gap-12">
       <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-16">
         <Text variant="title-1" as="h2">
-          Next time, she remembers
+          What happens to a mistake
         </Text>
         <Text tone="secondary">
-          More than twenty stories go on after the first call. The person remembers what you said,
-          and what happens next depends on how you did. You got the appointment? Now they have to
-          move it. You hung up too early? They have questions.
+          Nobody corrects you while you talk. You fix it afterwards, out loud. In {GO_ON} of the
+          scenes there's a second call, and the person remembers what you said. Get something right
+          that was wrong before, and your review can show you both.
         </Text>
       </div>
-      <SecondCall />
+      <OneMistake />
     </Section>
   );
 }
@@ -453,7 +454,8 @@ function Rehearse({
           <Text>
             Describe the conversation you're dreading, in any language. OpenSprech builds it, with
             the person you'll meet and the thing that might go wrong. Go through it until it's
-            boring.
+            boring. With a free account you also get a sheet to take along, with your own sentences
+            put right.
           </Text>
           {limited ? (
             <Button size="lg" asChild>
@@ -668,6 +670,28 @@ function Questions() {
           </AccordionItem>
         ))}
       </Accordion>
+    </Section>
+  );
+}
+
+/** Whoever has read this far shouldn't have to scroll back up. */
+function LastWord({ limited }: { limited: boolean }) {
+  const { data: session } = authClient.useSession();
+  const account = session && !session.user.isAnonymous;
+  return (
+    <Section className="flex flex-col items-start gap-5 pt-0 md:pt-0">
+      <Text variant="title-1" as="h2">
+        {FRONT_PAGE.question}
+      </Text>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="lg" asChild>
+          <a href="#talk">Say it here first</a>
+        </Button>
+        <Button size="lg" variant="plain" asChild>
+          <Link to="/check">Check your level</Link>
+        </Button>
+      </div>
+      {!account && !limited && <Text variant="subhead">{FRONT_PAGE.free}</Text>}
     </Section>
   );
 }

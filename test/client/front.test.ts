@@ -4,8 +4,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { PlanCards } from "@/client/components/PlanCards.tsx";
 import { EXAMPLE_CALL, lineAt } from "@/client/features/example-call.ts";
-import { CANCEL, FAQ } from "@/shared/content/front.ts";
+import type { Correction, Review } from "@/shared/api.ts";
+import { CANCEL, FAQ, GO_ON, MISTAKE } from "@/shared/content/front.ts";
+import { gotRight } from "@/shared/german/corrected.ts";
+import { gendersIn } from "@/shared/german/genders-in.ts";
 import { PLANS } from "@/shared/plans.ts";
+import { SEQUELS } from "@/worker/content/sequels.ts";
 
 describe("prices on the front page", () => {
   const cards = (soon: boolean) =>
@@ -48,5 +52,35 @@ describe("the example call", () => {
     const starts = EXAMPLE_CALL.map((line) => line.at);
     expect(starts).toEqual([...starts].sort((a, b) => a - b));
     expect(starts.at(-1)).toBeLessThan(20);
+  });
+});
+
+describe("what happens to a mistake", () => {
+  const fix: Correction = { ...MISTAKE.fix, why: "", topic: "verb-last", weight: "noticeable" };
+  const review: Review = {
+    outcome: "reached",
+    summary: "",
+    wentWell: [],
+    corrections: [],
+    checkFailed: false,
+    native: [],
+    words: [],
+    tip: "",
+  };
+
+  it("is what the app does with these sentences", () => {
+    expect(MISTAKE.said.join("")).toContain(fix.wrong);
+    expect(MISTAKE.said.join("").replace(fix.wrong, fix.right)).toBe(MISTAKE.right);
+    const at = "2026-12-22T10:00:00.000Z";
+    expect(
+      gotRight([MISTAKE.answers.join("")], review, [{ at, corrections: [fix] }]),
+    ).toMatchObject({ wrong: fix.wrong, now: expect.stringContaining(fix.right) });
+    // The poster has a shape to show
+    expect(gendersIn(MISTAKE.right)).toEqual(["m"]);
+  });
+
+  it("counts the scenes that go on", () => {
+    // "scene/done" is the third call of the same story
+    expect(Object.keys(SEQUELS).filter((id) => !id.includes("/"))).toHaveLength(GO_ON);
   });
 });
