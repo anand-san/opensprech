@@ -90,6 +90,11 @@ describe("what guests can do without starting anything", () => {
     const look = (headers: Headers) => api("/api/words/lookup", post({ word: "Heizung" }, headers));
     const guest = await guestSession("203.0.113.77");
     expect((await look(guest)).status).toBe(200);
+    const talk = (await (await start(guest)).json()) as Talk;
+    const ideas = () => api(`/api/talks/${talk.id}/help`, post({}, guest));
+    const task = () => api(`/api/talks/${talk.id}/translate?briefing`, post({}, guest));
+    expect((await ideas()).status).toBe(200);
+    expect((await task()).status).toBe(200);
     const { address } = (await env.DB.prepare(
       "SELECT address FROM starts WHERE kind = 'extra'",
     ).first<{
@@ -101,7 +106,7 @@ describe("what guests can do without starting anything", () => {
     )
       .bind(address, GUEST_EXTRAS_A_DAY)
       .run();
-    expect((await look(guest)).status).toBe(429);
+    for (const again of [() => look(guest), ideas, task]) expect((await again()).status).toBe(429);
     expect((await look(await guestSession("203.0.113.77"))).status).toBe(429);
     expect((await look((await signedInUser()).headers)).status).toBe(200);
   });

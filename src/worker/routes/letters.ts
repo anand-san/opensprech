@@ -29,6 +29,7 @@ import {
 import { structured } from "../lib/ai.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile, localDay, recordActivity, useAllowance } from "../lib/learner.ts";
+import { countGuestExtra } from "../lib/plans.ts";
 import { capture } from "../lib/posthog.ts";
 import { asLearner } from "../lib/user.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
@@ -207,6 +208,7 @@ If something is unclear, say so instead of guessing. In sentences, write dates t
     const user = c.get("user");
     const { intent } = await parseJson(c.req.raw, replySchema);
     const row = await ownLetter(user.id, c.req.param("id"));
+    if (asLearner(user).guest) await countGuestExtra(env.DB, user.id);
     const { language } = await getProfile(env.DB, user.id);
     const reply: LetterReply = await structured({
       userId: user.id,

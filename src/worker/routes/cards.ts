@@ -34,8 +34,10 @@ import {
 } from "../lib/cards.ts";
 import { HttpError, parseJson } from "../lib/errors.ts";
 import { getProfile, localDay, recordActivity } from "../lib/learner.ts";
+import { countGuestExtra } from "../lib/plans.ts";
 import { capture } from "../lib/posthog.ts";
 import { isGuest } from "../lib/user.ts";
+import { asLearner } from "../lib/user.ts";
 import { rateLimit, requireUser } from "../middleware.ts";
 import type { AuthedEnv } from "../types.ts";
 
@@ -161,9 +163,10 @@ export const cardRoutes = new Hono<AuthedEnv>()
     });
   })
   .post("/:id/meaning", rateLimit, async (c) => {
-    const userId = c.get("user").id;
+    const { id: userId, guest } = asLearner(c.get("user"));
     const row = await ownCard(userId, c.req.param("id"));
     if (row.back) return c.json({ meaning: row.back } satisfies Translation);
+    if (guest) await countGuestExtra(env.DB, userId);
     const { language } = await getProfile(env.DB, userId);
     const answer = await structured({
       userId,

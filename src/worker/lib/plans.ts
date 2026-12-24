@@ -17,11 +17,14 @@ export async function addressKey(address: string) {
 export const GUEST_BUDGET = { all: 600, address: 30 };
 
 /** A guest has one session. Count starts against the address that opened it. */
-/** Words looked up and sentences checked by all guests at one address in a day. */
+/** Words looked up, sentences checked, ideas and translations asked for by all guests at one address in a day. */
 export const GUEST_EXTRAS_A_DAY = 300;
 
+/** All local Playwright projects share an address and a database. */
+const testScale = () => (env.APP_ENV === "development" && env.AI_MODE === "fake" ? 100 : 1);
+
 /**
- * What guests can do without starting anything. A script can make itself new
+ * What guests can do as often as they like, unlike starting something. A script can make itself new
  * guests, so this counts by address.
  */
 export async function countGuestExtra(db: D1Database, userId: string): Promise<void> {
@@ -37,7 +40,7 @@ export async function countGuestExtra(db: D1Database, userId: string): Promise<v
         `INSERT INTO starts (kind, address) SELECT 'extra', ?1
          WHERE (SELECT COUNT(*) FROM starts WHERE kind = 'extra' AND address = ?1) < ?2`,
       )
-      .bind(key, GUEST_EXTRAS_A_DAY),
+      .bind(key, GUEST_EXTRAS_A_DAY * testScale()),
   ]);
   if (!counted!.meta.changes) {
     throw new HttpError(
@@ -63,8 +66,7 @@ export async function useGuestAllowance(
   const key = await addressKey(ip ?? "unknown");
   // Looking at a second scene isn't a second guest
   const known = "EXISTS (SELECT 1 FROM talk WHERE user_id = ?1)";
-  // All local Playwright projects share an address and a database.
-  const scale = env.APP_ENV === "development" && env.AI_MODE === "fake" ? 100 : 1;
+  const scale = testScale();
   return db.batch([
     ...first,
     db

@@ -71,6 +71,7 @@ import {
 } from "../lib/learner.ts";
 import { genderFor, makePartner, personFor, sceneWith } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
+import { countGuestExtra } from "../lib/plans.ts";
 import { capture } from "../lib/posthog.ts";
 import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
 import { briefingOf, examScene, inSeason, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
@@ -378,6 +379,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
     if (row.status !== "active") throw over();
     await mustHaveCall(row.id);
+    if (asLearner(user).guest) await countGuestExtra(env.DB, user.id);
     const { text } = await transcribe(user.id, await recording(c.req.raw));
     return c.json({ text });
   })
@@ -522,6 +524,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       getProfile(env.DB, user.id),
     ]);
     const brief = briefingOf(JSON.parse(row.scene) as Scene);
+    if (asLearner(user).guest) await countGuestExtra(env.DB, user.id);
     const { ideas } = await structured({
       userId: user.id,
       purpose: "help",
@@ -564,6 +567,7 @@ Never suggest what ME has already said or asked, what contradicts it, or what th
     const brief = briefingOf(JSON.parse(row.scene) as Scene);
     const task = c.req.query("briefing") !== undefined;
     if (!task && !last) throw new HttpError(404, "not_found", "Nobody has said anything yet.");
+    if (asLearner(user).guest) await countGuestExtra(env.DB, user.id);
     const { meaning } = await structured({
       userId: user.id,
       purpose: "translate",
