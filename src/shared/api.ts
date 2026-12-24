@@ -9,6 +9,7 @@ export type {
   DrillResultInput,
   GoLiveInput,
   LiveTurnsInput,
+  FeedbackInput,
   OutcomeInput,
   ProfileInput,
   StartTalkInput,

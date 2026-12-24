@@ -79,6 +79,7 @@ export function PrivacyPage() {
             The text of your conversations, their reviews, your cards, exam tasks and drill results.
           </li>
           <li>The text of letters you have explained, and the explanation.</li>
+          <li>What you write to us, and whether a review helped you.</li>
           <li>Which plan you have. Card details stay with the payment provider.</li>
         </ul>
         <Text>
@@ -117,7 +118,7 @@ export function PrivacyPage() {
       <Part title="Your rights">
         <Text>
           You can see, correct, export and delete your data, object to its use, and complain to a
-          data protection authority. Export and deletion are in the settings; for anything else,
+          data protection authority. Export and deletion are in the settings, and so is a way to
           write to us.
         </Text>
       </Part>

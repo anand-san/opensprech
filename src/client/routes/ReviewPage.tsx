@@ -59,6 +59,7 @@ import { KeepButton, Words } from "../components/Words.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Onward } from "../features/again.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
+import { DidItHelp } from "../features/Feedback.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { cardsQuery, practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
@@ -188,6 +189,8 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
           </div>
         )}
       </Card>
+
+      <DidItHelp talk={talk} />
 
       <div className="flex flex-col divide-y divide-separator border-y border-separator">
         <Fold title="In numbers">

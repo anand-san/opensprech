@@ -35,6 +35,7 @@ import { LANGUAGES, type LanguageCode } from "@/shared/languages.ts";
 
 import { save as saveFile } from "../art/Poster.tsx";
 import { PageSkeleton } from "../components/bits.tsx";
+import { WriteToUs } from "../features/Feedback.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { leave } from "../lib/leave.ts";
 import { authClient } from "../lib/auth.ts";
@@ -54,6 +55,15 @@ export function SettingsPage() {
       <Learning profile={profile} />
       <Talking />
       <Voices />
+      <ListSection title="Help make it better">
+        <List>
+          <ListItem
+            title="Write to us"
+            description="What's wrong, what's missing, what helped. It goes straight to whoever builds Moin."
+            trailing={<WriteToUs />}
+          />
+        </List>
+      </ListSection>
       <Data />
       <nav aria-label="Legal" className="flex gap-5 px-4">
         {[

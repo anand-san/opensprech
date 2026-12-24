@@ -77,6 +77,7 @@ describe("signed out", () => {
     "/api/training",
     "/api/exams/writing",
     "/api/letters",
+    "/api/feedback",
   ])("POST %s asks for a sign-in", async (path) => {
     expect((await api(path, post({}))).status).toBe(401);
   });
@@ -961,6 +962,26 @@ describe("the learner", () => {
     );
     expect(file.cards).toHaveLength(1);
     expect(file.profile.examDate).toBe("2027-03-14");
+  });
+
+  it("keeps what people tell us, once per conversation and only about their own", async () => {
+    const guest = await guestSession("198.51.100.49");
+    const talk = await startTalk(guest);
+    const tell = async (body: object, who = guest) =>
+      (await api("/api/feedback", post(body, who))).status;
+    expect(await tell({ talkId: talk.id, helped: false })).toBe(204);
+    expect(await tell({ talkId: talk.id, helped: false, text: " Too strict. " })).toBe(204);
+    expect(await tell({ text: "I'd like more scenes at work." })).toBe(204);
+    expect(await tell({ text: "  " })).toBe(400);
+    expect(await tell({ helped: true })).toBe(400);
+    expect(await tell({ text: "x".repeat(2001) })).toBe(400);
+    const { headers } = await signedInUser();
+    expect(await tell({ talkId: talk.id, helped: true, text: "Not mine" }, headers)).toBe(404);
+    const file = await json<{ feedback: object[] }>(api("/api/export", { headers: guest }));
+    expect(file.feedback).toMatchObject([
+      { talk_id: talk.id, helped: 0, text: "Too strict." },
+      { talk_id: null, helped: null, text: "I'd like more scenes at work." },
+    ]);
   });
 
   it("keeps a suggested level separate from a guest's choice", async () => {

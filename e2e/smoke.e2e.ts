@@ -159,6 +159,11 @@ test("a guest talks first and signs up later", async ({ page, request }) => {
   );
   await screenshot(page, "review");
   const review = page.url();
+  await page.getByRole("button", { name: "Not really" }).click();
+  await page.getByLabel("What was off?").fill("The second correction was too strict.");
+  await screenshot(page, "review-feedback");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Thank you. That makes Moin better.")).toBeVisible();
 
   await page.getByRole("link", { name: "Keep my progress" }).first().click();
   await expect(page.getByRole("heading", { name: "Keep what you've done" })).toBeVisible();
@@ -563,6 +568,11 @@ test("a learner's first day", async ({ page, request }) => {
   // Everything goes with the account
   await page.goto("/app/settings");
   await screenshot(page, "settings");
+  await page.getByRole("button", { name: "Write", exact: true }).click();
+  await page.getByLabel("What's wrong, what's missing, what helped?").fill("More scenes at work.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Thank you. That makes Moin better.")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete everything" }).click();
   await expect(page.getByText("Your account and everything in it is gone")).toBeVisible();

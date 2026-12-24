@@ -166,6 +166,16 @@ export const outcomeSchema = z.object({
 });
 export type OutcomeInput = z.input<typeof outcomeSchema>;
 
+export const feedbackSchema = z
+  .object({
+    talkId: z.uuid().optional(),
+    /** Whether a review helped. */
+    helped: z.boolean().optional(),
+    text: text(2000).default(""),
+  })
+  .refine((f) => f.text || (f.talkId && f.helped !== undefined), "Write something first");
+export type FeedbackInput = z.input<typeof feedbackSchema>;
+
 export const letterTextSchema = z.object({
   text: text(12_000).min(40, "Paste the whole letter"),
 });

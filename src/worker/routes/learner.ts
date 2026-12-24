@@ -3,6 +3,7 @@
  * GET   /api/profile
  * PATCH /api/profile
  * GET   /api/progress
+ * POST  /api/feedback   whether a review helped, or anything else they want to say
  * GET   /api/export     all of the learner's data, as one file
  */
 import { env } from "cloudflare:workers";
@@ -12,10 +13,10 @@ import type { Metrics, Progress, SceneCard, Today, TopicProgress } from "@/share
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPICS, type TopicId, isTopicId } from "@/shared/content/topics.ts";
 import { hash } from "@/shared/random.ts";
-import { profileSchema } from "@/shared/schemas.ts";
+import { feedbackSchema, profileSchema } from "@/shared/schemas.ts";
 
 import { getBilling } from "../lib/billing.ts";
-import { parseJson } from "../lib/errors.ts";
+import { HttpError, parseJson } from "../lib/errors.ts";
 import {
   activitySince,
   addDays,
@@ -232,6 +233,32 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     };
     return c.json(progress);
   })
+  .post("/feedback", requireUser, rateLimit, async (c) => {
+    const userId = c.get("user").id;
+    const { talkId = null, helped, text } = await parseJson(c.req.raw, feedbackSchema);
+    // Their own conversation, and never more than anybody would write
+    const saved = await env.DB.prepare(
+      `INSERT INTO feedback (id, user_id, talk_id, helped, text, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6
+       WHERE (?3 IS NULL OR EXISTS (SELECT 1 FROM talk WHERE id = ?3 AND user_id = ?2))
+         AND (SELECT COUNT(*) FROM feedback WHERE user_id = ?2) < 200
+       ON CONFLICT (talk_id) DO UPDATE SET helped = excluded.helped, text = excluded.text
+       RETURNING id`,
+    )
+      .bind(
+        crypto.randomUUID(),
+        userId,
+        talkId,
+        helped === undefined ? null : Number(helped),
+        text,
+        new Date().toISOString(),
+      )
+      .first();
+    if (!saved) throw new HttpError(404, "not_found", "That conversation doesn't exist.");
+    // Never what they wrote: only that they did
+    capture("feedback", userId, { about: talkId ? "review" : "app", helped, wrote: text !== "" });
+    return c.body(null, 204);
+  })
   .get("/export", requireUser, rateLimit, async (c) => {
     const user = c.get("user");
     const own = async (sql: string) => (await env.DB.prepare(sql).bind(user.id).all()).results;
@@ -257,6 +284,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       ),
       topics: await own("SELECT * FROM topic_progress WHERE user_id = ?"),
       activity: await own("SELECT day, kind, count FROM activity WHERE user_id = ?"),
+      feedback: await own(
+        "SELECT talk_id, helped, text, created_at FROM feedback WHERE user_id = ?",
+      ),
     };
     c.header("Content-Disposition", 'attachment; filename="moin-export.json"');
     return c.json(data);

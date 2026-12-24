@@ -18,6 +18,7 @@ import type {
   LetterReply,
   LiveAnswer,
   LiveTurnsInput,
+  FeedbackInput,
   OutcomeInput,
   Pace,
   Profile,
@@ -193,4 +194,6 @@ export const api = {
   draftReply: (id: string, intent: string) =>
     request<LetterReply>(`/letters/${id}/reply`, post({ intent })),
   deleteLetter: (id: string) => request<void>(`/letters/${id}`, remove),
+
+  sendFeedback: (input: FeedbackInput) => request<void>("/feedback", post(input)),
 };
