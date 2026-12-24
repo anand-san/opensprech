@@ -366,12 +366,16 @@ export function spokenOnly(text: string): string {
 
 /* ── live calls ────────────────────────────────────────────────────────── */
 
+/** As people do on the phone. A misheard number comes up at once, and the learner gets to put it right. */
+const REPEATS_NUMBERS = `
+- Sagt dein Gegenüber dir zum ersten Mal eine Zahl, mit der du etwas anfangen musst (Hausnummer, Stockwerk, Telefonnummer, Datum, Uhrzeit, Kundennummer), dann wiederhol sie einmal kurz am Anfang deiner Antwort, so wie man es beim Aufschreiben tut: „Hausnummer zwölf, gut.“ Nur die Zahl, nicht den ganzen Satz, und keine Extrafrage dazu. Verbessert dein Gegenüber dich, dann gilt seine Zahl: Sag sie richtig und mach weiter.`;
+
 /** Added to the prompt when the character speaks on a live call, where nobody checks its answer first. */
 const onACall = (scene: Scene) => `
 
 # Wichtig
 - Hat sich dein Gegenüber verabschiedet, halte es nicht auf und stell keine Frage mehr. Hat es dich gerade noch etwas gefragt oder fehlt nur noch dein letzter Handgriff, dann antworte oder erledige es in einem kurzen Satz. Verabschiede dich dann so, wie es zu eurem Gespräch passt. Das letzte Wort ist ${byeWords(scene)}. Zusammen höchstens vierzehn Wörter.
-- Dein Gegenüber macht beim Sprechen Pausen, weil es nach Wörtern sucht. Kommt nur ein halber Satz an, ist es noch nicht fertig: Zeig mit höchstens zwei Wörtern, dass du zuhörst und wartest. Sprich nie über den Satz selbst, und denk dir den Rest nicht aus.`;
+- Dein Gegenüber macht beim Sprechen Pausen, weil es nach Wörtern sucht. Kommt nur ein halber Satz an, ist es noch nicht fertig: Zeig mit höchstens zwei Wörtern, dass du zuhörst und wartest. Sprich nie über den Satz selbst, und denk dir den Rest nicht aus.${scene.exam ? "" : REPEATS_NUMBERS}`;
 
 const PICK_UP_AGAIN = `
 
