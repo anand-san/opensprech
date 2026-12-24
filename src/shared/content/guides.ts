@@ -59,7 +59,7 @@ export const GUIDES: Guide[] = [
           ),
           say(
             "Ich war noch nie bei Ihnen. Nehmen Sie neue Patienten auf?",
-            "I've never been to you before. Are you taking new patients?",
+            "I've never been to your practice. Are you taking new patients?",
           ),
         ],
       },
@@ -76,10 +76,7 @@ export const GUIDES: Guide[] = [
             "My back hurts, and it isn't getting better.",
           ),
           say("Ich brauche eine Krankschreibung.", "I need a sick note."),
-          say(
-            "Es ist dringend. Kann ich heute noch kommen?",
-            "It's urgent. Can I still come today?",
-          ),
+          say("Es ist dringend. Kann ich heute noch kommen?", "It's urgent. Can I come in today?"),
         ],
       },
       {
@@ -103,7 +100,11 @@ export const GUIDES: Guide[] = [
       {
         title: "When it doesn't go to plan",
         lines: [
-          say("Haben Sie auch etwas früher?", "Do you have anything sooner?"),
+          say("Haben Sie auch einen früheren Termin?", "Do you have an earlier appointment?"),
+          say(
+            "Da kann ich leider nicht. Geht es auch an einem anderen Tag?",
+            "I'm afraid I can't make it then. Would another day work?",
+          ),
           say("Können Sie das bitte langsamer sagen?", "Could you say that more slowly, please?"),
           say("Also am Donnerstag um 9 Uhr 30, richtig?", "So Thursday at 9:30, right?"),
           say(
@@ -175,7 +176,10 @@ export const GUIDES: Guide[] = [
       {
         title: "When that isn't good enough",
         lines: [
-          say("Wann genau kommt jemand?", "When exactly is somebody coming?"),
+          say(
+            "Ich bin morgen ab 17 Uhr zu Hause. Wann genau kommt jemand?",
+            "I'm at home from 5 pm tomorrow. When exactly is somebody coming?",
+          ),
           say(
             "So lange kann ich nicht warten. Hier ist es wirklich kalt.",
             "I can't wait that long. It's really cold here.",
@@ -269,6 +273,7 @@ export const GUIDES: Guide[] = [
             "Die Bestätigung habe ich leider noch nicht. Kann ich sie nachreichen?",
             "I'm afraid I don't have the confirmation yet. Can I hand it in later?",
           ),
+          say("Können Sie das bitte langsamer sagen?", "Could you say that more slowly, please?"),
           say(
             "Das Wort kenne ich nicht. Können Sie es mir erklären?",
             "I don't know that word. Can you explain it to me?",
@@ -278,8 +283,9 @@ export const GUIDES: Guide[] = [
             "There's a mistake here. My name is spelled with a Y.",
           ),
           say(
-            "Bekomme ich die Meldebescheinigung gleich mit?",
-            "Do I get the registration certificate right away?",
+            "Bekomme ich die Meldebestätigung gleich mit?",
+            "Do I get the confirmation of registration right away?",
+            "It's free. A „Meldebescheinigung“ is a separate certificate, and usually costs something.",
           ),
         ],
       },
@@ -312,8 +318,8 @@ export const GUIDES: Guide[] = [
           ),
           say("Ich würde es gern auf Deutsch versuchen.", "I'd like to try it in German."),
           say(
-            "Auf Deutsch, bitte. Ich brauche nur etwas länger.",
-            "In German, please. I just need a little longer.",
+            "Lieber auf Deutsch, bitte. Ich brauche nur etwas länger.",
+            "I'd rather stay in German, please. I just need a little longer.",
           ),
         ],
       },
@@ -356,7 +362,7 @@ export const GUIDES: Guide[] = [
           ),
           say(
             "Sag mir ruhig, wenn etwas falsch ist.",
-            "Feel free to tell me when something's wrong.",
+            "Feel free to tell me when I get something wrong.",
           ),
         ],
       },
@@ -365,8 +371,8 @@ export const GUIDES: Guide[] = [
         text: "At the doctor's or with a contract, understanding comes first. Switching is fine, and it's your decision.",
         lines: [
           say(
-            "Können wir kurz auf Englisch weitermachen? Das ist mir wichtig.",
-            "Can we carry on in English for a moment? This is important to me.",
+            "Können wir kurz auf Englisch weitermachen? Ich möchte alles genau verstehen.",
+            "Can we carry on in English for a moment? I want to understand everything properly.",
           ),
         ],
       },
