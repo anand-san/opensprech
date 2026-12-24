@@ -14,6 +14,7 @@
     "logs": "node scripts/logs.mjs",
     "db": "node scripts/db.mjs",
     "numbers": "node scripts/numbers.mjs",
+    "og": "node scripts/og.mjs",
     "sign-in": "node scripts/sign-in.mjs",
     "test": "vp test run",
     "test:watch": "vp test",

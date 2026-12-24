@@ -2,7 +2,7 @@ import { withName } from "@/shared/app.ts";
 import { GUIDE_LINKS, guidePath } from "@/shared/content/guide-links.ts";
 
 /** The same as in index.html. Read from there, it would be a guide's title for whoever came in through one. */
-export const FRONT = "OpenSprech: practise speaking German before it counts";
+export const FRONT = "German speaking practice with AI, free to start · OpenSprech";
 
 /** The most specific path first. */
 const TITLES: [path: string, title: string][] = [
