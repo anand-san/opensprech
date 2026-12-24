@@ -2,11 +2,32 @@
 
 export const FRONT_PAGE = {
   headline: "Say it wrong here. Get it right out there.",
-  what: "Practise speaking German",
-  how: "with an AI that plays the landlord, the doctor or the examiner. Then see what to fix in your own sentences.",
+  what: "Practise speaking German, A1 to B2,",
+  how: "with an AI that plays the landlord, doctor or examiner. Then see what to fix in your own sentences.",
   question: "What do you have to say in German this week?",
   free: "Try one for free, no account. Speak or type.",
 } as const;
+
+/**
+ * One mistake, from the first call to the next, as the front page tells it. The
+ * review really finds this one again (test/client/front.test.ts).
+ */
+export const MISTAKE = {
+  asks: "Der Techniker kann am Donnerstag zwischen sieben und zwölf.",
+  said: ["Der Termin passt mir nicht, weil ich ", "arbeite", " bis fünf."],
+  right: "Der Termin passt mir nicht, weil ich bis fünf arbeite.",
+  fix: { wrong: "weil ich arbeite bis fünf", right: "weil ich bis fünf arbeite" },
+  callsBack:
+    "Neumann, Hausverwaltung. Sie arbeiten ja bis fünf, das weiß ich noch. Aber der Techniker kann jetzt nur am Freitag um zehn.",
+  answers: [
+    "Das geht leider nicht, ",
+    "weil ich bis fünf arbeite",
+    ". Kann der Hausmeister die Tür aufmachen?",
+  ],
+} as const;
+
+/** Scenes that go on with a second call (src/worker/content/sequels.ts). */
+export const GO_ON = 19;
 
 /** Conversations people dread. Tapping one starts its rehearsal. */
 export const SITUATIONS = [

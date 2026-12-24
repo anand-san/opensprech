@@ -22,9 +22,9 @@ test("the first screen says what it is, what it costs and shows a correction", a
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("Practise speaking German")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Try one for free, no account. Speak or type.")).toBeInViewport({
-    ratio: 1,
-  });
+  // It's there again at the end of the page
+  const free = page.getByText("Try one for free, no account. Speak or type.").first();
+  await expect(free).toBeInViewport({ ratio: 1 });
   const doors = page.getByRole("group", { name: "What do you have to say in German this week?" });
   await expect(doors.getByRole("button")).toHaveText([
     "The heating is broken",
@@ -50,6 +50,17 @@ test("the first screen says what it is, what it costs and shows a correction", a
   const prices = page.locator("#prices");
   await expect(prices.getByText("Opens soon")).toBeVisible();
   await expect(prices.getByText(/80 minutes|€9\.90|Yearly/)).toHaveCount(0);
+});
+
+test("whoever reads to the end gets back to the start with one tap", async ({ page }) => {
+  await page.goto("/");
+  const mistake = page.getByRole("heading", { name: "What happens to a mistake" });
+  await mistake.scrollIntoViewIfNeeded();
+  await expect(
+    page.getByText("Der Termin passt mir nicht, weil ich bis fünf arbeite."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Say it here first" }).click();
+  await expect(page.getByRole("button", { name: "I need a doctor" })).toBeInViewport();
 });
 
 test("without motion, both sentences are there", async ({ page }) => {

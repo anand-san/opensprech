@@ -6,11 +6,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Text, cn, focusRing, springs } from "@/design-system";
 import type { Person } from "@/shared/api.ts";
 import { doorOf } from "@/shared/content/doorstep.ts";
+import { MISTAKE } from "@/shared/content/front.ts";
 import type { Gender } from "@/shared/german/decline.ts";
 
 import { German, GenderShape } from "../art/gender.tsx";
 import { Morph } from "../art/Morph.tsx";
 import { Portrait, stageOf } from "../art/Portrait.tsx";
+import { SentencePoster } from "../art/SentencePoster.tsx";
 import { EXAMPLE_CALL, useExampleCall } from "./example-call.ts";
 
 interface Act {
@@ -431,7 +433,7 @@ const LANDLADY = doorOf("hausverwaltung-heizung-kalt").person;
 function Said({ who, children }: { who: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <Text as="dt" variant="caption">
+      <Text as="dt" variant="caption" className="text-current">
         {who}
       </Text>
       <Text as="dd" lang="de">
@@ -441,48 +443,79 @@ function Said({ who, children }: { who: string; children: ReactNode }) {
   );
 }
 
-/** One story in three pictures: the call, what it showed, and the call after it. */
-export function SecondCall() {
-  const { background, ink } = stageOf(LANDLADY);
+function Step({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <ol className="grid gap-5 md:grid-cols-3">
-      <li className="flex flex-col gap-4 rounded-card bg-surface p-6">
-        <Text variant="subhead" tone="secondary" className="font-medium">
-          The first call
-        </Text>
-        <dl className="flex flex-col gap-3">
-          <Said who="Frau Neumann">
-            Der Techniker kann am Donnerstag zwischen sieben und zwölf.
+    <li className={cn("flex flex-col gap-3", className)}>
+      <Text variant="headline" as="h3">
+        {title}
+      </Text>
+      {children}
+    </li>
+  );
+}
+
+/** One mistake in four pictures: made, put right, said from memory, and right on the next call. */
+export function OneMistake() {
+  const { background, ink } = stageOf(LANDLADY);
+  const [before, verb, after] = MISTAKE.said;
+  const [start, better, rest] = MISTAKE.answers;
+  return (
+    <ol className="grid gap-x-5 gap-y-7 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
+      <Step title="You make it" className="lg:col-start-1 lg:row-start-1">
+        <dl className="flex flex-1 flex-col gap-3 rounded-card bg-surface p-6">
+          <Said who="Frau Neumann">{MISTAKE.asks}</Said>
+          <Said who="You">
+            {before}
+            <span className="whitespace-nowrap text-die-ink underline decoration-wavy decoration-from-font underline-offset-4">
+              {verb}
+            </span>
+            {after}
           </Said>
-          <Said who="You">Das geht nicht, weil ich arbeite bis fünf.</Said>
-          <Said who="Frau Neumann">Dann schaue ich, was ich machen kann.</Said>
         </dl>
-      </li>
-      <li className="flex flex-col gap-4 rounded-card bg-surface p-6">
-        <Text variant="subhead" tone="secondary" className="font-medium">
-          Right after
-        </Text>
-        <Text variant="title-2" as="p" lang="de">
-          Das geht nicht, weil ich bis fünf{" "}
-          <span className="text-success underline underline-offset-4">arbeite</span>.
-        </Text>
-        <Text variant="subhead" tone="secondary">
-          After weil, the verb goes to the end. It's on your cards now, and in your next drill.
-        </Text>
-      </li>
-      <li
-        className="relative flex min-h-80 flex-col gap-4 overflow-hidden rounded-card p-6"
-        style={{ backgroundColor: background, color: ink }}
+      </Step>
+      <Step title="You see it, after the call" className="lg:col-start-1 lg:row-start-2">
+        <div className="flex flex-1 flex-col gap-3 rounded-card bg-surface p-6">
+          <Text variant="title-2" as="p" lang="de">
+            … weil ich bis fünf <span className="font-semibold text-accent">arbeite</span>.
+          </Text>
+          <Text variant="subhead" tone="secondary">
+            After weil, the verb goes to the end. It's on your cards now, and in your next drill.
+          </Text>
+        </div>
+      </Step>
+      <Step
+        title="You say it without looking"
+        className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
-        <Text variant="subhead" className="font-medium">
-          The next call
-        </Text>
-        <Text variant="title-3" as="p" lang="de" className="relative z-10">
-          „Neumann, Hausverwaltung. Sie arbeiten ja bis fünf, das weiß ich noch. Aber mit dem Termin
-          gibt es ein Problem.“
-        </Text>
-        <Portrait person={LANDLADY} bare className="absolute right-2 bottom-0 h-3/5" />
-      </li>
+        <SentencePoster text={MISTAKE.right} className="flex-1 justify-between" />
+      </Step>
+      <Step
+        title="She calls back, and it's right"
+        className="lg:col-start-3 lg:row-span-2 lg:row-start-1"
+      >
+        <dl
+          className="relative flex flex-1 flex-col gap-3 overflow-hidden rounded-card p-6 pb-32 lg:pb-52"
+          style={{ backgroundColor: background, color: ink }}
+        >
+          <Said who="Frau Neumann">{MISTAKE.callsBack}</Said>
+          <Said who="You">
+            {start}
+            <strong className="font-semibold">{better}</strong>
+            {rest}
+          </Said>
+          <div aria-hidden className="absolute right-2 bottom-0 h-28 lg:h-48">
+            <Portrait person={LANDLADY} bare className="h-full" />
+          </div>
+        </dl>
+      </Step>
     </ol>
   );
 }
