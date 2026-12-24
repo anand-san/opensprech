@@ -37,7 +37,7 @@ const HEATING_BILL: SequelText = {
   place: "Am Telefon – Hausverwaltung",
   goal: "Will, dass du die Rechnung für die Reparatur bezahlst.",
   complication:
-    "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die du laut Mietvertrag bezahlst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht eine Grenze von 100 Euro pro Reparatur, und die Rechnung ist höher. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
+    "{Er|Sie} nennt die Reparatur eine „Kleinreparatur“, die du laut Mietvertrag bezahlst. Erst wenn du nachfragst, schaut {er|sie} in den Vertrag: Dort steht, dass das nur für Dinge wie Wasserhähne und Schalter gilt, nicht für die Heizung, und nur bis 100 Euro. Dann entschuldigt {er|sie} sich und nimmt die Rechnung zurück.",
   learnerSituation:
     "Deine Heizung läuft endlich wieder. Aber heute lag ein Brief von der Hausverwaltung im Briefkasten: Du sollst 140 Euro für die Reparatur bezahlen. Du rufst {namen} an.",
   mission:
@@ -62,7 +62,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Bäckerei in Hamburg",
       goal: "Freut sich, dass du wieder da bist, und will dir das Franzbrötchen geben, das {er|sie} für dich zurückgelegt hat.",
       complication:
-        "{Er|Sie} versteht die Zahl falsch und packt sechzehn Brötchen ein, nicht sechs. {Er|Sie} merkt es erst, wenn du es sagst oder nach dem Preis fragst. Am Ende fragt {er|sie}, ob du eine Quittung für das Büro brauchst.",
+        "{Er|Sie} versteht die Zahl falsch und packt sechzehn Brötchen ein, nicht sechs. {Er|Sie} merkt es erst, wenn du es sagst oder nach dem Preis fragst. Am Ende fragt {er|sie}, ob du eine Quittung brauchst.",
       learnerSituation:
         "Ein paar Tage später bist du wieder in der Bäckerei. {name} kennt dich schon und hat etwas für dich. Du brauchst heute sechs Brötchen für das Frühstück im Büro.",
       mission:
@@ -167,7 +167,7 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will einen neuen Tag für das Kino finden und dieses Mal alles genau ausmachen.",
       complication:
-        "{Er|Sie} kann nur Dienstag oder Donnerstag. {Er|Sie} möchte noch eine Freundin mitbringen und fragt, ob das für dich in Ordnung ist.",
+        "Diesmal läuft ein anderer Film, und {er|sie} kann nur Dienstag oder Donnerstag. {Er|Sie} möchte noch eine Freundin mitbringen und fragt, ob das für dich in Ordnung ist.",
       learnerSituation:
         "Eine Woche später klingelt dein Handy. Mit dem Kino hat es noch nicht geklappt, und {name} hat einen neuen Vorschlag.",
       mission:
@@ -194,14 +194,14 @@ export const SEQUELS: Record<string, Sequel> = {
       complication:
         "{Er|Sie} hat genaue Vorstellungen: montags und donnerstags, und die Orchidee bekommt nur ganz wenig Wasser. {Er|Sie} will dir den Schlüssel sofort geben.",
       learnerSituation:
-        "Ein paar Tage später klingelt es bei dir. Vor der Tür steht {name} aus dem 2. Stock, mit einem Schlüssel in der Hand. Du hilfst gern, aber übernächstes Wochenende bist du selbst nicht da.",
+        "Ein paar Tage später klingelt es bei dir. Vor der Tür steht {name} aus dem 2. Stock, mit einem Schlüssel in der Hand. Du hilfst gern, aber übernächsten Donnerstag bist du selbst nicht da.",
       mission:
         "{He|She}'s going away and needs your help. Say yes if you like, but make clear when you can't, and check what the plants need.",
       teaser: "{name} from the second floor is at your door, with a key in {his|her} hand.",
       vocab: [
         ["die Blumen gießen", "to water the plants"],
         ["den Briefkasten leeren", "to empty the letterbox"],
-        ["einmal in der Woche", "once a week"],
+        ["zweimal in der Woche", "twice a week"],
         ["der Schlüssel", "key"],
         ["Da bin ich nicht da.", "I'm away then."],
       ],
@@ -215,7 +215,8 @@ export const SEQUELS: Record<string, Sequel> = {
         "Der Name auf dem Paket ist nass geworden, und man kann ihn kaum lesen. {Er|Sie} fragt, was du bestellt hast, von welcher Firma und wie groß es ist. {Er|Sie} hat es eilig.",
       learnerSituation:
         "Am nächsten Abend klingelt es bei dir. Vor der Tür steht {name} aus dem 2. Stock mit einem Paket. Vielleicht ist es deins.",
-      mission: "{He|She} has a parcel and can't read the name. Convince {him|her} that it's yours.",
+      mission:
+        "{He|She} has a parcel and can't read the name. Say what you ordered, and find out whether it's yours.",
       teaser: "{name} rings your bell. {He|She}'s holding a parcel, and isn't sure whose it is.",
       vocab: [
         ["gehören", "to belong to"],
@@ -298,13 +299,13 @@ export const SEQUELS: Record<string, Sequel> = {
       place: "Am Telefon",
       goal: "Will wissen, was {er|sie} an deinem Rad reparieren soll und was es höchstens kosten darf.",
       complication:
-        "{Er|Sie} nennt drei Preise: nur der Reifen 20 Euro, Reifen und Bremsen 55 Euro, alles zusammen mit der Kette 85 Euro. Ohne ein klares Ja von dir fängt {er|sie} nicht an. {Er|Sie} redet schnell, weil Kunden warten.",
+        "{Er|Sie} nennt drei Preise: nur den Platten flicken 20 Euro, Platten und Bremsen 55 Euro, alles zusammen mit der Kette 85 Euro. Ohne ein klares Ja von dir fängt {er|sie} nicht an. {Er|Sie} redet schnell, weil Kunden warten.",
       learnerSituation:
         "Es ist noch nicht klar, was an deinem Fahrrad repariert werden soll. Jetzt ruft {name} aus der Werkstatt dich an und will es genau wissen.",
       mission: "Decide what gets repaired and what it may cost, and ask when it will be ready.",
       teaser: "{name} from the bike shop is calling, and needs a clear answer.",
       vocab: [
-        ["der Reifen", "tyre"],
+        ["der Platten", "flat tyre"],
         ["höchstens", "at most"],
         ["Das reicht mir.", "That's enough for me."],
         ["Lohnt sich das?", "Is it worth it?"],
@@ -604,7 +605,7 @@ export const SEQUELS: Record<string, Sequel> = {
       title: "Zweiter Anlauf",
       mode: "in-person",
       place: "Büro deiner Führungskraft in Frankfurt am Main",
-      goal: "Hat sich noch einmal Gedanken gemacht und will ein Angebot machen, das kein zusätzliches Geld kostet.",
+      goal: "Hat sich noch einmal Gedanken gemacht und will dir etwas anbieten, ohne das Gehalt zu erhöhen.",
       complication:
         "{Er|Sie} bietet einen Tag mehr Homeoffice und eine Weiterbildung an. Über Geld spricht {er|sie} erst, wenn du belegst, was dein Projekt der Firma gebracht hat. Ein Kollege hat {ihm|ihr} gesagt, dass du dich woanders umschaust, und {er|sie} fragt danach.",
       learnerSituation:
