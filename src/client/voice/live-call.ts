@@ -56,18 +56,20 @@ const PACE = 2.4;
 const NOTICED_AFTER = 2500;
 /** An answer is planned in one go. What follows later is a second one to the same words. */
 const SAME_PLAN = 350;
-/** Words usually arrive one and a half seconds after they were said. */
+/** Words usually arrive half a second after they were said, two at the latest. */
 const LOST_AFTER = 4.5;
 /**
  * Listening again bothers nobody, so it comes sooner, and for less: "Mit Karte."
- * In 120 test turns the words had always arrived after one and a half seconds.
+ * In test calls the words had always arrived by then.
  */
 const LISTEN_AFTER = 2;
 /** Usually it takes one or two seconds. By then it's quicker to say it again. */
 const LISTEN_FOR = 5;
 const SYLLABLE = 6;
-/** Words hardly ever arrive sooner after they were said, so what began later isn't in them. */
-const WORDS_TAKE = 900;
+/** Words hardly ever arrive sooner after somebody begins to say them, so what began later isn't in them. */
+const WORDS_TAKE = 450;
+/** The same for the character's, which the line confirms only once they were heard. */
+const CONFIRMED_AFTER = 900;
 /** After the browser has listened again, the line may still wake up with the same words. */
 const LATE_WORDS = 3000;
 /** Even beginners say two or three words in a second of voice. With fewer, some got lost. */
@@ -487,7 +489,7 @@ export class LiveCall implements Talking {
     const now = Date.now();
     if (now - cutOff.cut! > CONFIRMED_WITHIN || this.asksAgain(text)) return false;
     // The new one can't have been heard yet
-    if (!this.speaking.partner || now - this.partnerSince < WORDS_TAKE) return true;
+    if (!this.speaking.partner || now - this.partnerSince < CONFIRMED_AFTER) return true;
     const rest = wordsOf(cutOff.written).slice(wordsOf(cutOff.heard).length);
     const said = wordsOf(text);
     return placeOf(rest.slice(0, said.length), said) === 0;

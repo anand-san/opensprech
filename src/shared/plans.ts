@@ -15,7 +15,7 @@ export interface Limit {
 
 /**
  * Minutes of live calls. Everything else runs on a free allowance; these cost
- * about 9 cents a minute (Vapi, December 2026), so they're the one thing that is
+ * about 7 cents a minute (Vapi, December 2026), so they're the one thing that is
  * counted to the second. When they're used up, conversations carry on with the
  * device's own voice.
  */

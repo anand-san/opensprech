@@ -12,8 +12,13 @@ const WORDS: Record<string, string[] | undefined> = list;
 /** Longer lists begin to pull other words towards them. */
 const MOST = 40;
 
-export function likelyWords(scene: Scene, person: Pick<Person, "name">): string[] {
-  const own = scene.keyVocab
+/** `practised`: words they kept, which this conversation is written around. */
+export function likelyWords(
+  scene: Scene,
+  person: Pick<Person, "name">,
+  practised: string[] = [],
+): string[] {
+  const own = [...practised, ...scene.keyVocab]
     .map((word) => word.replace(/^(der|die|das|sich) /, ""))
     .filter((word) => word.length <= 30 && !/\bkein/i.test(word));
   const usual = WORDS[scene.id] ?? WORDS[scene.after ?? ""] ?? [];

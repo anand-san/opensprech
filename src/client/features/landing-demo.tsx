@@ -1,18 +1,23 @@
 /** The product, played out on the front page: somebody asks, you answer, the sentence fixes itself. */
-import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { ArrowRight, Pause, Play, Square, Volume2 } from "lucide-react";
+import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion } from "motion/react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { Text, cn, focusRing, springs } from "@/design-system";
+import { Button, Text, cn, focusRing, springs } from "@/design-system";
 import type { Person } from "@/shared/api.ts";
-import { DOORSTEP } from "@/shared/content/doorstep.ts";
+import { doorOf } from "@/shared/content/doorstep.ts";
 import type { Gender } from "@/shared/german/decline.ts";
 
 import { German, GenderShape } from "../art/gender.tsx";
 import { Morph } from "../art/Morph.tsx";
 import { Portrait, stageOf } from "../art/Portrait.tsx";
+import { EXAMPLE_CALL, useExampleCall } from "./example-call.ts";
 
 interface Act {
-  person: Pick<Person, "name" | "role" | "seed" | "gender" | "age" | "mood">;
+  person: Person;
+  /** How they'd be addressed, and where they are. */
+  name: string;
+  place: string;
   asks: string;
   wrong: string;
   right: string;
@@ -21,156 +26,279 @@ interface Act {
 
 const ACTS: Act[] = [
   {
-    person: {
-      name: "Herr Brandt",
-      role: "Hausverwaltung",
-      seed: 5,
-      gender: "male",
-      age: 58,
-      mood: "ernst",
-    },
-    asks: "Hausverwaltung Brandt, was kann ich für Sie tun?",
+    person: doorOf("hausverwaltung-heizung-kalt").person,
+    name: "Frau Neumann",
+    place: "Hausverwaltung",
+    asks: "Hausverwaltung, Neumann, guten Tag. Was kann ich für Sie tun?",
     wrong: "Ich rufe an, weil meine Heizung ist kaputt.",
     right: "Ich rufe an, weil meine Heizung kaputt ist.",
     why: "After weil, the verb goes to the end.",
   },
   {
-    person: {
-      name: "Herr Demir",
-      role: "Bäckerei",
-      seed: 7932,
-      gender: "male",
-      age: 41,
-      mood: "gut gelaunt",
-    },
+    person: doorOf("hausarzt-neuer-termin").person,
+    name: "Frau Kowalski",
+    place: "Hausarztpraxis",
+    asks: "Hausarztpraxis, Kowalski, guten Morgen.",
+    wrong: "Guten Morgen, ich brauche ein Termin.",
+    right: "Guten Morgen, ich brauche einen Termin.",
+    why: "It's der Termin. What you need is in the accusative, so ein becomes einen.",
+  },
+  {
+    person: doorOf("buergeramt-anmeldung").person,
+    name: "Herr Albrecht",
+    place: "Bürgeramt",
+    asks: "Haben Sie das Formular dabei?",
+    wrong: "Nein, ich habe vergessen es zu Hause.",
+    right: "Nein, ich habe es zu Hause vergessen.",
+    why: "In the past with haben, vergessen goes to the end.",
+  },
+  {
+    person: doorOf("baeckerei-morgens").person,
+    name: "Herr Demir",
+    place: "Bäckerei",
     asks: "Guten Morgen! Was darf's sein?",
     wrong: "Ich nehme der Kuchen da vorne.",
     right: "Ich nehme den Kuchen da vorne.",
     why: "What you take is in the accusative: der becomes den.",
   },
-  {
-    person: {
-      name: "Frau Nowak",
-      role: "Bürgeramt",
-      seed: 110,
-      gender: "female",
-      age: 63,
-      mood: "ungeduldig",
-    },
-    asks: "Haben Sie das Formular dabei?",
-    wrong: "Nein, ich habe vergessen es zu Hause.",
-    right: "Nein, ich habe es zu Hause vergessen.",
-    why: "With haben, the second verb waits until the very end.",
-  },
 ];
 
 type Beat = "asks" | "answers" | "fixed";
-const LENGTH: Record<Beat, number> = { asks: 2400, answers: 2200, fixed: 3800 };
+const LENGTH: Record<Beat, number> = { asks: 2400, answers: 2000, fixed: 4400 };
 const NEXT: Record<Beat, Beat> = { asks: "answers", answers: "fixed", fixed: "asks" };
 
-export function LiveDemo() {
-  const still = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  const [beat, setBeat] = useState<Beat>("asks");
+/** Moves somebody's mouth while they speak. */
+function useMouth(speaking: boolean, seconds: number, take: unknown) {
   const mouth = useMotionValue(0);
-  const act = ACTS[index]!;
-
   useEffect(() => {
-    if (still) return;
-    const timer = setTimeout(() => {
-      if (beat === "fixed") setIndex((i) => (i + 1) % ACTS.length);
-      setBeat(NEXT[beat]);
-    }, LENGTH[beat]);
-    return () => clearTimeout(timer);
-  }, [beat, still]);
-
-  useEffect(() => {
-    if (beat !== "asks" || still) return;
+    if (!speaking) return;
     let step = 0;
     const timer = setInterval(() => {
       step++;
-      mouth.set(step > 17 ? 0 : 0.2 + Math.abs(Math.sin(step * 1.9)) * 0.8);
+      mouth.set(step * 0.095 > seconds ? 0 : 0.2 + Math.abs(Math.sin(step * 1.9)) * 0.8);
     }, 95);
     return () => {
       clearInterval(timer);
       mouth.set(0);
     };
-  }, [beat, index, mouth, still]);
+  }, [mouth, seconds, speaking, take]);
+  return mouth;
+}
 
+/**
+ * Somebody asks, you answer, and your sentence puts itself right. It starts with
+ * your mistake, so the point is there at first sight. Without motion, the wrong
+ * and the right sentence stand below each other, and a button shows the next.
+ */
+export function LiveDemo() {
+  const still = useReducedMotion() ?? false;
+  const frame = useRef<HTMLElement>(null);
+  const seen = useInView(frame, { initial: true, amount: 0.2 });
+  const [index, setIndex] = useState(0);
+  const [beat, setBeat] = useState<Beat>("answers");
+  const [paused, setPaused] = useState(false);
+  const call = useExampleCall({
+    onEnd: () => {
+      // What was wrong on the call is what gets put right first
+      setIndex(0);
+      setBeat("answers");
+      setPaused(false);
+    },
+  });
+  const calling = call.line !== undefined;
+  const act = ACTS[calling ? 0 : index]!;
   const shown = still ? "fixed" : beat;
+  const running = !still && !paused && !calling && seen;
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(() => {
+      if (beat === "fixed") setIndex((i) => (i + 1) % ACTS.length);
+      setBeat(NEXT[beat]);
+    }, LENGTH[beat]);
+    return () => clearTimeout(timer);
+  }, [beat, running]);
+
+  const mouth = useMouth(
+    !still && (calling ? call.line?.who === "them" : running && beat === "asks"),
+    calling ? 20 : 1.6,
+    call.line ?? index,
+  );
+
   const { background, ink } = stageOf(act.person);
   return (
-    <div
-      role="img"
-      aria-label={`${act.asks} You say: ${act.wrong} It becomes: ${act.right} ${act.why}`}
-      className="flex flex-col overflow-hidden rounded-sheet bg-surface"
-    >
-      <motion.div
-        animate={{ backgroundColor: background }}
-        style={{ color: ink }}
-        transition={{ duration: 0.4 }}
-        className="relative h-72 overflow-hidden md:h-80"
-      >
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={index}
-            initial={{ y: 120, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 60, opacity: 0, transition: { duration: 0.15 } }}
-            transition={{ ...springs.momentum, visualDuration: 0.5 }}
-            className="absolute inset-0"
-          >
-            <Portrait
-              person={act.person}
-              bare
-              mouth={mouth}
-              attentive={shown === "answers"}
-              className="absolute bottom-0 right-2 h-[92%] md:right-6"
-            />
-            <div lang="de" aria-hidden className="absolute left-5 top-5 md:left-7 md:top-6">
-              <Text variant="title-3" as="p">
-                {act.person.name}
-              </Text>
-              <Text variant="subhead">{act.person.role}</Text>
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </motion.div>
-      <div aria-hidden className="flex min-h-52 flex-col gap-4 p-5 md:p-7">
-        <Text tone="secondary" lang="de">
-          {act.asks}
-        </Text>
-        <AnimatePresence mode="wait">
-          {shown !== "asks" && (
+    <figure ref={frame} className="flex flex-col overflow-hidden rounded-sheet bg-surface">
+      <figcaption className="sr-only">
+        <p>For example, somebody says something, you answer, and afterwards you see what to fix:</p>
+        <ul>
+          {ACTS.map((each) => (
+            <li key={each.name}>
+              <span lang="de">
+                {each.name}, {each.place}: {each.asks}
+              </span>{" "}
+              You say: <span lang="de">{each.wrong}</span> Better:{" "}
+              <span lang="de">{each.right}</span> {each.why}
+            </li>
+          ))}
+        </ul>
+        {call.ready && (
+          <>
+            <p>The example call:</p>
+            <ul lang="de">
+              {EXAMPLE_CALL.map((line) => (
+                <li key={line.at}>{line.de}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </figcaption>
+      <div className="relative grid flex-1 grid-cols-[7.5rem_1fr] md:grid-cols-1 md:grid-rows-[1fr_auto]">
+        <motion.div
+          aria-hidden
+          initial={false}
+          animate={{ backgroundColor: background }}
+          style={{ color: ink }}
+          transition={{ duration: 0.4 }}
+          className="relative overflow-hidden md:min-h-90"
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
             <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={springs.default}
-              className="flex flex-col gap-2"
+              key={act.name}
+              initial={{ y: 120, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 60, opacity: 0, transition: { duration: 0.15 } }}
+              transition={{ ...springs.momentum, visualDuration: 0.5 }}
+              className="absolute inset-0"
             >
-              <Text variant="title-1" as="div" className="font-medium">
-                <Morph wrong={act.wrong} right={act.right} corrected={shown === "fixed"} />
-              </Text>
-              <motion.div
-                animate={{ opacity: shown === "fixed" ? 1 : 0 }}
-                transition={{ delay: 0.3 }}
-              >
-                <Text variant="subhead" tone="secondary">
-                  {act.why}
+              <Portrait
+                person={act.person}
+                bare
+                mouth={mouth}
+                attentive={calling ? call.line?.who === "you" : shown === "answers"}
+                className="absolute -bottom-px left-1/2 h-46 -translate-x-1/2 md:right-6 md:left-auto md:h-[88%] md:translate-x-0"
+              />
+              <div lang="de" className="absolute top-6 left-7 max-md:hidden">
+                <Text variant="title-3" as="p">
+                  {act.name}
                 </Text>
-              </motion.div>
+                <Text variant="subhead">{act.place}</Text>
+              </div>
             </motion.div>
+          </AnimatePresence>
+        </motion.div>
+        <div aria-hidden className="flex min-h-52 flex-col gap-1.5 p-4 md:min-h-52 md:gap-4 md:p-7">
+          <Text variant="caption" lang="de" className="md:hidden">
+            {act.name}, {act.place}
+          </Text>
+          {calling ? (
+            <CallLine line={call.line!} />
+          ) : (
+            <Exchange key={index} act={act} shown={shown} still={still} />
           )}
-        </AnimatePresence>
+        </div>
+        {!calling && (
+          <Button
+            size="sm"
+            icon
+            variant="plain"
+            aria-label={
+              still ? "Another example" : paused ? "Play the example" : "Pause the example"
+            }
+            onClick={() => (still ? setIndex((i) => (i + 1) % ACTS.length) : setPaused(!paused))}
+            style={{ color: ink }}
+            className="absolute top-2 left-[5.25rem] hover:bg-current/15 md:top-5 md:right-5 md:left-auto"
+          >
+            {still ? (
+              <ArrowRight />
+            ) : paused ? (
+              <Play className="fill-current" />
+            ) : (
+              <Pause className="fill-current" />
+            )}
+          </Button>
+        )}
       </div>
-    </div>
+      {call.ready && (
+        <div className="flex flex-col items-start gap-1.5 border-t border-separator p-4 md:flex-row md:items-center md:gap-4 md:px-7">
+          <Button
+            size="sm"
+            variant="tinted"
+            tone="neutral"
+            onClick={calling ? call.stop : call.play}
+          >
+            {calling ? <Square /> : <Volume2 />}
+            {calling ? "Stop" : "Hear 20 seconds of a call"}
+          </Button>
+          <Text variant="caption" role={call.failed ? "status" : undefined}>
+            {call.failed
+              ? "The recording didn't play. Try again."
+              : "Example call. Both voices are AI."}
+          </Text>
+        </div>
+      )}
+    </figure>
+  );
+}
+
+function Exchange({ act, shown, still }: { act: Act; shown: Beat; still: boolean }) {
+  return (
+    <>
+      {/* A phone has room for one voice at a time */}
+      <Text tone="secondary" lang="de" className={cn(shown !== "asks" && "max-md:hidden")}>
+        {act.asks}
+      </Text>
+      <AnimatePresence mode="wait" initial={false}>
+        {shown !== "asks" && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={springs.default}
+            className="flex flex-col gap-2"
+          >
+            {still && (
+              <Text as="div" className="md:text-title-3">
+                <Morph wrong={act.wrong} right={act.right} corrected={false} />
+              </Text>
+            )}
+            <Text as="div" className="font-display text-title-2 font-medium md:text-title-1">
+              <Morph wrong={act.wrong} right={act.right} corrected={shown === "fixed"} />
+            </Text>
+            <motion.div
+              initial={false}
+              animate={{ opacity: shown === "fixed" ? 1 : 0 }}
+              transition={{ delay: shown === "fixed" ? 0.3 : 0 }}
+            >
+              <Text variant="subhead" tone="secondary">
+                {act.why}
+              </Text>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/** What's being said on the example call, for people who can't hear it. */
+function CallLine({ line }: { line: (typeof EXAMPLE_CALL)[number] }) {
+  return (
+    <motion.div
+      key={line.at}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springs.default}
+      className="flex flex-col gap-1 md:gap-2"
+    >
+      <Text variant="caption">{line.who === "them" ? "She says" : "The learner says"}</Text>
+      <Text as="p" lang="de" className="font-display text-title-2 font-medium md:text-title-1">
+        {line.de}
+      </Text>
+    </motion.div>
   );
 }
 
 const GUESSES: { noun: string; gender: Gender; en: string; why: string }[] = [
-  { noun: "Wohnung", gender: "f", en: "flat", why: "Nouns ending in -ung are die." },
+  { noun: "Wohnung", gender: "f", en: "flat", why: "Nearly all nouns ending in -ung are die." },
   {
     noun: "Termin",
     gender: "m",
@@ -184,7 +312,7 @@ const GUESSES: { noun: string; gender: Gender; en: string; why: string }[] = [
     why: "-chen makes a word small, and small ones are always das. Even this one.",
   },
   { noun: "Freiheit", gender: "f", en: "freedom", why: "Every noun ending in -heit is die." },
-  { noun: "Lehrling", gender: "m", en: "apprentice", why: "Every noun ending in -ling is der." },
+  { noun: "Lehrling", gender: "m", en: "apprentice", why: "People ending in -ling are der." },
   { noun: "Zentrum", gender: "n", en: "centre", why: "Most nouns ending in -um are das." },
 ];
 const SHAPES: { gender: Gender; article: string }[] = [
@@ -298,7 +426,7 @@ export function LanguageWheel() {
   );
 }
 
-const LANDLADY = DOORSTEP[2]!.person;
+const LANDLADY = doorOf("hausverwaltung-heizung-kalt").person;
 
 function Said({ who, children }: { who: string; children: ReactNode }) {
   return (
@@ -320,7 +448,7 @@ export function SecondCall() {
     <ol className="grid gap-5 md:grid-cols-3">
       <li className="flex flex-col gap-4 rounded-card bg-surface p-6">
         <Text variant="subhead" tone="secondary" className="font-medium">
-          Tuesday
+          The first call
         </Text>
         <dl className="flex flex-col gap-3">
           <Said who="Frau Neumann">
@@ -346,7 +474,7 @@ export function SecondCall() {
         style={{ backgroundColor: background, color: ink }}
       >
         <Text variant="subhead" className="font-medium">
-          Thursday
+          The next call
         </Text>
         <Text variant="title-3" as="p" lang="de" className="relative z-10">
           „Neumann, Hausverwaltung. Sie arbeiten ja bis fünf, das weiß ich noch. Aber mit dem Termin

@@ -580,6 +580,28 @@ function Rings() {
 
 /* ── before ─────────────────────────────────────────────────────────────── */
 
+/** Whether the browser is going to ask before it opens the microphone. */
+async function asksForMic() {
+  try {
+    return (await navigator.permissions.query({ name: "microphone" })).state === "prompt";
+  } catch {
+    // A browser that doesn't say asks as well
+    return true;
+  }
+}
+
+function useWillAskForMic() {
+  const [asks, setAsks] = useState(false);
+  useEffect(() => {
+    let here = true;
+    void asksForMic().then((answer) => here && setAsks(answer));
+    return () => {
+      here = false;
+    };
+  }, []);
+  return asks;
+}
+
 function Briefing({
   talk,
   begin,
@@ -599,6 +621,7 @@ function Briefing({
   const changing = useRef<Promise<void>>(undefined);
   const incoming = briefing.mode === "incoming-call";
   const resuming = talk.turns.length > 0;
+  const willAsk = useWillAskForMic();
 
   useEffect(() => {
     if (!incoming || !sounds || starting) return;
@@ -703,6 +726,11 @@ function Briefing({
       )}
       <div className="contents md:flex md:flex-col md:gap-3">
         <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-2 bg-canvas px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:p-0">
+          {willAsk && !resuming && (
+            <Text variant="subhead" className="basis-full">
+              Next, your browser asks for the microphone.
+            </Text>
+          )}
           <Button size="lg" loading={starting} onClick={() => void start("voice")}>
             {briefing.mode === "in-person" ? <Mic /> : <Phone />}
             {resuming
@@ -743,7 +771,11 @@ function Briefing({
         )}
       </div>
       <Button variant="link" tone="neutral" className="self-start text-ink-secondary" asChild>
-        <Link to={talk.kind === "exam" ? "/app/exam" : "/app/speak"}>Not now</Link>
+        {talk.kind === "exam" ? (
+          <Link to="/app/exam">Another exam or task</Link>
+        ) : (
+          <Link to="/app/speak">Not now</Link>
+        )}
       </Button>
     </div>
   );
@@ -1268,7 +1300,7 @@ function Ideas({
 
 const MIC_TEXT: Record<MicProblem, string> = {
   denied:
-    "The microphone is blocked. Allow it in the browser's address bar, or carry on by typing.",
+    "The microphone is blocked. Allow it in your browser's settings, or carry on by typing. Opened this inside another app? Open it in Safari or Chrome.",
   missing: "No microphone found. You can carry on by typing.",
   unsupported: "This browser can't record. You can carry on by typing.",
 };
