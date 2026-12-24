@@ -31,7 +31,7 @@
       "der Drucker": "printer",
       "mein Platz": "my desk",
       "die Mittagspause": "lunch break",
-      "Ich komme gern mit.": "I'd like to come along."
+      "Ich komme gern mit.": "I'd love to come along."
     }
   },
   {
@@ -51,7 +51,7 @@
       "moods": ["gestresst", "freundlich"]
     },
     "goal": "Möchte, dass du am Samstag für {ihn|sie} arbeitest, von acht bis sechzehn Uhr.",
-    "complication": "{Er|Sie} hat am Samstag eine Hochzeit in der Familie. Dafür arbeitet {er|sie} am Montag oder am Mittwoch für dich. Wenn du nicht den ganzen Tag kannst, reicht auch der Vormittag bis zwölf Uhr. Wenn du Nein sagst, ist {er|sie} ein bisschen enttäuscht, aber nicht böse.",
+    "complication": "{Er|Sie} hat am Samstag eine Hochzeit in der Familie. Dafür arbeitet {er|sie} am Montag oder am Mittwoch für dich. Wenn du nicht den ganzen Tag kannst, reicht auch der Vormittag bis zwölf Uhr, den Nachmittag übernimmt dann die Chefin. Wenn du Nein sagst, ist {er|sie} ein bisschen enttäuscht, aber nicht böse.",
     "learnerSituation": "Du arbeitest im Supermarkt und machst gerade Pause. Am Samstag hast du frei, und am Nachmittag bekommst du Besuch.",
     "mission": "Find out when exactly they need you, and say what works for you. If you help, agree on the day they'll work for you.",
     "keyVocab": [

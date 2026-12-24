@@ -11,7 +11,7 @@ export const OPENERS: Record<string, [de: string, en: string][]> = {
   ],
   "arbeit-schicht-tauschen": [
     ["Am Samstag habe ich frei.", "I have Saturday off."],
-    ["Von wann bis wann ist das?", "From when to when is that?"],
+    ["Von wann bis wann ist die Schicht?", "What time does the shift start and end?"],
     ["Am Nachmittag bekomme ich Besuch.", "I have visitors in the afternoon."],
   ],
   "baeckerei-morgens": [
@@ -32,7 +32,7 @@ export const OPENERS: Record<string, [de: string, en: string][]> = {
   "kleidung-anprobieren": [
     ["Die Jacke ist zu klein.", "The jacket is too small."],
     ["Haben Sie die Jacke in Größe vierzig?", "Do you have the jacket in size 40?"],
-    ["Wie lange dauert das?", "How long does that take?"],
+    ["Haben Sie noch andere Jacken?", "Do you have any other jackets?"],
   ],
   "supermarkt-wo-ist": [
     ["Entschuldigung, wo ist die Hefe?", "Excuse me, where's the yeast?"],
@@ -41,7 +41,7 @@ export const OPENERS: Record<string, [de: string, en: string][]> = {
   ],
   "pizza-telefon": [
     ["Ich möchte zwei Pizzen bestellen.", "I'd like to order two pizzas."],
-    ["Welche Pizza haben Sie noch?", "What other pizza do you have?"],
+    ["Welche Pizzen haben Sie?", "Which pizzas do you have?"],
     ["Wann kann ich die Pizzen abholen?", "When can I pick up the pizzas?"],
   ],
   "cafe-antwortet-englisch": [
@@ -71,7 +71,7 @@ export const OPENERS: Record<string, [de: string, en: string][]> = {
   ],
   "nach-dem-weg-fragen": [
     ["Ich suche die Hauptstraße zwölf.", "I'm looking for Hauptstraße 12."],
-    ["Muss ich hier links oder rechts gehen?", "Do I have to go left or right here?"],
+    ["Gehe ich hier links oder rechts?", "Do I go left or right here?"],
     ["Ist das weit von hier?", "Is it far from here?"],
   ],
   "treppenhaus-guten-rutsch": [
@@ -90,18 +90,18 @@ export const OPENERS: Record<string, [de: string, en: string][]> = {
     ["Ich gehe einkaufen, und du kochst.", "I'll do the shopping and you cook."],
   ],
   "date-erstes-treffen": [
-    ["Schön, dass du da bist.", "It's nice that you're here."],
+    ["Schön, dass du da bist.", "I'm glad you're here."],
     ["Was machst du gern?", "What do you like doing?"],
-    ["Ich habe noch ein bisschen Zeit.", "I still have a little time."],
+    ["Und was machst du am Wochenende?", "And what do you do at the weekend?"],
   ],
   "paar-restaurant-zu-zweit": [
     ["Ich nehme die Nudeln mit Pilzen.", "I'll have the pasta with mushrooms."],
     ["Und was möchtest du trinken?", "And what would you like to drink?"],
-    ["Heute bezahle ich.", "I'm paying today."],
+    ["Heute bezahle ich.", "I'll pay tonight."],
   ],
   "paar-samstag": [
     ["Ich möchte am Samstag schwimmen gehen.", "I'd like to go swimming on Saturday."],
-    ["Um wie viel Uhr hast du Zeit?", "What time are you free?"],
+    ["Wann hast du Zeit?", "When are you free?"],
     ["Das ist eine gute Idee.", "That's a good idea."],
   ],
 };
