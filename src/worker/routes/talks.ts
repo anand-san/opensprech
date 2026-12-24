@@ -122,7 +122,8 @@ export const sceneRoutes = new Hono<AuthedEnv>().use(requireUser).get("/", async
 
 export function sceneCard(scene: Scene, played: number): SceneCard {
   const { id, title, summary, category, level, mode, motif, place, register } = scene;
-  return { id, title, summary, category, level, mode, motif, place, register, played };
+  const english = !!scene.english;
+  return { id, title, summary, category, level, mode, motif, place, register, english, played };
 }
 
 export const talkRoutes = new Hono<AuthedEnv>()
@@ -399,6 +400,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
                 : reminder(turns, {
                     scene: !scene.exam,
                     strangers: !scene.exam && !before && scene.mode !== "incoming-call",
+                    english: scene.english,
                   }),
           ),
         });

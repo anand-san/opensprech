@@ -99,7 +99,10 @@ export function chooseScene(
   day: string,
   seed: string,
 ): SceneCard {
-  const fits = SCENES.filter((s) => s.level === level && inSeason(s, day));
+  const fits = SCENES.filter(
+    // Nobody's first conversations here should be with someone who speaks English
+    (s) => s.level === level && inSeason(s, day) && !(s.english && played.size < 3),
+  );
   const fresh = fits.filter((s) => !played.has(s.id));
   const now = fresh.filter((s) => s.season);
   const pool = now.length ? now : fresh.length ? fresh : fits;

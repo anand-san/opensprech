@@ -118,6 +118,8 @@ export interface SceneCard {
   motif: string;
   place: string;
   register: "du" | "Sie";
+  /** They speak English at first, and the learner brings them back to German. */
+  english: boolean;
   /** How often this learner has played it. */
   played: number;
 }

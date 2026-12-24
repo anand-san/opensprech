@@ -82,6 +82,15 @@ describe("scenes", () => {
     expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
   });
 
+  it("don't begin with somebody who speaks English", () => {
+    const played = new Map(["a", "b", "c"].map((id) => [id, 1]));
+    const seeds = Array.from({ length: 200 }, (_, i) => `learner ${i}`);
+    const offers = (before: Map<string, number>) =>
+      seeds.map((seed) => chooseScene(before, "A1", "2027-02-01", seed));
+    expect(offers(new Map()).some((scene) => scene.english)).toBe(false);
+    expect(offers(played).some((scene) => scene.english)).toBe(true);
+  });
+
   it("belong to the time of year they happen in", () => {
     const offered = (day: string, played = new Map<string, number>()) =>
       chooseScene(played, "A2", day, "somebody").id;

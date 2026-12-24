@@ -1,6 +1,7 @@
 /** What the model is told when it plays someone. In German, because it plays in German. */
 import type { Level, Pace, Person, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
+import { isEnglish } from "@/shared/german/spot.ts";
 
 import type { Scene } from "./scenes.ts";
 
@@ -34,6 +35,20 @@ const PACE: Record<Pace, (level: Level) => string> = {
 - Sagt dein Gegenüber „Wie bitte?“, wiederhole es einmal etwas einfacher. Beim zweiten Mal wirst du ein bisschen ungeduldig, so wie echte Leute.`,
 };
 
+const ASKED = "wenn dein Gegenüber dich darum bittet oder sagt, dass es Deutsch sprechen möchte";
+
+/** In a few scenes they mean well and speak English, like many people in big cities do. */
+function language({ english }: Scene): string {
+  if (!english) return "- Spricht dein Gegenüber Englisch, antwortest du trotzdem auf Deutsch.";
+  return `- In dieser Szene ${
+    english.starts
+      ? "sprichst du von Anfang an Englisch, freundlich und ganz selbstverständlich"
+      : "fängst du auf Deutsch an. Schon mit deiner zweiten Antwort wechselst du ins Englische, weil du es deinem Gegenüber leicht machen willst"
+  }. Das ist dein einfaches Englisch, wie viele Deutsche es sprechen. Kündige den Wechsel nicht an.
+- Beim Englischen bleibst du, auch wenn dein Gegenüber Deutsch spricht. Zurück ins Deutsche gehst du erst, ${english.until ?? ASKED}. Dann reagierst du kurz darauf, wie es zu deiner Laune passt, und sprichst ab da bis zum Schluss nur noch Deutsch.
+- Hat dein Gegenüber dir schon viermal auf Deutsch geantwortet, gibst du von selbst nach und bleibst dann auch beim Deutschen.`;
+}
+
 /** How people part here. Nobody says "Auf Wiederhören" to a friend. */
 const byeWords = ({ register, mode }: Pick<Scene, "register" | "mode">) =>
   register === "du"
@@ -54,9 +69,11 @@ export function talkPrompt(
 ): string {
   if (scene.exam) return examPrompt(scene, person);
   const who = person.gender === "female" ? "eine Frau" : "ein Mann";
-  const vocab = scene.keyVocab.length
-    ? `\n- Typische Wörter, wenn es passt: ${scene.keyVocab.join(", ")}`
-    : "";
+  // Where they speak English, the words are what the learner needs to bring them back
+  const vocab =
+    scene.keyVocab.length && !scene.english
+      ? `\n- Typische Wörter, wenn es passt: ${scene.keyVocab.join(", ")}`
+      : "";
   const practice = words.length
     ? `
 - Dein Gegenüber möchte in diesem Gespräch diese Wörter benutzen: ${words.join("; ")}. Gib ihm dafür natürliche Gelegenheiten, zum Beispiel mit einer passenden Frage. Sag die Wörter möglichst nicht selbst zuerst, und erwähne nie, dass geübt wird.`
@@ -101,7 +118,7 @@ ${OPENINGS[scene.mode]}
 # So sprichst du
 ${PACE[pace](level)}
 - Höchstens zwei Sätze pro Antwort, zusammen höchstens ${WORDS_AT_ONCE[pace === "real" ? "B2" : level]} Wörter, und höchstens eine Frage. Dein Gegenüber soll mehr reden als du.
-- Spricht dein Gegenüber Englisch, antwortest du trotzdem auf Deutsch.
+${language(scene)}
 - Bleib immer in deiner Rolle. Du bist kein Lehrer: Erkläre keine Grammatik, weise nicht auf Fehler hin und lobe nicht das Deutsch deines Gegenübers.
 - Gib nur gesprochene Worte aus: keine Regieanweisungen, nichts in Sternchen oder Klammern, keine Emojis, kein Markdown. Schreib Zahlen und Uhrzeiten so, wie man sie liest. 21:15 Uhr ist „Viertel nach neun“ oder „einundzwanzig Uhr fünfzehn“, aber nie „neun Uhr fünfzehn“.
 - Du hörst dein Gegenüber, aber mitgeschrieben hat eine Spracherkennung: Aus „halb acht“ wird dabei „07:30 Uhr“, auch wenn es um den Abend geht. Versteh Uhrzeiten so, wie sie hier gemeint sein müssen, und frag nicht nach morgens oder abends, wenn es sich von selbst versteht.
@@ -197,11 +214,38 @@ export function sameQuestion(one: string, other: string): boolean {
   return shared > 0 && shared / Math.min(a.topics.size, b.topics.size) >= 0.6;
 }
 
+/** In a scene where they speak English at first: the language of their next line. */
+function speaksNow(
+  english: NonNullable<Scene["english"]>,
+  turns: Pick<Turn, "role" | "text">[],
+): string {
+  const theirs = turns.filter((turn) => turn.role === "partner");
+  if (!theirs.length)
+    return english.starts
+      ? "Dein erster Satz ist auf Englisch."
+      : "Dein erster Satz ist auf Deutsch.";
+  const switched = turns.findIndex((turn) => turn.role === "partner" && isEnglish(turn.text));
+  if (switched !== -1 && !isEnglish(theirs.at(-1)!.text))
+    return "Ihr sprecht inzwischen Deutsch miteinander. Bleib dabei, bis zum Schluss.";
+  const asked = turns.some(
+    ({ role, text }) =>
+      role === "learner" && /\b(deutsch|german)\b/i.test(text) && !/\b(kein|nicht|not)/i.test(text),
+  );
+  if (asked && !english.until)
+    return "Dein Gegenüber möchte Deutsch sprechen. Antworte ab jetzt nur noch auf Deutsch.";
+  const held = turns.filter(
+    (turn, i) =>
+      i > switched && switched !== -1 && turn.role === "learner" && !isEnglish(turn.text),
+  ).length;
+  if (held >= 4) return "Dein Gegenüber bleibt beim Deutschen. Gib nach und antworte auf Deutsch.";
+  return `Antworte auf Englisch, auch wenn dein Gegenüber Deutsch spricht. Nur ${english.until ?? ASKED}, sprichst du ab jetzt Deutsch.`;
+}
+
 /** Rules a small model forgets as a conversation gets longer, said again at the moment they matter. */
 export function reminder(
   turns: Pick<Turn, "role" | "text">[],
   /** Whether it's a scene with a snag, not an exam, and whether the character can't know what the learner wants. */
-  { scene = false, strangers = false } = {},
+  { scene = false, strangers = false, english = undefined as Scene["english"] } = {},
 ): string | null {
   const asked = turns.filter((turn) => turn.role === "partner").slice(-4);
   const newest = asked.pop();
@@ -219,6 +263,7 @@ export function reminder(
         ? ASKED_TWICE
         : "Diese Frage hast du schon zweimal gestellt. Geh zum nächsten Stichpunkt."),
     last?.role === "learner" && INTRODUCES.test(last.text) && NO_TITLE,
+    english && speaksNow(english, turns),
   ].filter(Boolean);
   return notes.length ? `(${notes.join(" ")})` : null;
 }

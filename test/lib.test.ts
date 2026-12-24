@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { type CustomerState, getBilling, saveCustomerState } from "@/worker/lib/billing.ts";
 import { ensureMigrated, splitStatements } from "@/worker/lib/migrations.ts";
-import { approved, keepReal, shareWords } from "@/worker/lib/review.ts";
+import { approved, keepReal, shareWords, withItsArticle } from "@/worker/lib/review.ts";
 
 import { signedInUser } from "./helpers.ts";
 
@@ -131,5 +131,19 @@ describe("corrections about words the machine may have lost", () => {
     ] as const) {
       expect(kept(line, wrong, right), line).toBe(true);
     }
+  });
+});
+
+describe("words to keep", () => {
+  it("puts an article right that its own example gives away", () => {
+    const fixed = (de: string, example: string) => withItsArticle({ de, example }).de;
+    expect(fixed("der Zimtschnecke", "Eine Zimtschnecke und einen Kaffee, bitte.")).toBe(
+      "die Zimtschnecke",
+    );
+    expect(fixed("das Rechnung", "Ich habe eine hohe Rechnung bekommen.")).toBe("die Rechnung");
+    expect(fixed("der Kaffee", "Eine Tasse Kaffee, bitte.")).toBe("der Kaffee");
+    expect(fixed("der Kaffee", "Ich nehme einen Kaffee.")).toBe("der Kaffee");
+    expect(fixed("die Rechnung", "Eine Rechnung, bitte.")).toBe("die Rechnung");
+    expect(fixed("Bescheid geben", "Gib mir eine Bescheid.")).toBe("Bescheid geben");
   });
 });

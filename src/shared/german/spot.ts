@@ -26,6 +26,19 @@ const OWN: Partial<Record<LanguageCode, Set<string>>> = {
   vi: small("bạn là và của không một đã cho với để có động từ sau thì này"),
 };
 
+const ENGLISH = small(
+  "the to of you your is are and for with not it that this i we can have has do what so but be my in on okay sorry sure today just there here or one yes no how please thanks thank cash card bye",
+);
+const SPOKEN = small("ich wir es ist was wie ja klar gut leider heute hier gern möchtest möchten");
+
+/** Whether something somebody said is English rather than German. Many a line has both. */
+export function isEnglish(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}]+/gu) ?? [];
+  const count = (...sets: Set<string>[]) =>
+    words.filter((word) => sets.some((set) => set.has(word))).length;
+  return count(ENGLISH) > count(GERMAN, SPOKEN);
+}
+
 /**
  * Whether an explanation is in the learner's language. Now and then a model
  * answers in German because everything it read was German. Explanations quote a

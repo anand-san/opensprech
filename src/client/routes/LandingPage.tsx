@@ -256,11 +256,11 @@ function Scenes() {
       <Section className="py-0 pb-8 md:py-0 md:pb-12">
         <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-16">
           <Text variant="title-1" as="h2">
-            90 scenes from life in Germany, and in every one something goes wrong
+            95 scenes from life in Germany, and in every one something goes wrong
           </Text>
           <Text tone="secondary">
-            The machine eats your bottles. The doctor has no appointments. The neighbour complains
-            about noise that wasn't you. That's when textbook sentences run out, so that's what you
+            The machine eats your bottles. The doctor has no appointments. You order in German, and
+            they answer in English. That's when textbook sentences run out, so that's what you
             practise.
           </Text>
         </div>

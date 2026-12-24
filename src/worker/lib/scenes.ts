@@ -27,6 +27,8 @@ export interface Scene {
   keyVocab: string[];
   /** What the words above mean, in English. */
   glosses?: Record<string, string>;
+  /** They speak English to you, from the start or soon after. Asking for German is enough, unless "until" wants more. */
+  english?: { starts: boolean; until?: string };
   /** First and last day ("12-26") of the time of year it belongs to. */
   season?: [string, string];
   /** The conversation this one goes on from (lib/sequels.ts). */

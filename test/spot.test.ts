@@ -1,10 +1,36 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isIn } from "@/shared/german/spot.ts";
+import { isEnglish, isIn } from "@/shared/german/spot.ts";
 import { LANGUAGE_CODES } from "@/shared/languages.ts";
 
 const GERMAN =
   "Du hast zwei Brötchen bestellt und nach dem Preis gefragt. Ein anderes süßes Gebäck und die Bezahlung mit der Karte sind offen geblieben; stattdessen kam ein Gespräch über den gestrigen Besuch.";
+
+describe("the language somebody speaks", () => {
+  it("tells English from German, also in short or mixed lines", () => {
+    for (const line of [
+      "Cappuccino is fine. Croissants are all gone today, sorry.",
+      "Okay, to stay. So, no croissant today, cinnamon roll or banana bread instead?",
+      "Thanks! So, how are things going for you at the moment? Everything okay with the team?",
+      "Hey, good timing. We've got five minutes before the client call.",
+      "One cappuccino, please.",
+      "Bar or card?",
+      "Okay, I hear you. But what if something comes up in the Besprechung?",
+    ])
+      expect(isEnglish(line), line).toBe(true);
+    for (const line of [
+      "Klar, dann Deutsch. Croissants sind leider alle weg.",
+      "Hallo! Was möchtest du?",
+      "Ich möchte einen Coffee to go.",
+      "Mit Karte, bitte.",
+      "Kim.",
+      "Alles klar, bis gleich im Meeting. Tschüss!",
+      "Das Meeting ist um zehn, okay?",
+      "",
+    ])
+      expect(isEnglish(line), line).toBe(false);
+  });
+});
 
 describe("the language of an explanation", () => {
   it("notices German where another language was asked for", () => {

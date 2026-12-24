@@ -217,6 +217,44 @@
     }
   },
   {
+    "id": "mittagspause-auf-englisch",
+    "level": "B1",
+    "motif": "fork",
+    "category": "Arbeit",
+    "mode": "in-person",
+    "title": "„No worries, we can speak English!“",
+    "summary": "Everybody at work speaks English with you, and your German isn't getting better. Today you say so.",
+    "place": "Kantine in einem Büro in Hamburg",
+    "register": "du",
+    "character": {
+      "role": "Kollege aus deinem Team",
+      "gender": "any",
+      "ageRange": [26, 50],
+      "moods": ["freundlich", "neugierig"]
+    },
+    "goal": "Will, dass du dich im Team wohlfühlst, und spricht deshalb immer Englisch mit dir.",
+    "complication": "Dein Gegenüber wundert sich erst: Ist das nicht anstrengend für dich? Und was ist, wenn es im Projekt schnell gehen muss? Dann braucht ihr eine Abmachung, die im Alltag klappt: wann ihr Deutsch sprecht, wann Englisch, und was passiert, wenn du etwas nicht verstehst.",
+    "learnerSituation": "Du arbeitest seit einem halben Jahr in einem Büro in Hamburg. Alle sprechen Englisch mit dir, und dein Deutsch wird nicht besser. In der Mittagspause setzt sich jemand aus deinem Team zu dir.",
+    "mission": "Say that you'd like to speak German with each other, and why. Then agree on when you'll do it.",
+    "keyVocab": [
+      "Es wäre toll, wenn wir …",
+      "sich verbessern",
+      "die Abmachung",
+      "Sag mir ruhig, wenn …",
+      "anstrengend"
+    ],
+    "glosses": {
+      "Es wäre toll, wenn wir …": "It would be great if we …",
+      "sich verbessern": "to get better",
+      "die Abmachung": "agreement",
+      "Sag mir ruhig, wenn …": "Feel free to tell me when …",
+      "anstrengend": "tiring"
+    },
+    "english": {
+      "starts": true
+    }
+  },
+  {
     "id": "vorstellungsgespraech",
     "level": "B2",
     "motif": "briefcase",
@@ -354,6 +392,45 @@
       "die Verzögerung": "delay",
       "das Leihgerät": "loan unit",
       "jemandem entgegenkommen": "to meet somebody halfway"
+    }
+  },
+  {
+    "id": "meeting-auf-englisch",
+    "level": "B2",
+    "motif": "calendar",
+    "category": "Arbeit",
+    "mode": "in-person",
+    "title": "„Let's do this in English today“",
+    "summary": "The whole team switches to English because of you. Your German is good enough, so convince your boss.",
+    "place": "Büro einer Softwarefirma in München",
+    "register": "du",
+    "character": {
+      "role": "Teamleiter",
+      "gender": "any",
+      "ageRange": [34, 58],
+      "moods": ["freundlich", "gestresst"]
+    },
+    "goal": "Will, dass in der Besprechung nichts falsch verstanden wird, und stellt sie deshalb deinetwegen auf Englisch um.",
+    "complication": "Die Besprechung beginnt in fünf Minuten, und es geht um einen wichtigen Kunden. Dein Gegenüber hat den anderen schon gesagt, dass heute Englisch gesprochen wird, und befürchtet, dass dir auf Deutsch etwas entgeht. Überzeugen kannst du mit etwas Konkretem: dass du nachfragst, wenn dir etwas unklar ist, dass die wichtigsten Punkte hinterher schriftlich kommen oder dass du beim nächsten Mal selbst einen Teil auf Deutsch vorstellst.",
+    "learnerSituation": "Du bist seit einem Jahr in der Firma, und dein Deutsch reicht für Besprechungen. Trotzdem spricht das ganze Team Englisch, sobald du dabei bist. Kurz vor der nächsten Besprechung bist du mit deiner Teamleitung allein im Raum.",
+    "mission": "Explain why you want the meeting in German, answer their worries, and agree on how it will work.",
+    "keyVocab": [
+      "die Besprechung",
+      "nachfragen",
+      "meinetwegen",
+      "auf etwas bestehen",
+      "mir entgeht etwas"
+    ],
+    "glosses": {
+      "die Besprechung": "meeting",
+      "nachfragen": "to ask when something is unclear",
+      "meinetwegen": "because of me",
+      "auf etwas bestehen": "to insist on something",
+      "mir entgeht etwas": "I miss something"
+    },
+    "english": {
+      "starts": true,
+      "until": "wenn dein Gegenüber einen guten Grund nennt und sagt, wie es auf Deutsch klappen kann"
     }
   },
   {
@@ -846,6 +923,44 @@
     }
   },
   {
+    "id": "cafe-antwortet-englisch",
+    "level": "A1",
+    "motif": "cup",
+    "category": "Einkaufen & Essen",
+    "mode": "in-person",
+    "title": "„For here or to go?“",
+    "summary": "You order in German, they answer in English. Bring them back.",
+    "place": "Café in Berlin-Neukölln",
+    "register": "du",
+    "character": {
+      "role": "Barista im Café",
+      "gender": "any",
+      "ageRange": [20, 38],
+      "moods": ["freundlich", "locker"]
+    },
+    "goal": "Will deine Bestellung schnell aufnehmen und nett zu dir sein.",
+    "complication": "Croissants gibt es heute nicht mehr, nur noch Zimtschnecken und Bananenbrot. Für die Bestellung braucht es noch deinen Namen. Dann kommt die Frage, ob du bar oder mit Karte zahlst.",
+    "learnerSituation": "Du bist in einem Café in Berlin. Du möchtest einen Cappuccino und ein Croissant bestellen, und du möchtest dabei nur Deutsch sprechen.",
+    "mission": "Order in German. When they switch to English, ask them to speak German with you.",
+    "keyVocab": [
+      "Können wir Deutsch sprechen?",
+      "Ich lerne gerade Deutsch.",
+      "Langsam, bitte.",
+      "zum Mitnehmen",
+      "die Zimtschnecke"
+    ],
+    "glosses": {
+      "Können wir Deutsch sprechen?": "Can we speak German?",
+      "Ich lerne gerade Deutsch.": "I'm learning German at the moment.",
+      "Langsam, bitte.": "Slowly, please.",
+      "zum Mitnehmen": "to take away",
+      "die Zimtschnecke": "cinnamon roll"
+    },
+    "english": {
+      "starts": false
+    }
+  },
+  {
     "id": "wirtshaus-bestellen",
     "level": "A2",
     "motif": "fork",
@@ -1281,6 +1396,44 @@
       "atmen": "to breathe",
       "bewusstlos": "unconscious",
       "der Eingang": "entrance"
+    }
+  },
+  {
+    "id": "apotheke-antwortet-englisch",
+    "level": "A2",
+    "motif": "pill",
+    "category": "Gesundheit",
+    "mode": "in-person",
+    "title": "„Twice a day, after food“",
+    "summary": "How do you take these tablets? The pharmacist would rather explain it in English, to be safe.",
+    "place": "Apotheke in Düsseldorf",
+    "register": "Sie",
+    "character": {
+      "role": "Apotheker",
+      "gender": "any",
+      "ageRange": [28, 62],
+      "moods": ["freundlich", "ernst"]
+    },
+    "goal": "Will ganz sicher sein, dass du alles richtig verstehst, und spricht deshalb lieber Englisch.",
+    "complication": "Es geht um die Tabletten von deinem Rezept: zweimal am Tag eine, morgens und abends nach dem Essen, sieben Tage lang, auch wenn es dir schon besser geht. In dieser Zeit bitte keinen Alkohol. Dein Gegenüber macht sich Sorgen, dass du etwas falsch verstehst.",
+    "learnerSituation": "Du holst in der Apotheke Tabletten ab, die dir deine Ärztin verschrieben hat. Du willst wissen, wie man sie nimmt, und zwar auf Deutsch.",
+    "mission": "Find out in German how to take the tablets. If they switch to English, ask to go on in German, and repeat what matters so they know you've understood.",
+    "keyVocab": [
+      "das Rezept",
+      "die Tablette einnehmen",
+      "Können wir auf Deutsch weitermachen?",
+      "Habe ich das richtig verstanden?",
+      "nach dem Essen"
+    ],
+    "glosses": {
+      "das Rezept": "prescription",
+      "die Tablette einnehmen": "to take the tablet",
+      "Können wir auf Deutsch weitermachen?": "Can we carry on in German?",
+      "Habe ich das richtig verstanden?": "Have I understood that correctly?",
+      "nach dem Essen": "after eating"
+    },
+    "english": {
+      "starts": false
     }
   },
   {
@@ -1999,6 +2152,39 @@
       "die Förderung": "support",
       "zu Hause": "at home",
       "unterschreiben": "to sign"
+    }
+  },
+  {
+    "id": "party-will-englisch-ueben",
+    "level": "B1",
+    "motif": "bottle",
+    "category": "Smalltalk & Soziales",
+    "mode": "in-person",
+    "title": "„Finally, someone to practise with!“",
+    "summary": "You came to the party to speak German. They're delighted, because they need to practise their English.",
+    "place": "Geburtstagsparty in einer WG in Leipzig",
+    "register": "du",
+    "character": {
+      "role": "Gast auf der Party",
+      "gender": "any",
+      "ageRange": [22, 40],
+      "moods": ["begeistert", "gut gelaunt"]
+    },
+    "goal": "Zieht in zwei Monaten für ein Jahr nach Kanada und will jede Gelegenheit nutzen, Englisch zu sprechen.",
+    "complication": "Ihr wollt beide üben, aber jeder die Sprache des anderen. Nur zu bitten reicht nicht: Dein Gegenüber braucht das Englisch wirklich. Ein fairer Tausch hilft, zum Beispiel heute Deutsch und beim nächsten Treffen Englisch. Dann wollt ihr noch klären, wann und wo ihr euch trefft.",
+    "learnerSituation": "Du bist auf einer Geburtstagsparty und kennst fast niemanden. Du hast dir vorgenommen, heute nur Deutsch zu sprechen. In der Küche spricht dich jemand an.",
+    "mission": "Get to know each other, but in German. Suggest a deal that's fair to both of you.",
+    "keyVocab": ["abwechselnd", "der Vorschlag", "das Tandem", "Wie wäre es, wenn …?", "üben"],
+    "glosses": {
+      "abwechselnd": "taking turns",
+      "der Vorschlag": "suggestion",
+      "das Tandem": "language exchange",
+      "Wie wäre es, wenn …?": "How about if …?",
+      "üben": "to practise"
+    },
+    "english": {
+      "starts": true,
+      "until": "wenn dein Gegenüber einen Tausch vorschlägt, bei dem du auch zum Üben kommst"
     }
   },
   {

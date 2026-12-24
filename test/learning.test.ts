@@ -153,6 +153,8 @@ describe("a conversation", () => {
     expect(first.at(-1)).toEqual({ type: "done", ended: false });
     expect(saysGoodbye("Bis dann habe ich Zeit.")).toBe(false);
     expect(saysGoodbye("Bis später!")).toBe(true);
+    expect(saysGoodbye("Card, please. Thanks, bye!")).toBe(true);
+    expect(saysGoodbye("Bayern ist schön.")).toBe(false);
     const bye = await say(headers, talk.id, "Gut, danke. Auf Wiederhören!");
     expect(bye.at(-1)).toEqual({ type: "done", ended: true });
 

@@ -32,6 +32,12 @@ import { shortDay } from "../lib/dates.ts";
 import { scenesQuery, talksQuery, todayQuery } from "../lib/queries.ts";
 
 const LEVELS: Level[] = ["A1", "A2", "B1", "B2"];
+/** Filters that go across the themes. The themes have German names. */
+const ACROSS: Record<string, string> = {
+  all: "Everything",
+  phone: "On the phone",
+  english: "They answer in English",
+};
 
 export function SpeakPage() {
   const { data, error, refetch } = useQuery(scenesQuery);
@@ -49,7 +55,11 @@ export function SpeakPage() {
     (s) =>
       (shownLevel === "all" || s.level === shownLevel) &&
       (category === "all" ||
-        (category === "phone" ? s.mode !== "in-person" : s.category === category)),
+        (category === "phone"
+          ? s.mode !== "in-person"
+          : category === "english"
+            ? s.english
+            : s.category === category)),
   );
 
   // You don't choose who speaks to you on the train either. Calls you make
@@ -111,13 +121,13 @@ export function SpeakPage() {
             aria-label="Theme"
             className="-mx-4 flex gap-2 md:flex-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
           >
-            {["all", "phone", ...categories].map((name) => (
+            {[...Object.keys(ACROSS), ...categories].map((name) => (
               <button
                 key={name}
                 type="button"
                 aria-pressed={category === name}
                 onClick={() => setCategory(name)}
-                lang={name === "all" || name === "phone" ? "en" : "de"}
+                lang={ACROSS[name] ? "en" : "de"}
                 className={cn(
                   "h-9 shrink-0 rounded-full px-3.5 text-subhead font-medium transition-colors",
                   category === name ? "bg-ink text-canvas" : "bg-fill text-ink hover:bg-fill-hover",
@@ -125,7 +135,7 @@ export function SpeakPage() {
                   pressable,
                 )}
               >
-                {name === "all" ? "Everything" : name === "phone" ? "On the phone" : name}
+                {ACROSS[name] ?? name}
               </button>
             ))}
           </div>

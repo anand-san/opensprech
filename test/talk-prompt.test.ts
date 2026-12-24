@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { SCENES } from "@/worker/lib/scenes.ts";
 import { farewell, reminder, sameQuestion } from "@/worker/lib/talk-prompt.ts";
 
 const partner = (text: string) => ({ role: "partner" as const, text });
@@ -78,6 +79,38 @@ describe("reminding the character", () => {
       learner("Auch."),
     ];
     expect(reminder(next, { scene: true })).toContain("dazwischen");
+  });
+
+  it("keeps to English until the learner brings them back", () => {
+    const english = SCENES.find((s) => s.id === "cafe-antwortet-englisch")!.english!;
+    expect(reminder([], { english })).toContain("auf Deutsch");
+    expect(reminder([], { english: { ...english, starts: true } })).toContain("auf Englisch");
+    const order = [partner("Hallo! Was möchtest du?"), learner("Einen Cappuccino, bitte.")];
+    expect(reminder(order, { english })).toContain("Antworte auf Englisch");
+    const answered = [...order, partner("Sure, one cappuccino. Anything to eat with that?")];
+    const asked = [...answered, learner("Können wir Deutsch sprechen?")];
+    expect(reminder(asked, { english })).toContain("nur noch auf Deutsch");
+    expect(reminder(asked, { english: { ...english, until: "wenn es passt" } })).toContain(
+      "Nur wenn es passt",
+    );
+    // Also when they ask before it has come to that
+    const early = [partner("Hallo!"), learner("Ich möchte Deutsch sprechen, bitte.")];
+    expect(reminder(early, { english })).toContain("nur noch auf Deutsch");
+    expect(
+      reminder([partner("Hi!"), learner("Ich kann nicht viel Deutsch.")], { english }),
+    ).toContain("Antworte auf Englisch");
+    const back = [...asked, partner("Klar, dann Deutsch. Möchtest du etwas essen?")];
+    expect(reminder([...back, learner("Ein Croissant.")], { english })).toContain("Bleib dabei");
+    // Whoever simply carries on in German gets there too
+    const stubborn = Array.from({ length: 3 }, () => [
+      learner("Ich nehme ein Croissant."),
+      partner("Sorry, the croissants are gone."),
+    ]).flat();
+    const once = [...answered, ...stubborn];
+    expect(reminder([...once, learner("Dann Kuchen.")], { english })).toContain("Gib nach");
+    expect(reminder([...once, learner("Then I take the cake.")], { english })).not.toContain(
+      "Gib nach",
+    );
   });
 
   it("gets a scene to its snag, and later to an end", () => {

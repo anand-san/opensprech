@@ -45,6 +45,7 @@ const RULES = `Rules for corrections:
 - "right" is the same stretch, corrected, with nothing else changed.
 - Every real mistake: grammar, word order, a wrong word, also small ones such as a wrong article or ending. This is speech written down by a machine, so ignore punctuation, capital letters, spelling, filler words, repetitions and false starts.
 - The machine puts full stops at pauses and often leaves out question marks and commas. If a stretch is right when it's read as two sentences ("Für das Geschenk? Ich weiß nicht."), it isn't a mistake. A sentence that breaks off ("weil ich bin") isn't one either: never guess how it would have gone on.
+- German makes new words freely, by joining two or by using a verb as a noun, and people understand them at once. That a word isn't in a dictionary doesn't make it wrong.
 - Colloquial German that natives use is right: "ich hab", "nee", "wegen dem". So are short answers without a verb. But a verb that isn't at the end after weil, dass, wenn or ob is a mistake, even if you've heard natives say it: learners have to get that right first.
 - A missing article ("ich habe Termin") is a mistake too, except where German has none ("ich habe Hunger", "ich bin Lehrerin").
 - Only the language counts here, not what they decided to say.
@@ -231,7 +232,7 @@ async function secondOpinion(input: {
 
 "corrections": is the part marked "said" really a mistake?
 - mistake: it breaks a rule of standard German grammar or word order, or uses a word that German doesn't use that way. A teacher would correct it. A missing ending ("ein Kaffee" for "einen Kaffee"), a missing article ("ich habe Termin") and a verb that isn't at the end after weil, dass, wenn or ob always count.${formal ? ' So does du, dir, dich, dein or a du form such as "kannst": these two say Sie to each other.' : ""}
-- fine: ${written ? "it's correct, even if the proposal sounds nicer." : `it's good spoken German, also if it's short, casual or missing a verb. Punctuation, spelling and capital letters don't count.`} Also when the proposal only changes what is meant, such as another number, thing or person.
+- fine: ${written ? "it's correct, even if the proposal sounds nicer." : `it's good spoken German, also if it's short, casual or missing a verb. Punctuation, spelling and capital letters don't count.`} So is a word that isn't in the dictionary but is formed the way Germans form new ones, by joining two words or using a verb as a noun. Also when the proposal only changes what is meant, such as another number, thing or person.
 - unsure: you can't tell.
 
 "tips": what they said is correct. Would a native speaker really prefer the proposal here?
@@ -322,9 +323,20 @@ export function keepReal(list: Correction[], lines: string[]): Correction[] {
     .slice(0, 6);
 }
 
-function uniqueWords<T extends { de: string; meaning: string }>(list: T[]): T[] {
+/**
+ * "der Zimtschnecke", with "Eine Zimtschnecke, bitte." as the example: only a
+ * feminine noun goes with "eine", so where the two don't agree the article is wrong.
+ */
+export function withItsArticle<T extends { de: string; example: string }>(word: T): T {
+  const [, noun] = /^(?:der|das) (\p{Lu}[\p{L}-]+)$/u.exec(word.de.trim()) ?? [];
+  if (!noun) return word;
+  const eine = new RegExp(`(?<!\\p{L})[Ee]ine (\\p{Ll}+e )?${noun}(?!\\p{L})`, "u");
+  return eine.test(word.example) ? { ...word, de: `die ${noun}` } : word;
+}
+
+function uniqueWords<T extends { de: string; meaning: string; example: string }>(all: T[]): T[] {
   const seen = new Set<string>();
-  return list.filter((w) => {
+  return all.map(withItsArticle).filter((w) => {
     const key = wordKey(w.de);
     // A single capitalized noun without its article is only half a word
     const bareNoun = /^\p{Lu}\p{Ll}+$/u.test(w.de.trim()) && genderOf(w.de) === null;
