@@ -14,6 +14,7 @@ import type { Guide } from "@/shared/content/guides.ts";
 import { Alone } from "../articles/Alone.tsx";
 import { Compared } from "../articles/Compared.tsx";
 import { HeatingCall } from "../articles/HeatingCall.tsx";
+import { Partner } from "../articles/Partner.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { PublicPage } from "../components/PublicPage.tsx";
 import { useGuestTalk } from "../features/guest.ts";
@@ -47,6 +48,14 @@ const ARTICLES: Record<
       start: { sceneId: "hausverwaltung-heizung-kalt" },
       action: "Make this call",
       text: "Frau Neumann is waiting for you, too.",
+    },
+  },
+  "speak-german-with-your-partner": {
+    Text: Partner,
+    practice: {
+      start: { sceneId: "paar-ab-heute-deutsch" },
+      action: "Suggest it at dinner",
+      text: "You've always spoken English at home. Tonight you say that you'd like to change that.",
     },
   },
 };

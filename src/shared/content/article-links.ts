@@ -32,6 +32,14 @@ export const ARTICLE_LINKS = [
     published: "2026-12-25",
     motif: "phone",
   },
+  {
+    slug: "speak-german-with-your-partner",
+    title: "How to speak German with your partner at home",
+    description:
+      "You always speak English together? How to change that without arguments: when to start, how to be corrected, and the German you need at home.",
+    published: "2026-12-25",
+    motif: "pair",
+  },
 ] as const;
 
 export type ArticleSlug = (typeof ARTICLE_LINKS)[number]["slug"];
@@ -46,8 +54,8 @@ export const ARTICLE_AFTER: Record<GuideSlug, ArticleSlug> = {
   doctor: "german-phone-call-start-to-finish",
   heating: "german-phone-call-start-to-finish",
   anmeldung: "practise-speaking-german-alone",
-  "stay-in-german": "practise-speaking-german-alone",
-  "gemeinsam-etwas-planen": "german-speaking-practice-compared",
+  "stay-in-german": "speak-german-with-your-partner",
+  "gemeinsam-etwas-planen": "speak-german-with-your-partner",
   "calling-in-sick": "german-phone-call-start-to-finish",
   "job-interview": "practise-speaking-german-alone",
 };

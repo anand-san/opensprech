@@ -19,6 +19,7 @@ import {
   springs,
 } from "@/design-system";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
+import { articlePath } from "@/shared/content/article-links.ts";
 import { CANCEL, FAQ, FRONT_PAGE, GO_ON, SCENE_COUNT, SITUATIONS } from "@/shared/content/front.ts";
 import { LANGUAGE_CODES, LANGUAGES } from "@/shared/languages.ts";
 
@@ -150,6 +151,7 @@ const DOORS: { label: string; to: { sceneId: string } | { exam: "theirs" } }[] =
   { label: "The heating is broken", to: { sceneId: "hausverwaltung-heizung-kalt" } },
   { label: "I need a doctor", to: { sceneId: "hausarzt-neuer-termin" } },
   { label: "I have to register", to: { sceneId: "buergeramt-anmeldung" } },
+  { label: "I have a first date", to: { sceneId: "date-erstes-treffen" } },
   { label: "I have a speaking exam", to: { exam: "theirs" } },
 ];
 
@@ -655,9 +657,18 @@ function Questions() {
   const questions = useOnSale() ? [...FAQ, CANCEL] : FAQ;
   return (
     <Section className="grid gap-8 md:grid-cols-[1fr_2fr] md:gap-16">
-      <Text variant="title-1" as="h2">
-        Good to know
-      </Text>
+      <div className="flex flex-col gap-3">
+        <Text variant="title-1" as="h2">
+          Good to know
+        </Text>
+        <Text tone="secondary">
+          Would a tutor, a tandem partner or ChatGPT suit you better? We've{" "}
+          <Button variant="link" asChild>
+            <Link to={articlePath("german-speaking-practice-compared")}>compared them</Link>
+          </Button>
+          , with sources.
+        </Text>
+      </div>
       <Accordion type="single" collapsible>
         {questions.map(({ q, a }) => (
           <AccordionItem key={q} value={q}>
