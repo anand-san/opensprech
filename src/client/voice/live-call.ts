@@ -67,7 +67,7 @@ const LISTEN_AFTER = 2;
 const LISTEN_FOR = 5;
 const SYLLABLE = 6;
 /** Words hardly ever arrive sooner after somebody begins to say them, so what began later isn't in them. */
-const WORDS_TAKE = 450;
+const WORDS_TAKE = 600;
 /** The same for the character's, which the line confirms only once they were heard. */
 const CONFIRMED_AFTER = 900;
 /** After the browser has listened again, the line may still wake up with the same words. */
@@ -411,7 +411,8 @@ export class LiveCall implements Talking {
       if (answer.cut || answer.at === null) return;
       const { written } = answer;
       // Longer now, or a second answer instead of the one that was dropped
-      const instead = this.planned.dropped && restAfter(this.planned.dropped, written) !== null;
+      const rest = this.planned.dropped ? restAfter(this.planned.dropped, written) : null;
+      const instead = rest !== null && (!rest || restAfter(rest, text) === null);
       answer.written = text.startsWith(written) || instead ? text : joinSpeech(written, text);
       this.write(answer.at, { text: answer.written });
       this.set({ live: answer.written });
@@ -588,6 +589,7 @@ export class LiveCall implements Talking {
     if (!same || placeOf(words.slice(0, same), had.slice(0, same)) !== 0) return false;
     if (words.length >= had.length)
       this.write(guessed.at, { text: joinSpeech(guessed.before, text, overPause) });
+    this.unsure = "";
     if (!final) return true;
     this.guessed = null;
     this.arrived(Date.now() - WORDS_TAKE);
@@ -653,7 +655,7 @@ export class LiveCall implements Talking {
     const more = this.stretch.from > soundUntil;
     this.unsure = "";
     this.owed = "";
-    this.talkedOver = null;
+    if (!more || (this.talkedOver ?? 0) <= soundUntil) this.talkedOver = null;
     this.cancel("unheard");
     this.loud = more ? this.stretch.loud : 0;
     this.loudSince = more ? this.stretch.from : null;
@@ -1133,6 +1135,9 @@ export class LiveCall implements Talking {
     this.cancel("goodbye");
     this.leaving = false;
     this.write(wrong.position, { text: NOT_UNDERSTOOD });
+    this.clean.delete(wrong.position);
+    // The line may still come up with the same words
+    this.recoveredAt = Date.now();
     this.asked = true;
     this.line.tell(this.options.answer.asides.misheard, "aside", false);
     this.line.say(this.options.answer.asides.again);

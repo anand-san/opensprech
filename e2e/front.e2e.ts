@@ -22,7 +22,9 @@ test("the first screen says what it is, what it costs and shows a correction", a
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("Practise speaking German")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Free, five minutes, no account.")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Free, five minutes, no account. Speak or type.")).toBeInViewport({
+    ratio: 1,
+  });
   const doors = page.getByRole("group", { name: "What do you have to say in German this week?" });
   await expect(doors.getByRole("button")).toHaveText([
     "The heating is broken",
@@ -47,7 +49,7 @@ test("the first screen says what it is, what it costs and shows a correction", a
 
   const prices = page.locator("#prices");
   await expect(prices.getByText("Opens soon")).toBeVisible();
-  await expect(prices.getByText(/200 minutes|€9\.90|Yearly/)).toHaveCount(0);
+  await expect(prices.getByText(/80 minutes|€9\.90|Yearly/)).toHaveCount(0);
 });
 
 test("without motion, both sentences are there", async ({ page }) => {
@@ -89,14 +91,14 @@ test("somebody describes their own conversation without an account", async ({ pa
   await page.getByRole("button", { name: "Something else" }).click();
   const dialog = page.getByRole("dialog", { name: "Rehearse a real conversation" });
   await expect(dialog.getByLabel("What's coming up?")).toHaveValue("");
-  await expect(dialog.getByText("Free, five minutes, no account.")).toBeVisible();
+  await expect(dialog.getByText("Free, five minutes, no account. Speak or type.")).toBeVisible();
   await shot(page, "front-rehearse");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
   await page.getByRole("button", { name: "My deposit hasn't come back" }).click();
   await expect(dialog.getByLabel("What's coming up?")).toHaveValue(
-    "My deposit hasn't come back for six months.",
+    "I moved out six months ago and still don't have my deposit back.",
   );
   // Reading and writing makes nobody a guest
   expect(await whoIsHere(page)).toBeNull();
@@ -179,7 +181,7 @@ test("prices are there once Plus can be bought", async ({ page }) => {
   await page.goto("/#prices");
   const prices = page.locator("#prices");
   await expect(prices.getByText("€9.90")).toBeVisible();
-  await expect(prices.getByText(/200 minutes/)).toBeVisible();
+  await expect(prices.getByText(/80 minutes/)).toBeVisible();
   await expect(prices.getByRole("link", { name: "Get Plus" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Can I cancel?" })).toBeVisible();
 });

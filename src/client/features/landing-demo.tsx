@@ -187,8 +187,8 @@ export function LiveDemo() {
           </AnimatePresence>
         </motion.div>
         <div aria-hidden className="flex min-h-52 flex-col gap-1.5 p-4 md:min-h-52 md:gap-4 md:p-7">
-          <Text variant="caption" lang="de" className="md:hidden">
-            {act.name}, {act.place}
+          <Text variant="caption" className="md:hidden">
+            You, to <span lang="de">{act.name}</span>
           </Text>
           {calling ? (
             <CallLine line={call.line!} />

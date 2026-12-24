@@ -18,7 +18,7 @@ describe("prices on the front page", () => {
     // The free plan's numbers stay
     expect(html).toContain("30 minutes of live calls");
     expect(html).toContain("Take free");
-    for (const gone of ["200 minutes", PLANS.plus.price, PLANS.year.price, "Yearly", "Take plus"]) {
+    for (const gone of ["80 minutes", PLANS.plus.price, PLANS.year.price, "Yearly", "Take plus"]) {
       expect(html).not.toContain(gone);
     }
   });
@@ -26,7 +26,7 @@ describe("prices on the front page", () => {
   it("has them once it can", () => {
     const html = cards(false);
     expect(html).not.toContain("Opens soon");
-    for (const back of ["200 minutes", PLANS.plus.price, "Yearly", "Take plus"]) {
+    for (const back of ["80 minutes", PLANS.plus.price, "Yearly", "Take plus"]) {
       expect(html).toContain(back);
     }
   });

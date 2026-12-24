@@ -20,7 +20,7 @@ export interface Limit {
  * device's own voice.
  */
 export const GUEST_LIVE_MINUTES = 5;
-/** For everybody together in 24 hours, so a busy day can't empty the prepaid credit: about $22. */
+/** For everybody together in 24 hours, so a busy day can't empty the prepaid credit: about $16. */
 export const LIVE_MINUTES_A_DAY = { all: 240, guests: 120 };
 
 /** What somebody gets without an account, ever: one of each. Then we ask them to sign up. */
@@ -37,7 +37,7 @@ export const PLANS = {
       "30 minutes of live calls a month with natural voices",
       "Every feature, every drill, all your cards",
       "2 letters explained a month",
-      "5 exam tasks scored a month: every part once",
+      "5 exam tasks a month with a score, enough for one of each",
     ],
     limits: {
       talk: { count: 3, per: "week" },
@@ -52,7 +52,7 @@ export const PLANS = {
     period: "a month",
     description: "For the months when it matters.",
     features: [
-      "200 minutes of live calls a month with natural voices",
+      "80 minutes of live calls a month with natural voices",
       "20 conversations a day",
       "Rehearse every appointment and call before you have it",
       "20 exam tasks scored a day",
@@ -64,7 +64,7 @@ export const PLANS = {
       letter: { count: 15, per: "day" },
       exam: { count: 20, per: "day" },
     },
-    liveMinutes: 200,
+    liveMinutes: 80,
   },
   year: {
     name: "Plus, yearly",
@@ -77,7 +77,7 @@ export const PLANS = {
       letter: { count: 15, per: "day" },
       exam: { count: 20, per: "day" },
     },
-    liveMinutes: 200,
+    liveMinutes: 80,
   },
 } as const satisfies Record<
   string,

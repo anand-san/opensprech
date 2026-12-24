@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/design-system";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
 import { CANCEL, FAQ, FRONT_PAGE, SITUATIONS } from "@/shared/content/front.ts";
+import { LANGUAGE_CODES, LANGUAGES } from "@/shared/languages.ts";
 
 import { Portrait, stageOf } from "../art/Portrait.tsx";
 import { ScenePoster } from "../art/ScenePoster.tsx";
@@ -348,9 +349,9 @@ function Remembered() {
           Next time, she remembers
         </Text>
         <Text tone="secondary">
-          More than twenty stories go on. The person remembers what you said, and what happens next
-          depends on how you did. Got your appointment? It moves. Hung up too early? They have
-          questions.
+          More than twenty stories go on after the first call. The person remembers what you said,
+          and what happens next depends on how you did. You got the appointment? Now they have to
+          move it. You hung up too early? They have questions.
         </Text>
       </div>
       <SecondCall />
@@ -503,7 +504,7 @@ function Exam() {
     <Section className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
       <div className="order-last flex flex-col gap-5 rounded-card bg-surface p-6 md:order-first md:p-8">
         <Text variant="subhead" tone="secondary">
-          Example: speaking, B1
+          Example: Goethe B1, speaking
         </Text>
         <Text variant="display" as="p" numeric>
           57–73%
@@ -569,8 +570,8 @@ function Genders() {
           der is a circle. die is a square. das is a triangle.
         </Text>
         <Text tone="secondary">
-          Every noun in OpenSprech wears its shape and color, on every card, in every word you look
-          up. After a while you don't remember the rule, you remember the picture. Try it.
+          Every noun in OpenSprech wears its shape and colour, on every card, in every word you look
+          up. After a while you see the shape before you think of the rule. Try it.
         </Text>
       </div>
       <GenderGame />
@@ -586,8 +587,18 @@ function Languages() {
           The why, in your language
         </Text>
         <Text tone="secondary">
-          You speak German. Corrections and translations come in one of sixteen languages. The
+          You speak German. Corrections and translations come in the language you know best. The
           buttons are in English.
+        </Text>
+        <Text variant="subhead" tone="secondary">
+          {LANGUAGE_CODES.map((code, i) => (
+            <Fragment key={code}>
+              {i > 0 && " · "}
+              <bdi lang={code} className="whitespace-nowrap">
+                {LANGUAGES[code].own}
+              </bdi>
+            </Fragment>
+          ))}
         </Text>
       </div>
       <LanguageWheel />

@@ -3,16 +3,16 @@
 export const FRONT_PAGE = {
   headline: "Say it wrong here. Get it right out there.",
   what: "Practise speaking German",
-  how: "with an AI that plays the landlord, the doctor or the examiner. Then see what to fix, in your own sentences.",
+  how: "with an AI that plays the landlord, the doctor or the examiner. Then see what to fix in your own sentences.",
   question: "What do you have to say in German this week?",
-  free: "Free, five minutes, no account.",
+  free: "Free, five minutes, no account. Speak or type.",
 } as const;
 
 /** Conversations people dread. Tapping one starts its rehearsal. */
 export const SITUATIONS = [
   "I have to tell my boss that I'm pregnant.",
-  "My deposit hasn't come back for six months.",
-  "Parent-teacher evening. My son doesn't talk in class.",
+  "I moved out six months ago and still don't have my deposit back.",
+  "Parents' evening. My son doesn't talk in class.",
   "The Ausländerbehörde wants to see me and I don't know why.",
 ];
 
@@ -23,15 +23,15 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Why not just talk to ChatGPT?",
-    a: "You can, and for a chat it's good. But you have to think of the situation, ask for corrections and keep track of them yourself. Here somebody picks up, and something goes wrong on purpose, as it does in Germany. Nobody interrupts you to correct you. Afterwards you get three things to fix at most, and they come back as cards, as drills and in later conversations.",
+    a: "You can, and for a chat it's good. But you have to think of the situation, ask for corrections and keep track of them yourself. Here somebody picks up, and something always goes wrong, as it does in real life. Nobody interrupts you to correct you. Afterwards you get at most three things to fix, and they come back as cards, as drills and in later conversations.",
   },
   {
     q: "How do I know the corrections are right?",
-    a: "Each one quotes what you said, and a second check throws out corrections of German that was fine. It can still be wrong, or mishear you. Then tap “I didn't say that”, and it's gone. We test it with mistakes we plant ourselves.",
+    a: "Each one quotes what you said, and a second check removes corrections when your German was right. It can still be wrong, or mishear you. Then tap “I didn't say that”, and it's gone. We test it with mistakes we plant ourselves.",
   },
   {
     q: "What happens to my voice?",
-    a: "It's turned into text while you talk. We don't keep any recordings. The text of your conversations stays in your account until you delete it.",
+    a: "It's turned into text while you talk. We don't keep any recordings, and no photos of your letters either. The text of your conversations stays in your account until you delete it.",
   },
   {
     q: "I freeze when I have to speak. Is this for me?",
@@ -43,7 +43,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Does it work on my phone?",
-    a: "Yes, in the browser, there's nothing to install. It asks for your microphone when you start talking, not before. If you came here from another app and the microphone doesn't work, open this page in Safari or Chrome. On a train or in an office you can type instead.",
+    a: "Yes, in the browser. There's nothing to install. It asks for your microphone when you start talking, not before. If you came here from another app and the microphone doesn't work, open this page in Safari or Chrome. On a train or in an office you can type instead.",
   },
   {
     q: "How good are the exam scores?",
@@ -51,7 +51,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Which level do I need?",
-    a: "From the first weeks, A1, up to B2. The level check takes two minutes and needs no account.",
+    a: "From A1, your first weeks, up to B2. The level check takes two minutes and needs no account.",
   },
   {
     q: "What's free?",
