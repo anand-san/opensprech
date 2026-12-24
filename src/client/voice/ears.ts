@@ -69,18 +69,31 @@ export class Ears {
 /** On the screen, loudness goes from 0 to 1: this many times what's measured. */
 export const LOUDEST = 9;
 
-/** Other people, a café, a television: the call then needs a filter that costs quiet words at home. */
-const LOUD_ROOM = 0.005;
+/** What's around somebody at one moment: everything, and only what's as high as voices. */
+export interface Around {
+  all: number;
+  voices: number;
+}
+/** Even talk as faint as this ends up in the learner's mouth. */
+const TALK = 0.0012;
+/** Talk goes up and down by more than this. A fan hums along, and nobody takes it for words. */
+const SWING = 0.17;
+/** So many people at once that it hardly goes up and down any more. */
+const CROWD = 0.02;
 
 /**
- * How loud it is around somebody who hasn't been asked anything yet. A click or
- * a cough doesn't make a loud room, a conversation at the next table does, also
- * with its pauses. 0: quiet.
+ * How loud other people, a café or a television are, while nobody has been asked
+ * anything yet. The call then gets a filter, which at home would cost quiet
+ * words. A click or a cough isn't enough. 0: no talk.
  */
-export function roomLevel(moments: number[]): number {
-  const loud = moments.filter((level) => level > LOUD_ROOM);
+export function roomLevel(moments: Around[]): number {
+  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const loud = moments.filter(({ voices }) => voices > TALK);
   if (!loud.length || loud.length < moments.length * 0.4) return 0;
-  return loud.reduce((sum, level) => sum + level, 0) / loud.length;
+  const voices = moments.map((moment) => moment.voices);
+  const level = mean(voices);
+  const swing = Math.sqrt(mean(voices.map((v) => (v - level) ** 2))) / level;
+  return swing > SWING || level > CROWD ? mean(loud.map(({ all }) => all)) : 0;
 }
 
 export function loudness(samples: Float32Array): number {

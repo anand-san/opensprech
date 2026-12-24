@@ -62,14 +62,17 @@ describe("what the microphone picked up on a call", () => {
 });
 
 describe("how loud the room is", () => {
-  const moments = (...levels: number[]) => roomLevel(levels);
-  it("tells a café from a quiet room, a click or a cough", () => {
-    expect(moments()).toBe(0);
-    expect(moments(0.0002, 0.0003, 0.0002, 0.0004, 0.0003)).toBe(0);
-    expect(moments(0.001, 0.09, 0.05, 0.001, 0.001, 0.001, 0.001, 0.001)).toBe(0);
-    expect(moments(0.02, 0.03, 0.01, 0.02, 0.02)).toBeCloseTo(0.02);
+  const room = (...voices: number[]) => roomLevel(voices.map((v) => ({ all: v * 2, voices: v })));
+  it("hears talk, however faint, but no quiet room, no cough and no fan", () => {
+    expect(room()).toBe(0);
+    expect(room(0.0002, 0.0003, 0.0002, 0.0004, 0.0003)).toBe(0);
+    expect(room(0.0001, 0.09, 0.05, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001)).toBe(0);
+    expect(room(0.01, 0.011, 0.0105, 0.0095, 0.01, 0.011)).toBe(0);
+    expect(room(0.003, 0.002, 0.004, 0.002, 0.003, 0.0015)).toBeCloseTo(0.0052, 3);
     // Somebody at the next table, pauses included
-    expect(moments(0.02, 0.001, 0.02, 0.002, 0.02, 0.001, 0.02, 0.001)).toBeCloseTo(0.02);
+    expect(room(0.02, 0.001, 0.02, 0.001, 0.02, 0.001, 0.02, 0.001)).toBeCloseTo(0.04);
+    // A full restaurant is as steady as a fan, only louder
+    expect(room(0.03, 0.031, 0.032, 0.03, 0.029, 0.03)).toBeGreaterThan(0.05);
   });
 });
 

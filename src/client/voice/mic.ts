@@ -3,7 +3,7 @@
  * turn as a WAV. Nothing is recorded while it isn't listening, and nothing is
  * kept.
  */
-import { Ears, loudness, LOUDEST, roomLevel } from "./ears.ts";
+import { type Around, Ears, loudness, LOUDEST, roomLevel } from "./ears.ts";
 import { downsample, RATE, toWav } from "./wav.ts";
 
 const BLOCK = 0.032;
@@ -110,15 +110,22 @@ export async function listenAround(stream: MediaStream): Promise<number> {
       await Promise.race([context.resume(), late]);
     }
     if (context.state !== "running") return 0;
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 2048;
-    context.createMediaStreamSource(stream).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
-    const moments: number[] = [];
+    const source = context.createMediaStreamSource(stream);
+    const high = new BiquadFilterNode(context, { type: "highpass", frequency: 400 });
+    const listen = (from: AudioNode) => {
+      const analyser = new AnalyserNode(from.context, { fftSize: 2048 });
+      const samples = new Float32Array(analyser.fftSize);
+      from.connect(analyser);
+      return () => {
+        analyser.getFloatTimeDomainData(samples);
+        return loudness(samples);
+      };
+    };
+    const [all, voices] = [listen(source), listen(source.connect(high))];
+    const moments: Around[] = [];
     for (let i = 0; i < WARM_UP + MOMENTS; i++) {
       await new Promise((resolve) => setTimeout(resolve, 45));
-      analyser.getFloatTimeDomainData(samples);
-      if (i >= WARM_UP) moments.push(loudness(samples));
+      if (i >= WARM_UP) moments.push({ all: all(), voices: voices() });
     }
     return roomLevel(moments);
   } catch {
