@@ -328,20 +328,17 @@ export const TOPICS: Topic[] = [
           "Das verstehe ich nicht.",
           "Ich verstehe es nicht.",
         ],
-        "kein needs a noun. The verb alone takes nicht.",
+        "kein goes with a noun. Here there is only a verb, so nicht.",
       ),
       say(
         "I don't have a question. (singular)",
         ["Ich habe keine Frage.", "Eine Frage habe ich nicht."],
         "die Frage, so keine.",
       ),
-      say("That is not correct.", [
+      say("That is not correct. (use nicht)", [
         "Das ist nicht richtig.",
         "Das stimmt nicht.",
         "Das ist nicht korrekt.",
-        "Das ist falsch.",
-        "Das ist verkehrt.",
-        "Das ist unrichtig.",
       ]),
     ]),
   },
@@ -415,7 +412,7 @@ export const TOPICS: Topic[] = [
         "manchmal comes first, so the verb is next.",
       ),
       choose("Ich bin müde, aber ___ noch.", "ich arbeite", ["arbeite ich", "arbeiten ich"], {
-        why: "aber doesn't count as an element, so the subject comes first.",
+        why: "aber doesn't count. ich comes first, and the verb is second as always.",
       }),
       say("Tomorrow I'm not working.", [
         "Morgen arbeite ich nicht.",
@@ -482,9 +479,17 @@ export const TOPICS: Topic[] = [
         "Darf ich das Fenster öffnen?",
         "Darf ich das Fenster aufmachen?",
         "Kann ich das Fenster öffnen?",
+        "Kann ich bitte das Fenster öffnen?",
+        "Kann ich das Fenster bitte öffnen?",
         "Kann ich das Fenster aufmachen?",
+        "Kann ich bitte das Fenster aufmachen?",
+        "Kann ich das Fenster bitte aufmachen?",
         "Dürfte ich das Fenster öffnen?",
+        "Dürfte ich bitte das Fenster öffnen?",
+        "Dürfte ich das Fenster bitte öffnen?",
         "Dürfte ich das Fenster aufmachen?",
+        "Dürfte ich bitte das Fenster aufmachen?",
+        "Dürfte ich das Fenster bitte aufmachen?",
         "Darf ich bitte das Fenster öffnen?",
         "Darf ich bitte das Fenster aufmachen?",
         "Darf ich das Fenster bitte öffnen?",
@@ -546,7 +551,7 @@ export const TOPICS: Topic[] = [
           "Gestern habe ich dich angerufen.",
           "Dich habe ich gestern angerufen.",
         ],
-        "ge goes between the prefix and the verb: angerufen.",
+        "rufen, gerufen: it ends in -en. ge goes after the prefix: angerufen.",
       ),
       choose("Kommst du heute Abend ___?", "mit", ["zu mit", "gemit"], {
         why: "mitkommen: the prefix goes to the end.",
@@ -592,7 +597,7 @@ export const TOPICS: Topic[] = [
       fix(
         "Ich habe drei Kinds.",
         ["Ich habe drei Kinder.", "Drei Kinder habe ich."],
-        "das Kind, die Kinder. The plural in -s is for borrowed words.",
+        "das Kind, die Kinder. The plural in -s is mostly for borrowed words and words that end in a vowel: Autos, Omas.",
       ),
     ]),
   },
@@ -889,13 +894,8 @@ export const TOPICS: Topic[] = [
         "The participle goes to the very end.",
       ),
       say(
-        "I studied in India. (use studieren)",
-        [
-          "Ich habe in Indien studiert.",
-          "In Indien habe ich studiert.",
-          "Ich studierte in Indien.",
-          "In Indien studierte ich.",
-        ],
+        "I studied in India. (Perfekt of studieren)",
+        ["Ich habe in Indien studiert.", "In Indien habe ich studiert."],
         "-ieren verbs take no ge-: studiert.",
       ),
     ]),
@@ -1049,7 +1049,8 @@ export const TOPICS: Topic[] = [
         why: "Anna owns it: ihr. das Handy: no ending.",
       }),
       choose("Tom ist verliebt. Er wartet auf ___ Freundin.", "seine", ["ihre", "sein"], {
-        why: "Tom owns: sein. die Freundin: -e.",
+        en: "Tom is in love. He's waiting for his girlfriend.",
+        why: "Tom's girlfriend: sein. die Freundin: -e.",
       }),
       gap("Ist das ___ Tasche, Herr Weber?", ["Ihre"], {
         hint: "Sie",
@@ -1187,21 +1188,17 @@ export const TOPICS: Topic[] = [
       fix(
         "Ich fühle nicht gut.",
         ["Ich fühle mich nicht gut.", "Ich fühle mich nicht wohl."],
-        "sich fühlen always needs the pronoun.",
+        "Saying how you feel takes the pronoun: ich fühle mich.",
       ),
       fix(
         "Ich freue mir auf den Urlaub.",
         ["Ich freue mich auf den Urlaub.", "Auf den Urlaub freue ich mich."],
-        "No second object, so accusative: mich.",
+        "sich freuen takes the accusative: ich freue mich.",
       ),
-      say("I don't feel well.", [
+      say("I don't feel well. (use fühlen)", [
         "Ich fühle mich nicht gut.",
         "Ich fühle mich nicht wohl.",
-        "Mir geht es nicht gut.",
-        "Mir geht's nicht gut.",
-        "Es geht mir nicht gut.",
         "Ich fühle mich unwohl.",
-        "Mir ist nicht wohl.",
         "Ich fühle mich schlecht.",
       ]),
     ]),
@@ -1254,10 +1251,9 @@ export const TOPICS: Topic[] = [
         ["Das ist teurer.", "Das kostet mehr.", "Das ist kostspieliger."],
         "The comparative of teuer is teurer.",
       ),
-      say("What do you like to eat best? (du)", [
+      say("What do you like to eat best? (du, am liebsten)", [
         "Was isst du am liebsten?",
         "Was magst du am liebsten essen?",
-        "Was ist dein Lieblingsessen?",
       ]),
     ]),
   },
@@ -1306,20 +1302,15 @@ export const TOPICS: Topic[] = [
         ["Gestern war ich müde.", "Ich war gestern müde."],
         "The verb still comes second.",
       ),
-      say("I had no time yesterday.", [
+      say("I had no time yesterday. (use hatte)", [
         "Ich hatte gestern keine Zeit.",
         "Gestern hatte ich keine Zeit.",
-        "Ich habe gestern keine Zeit gehabt.",
-        "Gestern habe ich keine Zeit gehabt.",
         "Zeit hatte ich gestern nicht.",
       ]),
-      say("Were you at the doctor's? (du)", [
+      say("Were you at the doctor's? (du, Präteritum)", [
         "Warst du beim Arzt?",
-        "Bist du beim Arzt gewesen?",
         "Warst du bei der Ärztin?",
-        "Bist du bei der Ärztin gewesen?",
         "Warst du beim Doktor?",
-        "Bist du beim Doktor gewesen?",
       ]),
     ]),
   },
@@ -1680,7 +1671,7 @@ export const TOPICS: Topic[] = [
         hint: "kalt",
         why: "ein shows no gender, so the adjective does: das Wasser, kaltes.",
       }),
-      gap("Wir suchen eine ___ Wohnung.", ["größere|große"], { hint: "groß" }),
+      gap("Wir suchen eine ___ Wohnung.", ["große|größere"], { hint: "groß" }),
       gap("Mit ___ Grüßen", ["freundlichen"], {
         hint: "freundlich",
         why: "Dative plural without an article: -en.",
@@ -1794,7 +1785,7 @@ export const TOPICS: Topic[] = [
     ],
     exercises: list("konjunktiv", [
       gap("Ich ___ gern einen Termin bei Frau Dr. Klein.", ["hätte"], { hint: "haben" }),
-      gap("___ Sie das bitte wiederholen?", ["Könnten|Würden"], {
+      gap("___ Sie das bitte wiederholen?", ["Könnten"], {
         hint: "können",
         en: "Could you repeat that, please?",
       }),
@@ -2120,7 +2111,7 @@ export const TOPICS: Topic[] = [
         "Wissen Sie, ob die Apotheke noch offen ist?",
         "Do you know whether the pharmacy is still open?",
       ),
-      choose("Ich möchte wissen, ___ das kostet.", "wie viel", ["ob", "dass"]),
+      choose("Ich möchte wissen, ___ das kostet.", "wie viel", ["wo", "dass"]),
       choose("Ich frage mich, ___ er heute arbeitet.", "ob", ["dass", "wenn"]),
       choose("Können Sie mir sagen, wie ich zum Rathaus ___?", "komme", ["komme ich", "kommen"]),
       fix(

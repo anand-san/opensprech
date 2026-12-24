@@ -307,8 +307,8 @@ describe("content", () => {
     ["Ich warte auf eine Antwort.", "Auf eine Antwort warte ich.", "Ich warte für eine Antwort."],
     [
       "Ich hatte gestern keine Zeit.",
-      "Gestern habe ich keine Zeit gehabt.",
-      "Gestern habe ich nicht Zeit gehabt.",
+      "Gestern hatte ich keine Zeit.",
+      "Gestern hatte ich nicht Zeit.",
     ],
     ["Weißt du, wo er wohnt?", "Weißt du, wo er lebt?", "Weißt du, wo wohnt er?"],
   ])("accepts %s and %s without relaxing the grammar", (first, other, wrong) => {

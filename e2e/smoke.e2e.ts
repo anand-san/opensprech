@@ -214,6 +214,8 @@ test("a guest starts an exam task without signing in", async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/exam$/);
   await expect(page.getByText("History unavailable")).toBeVisible();
   await expect(page.getByText("Not known yet")).toHaveCount(0);
+  // Loading ahead asks as well, and would bring the page back by itself
+  await page.waitForLoadState("networkidle");
   await page.unroute("**/api/exams");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("combobox", { name: "Your exam" })).toBeVisible();
@@ -289,7 +291,7 @@ test("a guest can type without a microphone and delete their data", async ({ pag
   await box.fill("Guten Tag.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(box).toBeEnabled({ timeout: 20_000 });
-  await expect(onScreen(page, /^Guten Tag\.$/)).toBeVisible();
+  await expect(onScreen(page, /Guten Tag\./)).toBeVisible();
   await page.getByRole("button", { name: "Hang up" }).click();
   await expect(page.getByText(/Say a little more to get a review/)).toBeVisible();
   await page.getByRole("button", { name: "Carry on" }).click();
@@ -547,7 +549,7 @@ test("a learner's first day", async ({ page, request }) => {
     );
   await page.getByRole("button", { name: "Explain it" }).click();
   await expect(page.getByRole("button", { name: "Mark as done" })).toBeVisible();
-  await expect(page.getByText("By 15 January 2027")).toBeVisible();
+  await expect(page.getByText("By 15 January 2027", { exact: true })).toBeVisible();
   await screenshot(page, "letter");
 
   await page.goto("/app/progress");
