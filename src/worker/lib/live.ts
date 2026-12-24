@@ -83,7 +83,9 @@ const GREETING = "^((hallo|hi|hey|moin|servus|grüß gott|guten? (tag|morgen|abe
 const BEGUN =
   "(^|[.,!?…]\\s*)((ja|nein|und|aber|also|okay|ok|gut|dann|hallo|hi|hey|moin|guten tag|entschuldigung)[ ,]+)*(ich|wir|ich[\\s.,…]+[a-zäöüß]+e)[\\s.,…]*$";
 const DIGIT =
-  "(\\d|null|eins|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|zig|ßig|zehn)[\\s.,…]*$";
+  "(\\d|(^|[\\s.,…])(null|eins|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|hundert|tausend|[a-zäöüß]*(zwan|drei|vier|fünf|sech|sieb|acht|neun)(zig|ßig|zehn)))[\\s.,…]*$";
+/** The recognizer hears in the voice that more is to come: "Ich komme aus ..." */
+const TRAILS_OFF = "(\\.\\.\\.|…)\\s*$";
 const anyCase = [{ type: "ignore-case" as const, enabled: true }];
 
 /** What people say while they listen. It isn't meant as an interruption. */
@@ -222,6 +224,11 @@ export function assistantFor(options: CallOptions): Assistant {
             regex: UNFINISHED,
             regexOptions: anyCase,
             timeoutSeconds: between(1.5, patience + 1, 5),
+          },
+          {
+            type: "customer",
+            regex: TRAILS_OFF,
+            timeoutSeconds: between(1.2, patience + 0.5, 4),
           },
           {
             type: "customer",

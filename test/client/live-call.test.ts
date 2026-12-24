@@ -972,6 +972,17 @@ describe("a live call", () => {
       expect([...server.values()].map((t) => t.text)).toEqual(all.map((line) => line.slice(3)));
     });
 
+    it("isn't put off by the line coming up with the same words again", async () => {
+      const { call, on, partner, learner, said } = await stage();
+      await partner("Was darf's sein?");
+      await learner("Ein Privatanlagen, bitte.");
+      await partner("Meinen Sie ein Brötchen?");
+      await call.misheard();
+      await vi.advanceTimersByTimeAsync(300);
+      on({ type: "heard", role: "learner", text: "Ein Privatanlagen, bitte.", final: true });
+      expect(said().filter((line) => line.startsWith("l"))).toEqual(["l: …"]);
+    });
+
     it("does nothing without a sentence of theirs, or when it's not their turn", async () => {
       const { call, partner, learner, told } = await stage();
       await partner("Was darf's sein?");
