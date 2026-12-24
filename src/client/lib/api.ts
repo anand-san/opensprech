@@ -45,6 +45,16 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** The server won't ever take this, however often it's sent. */
+export function isRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    ![401, 408, 429].includes(error.status)
+  );
+}
+
 /** The plan is used up: the way on is an account or Plus, not trying again. */
 export function isLimit(error: unknown): boolean {
   return (
@@ -103,8 +113,10 @@ export async function* sendTurn(
   talkId: string,
   input: TurnInput,
   signal?: AbortSignal,
+  again = false,
 ): AsyncGenerator<TurnEvent> {
   const query = new URLSearchParams();
+  if (again) query.set("again", "1");
   let init = post();
   if (input.kind === "start" || input.kind === "silence") query.set(input.kind, "1");
   if (input.kind === "text") init = post({ text: input.text });
@@ -120,15 +132,20 @@ export async function* sendTurn(
   if (!response.body) return;
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    buffer += value;
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-    for (const line of lines) {
-      if (line.startsWith("data: ")) yield JSON.parse(line.slice(6)) as TurnEvent;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      buffer += value;
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (line.startsWith("data: ")) yield JSON.parse(line.slice(6)) as TurnEvent;
+      }
     }
+  } finally {
+    // Whoever stops listening doesn't need the rest of the answer
+    reader.cancel().catch(() => {});
   }
 }
 

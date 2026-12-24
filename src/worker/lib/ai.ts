@@ -187,6 +187,7 @@ function chatInput(call: Call): Record<string, unknown> {
 async function measured<T>(
   call: { userId: string; purpose: string; model: string },
   work: () => Promise<{ value: T; usage?: Usage }>,
+  signal?: AbortSignal,
 ): Promise<T> {
   const started = Date.now();
   try {
@@ -194,6 +195,8 @@ async function measured<T>(
     track({ ...call, usage, latency: (Date.now() - started) / 1000 });
     return value;
   } catch (error) {
+    // It only lost the race. Nothing went wrong
+    if (signal?.aborted) throw error;
     const message = error instanceof Error ? error.message : String(error);
     track({ ...call, latency: (Date.now() - started) / 1000, error: message });
     throw toHttpError(error, message);
@@ -346,27 +349,31 @@ export async function structured<T extends z.ZodType>(
   for (const [attempt, model] of ways.entries()) {
     const now = { ...call, messages, temperature: (call.temperature ?? 0.2) + attempt * 0.25 };
     const answer = async (signal?: AbortSignal) => {
-      const text = await measured({ ...call, model }, async () => {
-        const raw = (
-          model === BACKUP_MODEL
-            ? await run(call.userId, model, {
-                ...chatInput(now),
-                response_format: {
-                  type: "json_schema",
-                  json_schema: { name, schema, strict: true },
-                },
-              })
-            : await (
-                await ask(
-                  { ...now, messages: withSchema(messages, schema) },
-                  { response_format: { type: "json_object" } },
-                  signal,
-                )
-              ).json()
-        ) as ChatResult & { result?: ChatResult };
-        const result = raw.result ?? raw;
-        return { value: result.choices?.[0]?.message?.content ?? "", usage: result.usage };
-      });
+      const text = await measured(
+        { ...call, model },
+        async () => {
+          const raw = (
+            model === BACKUP_MODEL
+              ? await run(call.userId, model, {
+                  ...chatInput(now),
+                  response_format: {
+                    type: "json_schema",
+                    json_schema: { name, schema, strict: true },
+                  },
+                })
+              : await (
+                  await ask(
+                    { ...now, messages: withSchema(messages, schema) },
+                    { response_format: { type: "json_object" } },
+                    signal,
+                  )
+                ).json()
+          ) as ChatResult & { result?: ChatResult };
+          const result = raw.result ?? raw;
+          return { value: result.choices?.[0]?.message?.content ?? "", usage: result.usage };
+        },
+        signal,
+      );
       return call.schema.parse(JSON.parse(repaired(onlyJson(text))));
     };
     try {

@@ -336,7 +336,11 @@ export const talkRoutes = new Hono<AuthedEnv>()
 
     // A reply can fail after we saved the question. A retry should only ask once.
     const previous = turns.at(-1);
-    const retry = !said.more && previous?.role === "learner" && previous.text === said.text;
+    // Part of a longer answer can be the same words twice, unless the browser says it's a retry
+    const retry =
+      (!said.more || c.req.query("again") !== undefined) &&
+      previous?.role === "learner" &&
+      previous.text === said.text;
     if (said.text && !retry) {
       await saveTurn(env.DB, row.id, {
         role: "learner",

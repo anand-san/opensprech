@@ -69,7 +69,7 @@ if (scenes.length) console.log("\nMost played");
 for (const scene of scenes) console.log(`${String(scene.n).padStart(4)}  ${scene.title}`);
 
 const words = query(
-  `SELECT f.created_at, f.helped, f.text, t.title FROM feedback f LEFT JOIN talk t ON t.id = f.talk_id WHERE f.text <> '' AND f.created_at > '${since}' ORDER BY f.created_at DESC LIMIT 30`,
+  `SELECT f.created_at, f.helped, f.text, CASE WHEN t.kind = 'scene' THEN t.title WHEN t.id IS NOT NULL THEN 'their own situation' END AS title FROM feedback f LEFT JOIN talk t ON t.id = f.talk_id WHERE f.text <> '' AND f.created_at > '${since}' ORDER BY f.created_at DESC LIMIT 30`,
 );
 if (words.length) console.log("\nWritten to us");
 for (const { created_at: at, text, title } of words) {

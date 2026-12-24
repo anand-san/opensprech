@@ -172,6 +172,15 @@ describe("a live call", () => {
       expect(told).toEqual([]);
     });
 
+    it("still notices a lost sentence when the last answer is written down late", async () => {
+      const { call, on, partner, told } = await stage();
+      await partner("Was kann ich für Sie tun?");
+      on({ type: "heard", role: "partner", text: "Was kann ich für Sie tun?", final: true });
+      for (let i = 0; i < 30; i++) call.hears(0.5);
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(told).toContain("says: Wie bitte?");
+    });
+
     it("also postpones the longer wait for a reply while the learner continues", async () => {
       const { on, partner, told, call } = await stage();
       await partner("Hallo?");
@@ -372,6 +381,14 @@ describe("a live call that goes wrong", () => {
     on({ type: "over", dropped: true });
     await vi.advanceTimersByTimeAsync(0);
     expect(dropped).toHaveBeenCalledExactlyOnceWith("text");
+  });
+
+  it("hands over by voice when the microphone was only off between taps", async () => {
+    const { on, partner, dropped } = await stage({ turnsEnd: "button" });
+    await partner("Hallo!");
+    on({ type: "over", dropped: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(dropped).toHaveBeenCalledExactlyOnceWith("voice");
   });
 
   it("waits for unsaved words before handing over a dropped call", async () => {

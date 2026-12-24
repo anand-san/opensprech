@@ -9,24 +9,34 @@ const SCRIPTS: Partial<Record<LanguageCode, RegExp>> = {
   zh: /\p{Script=Han}/gu,
 };
 
-/** Small words every German sentence is full of, and that no other language here shares. */
-const GERMAN = new Set(
-  "und nicht ist sind war hast hat haben du dich dir dein deine deinen ihr ihre der das dem ein eine einen einem einer mit auf für von zu zum zur bei nach aber auch noch wurde wird sich dass weil wenn oder steht nur schon".split(
-    " ",
-  ),
+/** Small words that German is full of, and those the other languages can't do without. */
+const small = (list: string) => new Set(list.split(" "));
+const GERMAN = small(
+  "und nicht ist sind war hast hat haben du dich dir dein deine deinen ihr ihre der die das dem ein eine einen einem einer mit auf für von zu zum zur bei nach aber auch noch über wurde wird sich dass weil wenn oder nur schon",
 );
+const OWN: Partial<Record<LanguageCode, Set<string>>> = {
+  en: small("the to of you your is and for with not it that after when they goes takes this"),
+  tr: small("bir ve bu için ile çok ama sen de da olarak sonra fiil daha gibi değil"),
+  pl: small("w na nie i z się do to że jest po jak o czasownik dla więc"),
+  ro: small("și de la un o ai să nu cu pentru pe este după verbul dar"),
+  es: small("que de la el y en los para con por tu una se no es verbo después lo te"),
+  fr: small("le la les et est tu que pour une ton ta tes dans avec pas après verbe un il on"),
+  it: small("che di la il e con hai un una non è dopo verbo del si lo ti"),
+  pt: small("que de o a para com você não um uma e do depois verbo se é os"),
+  vi: small("bạn là và của không một đã cho với để có động từ sau thì này"),
+};
 
 /**
  * Whether an explanation is in the learner's language. Now and then a model
- * answers in German because everything it read was German. It may quote German,
- * so this only says no when the text as a whole is.
+ * answers in German because everything it read was German. Explanations quote a
+ * lot of German, so this only says no when there's nothing else in the text.
  */
 export function isIn(text: string, language: LanguageCode): boolean {
-  if (language === "de") return true;
-  const own = text.replace(/(?<!\p{L})['"„“‚‘’«»][^'"“”‘’«»]*['"“”‘’«»](?!\p{L})/gu, " ");
-  const letters = own.match(/\p{L}/gu)?.length ?? 0;
   const script = SCRIPTS[language];
-  if (script) return letters < 30 || (own.match(script)?.length ?? 0) > letters * 0.2;
-  const words = own.toLowerCase().match(/\p{L}+/gu) ?? [];
-  return words.length < 10 || words.filter((w) => GERMAN.has(w)).length < words.length * 0.3;
+  if (script && (text.match(script)?.length ?? 0) >= 5) return true;
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  if (language === "de" || words.length < 10) return true;
+  if (script) return false;
+  const share = (set: Set<string>) => words.filter((word) => set.has(word)).length / words.length;
+  return share(GERMAN) < 0.25 || share(OWN[language]!) >= 0.04;
 }

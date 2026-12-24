@@ -172,6 +172,9 @@ describe("a conversation", () => {
       "Tschüss, bis Samstag!",
       "Hier bitte. Danke und schönen Tag!",
       "Super, dann noch viel Spaß und bis Montag!",
+      "Dann bis Freitag, Ana!",
+      "Dann bis Samstag um acht vor dem Kino!",
+      "Gut, dann bis Montag und vielen Dank.",
       "Vielen Dank! Bis nächste Woche.",
       "Ich wünsche Ihnen ein schönes Wochenende.",
     ]) {
@@ -190,6 +193,10 @@ describe("a conversation", () => {
       "Ich brauche das bis Freitag.",
       "Ich hatte einen schönen Tag.",
       "Danke, geht das bis Montag?",
+      "Gut, dann bis Montag habe ich keine Zeit",
+      "Also dann bis Freitag muss das fertig sein!",
+      "Dann bis Montag bin ich im Urlaub",
+      "Dann bis Montag im Büro muss ich das haben",
       "Gestern war ein schöner Abend.",
     ]) {
       expect(saysGoodbye(more), more).toBe(false);
@@ -445,6 +452,16 @@ describe("a conversation", () => {
     await say(headers, talk.id, HEATING);
     const saved = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
     expect(saved.turns.map((t) => t.role)).toEqual(["learner", "partner"]);
+  });
+
+  it("keeps repeated parts of a long answer, but not a part that is sent again", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const part = (query: string) =>
+      api(`/api/talks/${talk.id}/turn?${query}`, post({ text: "Und dann, und dann." }, headers));
+    for (const query of ["more=1", "more=1", "more=1&again=1"]) await events(await part(query));
+    const saved = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
+    expect(saved.turns).toHaveLength(2);
   });
 
   it("accepts only recorder WAV up to two minutes for both speech routes", async () => {

@@ -241,7 +241,8 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       `INSERT INTO feedback (id, user_id, talk_id, helped, text, created_at)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6
        WHERE (?3 IS NULL OR EXISTS (SELECT 1 FROM talk WHERE id = ?3 AND user_id = ?2))
-         AND (SELECT COUNT(*) FROM feedback WHERE user_id = ?2) < 200
+         AND ((SELECT COUNT(*) FROM feedback WHERE user_id = ?2) < 200
+           OR EXISTS (SELECT 1 FROM feedback WHERE talk_id = ?3))
        ON CONFLICT (talk_id) DO UPDATE SET helped = excluded.helped, text = excluded.text
        RETURNING id`,
     )
@@ -254,7 +255,8 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         new Date().toISOString(),
       )
       .first();
-    if (!saved) throw new HttpError(404, "not_found", "That conversation doesn't exist.");
+    if (!saved && talkId) throw new HttpError(404, "not_found", "That conversation doesn't exist.");
+    if (!saved) throw new HttpError(429, "enough", "That's a lot of messages. We have them all.");
     // Never what they wrote: only that they did
     capture("feedback", userId, { about: talkId ? "review" : "app", helped, wrote: text !== "" });
     return c.body(null, 204);

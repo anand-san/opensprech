@@ -139,7 +139,10 @@ export class LiveCall implements Talking {
     if (
       event.type === "plans" ||
       event.type === "says" ||
-      (event.type === "heard" && event.role === "partner")
+      // The written version of what was just said comes late, when it's the learner's turn again
+      (event.type === "heard" &&
+        event.role === "partner" &&
+        !(event.final && this.state.phase === "listening"))
     ) {
       this.answered();
     }
@@ -531,7 +534,8 @@ export class LiveCall implements Talking {
   }
 
   get fallbackInput() {
-    return this.state.muted ? "text" : this.state.input;
+    // Who taps to talk is always muted in between, and didn't ask for silence
+    return this.state.muted && !this.byHand ? "text" : this.state.input;
   }
 
   /** The next reply needs the whole transcript, even after a long outage. */

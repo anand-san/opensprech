@@ -47,6 +47,7 @@ export function weekday(day: string): string {
 
 export function nextCards(dueAt: string, now = new Date()): string {
   const due = new Date(dueAt);
+  if (due <= now) return "More are due now";
   const day = today(due);
   const days = daysBetween(today(now), day);
   if (days > 6) return `Next ones on ${shortDay(day)}`;

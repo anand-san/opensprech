@@ -97,7 +97,7 @@ import { GuestPreferences } from "../features/GuestPreferences.tsx";
 import { SayButton } from "../components/SayButton.tsx";
 import { Words } from "../components/Words.tsx";
 import { track } from "../lib/analytics.ts";
-import { api, ApiRequestError, messageOf, sendTurn } from "../lib/api.ts";
+import { api, ApiRequestError, isRefused, messageOf, sendTurn } from "../lib/api.ts";
 import { withStorage } from "../lib/leave.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
@@ -178,7 +178,7 @@ function TalkStage({ talk }: { talk: Talk }) {
       return new Conversation({
         person: talk.person,
         turns,
-        send: (input, signal) => sendTurn(talk.id, input, signal),
+        send: (input, signal, again) => sendTurn(talk.id, input, signal, again),
         openMic: (handlers, seconds) => Microphone.open(handlers, seconds),
         speaker,
         onLevel: (value) => level.set(value),
@@ -186,6 +186,7 @@ function TalkStage({ talk }: { talk: Talk }) {
         patience: patience + (talk.pace === "patient" ? 0.4 : 0),
         nudgeAfter: monologue ? null : talk.pace === "patient" ? 30 : 16,
         failed: messageOf,
+        refused: isRefused,
       });
     },
     [talk, monologue, mouth, level],

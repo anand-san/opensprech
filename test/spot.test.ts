@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { isIn } from "@/shared/german/spot.ts";
+import { LANGUAGE_CODES } from "@/shared/languages.ts";
 
 const GERMAN =
   "Du hast zwei Brötchen bestellt und nach dem Preis gefragt. Ein anderes süßes Gebäck und die Bezahlung mit der Karte sind offen geblieben; stattdessen kam ein Gespräch über den gestrigen Besuch.";
 
 describe("the language of an explanation", () => {
   it("notices German where another language was asked for", () => {
-    for (const language of ["tr", "en", "fr", "pl", "uk", "ar", "hi", "zh"] as const) {
+    for (const language of LANGUAGE_CODES.filter((code) => code !== "de")) {
       expect(isIn(GERMAN, language), language).toBe(false);
     }
     expect(isIn(GERMAN, "de")).toBe(true);
@@ -17,6 +18,14 @@ describe("the language of an explanation", () => {
     for (const [language, text] of [
       ["en", "'mit' takes the dative: 'der Bus' becomes 'dem Bus', so say 'mit dem Bus'."],
       ["en", "der Termin is masculine: einen Termin."],
+      ["en", "With mit you need the dative: der Bus becomes dem Bus, so say mit dem Bus."],
+      ["en", "Use der Termin with dem, not den, after mit here."],
+      ["zh", "这是 Ausländerbehörde 发来的关于 Aufenthaltserlaubnis 和 Krankenversicherung 的信。"],
+      ["zh", "这里要用 Akkusativ：Ich brauche einen Termin，而不是 ein Termin。"],
+      ["it", "Dopo mit ci vuole il dativo: der Bus diventa dem Bus, quindi mit dem Bus."],
+      ["ro", "După mit urmează dativul: der Bus devine dem Bus, deci spui mit dem Bus."],
+      ["pt", "Depois de mit vem o dativo: der Bus vira dem Bus, então se diz mit dem Bus."],
+      ["vi", "Sau mit là cách 3: der Bus thành dem Bus, nên bạn nói mit dem Bus."],
       ["en", "You ordered in the bar, was that hard? Die Bar is open in an hour, so ask again."],
       ["tr", "İki Brötchen sipariş ettin ve fiyatını sordun. Kartla ödemek için bir kez daha sor."],
       ["pl", "Czasownik 'bitten' łączy się z przyimkiem 'um': 'jemanden um etwas bitten'."],

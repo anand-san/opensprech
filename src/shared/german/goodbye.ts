@@ -14,8 +14,13 @@ const UNTIL_DAY = new RegExp(
   `\\b(danke|dank|super|okay|ok|gut|klar|spaß|perfekt|prima|toll)( (schön|sehr|ihnen|dir|euch))?[ ,!]+((und|dann|also)[ ,]+)*bis ${DAY}[.!…\\s]*$`,
   "i",
 );
-/** "Dann bis Samstag um acht vor dem Kino!" */
-const THEN_UNTIL = new RegExp(`(^|[.!?,–—]\\s*)(also )?dann bis ${DAY}[^.?]{0,40}$`, "i");
+const VERB =
+  "\\b(habe?|hast|bin|bist|ist|sind|war|kann|können|muss|müssen|soll|darf|will|möchte|brauche|warte|bleibe|geht|gehe|zahle|arbeite)\\b";
+/** "Dann bis Samstag um acht vor dem Kino!", but not "Dann bis Montag bin ich im Urlaub" */
+const THEN_UNTIL = new RegExp(
+  `(^|[.!?,–—]\\s*)(also )?dann bis ${DAY}((, [a-zäöüß-]+)?[.!,…\\s]*$|,? (und|um|vor|am|im|in|an|auf|bei|beim|gegen|ab|früh|vormittag|mittag|nachmittag|abend|dann)\\b(?!.*${VERB})[^.?]{0,40}[.…\\s]*$)`,
+  "i",
+);
 const WISH =
   /(^|[.!?,–—\s])((einen )?schönen (tag|abend|feierabend|urlaub)|(ein )?schönes wochenende|gute nacht)( noch)?[.!…\s]*$/i;
 /** "Wir hatten einen schönen Abend" tells, it doesn't wish. */

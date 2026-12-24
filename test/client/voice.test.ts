@@ -326,6 +326,22 @@ describe("a conversation", () => {
     expect(talk.getState().phase).toBe("over");
   });
 
+  it("lets go of an answer the server won't ever take", async () => {
+    const { talk } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      // oxlint-disable-next-line require-yield
+      send: async function* () {
+        throw new Error("too long");
+      },
+      refused: () => true,
+    });
+    await talk.begin("text");
+    const sending = talk.say("Am Montag bitte.");
+    talk.end();
+    await sending;
+    await expect(talk.saved()).resolves.toBeUndefined();
+  });
+
   it("asks again when nothing was understood", async () => {
     const { talk, hear } = stage([
       reply("Hallo?"),

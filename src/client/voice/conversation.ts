@@ -89,7 +89,8 @@ export interface SpeakerLike {
 export interface ConversationOptions {
   person: Person;
   turns: Turn[];
-  send: (input: TurnRequest, signal: AbortSignal) => AsyncIterable<TurnEvent>;
+  /** `again`: it may have arrived already, so don't write it down twice. */
+  send: (input: TurnRequest, signal: AbortSignal, again?: boolean) => AsyncIterable<TurnEvent>;
   openMic: (handlers: MicHandlers, patience: number) => Promise<MicLike>;
   speaker: SpeakerLike;
   onLevel?: (level: number) => void;
@@ -100,6 +101,8 @@ export interface ConversationOptions {
   nudgeAfter: number | null;
   /** What to say when a request fails without a message. */
   failed?: (error: unknown) => string;
+  /** Whether trying again can't help: too long, or the conversation is over. */
+  refused?: (error: unknown) => boolean;
 }
 
 const MAX_NUDGES = 2;
@@ -138,11 +141,17 @@ export class Conversation implements Talking {
     // If an upload failed after hang-up there is no input box to return it to.
     while (this.unsaved.length) {
       let heard = false;
-      for await (const event of this.options.send(this.unsaved[0]!, this.aborter.signal)) {
-        if (event.type === "heard") {
-          heard = true;
-          break;
+      try {
+        for await (const event of this.options.send(this.unsaved[0]!, this.aborter.signal, true)) {
+          if (event.type === "heard") {
+            heard = true;
+            break;
+          }
         }
+      } catch (error) {
+        // One answer nobody will take mustn't stand between them and their review
+        if (!this.options.refused?.(error)) throw error;
+        heard = true;
       }
       if (!heard) throw new Error("Missing turn confirmation");
       this.unsaved.shift();
