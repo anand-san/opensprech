@@ -225,7 +225,7 @@ export type LiveAnswer =
        * Said to the character, not by the learner: they've left, say it slower, time is nearly up.
        * "again" is what the character says when a sentence got lost.
        */
-      asides: { leaving: string; slower: string; closing: string; again: string };
+      asides: Record<"leaving" | "slower" | "closing" | "again" | "misheard", string>;
     }
   | { url: null; reason: "off" | "used" | "busy" };
 

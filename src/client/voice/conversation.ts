@@ -55,6 +55,8 @@ export interface Talking {
   setInput(input: "voice" | "text"): Promise<void>;
   /** "Wie bitte?" without having to say it. */
   repeat(): Promise<void>;
+  /** The learner's last sentence isn't what they said. Only on a live call. */
+  misheard?(): Promise<void>;
   /** The learner is reading or asking for help: that isn't silence. */
   waitAgain(): void;
   toggleTalking(): void;
