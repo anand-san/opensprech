@@ -1,11 +1,14 @@
 /**
- * PostHog in the browser: pageviews, autocapture, exceptions and, with
- * consent, session replay. posthog-js loads only when the deployment has a
- * PostHog token, so it costs nothing until then.
+ * PostHog in the browser: pageviews, clicks and exceptions. posthog-js loads
+ * only when the deployment has a PostHog token, so it costs nothing until then.
+ *
+ * People tell Moin private things and bring official letters. So the screen is
+ * never recorded, clicks don't carry the text that was clicked, and PostHog
+ * knows a learner by their ID only.
  *
  * GDPR/ePrivacy: until someone accepts the banner (ConsentBanner), PostHog
  * stores nothing in the browser and counts visits with an anonymous
- * server-side hash. Accepting turns on cookies, replay and `identify`.
+ * server-side hash. Accepting turns on cookies and `identify`.
  * Server-side events (src/worker/lib/posthog.ts) use the user's ID and need
  * no banner.
  */
@@ -13,7 +16,7 @@ import type { PostHog } from "posthog-js";
 
 import type { AppConfig } from "@/shared/api.ts";
 
-type AnalyticsUser = { id: string; email: string; name: string };
+type AnalyticsUser = { id: string };
 
 let client: PostHog | undefined;
 let starting: Promise<boolean> | undefined;
@@ -32,6 +35,9 @@ export function startAnalytics(config: AppConfig): Promise<boolean> {
       opt_out_capturing_by_default: true,
       person_profiles: "identified_only",
       capture_exceptions: true,
+      disable_session_recording: true,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
     });
     posthog.register({ environment: config.environment });
     client = posthog;
@@ -59,7 +65,7 @@ export function setConsent(granted: boolean) {
 export function identify(user: AnalyticsUser) {
   signedIn = user;
   if (consentStatus() === "granted") {
-    client?.identify(user.id, { email: user.email, name: user.name });
+    client?.identify(user.id);
   }
 }
 

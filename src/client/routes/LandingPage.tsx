@@ -79,14 +79,14 @@ function Hero() {
       <div className="flex flex-col gap-6">
         <Text variant="display">Say it wrong here. Get it right out there.</Text>
         <Text variant="title-3" as="p" className="max-w-lg font-normal text-ink-secondary">
-          You know more German than you dare to speak. So have the call with the landlord, the
-          morning at the Bürgeramt, the exam, out loud, with an AI that has all the time in the
-          world. Then see what to fix. It keeps coming back until you've got it.
+          Call the landlord, register at the Bürgeramt, practise for the exam: out loud, with an AI
+          that has all the time in the world. Then see what to fix, and practise exactly that until
+          you've got it.
         </Text>
         <div className="flex flex-wrap gap-2">
           <Button size="lg" asChild>
             <a href="#talk">
-              Start a conversation
+              Choose a conversation
               <ArrowRight />
             </a>
           </Button>
@@ -444,7 +444,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens to my voice?",
-    a: "It's turned into text while you talk. Nothing is ever recorded. The text of your conversations stays in your account until you delete it.",
+    a: "It's turned into text while you talk. We don't keep any recordings. The text of your conversations stays in your account until you delete it.",
   },
   {
     q: "I freeze when I have to speak. Is this for me?",

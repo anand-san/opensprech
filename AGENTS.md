@@ -16,7 +16,7 @@ Check Cloudflare login with `npx cf whoami`. Leave `CLOUDFLARE_API_TOKEN` unset.
 - Append `migrations/NNNN_name.sql`. The Worker applies migrations automatically. Keep them compatible with the previous release. After Better Auth changes, run `npm run db:auth-migration` and commit any generated SQL.
 - Read [secrets](docs/setup.md#secrets) with `secret()` from `src/worker/lib/secrets.ts`. Never commit or print credentials. Across Worker requests, cache completed values only. Sharing pending promises can break later requests.
 - Route AI through `structured()`, `streamReply()` and `transcribe()` in `src/worker/lib/ai.ts`. Set `careful` where being right matters more than being quick: the model then thinks first. Conversations and letters are private, so the gateway keeps no log of them and events never contain their text. Keep it so.
-- Use `capture` on the server and `track` in the browser. Exclude email and user content from event properties. Require consent for browser identification and replay.
+- Use `capture` on the server and `track` in the browser. Exclude email and user content from event properties. Identify a browser only with consent and only by user ID. Never record the screen: people tell Moin private things.
 - Read the [san-ui rules](https://ui.sandilya.dev/llms.txt) before UI work. Import from `@/design-system`, use semantic colors, `Text` and labeled `Field` controls. Keep vendored components unchanged. Signed-in pages go in `PAGES` (`src/client/pages.ts`), which loads them separately and ahead of the first click.
 
 ## Verification

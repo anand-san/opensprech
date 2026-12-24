@@ -103,8 +103,8 @@ export function PrivacyPage() {
           <li>Polar: payments and invoices, if you buy a plan.</li>
           <li>Google: only if you sign in with Google.</li>
           <li>
-            PostHog, in the EU: counts visits and errors without cookies. Cookies and recordings of
-            how the app is used only happen if you agree in the banner.
+            PostHog, in the EU: counts visits and errors without cookies. Cookies are only set if
+            you agree in the banner. It never gets what you say or write.
           </li>
         </ul>
       </Part>
