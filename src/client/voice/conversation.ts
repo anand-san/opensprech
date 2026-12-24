@@ -103,6 +103,8 @@ export interface ConversationOptions {
   failed?: (error: unknown) => string;
   /** Whether trying again can't help: too long, or the conversation is over. */
   refused?: (error: unknown) => boolean;
+  /** Whether speaking is over for today, and only typing is left. */
+  deaf?: (error: unknown) => boolean;
 }
 
 const MAX_NUDGES = 2;
@@ -306,6 +308,7 @@ export class Conversation implements Talking {
     let acknowledged = false;
     let notice: string | null = null;
     let unsent = "";
+    let deaf = false;
     let speaking: Promise<void> = Promise.resolve();
     const utter = (sentences: string[]) => {
       for (const sentence of sentences) {
@@ -345,6 +348,7 @@ export class Conversation implements Talking {
       utter(takeSentences(unsaid, true)[0]);
     } catch (error) {
       notice = this.explain(error);
+      deaf = input.kind === "sound" && !!this.options.deaf?.(error);
       if (!acknowledged && !live && (input.kind === "text" || input.kind === "sound")) {
         if (this.closed) this.unsaved.push(input);
         else if (input.kind === "text") unsent = input.text;
@@ -365,6 +369,7 @@ export class Conversation implements Talking {
       return;
     }
     if (!understood && !notice) this.set({ notice: "I didn't catch that. Say it again?" });
+    if (deaf) this.set({ input: "text" });
     this.yourTurn();
   }
 

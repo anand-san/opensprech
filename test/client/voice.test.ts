@@ -342,6 +342,34 @@ describe("a conversation", () => {
     await expect(talk.saved()).resolves.toBeUndefined();
   });
 
+  it("goes on by typing when nobody can listen any more today", async () => {
+    let calls = 0;
+    const { talk, hear, mic } = stage([], {
+      async *send(input) {
+        if (input.kind === "sound") throw new Error("used up");
+        yield { type: "delta", text: calls++ ? "Gern." : "Guten Tag!" };
+        yield { type: "done", ended: false };
+      },
+      failed: () => "Typing still works.",
+      deaf: () => true,
+    });
+    await talk.begin("voice");
+    hear();
+    await settle();
+    expect(talk.getState()).toMatchObject({
+      phase: "listening",
+      input: "text",
+      notice: "Typing still works.",
+    });
+    expect(mic.mode).toBe("off");
+    await talk.say("Einen Kaffee, bitte.");
+    expect(talk.getState().turns.map((t) => t.text)).toEqual([
+      "Guten Tag!",
+      "Einen Kaffee, bitte.",
+      "Gern.",
+    ]);
+  });
+
   it("asks again when nothing was understood", async () => {
     const { talk, hear } = stage([
       reply("Hallo?"),

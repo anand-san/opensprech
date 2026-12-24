@@ -199,15 +199,23 @@ async function measured<T>(
     if (signal?.aborted) throw error;
     const message = error instanceof Error ? error.message : String(error);
     track({ ...call, latency: (Date.now() - started) / 1000, error: message });
-    throw toHttpError(error, message);
+    throw toHttpError(error, message, call.model);
   }
 }
 
-function toHttpError(error: unknown, message: string): unknown {
+function toHttpError(error: unknown, message: string, model: string): unknown {
   if (error instanceof HttpError) return error;
   console.error("Model call failed", message);
   // 4006 is "daily free allocation used up"
   if (/4006|neurons|allocation/i.test(message)) {
+    // Replies come from somewhere else, so whoever types can carry on
+    if (model === SPEECH_MODEL) {
+      return new HttpError(
+        503,
+        "speech_exhausted",
+        "Moin can't listen any more today. Typing still works, so carry on that way.",
+      );
+    }
     return new HttpError(
       503,
       "ai_exhausted",

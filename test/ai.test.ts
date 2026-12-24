@@ -7,6 +7,7 @@ import {
   parseEvents,
   raced,
   readTranscript,
+  transcribe,
   repaired,
   streamReply,
   structured,
@@ -229,6 +230,18 @@ describe("which model answers", () => {
     const { asked } = models(() => new Response("no credits", { status: 402 }));
     expect(await structured({ ...call, schema: word })).toEqual({ word: "backup" });
     expect(asked).toEqual(["provider", "provider", "backup"]);
+  });
+
+  it("says that typing still works when only listening is used up", async () => {
+    models(() => Response.json(answer('{"word":"provider"}')));
+    Object.assign(env.AI, {
+      run: () => Promise.reject(new Error("4006: you have used up your daily free allocation")),
+    });
+    await expect(transcribe(call.userId, new ArrayBuffer(8))).rejects.toMatchObject({
+      status: 503,
+      code: "speech_exhausted",
+    });
+    expect(await structured({ ...call, schema: word })).toEqual({ word: "provider" });
   });
 
   it("falls back in the middle of a conversation too", async () => {

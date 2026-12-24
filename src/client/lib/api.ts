@@ -48,11 +48,17 @@ export class ApiRequestError extends Error {
 /** The server won't ever take this, however often it's sent. */
 export function isRefused(error: unknown): boolean {
   return (
-    error instanceof ApiRequestError &&
-    error.status >= 400 &&
-    error.status < 500 &&
-    ![401, 408, 429].includes(error.status)
+    isDeaf(error) ||
+    (error instanceof ApiRequestError &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      ![401, 408, 429].includes(error.status))
   );
+}
+
+/** Nobody can listen any more today. Typing still works. */
+export function isDeaf(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.code === "speech_exhausted";
 }
 
 /** The plan is used up: the way on is an account or Plus, not trying again. */
