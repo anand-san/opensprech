@@ -1,65 +1,101 @@
 /**
  * Whoever looks for a word pauses, and the machine that writes along takes
  * every pause for the end of a sentence: "Ich. War noch nie bei Ihnen." Here
- * the pieces become one sentence again, but only where German can't end one.
+ * the pieces become one sentence again. A full stop too many is ugly; a wrong
+ * join puts words into somebody's mouth. So it takes two things: German can't
+ * end a sentence where the first piece stops, and the next doesn't start one.
  */
 
 const list = (words: string) => new Set(words.split(/\s+/).filter(Boolean));
 
-/** Nothing ends with these, whatever came before them. */
-const NEVER_LAST = list("und weil dass wenn sondern für von ohne seit wegen");
-
+const CONJUNCTIONS = list(
+  "und weil dass wenn sondern ob bevor nachdem falls während solange sobald",
+);
+/** With a noun still to come. "Am", "zum" and the like can't be half of a verb, as "mit" can. */
+const PREPOSITIONS = list("am im zum zur beim vom ins ans aufs für von seit wegen trotz");
 /** Could end a sentence ("Ich komme mit."), but not as all there is of one. */
-const NOT_ALONE = list(
-  `mit in im an am auf zu zum zur nach aus um vor bei beim bis über unter gegen aber oder denn ob als
-   kann können könnte könnten muss müssen darf dürfen soll sollen ist sind hat haben gibt`,
+const ALONE = list("aber oder denn mit in nach um vor bei bis über unter gegen ohne");
+/** A question that starts with its verb. */
+const VERB_ALONE = list(
+  "kann können könnte könnten muss müssen darf dürfen soll ist sind hat gibt",
 );
 
 /** What people put in front while they think. */
-const FILLERS = list(
-  "ja nein und aber also okay ok gut dann äh ähm hm naja doch hallo entschuldigung",
-);
+const FILLERS = list("ja nein und aber also okay ok gut dann äh ähm hm naja hallo entschuldigung");
 
-const WITH_ICH = list(
-  `bin war habe hab hatte hätte kann konnte könnte will wollte muss musste soll sollte darf durfte
-   mag möchte weiß wusste werde würde wurde wäre brauche nehme zahle bezahle wohne heiße komme kam
-   gehe ging fahre fuhr arbeite rufe suche finde fand glaube denke dachte meine verstehe spreche
-   sprach lerne esse trinke mache machte warte schreibe schicke melde bekomme bekam kenne bleibe
-   blieb sehe sah höre hörte freue interessiere bringe hole kaufe kaufte sage sagte frage helfe
-   treffe versuche wünsche schaue lese spiele stehe sitze liege lebe gebe habs`,
-);
-const WITH_WIR = list(
-  `sind waren haben hatten hätten können konnten könnten wollen wollten müssen mussten sollen
-   sollten dürfen möchten werden würden wären brauchen nehmen wohnen kommen gehen fahren arbeiten
-   suchen finden machen treffen bleiben bringen kaufen sehen leben warten essen trinken`,
-);
-const WITH_DAS = list(
-  `ist war wäre sind hat hatte kann konnte muss soll wird würde geht ging passt kostet stimmt klingt
-   macht reicht heißt funktioniert schmeckt tut gibt dauert kommt steht liegt fehlt hört sieht`,
-);
-const WHO: Record<string, Set<string>> = {
-  ich: WITH_ICH,
-  wir: WITH_WIR,
-  das: WITH_DAS,
-  es: WITH_DAS,
+const WHO: Record<string, { verbs: Set<string>; not: Set<string> }> = {
+  ich: {
+    verbs: list(
+      `bin war habe hab hatte hätte kann konnte könnte will wollte muss musste soll sollte darf
+       durfte mag möchte weiß wusste werde würde wurde wäre brauche nehme zahle bezahle wohne heiße
+       komme kam gehe ging fahre fuhr arbeite rufe suche finde fand glaube denke dachte verstehe
+       spreche sprach lerne esse trinke mache machte schreibe schicke melde bekomme bekam kenne
+       bleibe blieb sehe sah höre hörte freue interessiere bringe hole kaufe kaufte sage sagte
+       helfe treffe versuche wünsche schaue lese spiele stehe sitze liege lebe gebe`,
+    ),
+    // "Kann ich bitte …": that's a question
+    not: list("ich"),
+  },
+  wir: {
+    verbs: list(
+      `sind waren haben hatten hätten können konnten könnten wollen wollten müssen mussten sollen
+       sollten dürfen möchten werden würden wären brauchen nehmen wohnen kommen gehen fahren
+       arbeiten suchen finden machen treffen bleiben bringen kaufen sehen leben trinken`,
+    ),
+    not: list("wir sie ihr"),
+  },
+  das: {
+    verbs: list(
+      `ist war wäre sind hat hatte kann konnte muss soll wird würde geht ging passt kostet stimmt
+       klingt macht reicht heißt funktioniert schmeckt tut dauert steht liegt fehlt hört sieht`,
+    ),
+    not: list("das es"),
+  },
 };
 
-/** What's still missing, by how it has to start. */
-const ANYTHING = /^/;
+/** Whoever says these starts something new. */
+const NEW = list(
+  `danke dankeschön bitte ja nein doch ok okay gut äh ähm hallo guten entschuldigung entschuldigen
+   moment tschüss tschüs leider also genau stimmt super alles vielen schönen warte warten
+   können kann könnte könnten haben hat habe hätten ist sind war gibt geht passt reicht macht muss
+   müssen darf dürfen soll sollen möchten nehmen wollen wissen sagen kennen kostet
+   was wie wo wann warum wer wohin woher welche welcher welches wieso`,
+);
+const NEW_PHRASE =
+  /^(in ordnung|auf wieder|bis (gleich|dann|morgen|später|bald|nachher)|(einen|kleinen) moment|(in|bei|aus|an|auf|zu|für|mit|von) welche|(das|die|der|es) (ist|sind|war|geht|passt|reicht|kostet|macht|stimmt|dauert|wars?|wär)\b)/;
+const PRONOUNS = list("ich du er sie es wir ihr man");
+
+/** What the opening still needs, by how it starts. */
 const THING = /^(\d+|zwei|drei|vier|fünf|(ein|kein|mein)(e|en)?|den|das|die)$/;
-const OPENINGS: [so: RegExp, next: RegExp][] = [
-  [/\b(ich möchte|ich hätte gerne?|ich würde gerne?|ich heiße|mein name ist)$/, ANYTHING],
-  [/\b(nehme|brauche|suche|möchte|hätte) ich( gerne?)?$/, THING],
-  [/\b(und|oder) (ein|eine|einen)$|\b(noch|auch|möchte|nehme|brauche|gerne?) ein$/, ANYTHING],
-  [/\b(zahle|bezahle|zahlen|bezahlen|spreche|sprechen|rede|telefoniere) mit$/, ANYTHING],
-  [/\bich (komme|arbeite|wohne|lebe|studiere)$/, /^(aus|in|im|bei|beim|als)$/],
+const PLACE = /^(aus|in|im|bei|beim|als|auf|am)$/;
+const OPENINGS: [so: RegExp, next?: RegExp][] = [
+  [/\b(ich möchte( gerne?)?|ich hätte gerne?|ich würde gerne?|ich heiße)$/],
+  [/\bmein (name|vorname|nachname) ist$/],
+  [/\bmeine (nummer|telefonnummer|handynummer|kundennummer|adresse|postleitzahl|hausnummer) ist$/],
+  [/\bich (nehme|brauche|suche|hätte)$/, THING],
+  // Not "Das nehme ich": that's complete
   [
-    /\b(weil|dass|wenn|für|in|mit|von|auf|an|bei) (der|die|das|den|dem|(ein|mein)(e|en|em|er)?)$/,
-    ANYTHING,
+    /^((ja|gut|ok|okay|also|und|äh|ähm)[, ]+)*(dann|heute|jetzt) (nehme|brauche|möchte|hätte) ich( gerne?)?$/,
+    THING,
   ],
+  [/\bich (komme|arbeite|wohne|lebe|studiere|bin|war)( gestern| heute)?$/, PLACE],
+  [/\b(zahle|bezahle|zahlen|bezahlen|spreche|sprechen|rede|telefoniere) mit$/],
+  [/\b(komme aus|(wohne|lebe|arbeite|studiere) in|arbeite bei|(fahre|fliege) nach|warte auf)$/],
+  [/\b((es geht|es handelt sich) um|frage zu)$/],
 ];
-const waits = (piece: string, follows: string) =>
-  OPENINGS.some(([so, next]) => so.test(piece) && next.test(follows));
+/** An article waits for its noun. Not after a verb: "Ich brauche das" is complete, and so is "Ich nehme eine". */
+const ARTICLE =
+  /\b((für|in|mit|von|auf|an|bei|zu|aus|nach|vor|seit|wegen) (der|die|den|dem|das|(ein|mein)(e|en|em|er)?)|(und|oder) (ein|mein)(e|en)?|(noch|auch|möchte|nehme|brauche|gerne?) (ein|mein))$/;
+/** After "weil ich" the verb is still to come. */
+const CLAUSE =
+  /\b(weil|dass|wenn|ob) (ich|du|er|sie|es|wir|ihr|man|der|die|das|den|dem|mein(e|en)?)$/;
+/** How much of something, so that "2." isn't the second. */
+const COUNTING = /\b(möchte|nehme|brauche|hätte)( ich)?( gerne?)? \d+$/;
+const NOT_COUNTED = list(
+  `januar februar märz april mai juni juli august september oktober november dezember montag
+   dienstag mittwoch donnerstag freitag samstag sonntag stock etage klasse ampel haltestelle mal
+   seite termin versuch woche tür reihe platz gleis straße`,
+);
 
 /** Written small inside a sentence. Not "sie" and "ihnen": those may be polite. */
 const SMALL = list(
@@ -67,22 +103,59 @@ const SMALL = list(
    keine keinen keinem keiner mein meine meinen meinem meiner nicht noch auch nur schon sehr so zu
    zum zur mit in im an am auf aus bei beim bis für von vom nach seit vor über unter um ohne gegen
    wegen und oder aber weil dass wenn dann da hier dort jetzt heute gestern gern gerne vielleicht
-   danach immer was wie wo wann warum wer zwei drei vier fünf sechs sieben acht neun zehn`,
+   danach immer was wie wo wann warum wer zwei drei vier fünf sechs sieben acht neun zehn krank`,
 );
 
-const MONTHS = list(
-  "januar februar märz april mai juni juli august september oktober november dezember",
-);
-
-const HOW = list("oft viel viele lange lang teuer spät weit groß hoch alt schnell heißt");
+const HOW =
+  /^(oft|viele?|lange|teuer|spät|weit|groß|hoch|alt) (muss|kostet|kosten|dauert|ist|sind|kann|soll|darf|brauche|haben) (?!.*\b(nicht|kein))/;
 
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-
 const small = (word: string) => word.toLowerCase().replace(/[^\p{L}\d]+$/u, "");
 
-/** Something to count, so the number before it isn't a date. */
-const isThing = (word: string) =>
-  /^\p{L}/u.test(word) && !MONTHS.has(small(word)) && !SMALL.has(small(word));
+/** How the first piece ends, and whether German could stop there. null: it could. */
+function opening(piece: string, next: string): "verb" | "rest" | "again" | null {
+  const words = piece.split(/[\s,]+/);
+  const last = words.at(-1)!;
+  const ahead = words.at(-2) ?? "";
+  const alone = words.slice(0, -1).every((word) => FILLERS.has(word));
+  const [follows = "", then = ""] = next.split(/\s+/).map(small);
+  const more = next.includes(" ");
+  // "Ja, mit." is an answer
+  const answers = /^(ja|nein|gut|okay?)\b/.test(piece);
+
+  // Said twice while thinking: "und ich. Ich bringe …"
+  const pair = CONJUNCTIONS.has(ahead) && (last === "ich" || last === "wir");
+  if (more && follows === last && (pair || CONJUNCTIONS.has(last) || PREPOSITIONS.has(last))) {
+    return "again";
+  }
+  const who = alone ? WHO[last] : undefined;
+  if (who) {
+    const asked = last === "das" && next.endsWith("?");
+    return who.verbs.has(follows) && !who.not.has(then) && !asked ? "verb" : null;
+  }
+
+  // "Und. Was kostet das?" goes on, "Und. Danke." doesn't
+  const asks = /^(was|wie|wo|wann|warum|wer|haben|können|kann|ist|sind|gibt)$/.test(follows);
+  if (last === "und" || (alone && /^(aber|oder|denn)$/.test(last))) {
+    return NEW.has(follows) && !asks ? null : "rest";
+  }
+  if (NEW_PHRASE.test(next.toLowerCase())) return null;
+  if (CONJUNCTIONS.has(last)) return ahead === "und" || NEW.has(follows) ? null : "rest";
+  if (CLAUSE.test(piece)) return NEW.has(follows) && !asks ? null : "rest";
+  if (NEW.has(follows)) return null;
+  if (words.length === 1 && VERB_ALONE.has(last)) return "rest";
+  if (PREPOSITIONS.has(last) || (alone && !answers && ALONE.has(last))) {
+    return PRONOUNS.has(follows) && more ? null : "rest";
+  }
+  if (ARTICLE.test(piece)) return SMALL.has(follows) || PRONOUNS.has(follows) ? null : "rest";
+  // Starting again isn't going on: "Ich möchte. Ich hätte gern …"
+  if (PRONOUNS.has(follows)) return null;
+  // "Ich komme. In acht Wochen bin ich wieder da."
+  if (PLACE.test(follows) && next.split(" ").length > 4) return null;
+  return OPENINGS.some(([so, wants]) => so.test(piece) && (wants?.test(follows) ?? true))
+    ? "rest"
+    : null;
+}
 
 /**
  * The learner's words before and after a pause, as one text. Where it isn't
@@ -91,34 +164,24 @@ const isThing = (word: string) =>
 export function overPause(before: string, next: string): string {
   if (!before || !next) return before || next;
   const apart = `${before} ${next}`;
-  const [first = "", ...others] = next.split(/\s+/);
-  const follows = small(first);
-  if (/(^|[.!?]\s)wie[?.]$/i.test(before) && HOW.has(follows)) {
+  if (/(^|[.!?]\s)wie[?.]$/i.test(before) && HOW.test(next.toLowerCase())) {
     return `${before.slice(0, -1)} ${lower(next)}`;
   }
   if (!/[^.]\.$/.test(before)) return apart;
   const open = before.slice(0, -1);
   const piece = small(open.split(/[.!?…]\s+/).at(-1)!);
-  const words = piece.split(/[\s,]+/);
-  const last = words.at(-1)!;
-  const alone = words.slice(0, -1).every((word) => FILLERS.has(word));
+  const [first = "", second = ""] = next.split(/\s+/);
+  const countable = (word: string) =>
+    /^\p{Lu}/u.test(word) && ![NOT_COUNTED, NEW, SMALL, PRONOUNS].some((s) => s.has(small(word)));
 
-  // "Ich möchte. 2. Franzbrötchen." A date keeps its full stop: "am 3. Mai"
-  if (/^\d+$/.test(last)) {
-    const amount = alone || waits(piece.slice(0, -last.length).trim(), last);
-    return amount && isThing(first) ? `${open} ${next}` : apart;
+  // "Ich möchte 2. Franzbrötchen." A date keeps its full stop: "am 3. Mai"
+  if (/\d$/.test(piece)) {
+    return COUNTING.test(piece) && countable(first) ? `${open} ${next}` : apart;
   }
-  const never = NEVER_LAST.has(last);
-  const unfinished = never || (alone && NOT_ALONE.has(last));
-  // Said twice while thinking: "und ich. Ich bringe …"
-  const started = last in WHO && (alone || NEVER_LAST.has(words.at(-2)!));
-  if (follows === last && others.length && (unfinished || started)) {
-    return `${open} ${others.join(" ")}`;
-  }
-  const verb = alone && WHO[last]?.has(follows);
-  // Starting again isn't going on: "Ich möchte. Ich hätte gern …"
-  if (!verb && !unfinished && (follows === "ich" || !waits(piece, follows))) return apart;
-  const amount = /^\d+\.$/.test(first) && others.length > 0 && isThing(others[0]!);
-  const rest = amount ? next.replace(".", "") : next;
-  return `${open} ${verb || SMALL.has(follows) ? lower(rest) : rest}`;
+  const goesOn = opening(piece, next);
+  if (!goesOn) return apart;
+  if (goesOn === "again") return `${open} ${next.slice(first.length + 1)}`;
+  const counts = /^\d+\.$/.test(first) && COUNTING.test(`${piece} ${first.slice(0, -1)}`);
+  const rest = counts && countable(second) ? next.replace(".", "") : next;
+  return `${open} ${goesOn === "verb" || SMALL.has(small(first)) ? lower(rest) : rest}`;
 }
