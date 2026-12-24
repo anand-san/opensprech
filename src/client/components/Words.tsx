@@ -17,7 +17,7 @@ import {
 
 import { German } from "../art/gender.tsx";
 import { api, messageOf } from "../lib/api.ts";
-import { practised } from "../lib/queries.ts";
+import { practised, profileQuery, queryClient } from "../lib/queries.ts";
 import { Explained } from "./bits.tsx";
 import { SayButton } from "./SayButton.tsx";
 
@@ -39,11 +39,12 @@ export function Words({
         if (!match) return <Fragment key={i}>{part}</Fragment>;
         const [, before, word, after] = match as unknown as [string, string, string, string];
         return (
-          <Fragment key={i}>
+          // A full stop never starts a line. The word itself may still break
+          <span key={i} className="whitespace-nowrap">
             {before}
             <Word word={word} sentence={text} source={source} onLookup={onLookup} />
             {after}
-          </Fragment>
+          </span>
         );
       })}
     </span>
@@ -72,7 +73,7 @@ function Word({
     >
       <PopoverTrigger
         className={cn(
-          "cursor-pointer rounded-xs text-start decoration-current/40 decoration-dotted underline-offset-4 hover:underline data-[state=open]:bg-highlight data-[state=open]:text-highlight-foreground",
+          "cursor-pointer whitespace-normal rounded-xs text-start decoration-current/40 decoration-dotted underline-offset-4 hover:underline data-[state=open]:bg-highlight data-[state=open]:text-highlight-foreground",
           focusRing,
         )}
       >
@@ -89,7 +90,9 @@ const known = new Map<string, Awaited<ReturnType<typeof api.lookup>>>();
 
 /** Looks the word up as soon as it's shown. */
 function Lookup({ word, sentence, source }: { word: string; sentence: string; source: string }) {
-  const key = `${word}|${sentence}`;
+  // Meanings come in the learner's language, which can change
+  const language = queryClient.getQueryData(profileQuery.queryKey)?.language;
+  const key = `${language}|${word}|${sentence}`;
   const [entry, setEntry] = useState(known.get(key));
   const [error, setError] = useState<string>();
   const [asked, setAsked] = useState(false);
