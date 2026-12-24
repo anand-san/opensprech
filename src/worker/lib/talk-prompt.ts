@@ -1,7 +1,7 @@
 /** What the model is told when it plays someone. In German, because it plays in German. */
 import type { Level, Pace, Person, Turn } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
-import { isEnglish } from "@/shared/german/spot.ts";
+import { spokenLanguage } from "@/shared/german/spot.ts";
 
 import type { Scene } from "./scenes.ts";
 
@@ -214,6 +214,13 @@ export function sameQuestion(one: string, other: string): boolean {
   return shared > 0 && shared / Math.min(a.topics.size, b.topics.size) >= 0.6;
 }
 
+const GERMAN = /\b(deutsch|german)\b/i;
+const NO_GERMAN = /\b(kein|no) (deutsch|german)\b/i;
+const NOT = /\b(kein|keine|nicht|not)\b|n['’]t\b/i;
+/** "Können wir nicht Deutsch sprechen?" is one, "Ich kann nicht viel Deutsch" isn't. */
+const WISH =
+  /\b(möchte|würde|will|lieber|lass|lassen|bitte|üben|können wir|auf deutsch|in german|let['’]?s|can we|could we|want|like to|prefer|please|practi[sc]e)\b/i;
+
 /** In a scene where they speak English at first: the language of their next line. */
 function speaksNow(
   english: NonNullable<Scene["english"]>,
@@ -224,18 +231,28 @@ function speaksNow(
     return english.starts
       ? "Dein erster Satz ist auf Englisch."
       : "Dein erster Satz ist auf Deutsch.";
-  const switched = turns.findIndex((turn) => turn.role === "partner" && isEnglish(turn.text));
-  if (switched !== -1 && !isEnglish(theirs.at(-1)!.text))
+  const switched = turns.findIndex(
+    (turn) => turn.role === "partner" && spokenLanguage(turn.text) === "en",
+  );
+  const latest = theirs.map((turn) => spokenLanguage(turn.text)).findLast(Boolean);
+  if (switched !== -1 && latest === "de")
     return "Ihr sprecht inzwischen Deutsch miteinander. Bleib dabei, bis zum Schluss.";
+  // "Ich lerne Deutsch" only says something once they've changed to English
   const asked = turns.some(
-    ({ role, text }) =>
-      role === "learner" && /\b(deutsch|german)\b/i.test(text) && !/\b(kein|nicht|not)/i.test(text),
+    ({ role, text }, i) =>
+      role === "learner" &&
+      GERMAN.test(text) &&
+      !NO_GERMAN.test(text) &&
+      (WISH.test(text) || (switched !== -1 && i > switched && !NOT.test(text))),
   );
   if (asked && !english.until)
     return "Dein Gegenüber möchte Deutsch sprechen. Antworte ab jetzt nur noch auf Deutsch.";
   const held = turns.filter(
     (turn, i) =>
-      i > switched && switched !== -1 && turn.role === "learner" && !isEnglish(turn.text),
+      i > switched &&
+      switched !== -1 &&
+      turn.role === "learner" &&
+      spokenLanguage(turn.text) !== "en",
   ).length;
   if (held >= 4) return "Dein Gegenüber bleibt beim Deutschen. Gib nach und antworte auf Deutsch.";
   return `Antworte auf Englisch, auch wenn dein Gegenüber Deutsch spricht. Nur ${english.until ?? ASKED}, sprichst du ab jetzt Deutsch.`;
@@ -333,9 +350,9 @@ export const livePrompt = (prompt: string, scene: Scene, resumed: boolean) =>
   prompt + onACall(scene) + (resumed ? PICK_UP_AGAIN : "");
 
 /** What the character says when the learner has gone quiet. Vapi fills in the conversation. */
-export function quietPrompt(person: Person): string {
+export function quietPrompt(person: Person, english: boolean): string {
   const who = person.gender === "female" ? "eine Frau" : "ein Mann";
-  return `Du bist ${person.name}, ${person.role}, ${who}, und deine Stimmung ist ${person.mood}. Dein Gegenüber sagt seit einer Weile nichts. Reagiere kurz und natürlich darauf, wie ein echter Mensch, zum Beispiel mit „Hallo? Sind Sie noch da?“, oder frag noch einmal anders nach. Höchstens ein Satz, auf Deutsch, nur gesprochene Worte. Bisher:\n{{transcript}}`;
+  return `Du bist ${person.name}, ${person.role}, ${who}, und deine Stimmung ist ${person.mood}. Dein Gegenüber sagt seit einer Weile nichts. Reagiere kurz und natürlich darauf, wie ein echter Mensch, zum Beispiel mit „Hallo? Sind Sie noch da?“, oder frag noch einmal anders nach. Höchstens ein Satz, ${english ? "in der Sprache, in der du zuletzt gesprochen hast" : "auf Deutsch"}, nur gesprochene Worte. Bisher:\n{{transcript}}`;
 }
 
 /** Things the browser passes on to the character during a live call. The learner never sees them. */

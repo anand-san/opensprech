@@ -371,6 +371,104 @@ describe("a live call", () => {
         expect(told).toEqual(["learner: Ich möchte"]);
       });
 
+      /** What it finds, one attempt after the other. null: it can't tell. */
+      const inTurn = (...found: (string | null)[]) =>
+        vi.fn(async (_from: number, _until: number) => {
+          await new Promise((done) => setTimeout(done, 1000));
+          return found.length ? found.shift()! : "";
+        });
+
+      it("has both halves answered, once, when somebody pauses in between", async () => {
+        const listenAgain = inTurn("Ich möchte", "eine Zimtschnecke, bitte.");
+        const { call, told, said } = await again("", { listenAgain });
+        await speak(call, 1);
+        // Goes on while the first half is being listened to, and is done before that's over
+        await speak(call, 2.2, 0.01);
+        const began = Date.now();
+        await speak(call, 0.5);
+        await speak(call, 0.6, 0.01);
+        expect(told).toEqual(["learner: Ich möchte"]);
+        expect(call.getState().phase).toBe("hearing");
+        await speak(call, 5, 0.01);
+        expect(listenAgain).toHaveBeenCalledTimes(2);
+        expect(listenAgain.mock.calls[1]![0]).toBeLessThanOrEqual(began);
+        expect(listenAgain.mock.calls[1]![0]).toBeGreaterThan(began - 700);
+        expect(told.slice(1)).toEqual(["learner: eine Zimtschnecke, bitte.!"]);
+        expect(said().at(-1)).toBe("l: Ich möchte eine Zimtschnecke, bitte.");
+      });
+
+      it("still gets an answer when it was only a noise that followed", async () => {
+        const { call, told } = await again("", { listenAgain: inTurn("Mit Karte.", "") });
+        await speak(call, 1);
+        await speak(call, 2.2, 0.01);
+        await speak(call, 0.4);
+        await speak(call, 6, 0.01);
+        expect(told).toEqual(["learner: Mit Karte.", "learner: Mit Karte.!"]);
+        expect(call.getState().phase).toBe("thinking");
+      });
+
+      it("keeps the second sentence apart whose words were still on their way", async () => {
+        const { call, on, told, said, listenAgain } = await again("Und ein Brot.");
+        await speak(call, 1);
+        await speak(call, 0.7, 0.01);
+        const began = Date.now();
+        await speak(call, 0.6);
+        on({ type: "heard", role: "learner", text: "Mit Karte, bitte.", final: true });
+        await speak(call, 0.1);
+        await speak(call, 4, 0.01);
+        expect(listenAgain).toHaveBeenCalledTimes(1);
+        expect(listenAgain.mock.calls[0]![0]).toBeLessThanOrEqual(began);
+        expect(told).toEqual(["learner: Und ein Brot.!"]);
+        expect(said().at(-1)).toBe("l: Mit Karte, bitte. Und ein Brot.");
+      });
+
+      it("ignores the line when it comes up with the same words later, but nothing new", async () => {
+        const { call, on, said } = await again("Einen Cappuccino, bitte.");
+        await speak(call, 1.5);
+        await speak(call, 3.2, 0.01);
+        on({ type: "heard", role: "learner", text: "Ein Cappuccino bitte.", final: true });
+        expect(said().at(-1)).toBe("l: Einen Cappuccino, bitte.");
+        await speak(call, 0.5);
+        await speak(call, 1, 0.01);
+        on({ type: "heard", role: "learner", text: "Zum Mitnehmen.", final: true });
+        expect(said().at(-1)).toBe("l: Einen Cappuccino, bitte. Zum Mitnehmen.");
+      });
+
+      it("asks when it can't tell, or when the line had begun to understand", async () => {
+        const deaf = await again("", { listenAgain: inTurn(null) });
+        await speak(deaf.call, 0.4);
+        await speak(deaf.call, 4, 0.01);
+        expect(deaf.told).toEqual(["says: Wie bitte?"]);
+        const half = await again("");
+        await speak(half.call, 0.5);
+        half.on({ type: "heard", role: "learner", text: "ich möchte", final: false });
+        await speak(half.call, 7, 0.01);
+        expect(half.told).toEqual(["says: Wie bitte?"]);
+        expect(half.call.getState().saying).toBe("");
+      });
+
+      it("doesn't take a noise before the first words for an answer", async () => {
+        const listenAgain = inTurn("Hallo?");
+        const { call, told } = await stage({ listenAgain });
+        await speak(call, 1);
+        await speak(call, 5, 0.01);
+        expect(listenAgain).not.toHaveBeenCalled();
+        expect(told).toEqual([]);
+      });
+
+      it("lets go of the last attempt when somebody taps to say it again", async () => {
+        const { call, told, line } = await again("Einen Kaffee.", { turnsEnd: "button" });
+        call.toggleTalking();
+        await speak(call, 1);
+        call.toggleTalking();
+        await speak(call, 2.3, 0.01);
+        call.toggleTalking();
+        await speak(call, 1.5, 0.01);
+        expect(told).toEqual([]);
+        expect(line.muted).toBe(false);
+        expect(call.getState()).toMatchObject({ phase: "hearing", muted: false });
+      });
+
       it("works by hand, and never while typing", async () => {
         const byHand = await again("Mit Karte.", { turnsEnd: "button" });
         byHand.call.toggleTalking();

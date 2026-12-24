@@ -27,16 +27,19 @@ const OWN: Partial<Record<LanguageCode, Set<string>>> = {
 };
 
 const ENGLISH = small(
-  "the to of you your is are and for with not it that this i we can have has do what so but be my in on okay sorry sure today just there here or one yes no how please thanks thank cash card bye",
+  "the to of you your is are and for with not it that this i a we can have has do what but be my on at sorry sure today just there here or one yes no how please thanks thank cash card bye me let like about after when then would could should want need know think speak good fine great nice really right well look soon left five day days food call",
 );
-const SPOKEN = small("ich wir es ist was wie ja klar gut leider heute hier gern möchtest möchten");
+const SPOKEN = small(
+  "ich wir es ist was wie ja nein klar gut leider heute hier gern bitte danke mal doch möchte möchtest möchten nehme kein keine",
+);
 
-/** Whether something somebody said is English rather than German. Many a line has both. */
-export function isEnglish(text: string): boolean {
+/** What somebody spoke. Many a line has both, and from "Okay, super!" nobody can tell: null. */
+export function spokenLanguage(text: string): "en" | "de" | null {
   const words = text.toLowerCase().match(/[\p{L}]+/gu) ?? [];
   const count = (...sets: Set<string>[]) =>
     words.filter((word) => sets.some((set) => set.has(word))).length;
-  return count(ENGLISH) > count(GERMAN, SPOKEN);
+  const [english, german] = [count(ENGLISH), count(GERMAN, SPOKEN)];
+  return english === german ? null : english > german ? "en" : "de";
 }
 
 /**

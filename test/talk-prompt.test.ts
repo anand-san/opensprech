@@ -99,8 +99,29 @@ describe("reminding the character", () => {
     expect(
       reminder([partner("Hi!"), learner("Ich kann nicht viel Deutsch.")], { english }),
     ).toContain("Antworte auf Englisch");
+    const says = (line: string, before = answered) =>
+      reminder([...before, learner(line)], { english });
+    for (const line of [
+      "Können wir nicht Deutsch sprechen?",
+      "Bitte nicht Englisch, ich möchte Deutsch sprechen!",
+      "Kein Problem, lass uns Deutsch sprechen.",
+      "Mein Deutsch ist nicht gut, aber ich möchte üben.",
+      "Ich lerne gerade Deutsch.",
+      "Can we speak German?",
+    ])
+      expect(says(line), line).toContain("nur noch auf Deutsch");
+    for (const line of ["Ich spreche kein Deutsch, sorry.", "My German isn't very good."])
+      expect(says(line), line).toContain("Antworte auf Englisch");
+    // Said before they've changed to English, it's no request yet, and later it doesn't become one
+    const told = [partner("Hallo!"), learner("Einen Tee. Ich lerne gerade Deutsch.")];
+    expect(reminder(told, { english })).toContain("Antworte auf Englisch");
+    const then = [...told, partner("Sure, one tea. Anything to eat?")];
+    expect(says("Nein, danke.", then)).toContain("Antworte auf Englisch");
     const back = [...asked, partner("Klar, dann Deutsch. Möchtest du etwas essen?")];
     expect(reminder([...back, learner("Ein Croissant.")], { english })).toContain("Bleib dabei");
+    expect(says("Ein Croissant.", [...back, learner("Ja."), partner("Okay, super!")])).toContain(
+      "Bleib dabei",
+    );
     // Whoever simply carries on in German gets there too
     const stubborn = Array.from({ length: 3 }, () => [
       learner("Ich nehme ein Croissant."),

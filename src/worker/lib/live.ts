@@ -189,7 +189,7 @@ export function assistantFor(options: CallOptions): Assistant {
           triggerMaxCount: 2,
           triggerResetMode: "onUserSpeech",
         },
-        do: [{ type: "say", prompt: quietPrompt(person) }],
+        do: [{ type: "say", prompt: quietPrompt(person, Boolean(scene.english)) }],
       },
     ],
     backgroundSound: "off",

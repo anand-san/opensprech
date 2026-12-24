@@ -4,7 +4,7 @@
  * isn't a goodbye, and neither is "Ich hatte einen schönen Tag".
  */
 const GOODBYE =
-  /(auf wieder(sehen|hören|schauen)|wiederschauen|wiederhören|tschüss?i?|tschau|ciao|mach'?s gut|\bbye)[^?]{0,40}$/i;
+  /(auf wieder(sehen|hören|schauen)|wiederschauen|wiederhören|tschüss?i?|tschau|ciao|mach'?s gut|\b(good)?bye)[^?]{0,40}$/i;
 const DAY =
   "(nächste woche|zum nächsten mal|nachher|(mon|diens|donners|frei|sams|sonn)tag|mittwoch)";
 const UNTIL =

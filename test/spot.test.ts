@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isEnglish, isIn } from "@/shared/german/spot.ts";
+import { isIn, spokenLanguage } from "@/shared/german/spot.ts";
 import { LANGUAGE_CODES } from "@/shared/languages.ts";
 
 const GERMAN =
@@ -15,20 +15,28 @@ describe("the language somebody speaks", () => {
       "Hey, good timing. We've got five minutes before the client call.",
       "One cappuccino, please.",
       "Bar or card?",
+      "Twice a day, after food.",
+      "Awesome! Sounds like a plan. Shall we practise?",
+      "Look, five minutes left. Client call starts soon.",
+      "Fine, let's talk.",
       "Okay, I hear you. But what if something comes up in the Besprechung?",
     ])
-      expect(isEnglish(line), line).toBe(true);
+      expect(spokenLanguage(line), line).toBe("en");
     for (const line of [
       "Klar, dann Deutsch. Croissants sind leider alle weg.",
       "Hallo! Was möchtest du?",
       "Ich möchte einen Coffee to go.",
       "Mit Karte, bitte.",
       "Kim.",
+      "In Ordnung.",
+      "In fünf Minuten!",
+      "Okay, super, danke!",
+      "Okay, zwei Tabletten.",
       "Alles klar, bis gleich im Meeting. Tschüss!",
       "Das Meeting ist um zehn, okay?",
       "",
     ])
-      expect(isEnglish(line), line).toBe(false);
+      expect(spokenLanguage(line), line).not.toBe("en");
   });
 });
 
