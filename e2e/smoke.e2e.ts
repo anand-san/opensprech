@@ -57,6 +57,10 @@ async function signIn(page: Page, request: APIRequestContext, email: string) {
 const newEmail = () =>
   `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}-${test.info().project.name}@example.com`;
 
+/** What's said is on the page a second time for screen readers. This is the one to see. */
+const onScreen = (page: Page, text: RegExp) =>
+  page.getByText(text).and(page.locator(":not(.sr-only)"));
+
 /** Types through the scripted conversation until its review opens. */
 async function talkToTheEnd(page: Page) {
   await page.getByRole("button", { name: "Type instead" }).click();
@@ -206,7 +210,7 @@ test("a guest can type without a microphone and delete their data", async ({ pag
   await page.getByRole("button", { name: /Type instead/ }).click();
   await box.fill("Guten Tag, meine Heizung ist kalt.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText(/natürlich nicht schön/)).toBeVisible({ timeout: 20_000 });
+  await expect(onScreen(page, /natürlich nicht schön/)).toBeVisible({ timeout: 20_000 });
   await screenshot(page, "typing");
   // Two sentences aren't a conversation yet
   await page.getByRole("button", { name: "Hang up" }).click();
@@ -253,13 +257,13 @@ test("a live call", async ({ page }) => {
   await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
   await expect(page.getByText(/This is a live call/)).toBeVisible();
   await page.getByRole("button", { name: "Call", exact: true }).click();
-  await expect(page.getByText(/Was kann ich für Sie tun/)).toBeVisible({ timeout: 20_000 });
+  await expect(onScreen(page, /Was kann ich für Sie tun/)).toBeVisible({ timeout: 20_000 });
   const off = page.getByRole("button", { name: "Turn the microphone off" });
   await off.click();
   await expect(page.getByText("Your microphone is off. Tap to turn it on.")).toBeVisible();
   await page.getByRole("button", { name: "Turn the microphone on" }).click();
   await expect(off).toBeVisible();
-  await expect(page.getByText(/natürlich nicht schön/)).toBeVisible();
+  await expect(onScreen(page, /natürlich nicht schön/)).toBeVisible();
   await screenshot(page, "live-call");
   // They say goodbye, and the review is about what was said on the call
   await expect(page).toHaveURL(/\/app\/talk\//, { timeout: 40_000 });
