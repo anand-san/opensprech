@@ -1156,7 +1156,8 @@ function LeaveButton({
           <AlertDialogHeader>
             <AlertDialogTitle>Leave without a review?</AlertDialogTitle>
             <AlertDialogDescription>
-              Say a little more to get a review. If you leave now, this conversation doesn't count.
+              Say a little more to get a review. If you leave now, this conversation doesn't count
+              {state.sound === "call" ? ", only its live minutes do." : "."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
