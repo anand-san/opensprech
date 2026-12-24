@@ -22,7 +22,7 @@ export type Phase =
 export type TurnRequest =
   | { kind: "start" }
   | { kind: "silence" }
-  | { kind: "text"; text: string }
+  | { kind: "text"; text: string; more?: boolean }
   | { kind: "sound"; wav: Blob; thinking: number | null; more: boolean };
 
 export interface ConversationState {
@@ -162,8 +162,18 @@ export class Conversation implements Talking {
     await this.flush();
   }
 
-  /** Sends what the server hasn't confirmed yet. Throws while it can't be reached. */
-  private async flush(): Promise<void> {
+  private flushing: Promise<void> = Promise.resolve();
+
+  /**
+   * Sends what the server hasn't confirmed yet. Throws while it can't be reached.
+   * One at a time: two at once would send the same answer, and cross off two.
+   */
+  private flush(): Promise<void> {
+    this.flushing = this.flushing.catch(() => {}).then(() => this.sendUnsaved());
+    return this.flushing;
+  }
+
+  private async sendUnsaved(): Promise<void> {
     while (this.unsaved.length) {
       const next = this.unsaved[0]!;
       let heard: string | null = null;
@@ -352,8 +362,7 @@ export class Conversation implements Talking {
     this.mic?.pause();
     if (input.kind !== "silence") this.nudges = 0;
     this.set({ phase: "thinking", live: "", notice: null, unsent: "" });
-    // Typed words are known already; spoken ones arrive with "heard"
-    if (input.kind === "text") this.addTurn("learner", input.text);
+    let shown = false;
     let live = "";
     let unsaid = "";
     let ended = false;
@@ -383,8 +392,8 @@ export class Conversation implements Talking {
     const mine = same ? returned : sending(input);
     /** Kept for later. The reply is asked for separately. */
     const keep = () => {
-      if (input.kind === "sound") this.unsaved.push({ ...mine, input: { ...input, more: true } });
-      else if (input.kind === "text") this.unsaved.push(mine);
+      if (input.kind === "sound" || input.kind === "text")
+        this.unsaved.push({ ...mine, input: { ...input, more: true } });
     };
     const giveBack = () => {
       if (input.kind !== "text") return;
@@ -424,6 +433,9 @@ export class Conversation implements Talking {
         ({ notice } = this.state);
       } else if (behind && input.kind === "silence") await answer();
       else {
+        // Typed words are known already; spoken ones arrive with "heard"
+        if (input.kind === "text") this.addTurn("learner", input.text);
+        shown = input.kind === "text";
         const again = mine.tried;
         await exchange(mine);
         // It had arrived the first time, and only the reply got lost
@@ -452,7 +464,7 @@ export class Conversation implements Talking {
     if (this.closed) return;
     if (live.trim()) this.addTurn("partner", live.trim());
     const { turns } = this.state;
-    this.set({ live: "", notice, unsent, ...(unsent && { turns: turns.slice(0, -1) }) });
+    this.set({ live: "", notice, unsent, ...(unsent && shown && { turns: turns.slice(0, -1) }) });
     await speaking;
     this.busy = false;
     if (this.closed) return;

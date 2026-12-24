@@ -18,10 +18,11 @@ import type {
   TurnEvent,
 } from "@/shared/api.ts";
 import { saysGoodbye } from "@/shared/german/goodbye.ts";
-import { checkModelSchema } from "@/shared/schemas.ts";
+import { checkModelSchema, MAX_TURNS } from "@/shared/schemas.ts";
 import * as scripted from "@/worker/lib/ai-fake.ts";
 import { addDays, strengthAfter, useAllowance, weekOf } from "@/worker/lib/learner.ts";
 import { feminineRole } from "@/worker/lib/people.ts";
+import { saveReply } from "@/worker/lib/talks.ts";
 import { chooseDrill } from "@/worker/routes/learner.ts";
 
 import { api, BASE, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
@@ -155,6 +156,10 @@ describe("a conversation", () => {
     expect(saysGoodbye("Bis später!")).toBe(true);
     expect(saysGoodbye("Card, please. Thanks, bye!")).toBe(true);
     expect(saysGoodbye("Bayern ist schön.")).toBe(false);
+    expect(saysGoodbye("Vielen Dank für Ihren Anruf, einen schönen Tag noch!")).toBe(true);
+    expect(saysGoodbye("Alles klar, schönen Tag noch, Herr Müller!")).toBe(true);
+    expect(saysGoodbye("Danke, ich hatte einen schönen Tag.")).toBe(false);
+    expect(saysGoodbye("Ein gutes Essen, einen schönen Abend.")).toBe(false);
     const bye = await say(headers, talk.id, "Gut, danke. Auf Wiederhören!");
     expect(bye.at(-1)).toEqual({ type: "done", ended: true });
 
@@ -507,6 +512,52 @@ describe("a conversation", () => {
       (await api(`/api/talks/${other.id}/turn?id=${id}&again=1`, post({ text: "x" }, headers)))
         .status,
     ).toBe(404);
+  });
+
+  it("keeps the reply the learner got to see when two are on their way", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    await events(await api(`/api/talks/${talk.id}/turn?more=1`, post({ text: HEATING }, headers)));
+    const replies = async () =>
+      (await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).turns.flatMap((t) =>
+        t.role === "partner" ? [t.text] : [],
+      );
+    const save = (text: string, askedAgain: boolean, position = 1) =>
+      saveReply(env.DB, talk.id, { position, text, askedAgain });
+    await save("Die erste.", false);
+    await save("Die zweite.", true);
+    expect(await replies()).toEqual(["Die zweite."]);
+    await save("Die erste, viel zu spät.", false);
+    expect(await replies()).toEqual(["Die zweite."]);
+    // The learner's own words are never written over
+    await save("Hallo?", true, 0);
+    expect((await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).turns[0]!.text).toBe(
+      HEATING,
+    );
+  });
+
+  it("still finds the last answer that fits into a conversation", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const id = crypto.randomUUID();
+    await env.DB.batch(
+      Array.from({ length: MAX_TURNS }, (_, i) =>
+        env.DB.prepare(
+          "INSERT INTO turn (id, talk_id, position, role, text, sent_id) VALUES (?, ?, ?, ?, ?, ?)",
+        ).bind(
+          crypto.randomUUID(),
+          talk.id,
+          i,
+          i % 2 ? "learner" : "partner",
+          `Satz ${i}.`,
+          i === MAX_TURNS - 1 ? id : null,
+        ),
+      ),
+    );
+    const send = (query: string) =>
+      api(`/api/talks/${talk.id}/turn?${query}`, post({ text: "Satz." }, headers));
+    expect((await send(`id=${crypto.randomUUID()}`)).status).toBe(409);
+    expect(await events(await send(`id=${id}&again=1`))).toMatchObject([{ type: "heard" }, {}]);
   });
 
   it("accepts only recorder WAV up to two minutes for both speech routes", async () => {

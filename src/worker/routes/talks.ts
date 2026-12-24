@@ -79,6 +79,7 @@ import {
   loadTalk,
   loadTurns,
   saveLiveTurns,
+  saveReply,
   saveTurn,
   sentBefore,
   type TalkRow,
@@ -345,8 +346,6 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const user = c.get("user");
     const row = await loadTalk(env.DB, user.id, c.req.param("id"));
     if (row.status !== "active") throw over();
-    const turns = await loadTurns(env.DB, row.id);
-    checkRoom(turns);
     // Tell nginx-style proxies and the browser to pass every event on at once
     c.header("X-Accel-Buffering", "no");
     c.header("Content-Encoding", "Identity");
@@ -365,6 +364,8 @@ export const talkRoutes = new Hono<AuthedEnv>()
       const text = await sentBefore(env.DB, row.id, sentId);
       if (text !== null) return noted(text);
     }
+    const turns = await loadTurns(env.DB, row.id);
+    checkRoom(turns);
     const said = await readTurn(user.id, c.req.raw);
     const profile = await getProfile(env.DB, user.id);
     const scene = JSON.parse(row.scene) as Scene;
@@ -384,6 +385,8 @@ export const talkRoutes = new Hono<AuthedEnv>()
         },
       ]);
     }
+    // Live calls can leave a gap, so it isn't simply how many there are
+    let position = previous?.position ?? -1;
     if (said.text && !retry) {
       const added = await saveTurn(env.DB, row.id, {
         sentId,
@@ -393,8 +396,9 @@ export const talkRoutes = new Hono<AuthedEnv>()
         thinking: said.thinking,
       }).catch(turnError);
       // The first time it was sent is being answered right now
-      if (!added) return noted(said.text);
-      turns.push({ position: turns.length, role: "learner", ...said });
+      if (added === null) return noted(said.text);
+      position = added;
+      turns.push({ position, role: "learner", ...said });
     }
 
     return streamSSE(c, async (stream) => {
@@ -446,7 +450,11 @@ export const talkRoutes = new Hono<AuthedEnv>()
         const spoken = going ? farewell(text, scene) : spokenOnly(text);
         if (going) await send({ type: "delta", text: spoken });
         if (!spoken) throw new Error("The model said nothing");
-        await saveTurn(env.DB, row.id, { role: "partner", text: spoken }).catch(turnError);
+        await saveReply(env.DB, row.id, {
+          position: position + 1,
+          text: spoken,
+          askedAgain: said.kind === "start",
+        }).catch(turnError);
         // One goodbye before the learner said anything would be the model misfiring
         const ended = going || (saysGoodbye(spoken) && turns.some((t) => t.role === "learner"));
         await send({ type: "done", ended });

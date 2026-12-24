@@ -220,8 +220,8 @@ function TalkStage({ talk }: { talk: Talk }) {
 
   // It's big, and until they've read what to do there's time
   useEffect(() => {
-    if (talk.live) void loadLine().catch(() => {});
-  }, [talk.live]);
+    if (talk.live || (talk.live === 0 && talk.turns.length)) void loadLine().catch(() => {});
+  }, [talk.live, talk.turns.length]);
 
   const tone = talk.briefing.mode === "outgoing-call" && settings.get().sounds ? dial : undefined;
 
@@ -395,8 +395,8 @@ function Live({
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const finish = useMutation({
-    mutationFn: async () => {
-      await conversation.saved();
+    mutationFn: async (anyway: boolean) => {
+      if (!anyway) await conversation.saved();
       setSaved(true);
       return api.finishTalk(talk.id);
     },
@@ -420,7 +420,7 @@ function Live({
   // However it ended, the review comes next
   const over = state.phase === "over";
   useEffect(() => {
-    if (over) finishNow();
+    if (over) finishNow(false);
   }, [over, finishNow]);
 
   // Somebody starts talking to you, and you find out what it's about
@@ -470,7 +470,8 @@ function Live({
             turns={state.turns}
             saved={saved}
             error={finish.error}
-            retry={() => finishNow()}
+            retry={() => finishNow(false)}
+            anyway={() => finishNow(true)}
           />
         ) : state.phase === "ready" ? (
           <Briefing talk={talk} begin={start} blind={blind} notes={notes} onNotes={setNotes} />
@@ -1673,11 +1674,14 @@ function Reviewing({
   saved,
   error,
   retry,
+  anyway,
 }: {
   turns: ConversationState["turns"];
   saved: boolean;
   error: Error | null;
   retry: () => void;
+  /** Without the answers that don't get through. */
+  anyway: () => void;
 }) {
   const mine = turns.filter((t) => t.role === "learner");
   const [at, setAt] = useState(0);
@@ -1698,6 +1702,11 @@ function Reviewing({
               : "We couldn't close the conversation."}
         </Text>
         <LoadError error={error} retry={retry} />
+        {!saved && (
+          <Button variant="tinted" tone="neutral" className="self-start" onClick={anyway}>
+            Continue without them
+          </Button>
+        )}
       </div>
     );
   }

@@ -160,7 +160,8 @@ export class LiveCall implements Talking {
   private speech: number;
 
   constructor(private options: LiveCallOptions) {
-    this.speech = Math.max(SPEECH, (options.room ?? 0) * ABOVE_ROOM);
+    // 1 is the loudest there is, so louder than that would be nobody
+    this.speech = Math.min(0.8, Math.max(SPEECH, (options.room ?? 0) * ABOVE_ROOM));
     this.byHand = options.turnsEnd === "button";
     for (const turn of options.turns) {
       // A place that was kept and never filled leaves a gap
@@ -259,6 +260,7 @@ export class LiveCall implements Talking {
           this.answer.cut = true;
           this.writeAnswer();
         }
+        this.talkedOver = this.alreadySpeaking ?? this.partnerSince;
         return;
       case "over":
         if (event.dropped) this.drop();
@@ -274,9 +276,12 @@ export class LiveCall implements Talking {
       this.answered();
       this.early = 0;
       this.cancel("silence", "answer", "goodbye");
-      this.unclaimed = this.log.at(-1)?.role === "learner" ? null : this.times();
+      const last = this.log.at(-1);
+      this.unclaimed = last?.role === "learner" && last.text ? null : this.times();
       this.timed();
       this.recover(this.fillIn());
+      this.talkedOver = null;
+      this.alreadySpeaking = this.ears.speaking ? this.stretch.from : null;
       this.forgetVoice();
       this.partnerSince = Date.now();
       this.answer = null;
@@ -497,7 +502,7 @@ export class LiveCall implements Talking {
   private timed() {
     const last = this.log.at(-1);
     const times = this.times();
-    if (!times || last?.role !== "learner" || last.position < this.first) return;
+    if (!times || last?.role !== "learner" || !last.text || last.position < this.first) return;
     this.write(last.position, times);
   }
 
@@ -592,15 +597,26 @@ export class LiveCall implements Talking {
     this.after("unheard", seconds, () => this.notHeard(maybe));
   }
 
+  /** Since when they were speaking, when the character started as well. */
+  private alreadySpeaking: number | null = null;
+  /** The same, once the character has stopped because of it. */
+  private talkedOver: number | null = null;
+
   /** Where the sound begins that no words have arrived for. */
   private lostSince(): number | null {
     const from = this.voice && this.voice.from > this.wordsAt ? this.voice.from : this.loudSince;
-    return from && Math.max(from - AROUND, this.partnerUntil);
+    if (!from) return null;
+    // Before that it's the character's own voice, unless the learner talked over it
+    const { talkedOver } = this;
+    if (talkedOver !== null && talkedOver > this.wordsAt) return talkedOver - AROUND;
+    return Math.max(from - AROUND, this.partnerUntil);
   }
 
   /** Which attempt to listen again still counts. 0: none, the words are there. */
   private listening = 0;
   private attempts = 0;
+  /** The latest one for each turn. */
+  private latest = new Map<number, number>();
   /** Until when the sound went that's being listened to. */
   private listeningTo = 0;
   /** When it found words. */
@@ -642,16 +658,18 @@ export class LiveCall implements Talking {
     // Silence at the end makes the machine invent words
     const until = Math.min(began, (voiceUntil > since ? voiceUntil : this.loudUntil) + AROUND);
     const at = this.learnerTurn() ?? this.reserve();
+    this.latest.set(at, attempt);
     const before = this.log[at]!.text;
+    const times = before ? null : this.times();
     let text = await this.heardIn(since, until);
     const over = this.closed || this.dropped || this.state.phase === "over";
-    if (over) text ||= this.unsure;
+    if (over && wordsOf(this.unsure).length > wordsOf(text ?? "").length) text = this.unsure;
     if (attempt !== this.listening || over || this.speaking.partner) {
       // Too late for an answer, but it's what they said. Unless its words have come since,
       // or somebody is listening to a longer stretch of the same
-      if (text && attempt === this.attempts && this.log[at]!.text === before) {
+      if (text && attempt === this.latest.get(at) && this.log[at]!.text === before) {
         this.filled = { text: joinSpeech(before, text, overPause), at: Date.now() };
-        this.write(at, { text: this.filled.text });
+        this.write(at, { text: this.filled.text, ...times });
       }
       if (attempt === this.listening) this.listening = 0;
       return;
@@ -717,7 +735,7 @@ export class LiveCall implements Talking {
     if (this.log[position]!.text !== text) return;
     this.filled = { text: all, at: Date.now() };
     // The end of it may have arrived in the meantime, as an answer of its own
-    const next = this.log.slice(position + 1).find((turn) => turn.role === "learner");
+    const next = this.log.slice(position + 1).find((turn) => turn.role === "learner" && turn.text);
     this.write(position, { text: (next && withoutEnd(all, next.text)) || all });
   }
   /** What was written down in full, and when. */
@@ -789,9 +807,10 @@ export class LiveCall implements Talking {
   /** Resolves when the server has everything that was said so far. */
   async saved(): Promise<void> {
     await this.store();
-    if (!this.recovering.size) return;
-    await Promise.all(this.recovering);
-    await this.store();
+    while (this.recovering.size) {
+      await Promise.all(this.recovering);
+      await this.store();
+    }
   }
 
   private store(): Promise<void> {
@@ -886,7 +905,7 @@ export class LiveCall implements Talking {
     this.cancel("unheard", "answer");
     this.listening = 0;
     // Whatever is still found belongs to something they've given up on
-    this.attempts++;
+    this.latest.clear();
     this.owed = "";
     this.early = 0;
     this.loud = 0;
@@ -917,6 +936,7 @@ export class LiveCall implements Talking {
   private drop() {
     if (this.closed || this.dropped || this.state.phase === "over") return;
     this.dropped = true;
+    this.lastWords();
     this.hangUp();
     this.set({ phase: "thinking", live: "", saying: "" });
     void this.handOver();

@@ -60,7 +60,7 @@ export const sentBefore = (db: D1Database, talkId: string, sentId: string) =>
     .bind(talkId, sentId)
     .first<string>("text");
 
-/** false: the same answer, sent twice, is there already. */
+/** Its position. null: the same answer, sent twice, is there already. */
 export async function saveTurn(
   db: D1Database,
   talkId: string,
@@ -71,12 +71,13 @@ export async function saveTurn(
     thinking?: number | null;
     sentId?: string | null;
   },
-): Promise<boolean> {
-  const { meta } = await db
+): Promise<number | null> {
+  const saved = await db
     .prepare(
       `INSERT INTO turn (id, talk_id, position, role, text, seconds, thinking, sent_id)
        SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, ?3, ?4, ?5, ?6, ?7 FROM turn WHERE talk_id = ?2
-       ON CONFLICT (talk_id, sent_id) DO NOTHING`,
+       ON CONFLICT (talk_id, sent_id) DO NOTHING
+       RETURNING position`,
     )
     .bind(
       crypto.randomUUID(),
@@ -87,8 +88,27 @@ export async function saveTurn(
       turn.thinking ?? null,
       turn.sentId ?? null,
     )
+    .first<{ position: number }>();
+  return saved && saved.position;
+}
+
+/**
+ * Two requests can be answering the same words, when the browser lost the first
+ * and asked again. What the learner got to see stays, and that's the later one.
+ */
+export async function saveReply(
+  db: D1Database,
+  talkId: string,
+  reply: { position: number; text: string; askedAgain: boolean },
+) {
+  await db
+    .prepare(
+      `INSERT INTO turn (id, talk_id, position, role, text) VALUES (?1, ?2, ?3, 'partner', ?4)
+       ON CONFLICT (talk_id, position) DO UPDATE SET text = excluded.text
+       WHERE turn.role = 'partner' AND ?5`,
+    )
+    .bind(crypto.randomUUID(), talkId, reply.position, reply.text, reply.askedAgain ? 1 : 0)
     .run();
-  return meta.changes > 0;
 }
 
 /** What the browser heard on a live call. Sent again, a turn replaces its earlier version. */

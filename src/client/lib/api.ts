@@ -49,6 +49,7 @@ export class ApiRequestError extends Error {
 export function isRefused(error: unknown): boolean {
   return (
     isDeaf(error) ||
+    isEnoughToday(error) ||
     (error instanceof ApiRequestError &&
       error.status >= 400 &&
       error.status < 500 &&
@@ -58,8 +59,11 @@ export function isRefused(error: unknown): boolean {
 
 /** The server answers, but takes nothing from them right now. Later it may. */
 export function isLimited(error: unknown): boolean {
-  return error instanceof ApiRequestError && [401, 429].includes(error.status) && !isDeaf(error);
+  return error instanceof ApiRequestError && [401, 429].includes(error.status) && !isRefused(error);
 }
+
+const isEnoughToday = (error: unknown): boolean =>
+  error instanceof ApiRequestError && error.code === "too_many_calls";
 
 /** Nobody can listen any more today. Typing still works. */
 export function isDeaf(error: unknown): boolean {
@@ -116,7 +120,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type TurnInput =
   | { kind: "start" }
   | { kind: "silence" }
-  | { kind: "text"; text: string }
+  /** `more`: nobody has to reply. */
+  | { kind: "text"; text: string; more?: boolean }
   | { kind: "sound"; wav: Blob; thinking: number | null; more: boolean };
 
 /** Sends a turn and hands over the answer as it's being written. */
@@ -135,8 +140,8 @@ export async function* sendTurn(
   if (input.kind === "sound") {
     init = blob(input.wav);
     if (input.thinking !== null) query.set("thinking", input.thinking.toFixed(1));
-    if (input.more) query.set("more", "1");
   }
+  if ("more" in input && input.more) query.set("more", "1");
   const response = await send(`/talks/${talkId}/turn?${query}`, {
     ...init,
     signal: signal ?? null,

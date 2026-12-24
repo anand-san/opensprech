@@ -439,6 +439,38 @@ describe("a live call", () => {
         expect(server.get(1)).toMatchObject({ role: "learner", text: kept });
       });
 
+      it("listens from where they began, also when they talked over the answer", async () => {
+        const { call, on, listenAgain, partner } = await again("Am Donnerstag bin ich zu Hause.");
+        await partner("Danke.");
+        await speak(call, 1, 0.01);
+        const began = Date.now();
+        await speak(call, 1);
+        on({ type: "speech", role: "partner", on: true });
+        await speak(call, 0.6);
+        on({ type: "interrupted" });
+        on({ type: "speech", role: "partner", on: false });
+        await speak(call, 0.8);
+        call.end();
+        const saved = call.saved();
+        await vi.advanceTimersByTimeAsync(3000);
+        await saved;
+        const [from] = listenAgain.mock.lastCall!;
+        expect(from).toBeLessThanOrEqual(began);
+        expect(from).toBeGreaterThan(began - 700);
+      });
+
+      it("keeps the last words when the line breaks", async () => {
+        const { call, on, server } = await again("Am Donnerstag bin ich zu Hause.");
+        await speak(call, 1.5);
+        on({ type: "over", dropped: true });
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(server.get(1)).toMatchObject({
+          role: "learner",
+          text: "Am Donnerstag bin ich zu Hause.",
+          seconds: expect.any(Number),
+        });
+      });
+
       it("doesn't keep anybody waiting who hangs up without a word", async () => {
         const { call, listenAgain } = await again("Hallo?");
         await speak(call, 2, 0.01);

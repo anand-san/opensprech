@@ -28,10 +28,15 @@ const WISH = new RegExp(
   `^${BEFORE}((einen )?schönen (tag|abend|feierabend|urlaub|nachmittag)|(ein )?schönes wochenende|gute nacht)([ ,]+(noch|auch|ihnen|dir|euch|zusammen))*(, [\\p{L}-]+( [\\p{L}-]+)?)?[.!…\\s]*$`,
   "iu",
 );
+/** "Vielen Dank für Ihren Anruf, einen schönen Tag noch!", but not "Ein gutes Essen, einen schönen Abend". */
+const POLITE =
+  /^((ja|nein|na|also|oh|ach|und)[ ,]+)*(danke|dankeschön|(vielen|herzlichen|besten) dank|gerne?|sehr gerne?|alles|klar|perfekt|super|prima|toll|wunderbar|kein problem|in ordnung|okay|ok|gut|schon gut|bitte|dann|bis)(?![\p{L}])/iu;
 
 export function saysGoodbye(text: string): boolean {
   const said = text.trim();
   if ([GOODBYE, UNTIL, UNTIL_DAY, THEN_UNTIL].some((way) => way.test(said))) return true;
   const last = said.split(/(?<=[.!?…–—])\s+/).at(-1) ?? "";
-  return WISH.test(last);
+  if (WISH.test(last)) return true;
+  const parts = last.split(/,\s*/);
+  return parts.some((_, i) => i > 0 && POLITE.test(last) && WISH.test(parts.slice(i).join(", ")));
 }

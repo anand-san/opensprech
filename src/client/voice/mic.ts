@@ -102,9 +102,14 @@ const MOMENTS = 14;
 
 /** Listens around for three quarters of a second: how loud the room is. 0: quiet, or it can't tell. */
 export async function listenAround(stream: MediaStream): Promise<number> {
-  const context = new AudioContext();
+  let context: AudioContext | undefined;
   try {
-    if (context.state === "suspended") void context.resume().catch(() => {});
+    context = new AudioContext();
+    if (context.state === "suspended") {
+      const late = new Promise((resolve) => setTimeout(resolve, 300));
+      await Promise.race([context.resume(), late]);
+    }
+    if (context.state !== "running") return 0;
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
     context.createMediaStreamSource(stream).connect(analyser);
@@ -119,7 +124,7 @@ export async function listenAround(stream: MediaStream): Promise<number> {
   } catch {
     return 0;
   } finally {
-    void context.close();
+    await context?.close().catch(() => {});
   }
 }
 

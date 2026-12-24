@@ -221,19 +221,28 @@ const NOT = /\b(kein|keine|nicht|not)\b|n['’]t\b/i;
 const WISH =
   /\b(möchte|würde|will|lieber|lass|lassen|bitte|üben|können wir|auf deutsch|in german|let['’]?s|can(['’]?t)? we|could(n['’]?t)? we|want|like to|prefer|please|practi[sc]e)\b/i;
 
-/** "Ich möchte bitte nicht auf Deutsch sprechen", but not "Können wir nicht Deutsch sprechen?" */
+/** "Können wir nicht Deutsch sprechen?" asks for it. */
+const WHY_NOT =
+  /\b(können|könnten|wollen) wir nicht\b|\b(can|could)n['’]?t we\b|\bwhy (don|can)['’]?t\b/i;
+const ENGLISH = /\b(englisch|english)\b/i;
+const NOT_ENGLISH =
+  /(\b(nicht|not|kein|no|statt|anstatt|als|von|from|over|than|instead of)|n['’]t)( (auf|in|mehr|speak|use|talk|want|like|to))* (englisch|english)\b/gi;
+
+/** "Ich möchte bitte nicht auf Deutsch sprechen", "Ich kann kein Deutsch, bitte Englisch". */
 const refuses = (text: string): boolean =>
-  !/\b(können|könnten|wollen) wir nicht\b|\b(can|could)n?['’]?t we\b|\bwhy (don|can)['’]t\b/i.test(
-    text,
-  ) &&
-  text
-    .split(/[.,;:!?–—]|\b(?:aber|sondern|but)\b/i)
-    .some(
-      (clause) =>
-        GERMAN.test(clause) &&
-        NOT.test(clause) &&
-        /\b(möchte|würde|will|lieber|bitte|want|like to|prefer|please|let['’]?s)\b/i.test(clause),
+  text.split(/[.,;:!?–—]|\b(?:aber|sondern|und|weil|denn|but|and|because|so)\b/i).some((clause) => {
+    const asks = WHY_NOT.test(clause);
+    const said = asks ? clause : clause.replace(NOT_ENGLISH, "");
+    if (ENGLISH.test(said)) return WISH.test(said);
+    return (
+      !asks &&
+      GERMAN.test(said) &&
+      NOT.test(said) &&
+      /\b(möchte|würde|will|lieber|bitte|want|like to|prefer|please|let['’]?s|(can|could) we)\b/i.test(
+        said,
+      )
     );
+  });
 
 /** In a scene where they speak English at first: the language of their next line. */
 function speaksNow(

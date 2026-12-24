@@ -209,7 +209,8 @@ function stage(script: TurnEvent[][], options: Partial<ConversationOptions> = {}
     pause: () => void (mic.mode = "off"),
     close: () => void (mic.closed = true),
   };
-  const hear = (more = false) => handlers?.onTurn({ wav: new Blob(["x"]), thinking: 1.2, more });
+  const hear = (more = false, thinking = 1.2) =>
+    handlers?.onTurn({ wav: new Blob(["x"]), thinking, more });
   const talk = new Conversation({
     person: PERSON,
     turns: [],
@@ -353,7 +354,7 @@ describe("a conversation", () => {
     const { talk, said } = stage([], {
       turns: [{ position: 0, role: "partner", text: "Wann?" }],
       send: async function* (input) {
-        expect(input).toEqual({ kind: "text", text: "Am Montag bitte." });
+        expect(input).toMatchObject({ kind: "text", text: "Am Montag bitte." });
         if (offline) throw new Error("offline");
         yield { type: "heard", text: "Am Montag bitte." };
         yield* reply("Gut.");
@@ -583,6 +584,56 @@ describe("a conversation", () => {
     limit = false;
     await talk.saved();
     vi.useRealTimers();
+  });
+
+  it("sends every waiting answer once, also when two things ask for it", async () => {
+    let offline = true;
+    const sent: string[] = [];
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Erzählen Sie!" }],
+      send: async function* (input) {
+        await new Promise((done) => setTimeout(done, 5));
+        if (offline) throw new Error("offline");
+        if (input.kind !== "sound") return;
+        sent.push(`Teil ${input.thinking}`);
+        yield { type: "heard", text: `Teil ${input.thinking}` };
+      },
+    });
+    await talk.begin("voice");
+    hear(true, 1);
+    hear(true, 2);
+    await expect(talk.saved()).rejects.toThrow("offline");
+    offline = false;
+    await Promise.all([talk.saved(), talk.saved()]);
+    expect(sent).toEqual(["Teil 1", "Teil 2"]);
+    expect(talk.getState().turns.map((turn) => turn.text)).toEqual([
+      "Erzählen Sie!",
+      "Teil 1",
+      "Teil 2",
+    ]);
+  });
+
+  it("shows a typed answer after the spoken ones it waited for", async () => {
+    let offline = true;
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Erzählen Sie!" }],
+      send: async function* (input) {
+        if (offline) throw new Error("offline");
+        if (input.kind === "text") yield* reply("Schön.");
+        else yield { type: "heard", text: "Ich wohne in Köln." };
+      },
+    });
+    await talk.begin("voice");
+    hear(true);
+    await expect(talk.saved()).rejects.toThrow("offline");
+    offline = false;
+    await talk.say("Seit zwei Jahren.");
+    expect(talk.getState().turns.map((turn) => turn.text)).toEqual([
+      "Erzählen Sie!",
+      "Ich wohne in Köln.",
+      "Seit zwei Jahren.",
+      "Schön.",
+    ]);
   });
 
   it("isn't held up by a nudge that never got through", async () => {

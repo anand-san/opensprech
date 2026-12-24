@@ -109,7 +109,7 @@ const NOT_COUNTED = list(
 const SMALL = list(
   `ich du er es wir man mich mir dich dir uns der die das den dem des ein eine einen einem einer kein
    keine keinen keinem keiner mein meine meinen meinem meiner nicht noch auch nur schon sehr so zu
-   zum zur mit in im an am auf aus bei beim bis für von vom nach seit vor über unter um ohne gegen
+   zum zur morgen mit in im an am auf aus bei beim bis für von vom nach seit vor über unter um ohne gegen
    wegen und oder aber weil dass wenn dann da hier dort jetzt heute gestern gern gerne vielleicht
    danach immer was wie wo wann warum wer zwei drei vier fünf sechs sieben acht neun zehn krank`,
 );
@@ -118,18 +118,25 @@ const SMALL = list(
 const ALONG = list(
   `in im am um an auf bei beim mit ohne und oder als aus von vom für seit nach vor ab bis zu zum zur
    gegen neben der die des den dem nicht auch noch schon nur hier dort dann heute morgen jetzt immer
-   ganz sehr geboren aufgewachsen angemeldet uhr früh abend`,
+   ganz sehr geboren aufgewachsen angemeldet uhr früh vormittag mittag nachmittag abend übermorgen
+   bitte jeden jede jedes dringend leider allein direkt eigentlich`,
 );
-/** "Am Bahnhof ist Stau", "in Berlin wohne ich": a sentence of its own, with its own verb. */
-function standsAlone(next: string): boolean {
-  const all = next.replace(/[.!?…]+$/, "").split(/[\s,]+/);
+/**
+ * "Am Bahnhof ist Stau", "in Berlin wohne ich": a sentence of its own, with its own verb.
+ * After "ich möchte" the verb at the end belongs to the first piece: "Einen Termin machen".
+ */
+function standsAlone(next: string, wants: boolean): boolean {
+  // "Eine Wohnung, die ruhig ist": that verb is the flat's
+  const main = next.split(/[,;]/)[0]!.replace(/[.!?…]+$/, "");
+  const all = main.split(/\s+/);
   const verb = all.slice(1).some((word, i) => {
     const after = small(all[i + 2] ?? "");
+    if (wants && (!after || (word.endsWith("en") && !PRONOUNS.has(after)))) return false;
     if (PRONOUNS.has(after) && /^\p{Ll}/u.test(word) && !ALONG.has(word)) return true;
     return Object.values(WHO).some(({ verbs }) => verbs.has(word)) || VERB_ALONE.has(word);
   });
-  const follows = /^\S+ (?:\p{Ll}+ ){0,2}[\p{Lu}\d][\p{L}\d-]* (\p{Ll}+)/u.exec(next)?.[1];
-  return verb || (follows !== undefined && !ALONG.has(follows));
+  const follows = /^\S+ (?:\p{Ll}+ ){0,2}[\p{Lu}\d][\p{L}\d-]* (\p{Ll}+)/u.exec(main)?.[1];
+  return verb || (!wants && follows !== undefined && !ALONG.has(follows));
 }
 
 const HOW =
@@ -177,8 +184,7 @@ function opening(piece: string, next: string): "verb" | "rest" | "again" | null 
   if (ARTICLE.test(piece)) return SMALL.has(follows) || PRONOUNS.has(follows) ? null : "rest";
   // Starting again isn't going on: "Ich möchte. Ich hätte gern …"
   if (PRONOUNS.has(follows)) return null;
-  // "Ich möchte gern. Einen Termin machen": there the verb at the end belongs to the first piece
-  if (!/\b(möchte|würde)\b/.test(piece) && standsAlone(next)) return null;
+  if (standsAlone(next, /\b(möchte|würde)\b/.test(piece))) return null;
   return OPENINGS.some(([so, wants]) => so.test(piece) && (wants?.test(follows) ?? true))
     ? "rest"
     : null;
