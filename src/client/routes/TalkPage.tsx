@@ -675,7 +675,7 @@ function Briefing({
         <Text variant="caption">
           {blind ? "The person" : talk.person.name} is played by an AI.{" "}
           {talk.live
-            ? "This is a live call: your voice goes to our call service while you talk, and nothing is recorded."
+            ? "This is a live call: your voice goes to our call service while you talk, and no recording is kept."
             : "What you say is turned into text and the recording is deleted right away."}
         </Text>
         {talk.live === 0 && !resuming && (

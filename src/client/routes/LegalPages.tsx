@@ -62,8 +62,8 @@ export function PrivacyPage() {
     <Page title="Privacy">
       <Text>
         The short version: we don't sell your data, advertise with it or train AI with it. We don't
-        record your voice or keep photos of letters. You can take everything with you or delete it,
-        any time, in the settings.
+        keep recordings of your voice or photos of letters. You can take everything with you or
+        delete it, any time, in the settings.
       </Text>
       {HAS_OPERATOR && (
         <Part title="Who is responsible">
@@ -94,8 +94,8 @@ export function PrivacyPage() {
         </Text>
         <Text>
           For that, what you say, write and photograph is processed by our AI providers, some of
-          them outside the EU. We don't give them your email address. We don't record calls, and
-          photos of letters are dropped once their text is read.
+          them outside the EU. We don't give them your email address. Recordings are dropped once
+          they've been turned into text, and photos of letters once they've been read.
         </Text>
       </Part>
       <Part title="Who else is involved">

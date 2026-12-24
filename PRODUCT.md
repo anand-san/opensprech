@@ -25,7 +25,7 @@ Moin does. You talk to somebody, out loud, in a situation that doesn't go to pla
 - Three corrections you remember beat fifteen you scroll past.
 - Honest numbers. A range, not a flattering score. We say when we don't know yet.
 - No streaks, no hearts, no guilt.
-- Your voice is never recorded, and what a call service knew about a conversation is deleted when it ends. You can export or delete everything.
+- No recording of your voice is kept, and what a call service knew about a conversation is deleted when it ends. You can export or delete everything.
 
 ## Plans
 
