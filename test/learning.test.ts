@@ -154,6 +154,8 @@ describe("a conversation", () => {
     expect(bye.at(-1)).toEqual({ type: "done", ended: true });
 
     expect(saysGoodbye("Okay, dann bis morgen!")).toBe(true);
+    expect(saysGoodbye("Ich geh dann mal rüber – bis später!")).toBe(true);
+    expect(saysGoodbye("Ach, da kommt sie schon rein – bis später, Ana.")).toBe(true);
     expect(saysGoodbye("Tschüss, Frau Klein.")).toBe(true);
     expect(saysGoodbye("Können Sie das bis später fertig machen?")).toBe(false);
     for (const bye of [

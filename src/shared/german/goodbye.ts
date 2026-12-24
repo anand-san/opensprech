@@ -6,7 +6,7 @@
 const GOODBYE =
   /(auf wieder(sehen|hören|schauen)|wiederschauen|wiederhören|tschüss?i?|tschau|ciao|mach'?s gut|schönen (tag|abend) noch)[^?]{0,40}$/i;
 const UNTIL =
-  /(^|[.!?,]\s*)((also|okay|ok|gut|danke|dann)[ ,]+)*bis (dann|bald|morgen|später)[.!…,\s]*$/i;
+  /(^|[.!?,–—]\s*)((also|okay|ok|gut|danke|dann)[ ,]+)*bis (dann|bald|morgen|später)(, [\p{L}-]+)?[.!…,\s]*$/iu;
 /** "Super, dann bis Montag!", but not the bare "Bis Montag." that answers "Until when?" */
 const UNTIL_DAY =
   /(danke|dank|super|okay|ok|gut|klar|spaß|perfekt|prima|toll)(?=[ ,!])[^.?]{0,12}[ ,!]+(und|dann|also)?[ ,]*bis (nächste woche|zum nächsten mal|nachher|(mon|diens|donners|frei|sams|sonn)tag|mittwoch)[.!…\s]*$/i;
