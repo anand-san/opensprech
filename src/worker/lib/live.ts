@@ -73,7 +73,7 @@ const QUESTION = "\\?\\s*$";
 const SHORT =
   "^((ja|nein|nee|doch|okay|ok|genau|gut|danke|bitte|gerne?|stimmt|richtig|klar|alles|natürlich|vielen dank|danke sehr|bitte sehr|sehr gerne?|sehr gut|wie bitte|(ich )?verstehe|ach so|aha|ah|oh)[\\s,.!?]*)+$";
 const UNFINISHED =
-  "(^|\\s)(und|oder|aber|weil|dass|denn|wenn|ob|also|äh|ähm|hm|für|von|im|am|in|zur|zum|beim|ohne|dem|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|kein|keine|keinen|sehr|(ich|wir) (möchten?|haben?|hab|bin|sind|will|wollen|kann|können|muss|müssen|brauchen?|war|waren)|(aber|weil|dass|wenn|ob) (ich|wir|er|sie|es|du|das)|und (ich|wir|er|es|das)|es gibt|hier (ist|spricht)|heiße|name ist)[\\s.,…]*$";
+  "(^|\\s)(und|oder|aber|weil|dass|denn|wenn|ob|also|äh|ähm|hm|für|von|im|am|in|zur|zum|beim|ohne|dem|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|kein|keine|keinen|sehr|(ich|wir) (möchten?|haben?|hab|bin|sind|will|wollen|kann|können|muss|müssen|brauchen?|war|waren)|(aber|weil|dass|wenn|ob) (ich|wir|er|sie|es|du|das)|und (ich|wir|er|es|das)|(komme|kommen|bin|sind) aus|lust auf|nach|es gibt|hier (ist|spricht)|heiße|name ist)[\\s.,…]*$";
 /** "Hallo. … Ich habe einen Termin." */
 const GREETING = "^((hallo|hi|hey|moin|servus|grüß gott|guten? (tag|morgen|abend))[\\s,.!…]*)+$";
 /**
@@ -157,6 +157,8 @@ export function assistantFor(options: CallOptions): Assistant {
   // Beginners hear one long word otherwise
   const calm = level === "A1" ? 0.85 : 0.92;
   const speed = between(0.7, rate * (pace === "patient" ? calm : 1), 1.3);
+  // In the middle of a sentence they're still looking for the word. A finished one is answered as soon as ever
+  const searching = patience + (level === "A1" && pace === "patient" ? 0.9 : 0);
   const quietAfter = pace === "patient" ? 25 : 15;
   return {
     name: ONE_CALL,
@@ -221,24 +223,24 @@ export function assistantFor(options: CallOptions): Assistant {
             type: "customer",
             regex: GREETING,
             regexOptions: anyCase,
-            timeoutSeconds: between(1, patience, 3),
+            timeoutSeconds: between(1, searching, 3),
           },
           {
             type: "customer",
             regex: UNFINISHED,
             regexOptions: anyCase,
-            timeoutSeconds: between(1.5, patience + 1, 5),
+            timeoutSeconds: between(1.5, searching + 1, 5),
           },
           {
             type: "customer",
             regex: TRAILS_OFF,
-            timeoutSeconds: between(1.2, patience + 0.5, 4),
+            timeoutSeconds: between(1.2, searching + 0.5, 4),
           },
           {
             type: "customer",
             regex: BEGUN,
             regexOptions: anyCase,
-            timeoutSeconds: between(1.5, patience + 0.7, 5),
+            timeoutSeconds: between(1.5, searching + 0.7, 5),
           },
           // Numbers come in pieces: "0176 … 555 … 0123"
           {

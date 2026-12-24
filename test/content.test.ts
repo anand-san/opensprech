@@ -88,6 +88,11 @@ describe("scenes", () => {
     expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
   });
 
+  it('never call the character "dein Gegenüber": in the prompt that\'s the learner', () => {
+    for (const { id, goal, complication, stock } of SCENES)
+      expect([goal, complication, stock].join(" "), id).not.toMatch(/Gegenüber/);
+  });
+
   it("don't begin with somebody who speaks English", () => {
     const played = new Map(["a", "b", "c"].map((id) => [id, 1]));
     const seeds = Array.from({ length: 200 }, (_, i) => `learner ${i}`);

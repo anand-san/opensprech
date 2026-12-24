@@ -473,9 +473,30 @@ describe("what Vapi is asked for", () => {
       .customEndpointingRules as { regex?: string; timeoutSeconds: number }[];
     const wait = (said: string) =>
       rules.find((r) => r.regex && new RegExp(r.regex, "i").test(said))?.timeoutSeconds;
-    expect(wait("Ich komme aus ...")).toBe(1.7);
+    expect(wait("Ich komme aus ...")).toBe(2.2);
     expect(wait("Das Problem ist …")).toBe(1.7);
     expect(wait("Ich komme aus Indien.")).toBeUndefined();
+  });
+
+  it("gives a beginner more time in the middle of a sentence, not after it", () => {
+    const plan = (level: "A1" | "B1") =>
+      assistantFor({ ...options, level, pace: "patient", patience: 1.6 }).startSpeakingPlan!;
+    const wait = (level: "A1" | "B1", said: string) =>
+      (plan(level).customEndpointingRules as { regex?: string; timeoutSeconds: number }[]).find(
+        (r) => r.regex && new RegExp(r.regex, "i").test(said),
+      )?.timeoutSeconds;
+    for (const said of [
+      "Ich möchte.",
+      "Ich komme aus.",
+      "Ich habe Lust auf.",
+      "Ich arbeite.",
+      "Guten Tag.",
+    ])
+      expect(wait("A1", said), said).toBeGreaterThan(wait("B1", said)! + 0.5);
+    expect(wait("A1", "Was kostet das?")).toBe(wait("B1", "Was kostet das?"));
+    expect(plan("A1").transcriptionEndpointingPlan).toEqual(
+      plan("B1").transcriptionEndpointingPlan,
+    );
   });
 
   it("waits for the rest of a phone number, in digits or in words", () => {

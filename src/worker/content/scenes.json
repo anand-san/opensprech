@@ -303,7 +303,7 @@
       "moods": ["freundlich", "neugierig"]
     },
     "goal": "Will, dass du dich im Team wohlfühlst, und spricht deshalb immer Englisch mit dir.",
-    "complication": "Dein Gegenüber wundert sich erst: Ist das nicht anstrengend für dich? Und was ist, wenn es im Projekt schnell gehen muss? Dann braucht ihr eine Abmachung, die im Alltag klappt: wann ihr Deutsch sprecht, wann Englisch, und was passiert, wenn du etwas nicht verstehst.",
+    "complication": "{Er|Sie} wundert sich erst: Ist das nicht anstrengend für dich? Und was ist, wenn es im Projekt schnell gehen muss? Dann braucht ihr eine Abmachung, die im Alltag klappt: wann ihr Deutsch sprecht, wann Englisch, und was passiert, wenn du etwas nicht verstehst.",
     "learnerSituation": "Du arbeitest seit einem halben Jahr in einer Firma in Hamburg. Alle sprechen Englisch mit dir, und dein Deutsch wird nicht besser. In der Mittagspause setzt sich jemand aus deinem Team zu dir.",
     "mission": "Say that you'd like to speak German with each other, and why. Then agree on when you'll do it.",
     "keyVocab": [
@@ -481,7 +481,7 @@
       "moods": ["freundlich", "gestresst"]
     },
     "goal": "Will, dass in der Besprechung nichts falsch verstanden wird, und stellt sie deshalb deinetwegen auf Englisch um.",
-    "complication": "Die Besprechung beginnt in fünf Minuten, und es geht um einen wichtigen Kunden, der selbst nicht dabei ist. Dein Gegenüber hat den anderen schon gesagt, dass heute Englisch gesprochen wird, und befürchtet, dass dir auf Deutsch etwas entgeht. Überzeugen kannst du mit etwas Konkretem: dass du nachfragst, wenn dir etwas unklar ist, dass die wichtigsten Punkte hinterher schriftlich kommen oder dass du beim nächsten Mal selbst einen Teil auf Deutsch vorstellst.",
+    "complication": "Die Besprechung beginnt in fünf Minuten, und es geht um einen wichtigen Kunden, der selbst nicht dabei ist. {Er|Sie} hat den anderen schon gesagt, dass heute Englisch gesprochen wird, und befürchtet, dass dir auf Deutsch etwas entgeht. Überzeugen kannst du mit etwas Konkretem: dass du nachfragst, wenn dir etwas unklar ist, dass die wichtigsten Punkte hinterher schriftlich kommen oder dass du beim nächsten Mal selbst einen Teil auf Deutsch vorstellst.",
     "learnerSituation": "Du bist seit einem Jahr in der Firma, und dein Deutsch reicht für Besprechungen. Trotzdem spricht das ganze Team Englisch, sobald du dabei bist. Kurz vor der nächsten Besprechung bist du mit deiner Teamleitung allein im Raum.",
     "mission": "Explain why you want the meeting in German, answer their worries, and agree on how it will work.",
     "keyVocab": [
@@ -1596,7 +1596,7 @@
       "moods": ["gestresst", "gut gelaunt"]
     },
     "goal": "Will deine Bestellung schnell aufnehmen, denn das Telefon klingelt den ganzen Abend.",
-    "complication": "Im Hintergrund ist es laut, deshalb sollst du vielleicht etwas wiederholen. Die Pizza mit Thunfisch gibt es heute nicht, der Thunfisch ist aus. Zu jeder Pizza kommt die Frage: klein oder groß? Am Ende braucht dein Gegenüber noch einen Namen. Die Pizzen sind in 25 Minuten fertig und kosten zusammen etwa 20 Euro.",
+    "complication": "Im Hintergrund ist es laut, deshalb sollst du vielleicht etwas wiederholen. Die Pizza mit Thunfisch gibt es heute nicht, der Thunfisch ist aus. Zu jeder Pizza kommt die Frage: klein oder groß? Am Ende braucht {er|sie} noch einen Namen. Die Pizzen sind in 25 Minuten fertig und kosten zusammen etwa 20 Euro.",
     "stock": "Pizza Margherita, Salami, Schinken, Gemüse und vier Käse, dazu Salat, Wasser und Cola. Eine kleine Pizza kostet neun Euro, eine große elf Euro.",
     "learnerSituation": "Es ist Freitagabend. Du willst für zwei Personen Pizza holen: eine Margherita und eine mit Thunfisch. Du rufst in der Pizzeria an.",
     "mission": "Order two pizzas to pick up. If something isn't available, choose something else, and find out when you can come.",
@@ -1626,7 +1626,7 @@
       "moods": ["freundlich", "locker"]
     },
     "goal": "Will deine Bestellung schnell aufnehmen und nett zu dir sein.",
-    "complication": "Wenn du ein Croissant möchtest: Die sind aus, nur die. Zimtschnecken und Bananenbrot sind da. Dein Gegenüber fragt auch noch nach deinem Namen für die Bestellung. Dann kommt die Frage, ob du bar oder mit Karte zahlst.",
+    "complication": "Wenn du ein Croissant möchtest: Die sind aus, nur die. Zimtschnecken und Bananenbrot sind da. {Er|Sie} fragt auch noch nach deinem Namen für die Bestellung. Dann kommt die Frage, ob du bar oder mit Karte zahlst.",
     "stock": "Kaffee, Cappuccino, Latte macchiato, Tee und Wasser. Dazu Zimtschnecken und Bananenbrot. Ein Kaffee kostet drei Euro, ein Cappuccino vier Euro, Zimtschnecke und Bananenbrot je drei Euro.",
     "learnerSituation": "Du bist in einem Café in Berlin. Du möchtest einen Cappuccino und ein Croissant bestellen, und du möchtest dabei nur Deutsch sprechen.",
     "mission": "Order in German. When they switch to English, ask them to speak German with you.",
@@ -2104,7 +2104,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Will ganz sicher sein, dass du alles richtig verstehst, und spricht deshalb lieber Englisch.",
-    "complication": "Es geht um die Tabletten auf deinem Rezept: zweimal am Tag eine, morgens und abends nach dem Essen, sieben Tage lang, auch wenn es dir schon besser geht. In dieser Zeit und noch zwei Tage danach bitte keinen Alkohol, weil er sich mit diesem Medikament nicht verträgt. Dein Gegenüber macht sich Sorgen, dass du etwas falsch verstehst.",
+    "complication": "Es geht um die Tabletten auf deinem Rezept: zweimal am Tag eine, morgens und abends nach dem Essen, sieben Tage lang, auch wenn es dir schon besser geht. In dieser Zeit und noch zwei Tage danach bitte keinen Alkohol, weil er sich mit diesem Medikament nicht verträgt. {Er|Sie} macht sich Sorgen, dass du etwas falsch verstehst.",
     "learnerSituation": "Du holst in der Apotheke Tabletten ab, die dir deine Ärztin verschrieben hat. Du willst wissen, wie man sie nimmt, und zwar auf Deutsch.",
     "mission": "Find out in German how to take the tablets. If they switch to English, ask to go on in German, and repeat what matters so they know you've understood.",
     "keyVocab": [
@@ -2241,7 +2241,7 @@
       "moods": ["gestresst", "ernst"]
     },
     "goal": "Hält eine Operation am Knie für sinnvoll und will den Termin am liebsten gleich ausmachen.",
-    "complication": "Die Erklärung kommt schnell und mit Fachwörtern: Meniskus, Arthroskopie, ambulant. Erst wenn du nachfragst, wird es verständlich. Dass man es auch erst ein paar Wochen mit Physiotherapie versuchen kann, erfährst du nur, wenn du nach anderen Möglichkeiten fragst. Eine zweite Meinung findet dein Gegenüber völlig in Ordnung, wenn du sie ansprichst.",
+    "complication": "Die Erklärung kommt schnell und mit Fachwörtern: Meniskus, Arthroskopie, ambulant. Erst wenn du nachfragst, wird es verständlich. Dass man es auch erst ein paar Wochen mit Physiotherapie versuchen kann, erfährst du nur, wenn du nach anderen Möglichkeiten fragst. Eine zweite Meinung findet {er|sie} völlig in Ordnung, wenn du sie ansprichst.",
     "learnerSituation": "Dein Knie tut seit Wochen weh. Heute werden die Bilder vom MRT besprochen. Du hast Respekt vor einer Operation und willst nichts überstürzen.",
     "mission": "Have the technical terms explained, ask about alternatives and risks, and don't let yourself be rushed.",
     "keyVocab": [
@@ -2433,7 +2433,7 @@
       "moods": ["müde", "freundlich"]
     },
     "goal": "Will den tropfenden Wasserhahn reparieren und braucht dafür Infos und deine Hilfe.",
-    "complication": "Er fragt, wo der Haupthahn ist, und will, dass du das Wasser abdrehst. Das macht dein Gegenüber danach allein weiter. Dann merkt er, dass er das passende Ersatzteil nicht dabeihat, und muss am Freitag wiederkommen – er fragt, ob du da bist. Am Ende sollst du den Arbeitsschein unterschreiben, und er erwähnt, dass kleine Reparaturen manchmal der Mieter zahlt. Ob das bei dir so ist, steht im Mietvertrag, das klärt die Hausverwaltung.",
+    "complication": "Er fragt, wo der Haupthahn ist, und will, dass du das Wasser abdrehst. Das macht {er|sie} danach allein weiter. Dann merkt er, dass er das passende Ersatzteil nicht dabeihat, und muss am Freitag wiederkommen – er fragt, ob du da bist. Am Ende sollst du den Arbeitsschein unterschreiben, und er erwähnt, dass kleine Reparaturen manchmal der Mieter zahlt. Ob das bei dir so ist, steht im Mietvertrag, das klärt die Hausverwaltung.",
     "learnerSituation": "Der Wasserhahn in deiner Küche tropft seit Wochen. Die Hausverwaltung hat einen Handwerker geschickt, und er steht jetzt in deiner Küche.",
     "mission": "Show what's broken, ask when it will be finished, and don't sign before you know what it says.",
     "keyVocab": [
@@ -2532,7 +2532,7 @@
       "moods": ["freundlich", "neugierig"]
     },
     "goal": "Will dich kennenlernen und ausmachen, wie ihr das Tandem organisiert.",
-    "complication": "Dein Gegenüber hat selbst bald ein Vorstellungsgespräch auf Englisch, sagt das auch und schlägt deshalb vor, nur 15 Minuten Deutsch und 45 Minuten Englisch zu sprechen. Du musst höflich, aber klar sagen, was du willst. Danach geht es um einen festen Termin pro Woche, zuerst wird Mittwoch vorgeschlagen.",
+    "complication": "{Er|Sie} hat selbst bald ein Vorstellungsgespräch auf Englisch, sagt das auch und schlägt deshalb vor, nur 15 Minuten Deutsch und 45 Minuten Englisch zu sprechen. Du musst höflich, aber klar sagen, was du willst. Danach geht es um einen festen Termin pro Woche, zuerst wird Mittwoch vorgeschlagen.",
     "learnerSituation": "Du hast über eine App jemanden für ein Sprachtandem gefunden. Ihr trefft euch zum ersten Mal im Café. Du willst vor allem Deutsch üben.",
     "mission": "You're here for your German. Agree on how you split the time, and on a day that suits you both. You can't on Wednesdays.",
     "keyVocab": ["das Tandem", "üben", "die Muttersprache", "ausmachen", "abwechselnd"],
@@ -2561,7 +2561,7 @@
       "moods": ["neugierig", "freundlich"]
     },
     "goal": "Möchte dich kennenlernen: Name, Herkunft, Arbeit, warum du Deutsch lernst.",
-    "complication": "Der Kurs fängt gleich an, und du hast noch kein Kursbuch. Dein Gegenüber hat eins und bietet an, heute zusammen hineinzuschauen und danach einen Kaffee trinken zu gehen. Zum Schluss kommt die Lehrerin herein, und ihr hört auf zu reden: bis später.",
+    "complication": "Der Kurs fängt gleich an. {Er|Sie} sieht, dass du noch kein Kursbuch hast, und bietet an, heute zusammen in {sein|ihr} Buch zu schauen und danach einen Kaffee trinken zu gehen. Zum Schluss kommt die Lehrerin herein, und ihr hört auf zu reden: bis später.",
     "learnerSituation": "Es ist dein erster Tag im Deutschkurs. Jemand setzt sich neben dich.",
     "mission": "Say who you are and where you're from, and ask two questions back.",
     "keyVocab": ["heißen", "kommen aus", "der Beruf", "das Buch", "die Pause"],
@@ -2619,7 +2619,7 @@
       "moods": ["freundlich", "neugierig"]
     },
     "goal": "Will das mit der Schaufel nett lösen und dich ein bisschen kennenlernen.",
-    "complication": "Dein Kind hat die rote Schaufel genommen, aber sie gehört dem anderen Kind. Danach fragt dein Gegenüber, wie alt dein Kind ist, wie es heißt und ob ihr oft hier seid. Zum Schluss kommt ein Vorschlag: am Donnerstag um vier wieder hier?",
+    "complication": "Dein Kind hat die rote Schaufel genommen, aber sie gehört dem anderen Kind. Danach fragt {er|sie}, wie alt dein Kind ist, wie es heißt und ob ihr oft hier seid. Zum Schluss kommt ein Vorschlag: am Donnerstag um vier wieder hier?",
     "learnerSituation": "Du sitzt mit deinem Kind im Sand. Es spielt mit einer roten Schaufel. Jemand kommt mit einem Kind zu euch.",
     "mission": "Sort out the shovel, talk a little about your children, and say whether you can meet again.",
     "keyVocab": ["die Schaufel", "gehören", "teilen", "Wie alt ist …?", "wieder"],
@@ -2677,7 +2677,7 @@
       "moods": ["gut gelaunt", "neugierig"]
     },
     "goal": "Will an deinem Stehtisch bleiben und ein bisschen plaudern, bis die anderen aus der Gruppe da sind.",
-    "complication": "Dein Gegenüber fragt, ob am Tisch noch Platz ist und ob du die Tasse behältst oder das Pfand zurückholst. Dann kommt eine klare Empfehlung für die Feuerzangenbowle. Zum Schluss sollst du kurz auf den Glühwein aufpassen. Dein Gegenüber will eine Bratwurst holen und bietet an, dir eine mitzubringen.",
+    "complication": "{Er|Sie} fragt, ob am Tisch noch Platz ist und ob du die Tasse behältst oder das Pfand zurückholst. Dann kommt eine klare Empfehlung für die Feuerzangenbowle. Zum Schluss sollst du kurz auf den Glühwein aufpassen. {Er|Sie} will eine Bratwurst holen und bietet an, dir eine mitzubringen.",
     "learnerSituation": "Du stehst allein mit einem Glühwein an einem Stehtisch. Es ist kalt und voll. Jemand mit einer Tasse in der Hand kommt zu deinem Tisch.",
     "mission": "Make small talk with a stranger. Say yes or no to what they offer, and ask something about them.",
     "keyVocab": ["der Glühwein", "das Pfand", "die Tasse", "der Stehtisch", "die Bratwurst"],
@@ -2773,7 +2773,7 @@
       "moods": ["gut gelaunt", "gesprächig"]
     },
     "goal": "Will mit dir quatschen und dich mit anderen Leuten bekannt machen.",
-    "complication": "Dein Gegenüber verwechselt dich von Anfang an mit der Person, mit der der Gastgeber zum Klettern geht, und fragt gleich, wie die letzte Tour war. Wenn du das Missverständnis aufklärst, lacht ihr darüber, und es ist erledigt. Dann kommt die Frage, woher du den Gastgeber kennst, und eine Einladung zum Kicken am Sonntag im Park.",
+    "complication": "{Er|Sie} verwechselt dich von Anfang an mit der Person, mit der der Gastgeber zum Klettern geht, und fragt gleich, wie die letzte Tour war. Wenn du das Missverständnis aufklärst, lacht ihr darüber, und es ist erledigt. Dann kommt die Frage, woher du den Gastgeber kennst, und eine Einladung zum Kicken am Sonntag im Park.",
     "learnerSituation": "Du kennst auf der Party nur den Gastgeber, einen Kollegen. Du stehst mit einem Getränk in der Küche, als jemand auf dich zukommt: „Hey! Schön, dass du doch gekommen bist!“",
     "mission": "They think you're somebody else. Clear it up without making it awkward, and keep the chat going.",
     "keyVocab": ["der Gastgeber", "verwechseln", "kennen", "der Kumpel", "die Party"],
@@ -2860,7 +2860,7 @@
       "moods": ["begeistert", "gut gelaunt"]
     },
     "goal": "Zieht in zwei Monaten für ein Jahr nach Kanada und will jede Gelegenheit nutzen, Englisch zu sprechen.",
-    "complication": "Ihr wollt beide üben, aber jeder die Sprache des anderen. Nur darum zu bitten reicht nicht: Dein Gegenüber muss wirklich Englisch üben. Ein fairer Tausch hilft, zum Beispiel heute Deutsch und beim nächsten Treffen Englisch. Dann wollt ihr noch klären, wann und wo ihr euch trefft.",
+    "complication": "Ihr wollt beide üben, aber jeder die Sprache des anderen. Nur darum zu bitten reicht nicht: {Er|Sie} muss wirklich Englisch üben. Ein fairer Tausch hilft, zum Beispiel heute Deutsch und beim nächsten Treffen Englisch. Dann wollt ihr noch klären, wann und wo ihr euch trefft.",
     "learnerSituation": "Du bist auf einer Geburtstagsparty und kennst fast niemanden. Du hast dir vorgenommen, heute nur Deutsch zu sprechen. In der Küche spricht dich jemand an.",
     "mission": "Get to know each other, but in German. Suggest a deal that's fair to both of you.",
     "keyVocab": [
@@ -2928,7 +2928,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Will die Klassenfahrt retten, für die schon viel vorbereitet ist, und möglichst alle Kinder mitnehmen.",
-    "complication": "Zuerst heißt es, bisher habe sich niemand beschwert, und das Haus sei schon reserviert. Dein Gegenüber weiß nicht, dass 420 Euro für einige Familien zu viel sind. Ein Vorschlag von dir wird ernst genommen: ein näheres Ziel, weniger Tage, Raten oder Geld vom Förderverein. Wer Hilfe braucht, soll sich nicht vor allen melden müssen.",
+    "complication": "Zuerst heißt es, bisher habe sich niemand beschwert, und das Haus sei schon reserviert. {Er|Sie} weiß nicht, dass 420 Euro für einige Familien zu viel sind. Ein Vorschlag von dir wird ernst genommen: ein näheres Ziel, weniger Tage, Raten oder Geld vom Förderverein. Wer Hilfe braucht, soll sich nicht vor allen melden müssen.",
     "learnerSituation": "Beim Elternabend wurde die Klassenfahrt vorgestellt: fünf Tage an die Nordsee, 420 Euro pro Kind. Niemand hat etwas gesagt, aber du weißt, dass es für manche Familien zu teuer ist. Nach dem Ende gehst du nach vorn.",
     "mission": "Raise the subject without blaming anyone, make a suggestion, and agree on what happens next.",
     "keyVocab": [
@@ -2963,7 +2963,7 @@
       "moods": ["freundlich", "ungeduldig"]
     },
     "goal": "Will wissen, wie viele Sätze du noch hast, und fragen, ob ihr euch abwechseln könnt.",
-    "complication": "Dein Gegenüber muss gleich zur Arbeit und möchte in deinen Pausen jeweils einen Satz machen. Dafür müsst ihr nach jedem Satz das Gewicht und den Sitz neu einstellen. Dein Gegenüber braucht 40 Kilo und den Sitz weiter vorn.",
+    "complication": "{Er|Sie} muss gleich zur Arbeit und möchte in deinen Pausen jeweils einen Satz machen. Dafür müsst ihr nach jedem Satz das Gewicht und den Sitz neu einstellen. {Er|Sie} braucht 40 Kilo und den Sitz weiter vorn.",
     "learnerSituation": "Du sitzt an der Beinpresse und machst deine letzten Sätze.",
     "mission": "Share the machine. Agree on how you take turns, and help each other with the weight.",
     "keyVocab": ["der Satz", "abwechseln", "das Gerät", "die Wiederholung", "das Gewicht"],
@@ -2992,7 +2992,7 @@
       "moods": ["freundlich", "gesprächig"]
     },
     "goal": "Will wissen, wie viel Erfahrung du hast, und dich in eine passende Gruppe stecken.",
-    "complication": "Du trägst Laufschuhe, aber in der Halle sind nur Hallenschuhe mit heller Sohle erlaubt. Vielleicht passt dir ein Paar aus der Fundkiste. Welche Größe hast du? Nach zwei Probetrainings musst du Mitglied werden. Das kostet 120 Euro im Jahr plus Aufnahmegebühr. Die Anfängergruppe trainiert nur montags um 20 Uhr. Heute machst du einfach mit. Dein Gegenüber muss dann zur anderen Gruppe: bis später.",
+    "complication": "Du trägst Laufschuhe, aber in der Halle sind nur Hallenschuhe mit heller Sohle erlaubt. Vielleicht passt dir ein Paar aus der Fundkiste. Welche Größe hast du? Nach zwei Probetrainings musst du Mitglied werden. Das kostet 120 Euro im Jahr plus Aufnahmegebühr. Die Anfängergruppe trainiert nur montags um 20 Uhr. Heute machst du einfach mit. {Er|Sie} muss dann zur anderen Gruppe: bis später.",
     "learnerSituation": "Du kommst zum ersten Mal zum Probetraining, das du über die Website angefragt hast. Während du dir die Schuhe zubindest, kommt jemand aus dem Trainerteam auf dich zu.",
     "mission": "Say how much experience you have, solve the problem with your shoes, and ask what membership costs.",
     "keyVocab": [
@@ -3143,7 +3143,7 @@
       "moods": ["hilfsbereit", "gesprächig"]
     },
     "goal": "Will dir den Weg erklären, mit Straßennamen, Ampeln und Abkürzungen.",
-    "complication": "Dein Gegenüber beschreibt dir ausführlich den Weg zur Hauptstraße. Erst dann fällt euch auf, dass es in Berlin mehrere Hauptstraßen gibt. Du wirst gefragt, in welchem Stadtteil dein Termin ist. Dann bekommst du eine neue Wegbeschreibung und am Ende den Tipp, lieber den Bus zu nehmen.",
+    "complication": "{Er|Sie} beschreibt dir ausführlich den Weg zur Hauptstraße. Erst dann fällt euch auf, dass es in Berlin mehrere Hauptstraßen gibt. Du wirst gefragt, in welchem Stadtteil dein Termin ist. Dann bekommst du eine neue Wegbeschreibung und am Ende den Tipp, lieber den Bus zu nehmen.",
     "learnerSituation": "Du suchst eine Adresse in der Hauptstraße, weil du dort gleich einen Termin hast. Deine Karten-App schickt dich im Kreis. Jemand mit Hund sieht, dass du suchst, und spricht dich an.",
     "mission": "Ask the way to Hauptstraße 12. It's in Schöneberg, in Berlin. Repeat the directions, so you know you've got them right.",
     "keyVocab": ["die Kreuzung", "die Ampel", "geradeaus", "abbiegen", "die Postleitzahl"],
@@ -3388,7 +3388,7 @@
       "moods": ["neugierig", "freundlich"]
     },
     "goal": "Hat gestern gesehen, dass du nebenan eingezogen bist. Will dich kennenlernen und dir die wichtigsten Regeln im Haus sagen.",
-    "complication": "Dein Gegenüber fragt, wie du heißt, woher du kommst, ob du allein wohnst und was du arbeitest. Dann kommen zwei Regeln: Die Haustür soll nachts zu sein, und nach 22 Uhr ist Ruhe. Zum Schluss gibt es noch eine Einladung zum Kaffee, am Sonntag um drei.",
+    "complication": "{Er|Sie} fragt, wie du heißt, woher du kommst, ob du allein wohnst und was du arbeitest. Dann kommen zwei Regeln: Die Haustür soll nachts zu sein, und nach 22 Uhr ist Ruhe. Zum Schluss gibt es noch eine Einladung zum Kaffee, am Sonntag um drei.",
     "learnerSituation": "Du bist gestern eingezogen. Im Flur stehen noch deine Kartons. Da geht die Tür nebenan auf.",
     "mission": "Introduce yourself, ask something back, and say yes or no to the invitation.",
     "keyVocab": ["einziehen", "nebenan", "die Haustür", "Freut mich!", "die Einladung"],
@@ -3728,7 +3728,7 @@
       "moods": ["freundlich", "ernst"]
     },
     "goal": "Will, dass du in drei Monaten ausziehst, weil die eigene Tochter in die Wohnung einziehen soll.",
-    "complication": "Es klingt nett, aber es soll schnell gehen, am besten mündlich und ohne Papierkram. Wenn du nachfragst, wird klar: Eine Kündigung muss schriftlich kommen und den Grund nennen. Weil du schon sechs Jahre hier wohnst, sind es außerdem mindestens sechs Monate und nicht drei. Das gibt dein Gegenüber nur zu, wenn du es ansprichst. Hilfe beim Umzug oder etwas Geld ist möglich, wenn ihr euch einigt.",
+    "complication": "Es klingt nett, aber es soll schnell gehen, am besten mündlich und ohne Papierkram. Wenn du nachfragst, wird klar: Eine Kündigung muss schriftlich kommen und den Grund nennen. Weil du schon sechs Jahre hier wohnst, sind es außerdem mindestens sechs Monate und nicht drei. Das gibt {er|sie} nur zu, wenn du es ansprichst. Hilfe beim Umzug oder etwas Geld ist möglich, wenn ihr euch einigt.",
     "learnerSituation": "Du wohnst seit sechs Jahren in deiner Wohnung. Heute steht dein Vermieter oder deine Vermieterin vor der Tür und möchte „kurz etwas besprechen“. Du bittest die Person herein.",
     "mission": "Stay calm and don't agree to anything today. Ask for it in writing, and say how long you've lived here.",
     "keyVocab": [
