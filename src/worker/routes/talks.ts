@@ -16,6 +16,7 @@
  */
 import { env, waitUntil } from "cloudflare:workers";
 import { Hono } from "hono";
+import { z } from "zod";
 import { streamSSE } from "hono/streaming";
 
 import type {
@@ -79,6 +80,7 @@ import {
   loadTurns,
   saveLiveTurns,
   saveTurn,
+  sentBefore,
   type TalkRow,
   toTalk,
 } from "../lib/talks.ts";
@@ -344,31 +346,56 @@ export const talkRoutes = new Hono<AuthedEnv>()
     if (row.status !== "active") throw over();
     const turns = await loadTurns(env.DB, row.id);
     checkRoom(turns);
+    // Tell nginx-style proxies and the browser to pass every event on at once
+    c.header("X-Accel-Buffering", "no");
+    c.header("Content-Encoding", "Identity");
+    const sentId = z.uuid().safeParse(c.req.query("id")).data ?? null;
+    const stream = (events: TurnEvent[]) =>
+      streamSSE(c, async (out) => {
+        for (const event of events) await out.writeSSE({ data: JSON.stringify(event) });
+      });
+    const noted = (text: string) =>
+      stream([
+        { type: "heard", text },
+        { type: "done", ended: false },
+      ]);
+    // Written down before, and only the way back broke. Nobody needs a second reply
+    if (c.req.query("again") !== undefined && sentId) {
+      const text = await sentBefore(env.DB, row.id, sentId);
+      if (text !== null) return noted(text);
+    }
     const said = await readTurn(user.id, c.req.raw);
     const profile = await getProfile(env.DB, user.id);
     const scene = JSON.parse(row.scene) as Scene;
     const before = await saidBefore(env.DB, user.id, scene);
 
-    // A reply can fail after we saved the question. A retry should only ask once.
+    // A reply can fail after we saved the question. Asked once more by hand, it stays one question.
+    // Part of a longer answer can be the same words twice.
     const previous = turns.at(-1);
-    // Part of a longer answer can be the same words twice, unless the browser says it's a retry
-    const retry =
-      (!said.more || c.req.query("again") !== undefined) &&
-      previous?.role === "learner" &&
-      previous.text === said.text;
+    const retry = !said.more && previous?.role === "learner" && previous.text === said.text;
+    // They've replied already, but the browser never got to see it
+    if (said.kind === "start" && previous?.role === "partner") {
+      return stream([
+        { type: "delta", text: previous.text },
+        {
+          type: "done",
+          ended: saysGoodbye(previous.text) && turns.some((t) => t.role === "learner"),
+        },
+      ]);
+    }
     if (said.text && !retry) {
-      await saveTurn(env.DB, row.id, {
+      const added = await saveTurn(env.DB, row.id, {
+        sentId,
         role: "learner",
         text: said.text,
         seconds: said.seconds,
         thinking: said.thinking,
       }).catch(turnError);
+      // The first time it was sent is being answered right now
+      if (!added) return noted(said.text);
       turns.push({ position: turns.length, role: "learner", ...said });
     }
 
-    // Tell nginx-style proxies and the browser to pass every event on at once
-    c.header("X-Accel-Buffering", "no");
-    c.header("Content-Encoding", "Identity");
     return streamSSE(c, async (stream) => {
       const send = (event: TurnEvent) => stream.writeSSE({ data: JSON.stringify(event) });
       if (said.kind !== "start" && said.kind !== "silence") {

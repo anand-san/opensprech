@@ -118,10 +118,11 @@ export type TurnInput =
 export async function* sendTurn(
   talkId: string,
   input: TurnInput,
-  signal?: AbortSignal,
-  again = false,
+  /** `again`: it may have arrived already. By its `id` the server can tell. */
+  { signal, again, id }: { signal?: AbortSignal; again?: boolean; id?: string } = {},
 ): AsyncGenerator<TurnEvent> {
   const query = new URLSearchParams();
+  if (id) query.set("id", id);
   if (again) query.set("again", "1");
   let init = post();
   if (input.kind === "start" || input.kind === "silence") query.set(input.kind, "1");

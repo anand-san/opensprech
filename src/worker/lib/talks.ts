@@ -53,15 +53,30 @@ export async function loadTurns(db: D1Database, talkId: string): Promise<TimedTu
   return results;
 }
 
+/** What an answer the browser sent before was written down as. null: it never got here. */
+export const sentBefore = (db: D1Database, talkId: string, sentId: string) =>
+  db
+    .prepare("SELECT text FROM turn WHERE talk_id = ? AND sent_id = ?")
+    .bind(talkId, sentId)
+    .first<string>("text");
+
+/** false: the same answer, sent twice, is there already. */
 export async function saveTurn(
   db: D1Database,
   talkId: string,
-  turn: { role: Turn["role"]; text: string; seconds?: number | null; thinking?: number | null },
-) {
-  await db
+  turn: {
+    role: Turn["role"];
+    text: string;
+    seconds?: number | null;
+    thinking?: number | null;
+    sentId?: string | null;
+  },
+): Promise<boolean> {
+  const { meta } = await db
     .prepare(
-      `INSERT INTO turn (id, talk_id, position, role, text, seconds, thinking)
-       SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, ?3, ?4, ?5, ?6 FROM turn WHERE talk_id = ?2`,
+      `INSERT INTO turn (id, talk_id, position, role, text, seconds, thinking, sent_id)
+       SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, ?3, ?4, ?5, ?6, ?7 FROM turn WHERE talk_id = ?2
+       ON CONFLICT (talk_id, sent_id) DO NOTHING`,
     )
     .bind(
       crypto.randomUUID(),
@@ -70,8 +85,10 @@ export async function saveTurn(
       turn.text,
       turn.seconds ?? null,
       turn.thinking ?? null,
+      turn.sentId ?? null,
     )
     .run();
+  return meta.changes > 0;
 }
 
 /** What the browser heard on a live call. Sent again, a turn replaces its earlier version. */

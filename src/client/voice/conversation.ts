@@ -89,8 +89,11 @@ export interface SpeakerLike {
 export interface ConversationOptions {
   person: Person;
   turns: Turn[];
-  /** `again`: it may have arrived already, so don't write it down twice. */
-  send: (input: TurnRequest, signal: AbortSignal, again?: boolean) => AsyncIterable<TurnEvent>;
+  /** `again`: it may have arrived already. By its `id` the server can tell, and won't write it down twice. */
+  send: (
+    input: TurnRequest,
+    options: { signal: AbortSignal; id: string; again: boolean },
+  ) => AsyncIterable<TurnEvent>;
   openMic: (handlers: MicHandlers, patience: number) => Promise<MicLike>;
   speaker: SpeakerLike;
   onLevel?: (level: number) => void;
@@ -108,6 +111,17 @@ export interface ConversationOptions {
 }
 
 const MAX_NUDGES = 2;
+/** Seconds between tries when an answer doesn't get through. */
+const TRY_AGAIN = [1, 3];
+const KEPT = "The connection is bad. What you said is kept, and we'll send it again.";
+
+/** Something for the server, until it has confirmed it. */
+interface Sending {
+  id: string;
+  input: TurnRequest;
+  tried: boolean;
+}
+const sending = (input: TurnRequest): Sending => ({ id: crypto.randomUUID(), input, tried: false });
 
 export class Conversation implements Talking {
   private state: ConversationState;
@@ -119,7 +133,8 @@ export class Conversation implements Talking {
   private nudges = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private pending: Promise<void> = Promise.resolve();
-  private unsaved: TurnRequest[] = [];
+  /** In the order it was said. */
+  private unsaved: Sending[] = [];
   private aborter = new AbortController();
 
   constructor(private options: ConversationOptions) {
@@ -140,24 +155,67 @@ export class Conversation implements Talking {
 
   async saved() {
     await this.pending;
-    // If an upload failed after hang-up there is no input box to return it to.
+    await this.flush();
+  }
+
+  /** Sends what the server hasn't confirmed yet. Throws while it can't be reached. */
+  private async flush(): Promise<void> {
     while (this.unsaved.length) {
-      let heard = false;
+      const next = this.unsaved[0]!;
+      let heard: string | null = null;
       try {
-        for await (const event of this.options.send(this.unsaved[0]!, this.aborter.signal, true)) {
-          if (event.type === "heard") {
-            heard = true;
-            break;
-          }
+        for await (const event of this.deliver(next)) {
+          if (event.type !== "heard") continue;
+          heard = event.text;
+          break;
         }
       } catch (error) {
         // One answer nobody will take mustn't stand between them and their review
-        if (!this.options.refused?.(error)) throw error;
-        heard = true;
+        if (!this.hopeless(error)) throw error;
+        this.unsaved.shift();
+        this.failed(error);
+        continue;
       }
-      if (!heard) throw new Error("Missing turn confirmation");
+      if (heard === null) throw new Error("Missing turn confirmation");
       this.unsaved.shift();
+      if (heard && next.input.kind === "sound") this.addTurn("learner", heard);
     }
+    if (this.state.notice === KEPT) this.set({ notice: null });
+  }
+
+  private deliver(next: Sending): AsyncIterable<TurnEvent> {
+    const again = next.tried;
+    next.tried = true;
+    return this.options.send(next.input, { signal: this.aborter.signal, id: next.id, again });
+  }
+
+  /** Whether everything got through in the end. Whoever hangs up doesn't wait here. */
+  private async caughtUp(): Promise<boolean> {
+    for (const wait of [0, ...TRY_AGAIN]) {
+      for (let i = 0; i < wait * 5 && !this.closed; i++)
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      if (this.closed) return false;
+      try {
+        await this.flush();
+        return true;
+      } catch {
+        this.set({ notice: KEPT });
+      }
+    }
+    return false;
+  }
+
+  /** Trying again can't help. */
+  private hopeless(error: unknown): boolean {
+    return Boolean(this.options.refused?.(error) || this.options.deaf?.(error));
+  }
+
+  private failed(error: unknown) {
+    this.set({ notice: this.explain(error) });
+    if (this.closed || !this.options.deaf?.(error)) return;
+    this.mic?.pause();
+    this.set({ input: "text" });
+    if (!this.busy) this.yourTurn();
   }
 
   getState = (): ConversationState => this.state;
@@ -269,27 +327,8 @@ export class Conversation implements Talking {
 
   /** Sends part of a long answer. Nobody replies yet. */
   private async write(input: TurnRequest): Promise<void> {
-    if (this.unsaved.length) {
-      this.unsaved.push(input);
-      return;
-    }
-    let saved = false;
-    try {
-      for await (const event of this.options.send(input, this.aborter.signal)) {
-        if (event.type === "heard") {
-          saved = true;
-          if (event.text) this.addTurn("learner", event.text);
-        }
-      }
-    } catch (error) {
-      if (this.closed && !saved) this.unsaved.push(input);
-      this.set({ notice: this.explain(error) });
-      if (!this.closed && this.options.deaf?.(error)) {
-        this.mic?.pause();
-        this.set({ input: "text" });
-        if (!this.busy) this.yourTurn();
-      }
-    }
+    this.unsaved.push(sending(input));
+    await this.flush().catch(() => this.set({ notice: KEPT }));
   }
 
   say(text: string): Promise<void> {
@@ -326,13 +365,14 @@ export class Conversation implements Talking {
     const parts = this.pending;
     const saved = Promise.withResolvers<void>();
     this.pending = saved.promise;
-    try {
-      await parts;
-      if (this.unsaved.length) {
-        this.unsaved.push(input);
-        return;
-      }
-      for await (const event of this.options.send(input, this.aborter.signal)) {
+    const mine = sending(input);
+    /** Kept for later. The reply is asked for separately. */
+    const keep = () =>
+      this.unsaved.push(
+        input.kind === "sound" ? { ...mine, input: { ...input, more: true } } : mine,
+      );
+    const exchange = async (request: Sending) => {
+      for await (const event of this.deliver(request)) {
         if (event.type === "heard") {
           acknowledged = true;
           if (input.kind === "sound" && event.text) {
@@ -351,12 +391,34 @@ export class Conversation implements Talking {
         else if (event.type === "error") notice = event.message;
       }
       utter(takeSentences(unsaid, true)[0]);
+    };
+    const answer = () => exchange(sending({ kind: "start" }));
+    try {
+      await parts;
+      const behind = this.unsaved.length > 0;
+      if (behind && !(await this.caughtUp())) {
+        // Not even what came before gets through
+        understood = true;
+        if (this.closed || input.kind === "sound") keep();
+        else if (input.kind === "text") unsent = input.text;
+        notice = KEPT;
+      } else if (behind && input.kind === "silence") await answer();
+      else await exchange(mine);
     } catch (error) {
       notice = this.explain(error);
+      const lost = !acknowledged && !live;
       deaf = input.kind === "sound" && !!this.options.deaf?.(error);
-      if (!acknowledged && !live && (input.kind === "text" || input.kind === "sound")) {
-        if (this.closed) this.unsaved.push(input);
-        else if (input.kind === "text") unsent = input.text;
+      if (lost && this.closed && (input.kind === "text" || input.kind === "sound")) keep();
+      else if (lost && input.kind === "text") unsent = input.text;
+      else if (lost && input.kind === "sound" && !this.hopeless(error)) {
+        // Nobody should have to say it all again because of a bad connection
+        keep();
+        understood = true;
+        notice = KEPT;
+        if (await this.caughtUp()) {
+          notice = null;
+          await answer().catch((again: unknown) => (notice = this.explain(again)));
+        }
       }
     } finally {
       // Hanging up waits for the server, not for the device to finish speaking.

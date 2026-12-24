@@ -470,9 +470,43 @@ describe("a conversation", () => {
     const talk = await startTalk(headers);
     const part = (query: string) =>
       api(`/api/talks/${talk.id}/turn?${query}`, post({ text: "Und dann, und dann." }, headers));
-    for (const query of ["more=1", "more=1", "more=1&again=1"]) await events(await part(query));
+    const [one, two] = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const query of [`more=1&id=${one}`, `more=1&id=${two}`, `more=1&id=${two}&again=1`])
+      await events(await part(query));
     const saved = await json<Talk>(api(`/api/talks/${talk.id}`, { headers }));
     expect(saved.turns).toHaveLength(2);
+  });
+
+  it("neither writes an answer down twice nor replies twice when the way back breaks", async () => {
+    const { headers } = await signedInUser();
+    const talk = await startTalk(headers);
+    const id = crypto.randomUUID();
+    const send = async (query: string, text = HEATING) =>
+      events(await api(`/api/talks/${talk.id}/turn?${query}`, post({ text }, headers)));
+    const first = await send(`id=${id}`);
+    const reply = first.flatMap((e) => (e.type === "delta" ? [e.text] : [])).join("");
+    const count = async () =>
+      (await json<Talk>(api(`/api/talks/${talk.id}`, { headers }))).turns.map((t) => t.role);
+    expect(await count()).toEqual(["learner", "partner"]);
+    // The browser never saw any of it, so it sends the same thing again …
+    expect(await send(`id=${id}&again=1`)).toEqual([
+      { type: "heard", text: HEATING },
+      { type: "done", ended: false },
+    ]);
+    // … also when the first one is still on its way
+    expect(await send(`id=${id}`, "Etwas anderes.")).toMatchObject([{ type: "heard" }, {}]);
+    // … and asks for the reply it missed
+    expect(await send("start=1")).toEqual([
+      { type: "delta", text: reply },
+      { type: "done", ended: false },
+    ]);
+    expect(await count()).toEqual(["learner", "partner"]);
+    // Somebody else's ID opens nothing
+    const other = await startTalk((await signedInUser()).headers);
+    expect(
+      (await api(`/api/talks/${other.id}/turn?id=${id}&again=1`, post({ text: "x" }, headers)))
+        .status,
+    ).toBe(404);
   });
 
   it("accepts only recorder WAV up to two minutes for both speech routes", async () => {

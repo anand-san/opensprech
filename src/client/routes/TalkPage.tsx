@@ -184,7 +184,7 @@ function TalkStage({ talk }: { talk: Talk }) {
       return new Conversation({
         person: talk.person,
         turns,
-        send: (input, signal, again) => sendTurn(talk.id, input, signal, again),
+        send: (input, options) => sendTurn(talk.id, input, options),
         openMic: (handlers, seconds) => Microphone.open(handlers, seconds),
         speaker,
         onLevel: (value) => level.set(value),

@@ -358,6 +358,28 @@ describe("a conversation", () => {
     expect(talk.getState().phase).toBe("over");
   });
 
+  it("tells the server when it sends the same answer again after hang-up", async () => {
+    const sent: { id: string; again: boolean }[] = [];
+    const { talk } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Was möchten Sie?" }],
+      send: async function* (_input, { id, again }) {
+        sent.push({ id, again });
+        // It arrived, but the way back broke
+        if (!again) throw new Error("connection lost");
+        yield { type: "heard", text: "Ich möchte eine Tasse Kaffee." };
+      },
+    });
+    await talk.begin("text");
+    const sending = talk.say("Ich möchte eine Tasse Kaffee.");
+    talk.end();
+    await sending;
+    await talk.saved();
+    expect(sent).toEqual([
+      { id: expect.any(String), again: false },
+      { id: sent[0]!.id, again: true },
+    ]);
+  });
+
   it("lets go of an answer the server won't ever take", async () => {
     const { talk } = stage([], {
       turns: [{ position: 0, role: "partner", text: "Wann?" }],
@@ -433,6 +455,73 @@ describe("a conversation", () => {
       "Gern.",
     ]);
     expect(talk.getState().notice).toBeNull();
+  });
+
+  it("doesn't lose a part of a long answer to a bad connection", async () => {
+    vi.useFakeTimers();
+    const tries: { id: string; again: boolean; kind: string; more: unknown }[] = [];
+    let offline = 2;
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Bitte." }],
+      send: async function* (input, { id, again }) {
+        tries.push({ id, again, kind: input.kind, more: input.kind === "sound" && input.more });
+        if (offline-- > 0) throw new Error("offline");
+        const parts = new Set(tries.map((t) => t.id));
+        yield { type: "heard", text: parts.size === 1 ? "Erstens." : "Zweitens." };
+        yield* tries.at(-1)!.more ? [] : reply("Danke.");
+      },
+    });
+    await talk.begin("voice");
+    hear(true);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(talk.getState().notice).toContain("kept");
+    hear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(talk.getState().turns.map((t) => t.text)).toEqual([
+      "Bitte.",
+      "Erstens.",
+      "Zweitens.",
+      "Danke.",
+    ]);
+    expect(talk.getState()).toMatchObject({ phase: "listening", notice: null });
+    // The first part three times under one name, then the second
+    expect(tries.map((t) => t.again)).toEqual([false, true, true, false]);
+    expect(new Set(tries.slice(0, 3).map((t) => t.id)).size).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it("sends a spoken answer again by itself, and keeps it when nothing helps", async () => {
+    vi.useFakeTimers();
+    let offline = true;
+    const kinds: string[] = [];
+    const { talk, hear } = stage([], {
+      turns: [{ position: 0, role: "partner", text: "Wann?" }],
+      send: async function* (input) {
+        kinds.push(input.kind);
+        if (offline) throw new Error("offline");
+        if (input.kind === "sound") yield { type: "heard", text: "Am Montag." };
+        else yield* reply("Gut.");
+      },
+    });
+    await talk.begin("voice");
+    hear();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(talk.getState()).toMatchObject({ phase: "listening" });
+    expect(talk.getState().notice).toContain("kept");
+    offline = false;
+    hear();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(talk.getState().turns.map((t) => t.text)).toEqual(["Wann?", "Am Montag.", "Am Montag."]);
+    // Once the way is clear, the reply is asked for on its own
+    offline = true;
+    hear();
+    await vi.advanceTimersByTimeAsync(500);
+    offline = false;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(kinds.at(-1)).toBe("start");
+    expect(talk.getState().turns.at(-1)).toMatchObject({ role: "partner", text: "Gut." });
+    expect(talk.getState().notice).toBeNull();
+    vi.useRealTimers();
   });
 
   it("keeps the parts of a long answer in order", async () => {
