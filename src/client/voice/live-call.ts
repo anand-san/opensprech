@@ -44,6 +44,8 @@ const ANSWER_WITHIN = 10;
 const ASKS_WITHIN = 2;
 /** Before the end, the character is told to wrap up. */
 const WRAP_UP = 40;
+/** After so many answers the character is told to come to a result, and again after some more. */
+const LONG_TALK = { answers: 8, again: 4 };
 /** Louder than a quiet room, on the scale of watch(). */
 const SPEECH = 0.3;
 /** In a loud one: this many times what's around them. */
@@ -412,6 +414,7 @@ export class LiveCall implements Talking {
       return;
     }
     this.yourTurn();
+    this.toThePoint(said);
     // Usually Vapi hangs up at "Auf Wiederhören". Not at every way of saying goodbye
     if (saysGoodbye(said) && this.log.some((turn) => turn.role === "learner" && turn.text)) {
       this.after("goodbye", AFTER_GOODBYE, () => this.end());
@@ -433,6 +436,21 @@ export class LiveCall implements Talking {
     this.line?.tell(this.options.answer.asides.twice, "aside", false);
   }
   private nagged: number | null = null;
+
+  /** Else a conversation that has lost its way goes on until the minutes are used up. */
+  private toThePoint(said: string) {
+    const { toThePoint } = this.options.answer.asides;
+    if (!toThePoint || !said || this.leaving || saysGoodbye(said)) return;
+    const answers = this.log.filter(
+      ({ role, text }, i) => role === "learner" && text && this.log[i - 1]?.role === "partner",
+    );
+    if (answers.length < this.pointAt) return;
+    // First they have to understand
+    if (isLost(answers.at(-1)!.text)) return;
+    this.pointAt = answers.length + LONG_TALK.again;
+    this.line?.tell(toThePoint, "aside", false);
+  }
+  private pointAt = LONG_TALK.answers;
 
   private plans(text: string, turn: number) {
     const now = Date.now();

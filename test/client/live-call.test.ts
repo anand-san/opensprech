@@ -125,6 +125,57 @@ describe("a live call", () => {
     expect(told).toEqual([]);
   });
 
+  describe("that goes on for long", () => {
+    const TOLD = "aside: (Ergebnis)";
+    const answer = { ...ANSWER, asides: { ...ANSWER.asides, toThePoint: "(Ergebnis)" } };
+    const chat = async (
+      { partner, learner }: Awaited<ReturnType<typeof stage>>,
+      from: number,
+      to: number,
+    ) => {
+      for (let i = from; i <= to; i++) {
+        await learner(`Das ist Satz ${i}.`);
+        await partner(`Aha, Nummer ${i}.`);
+      }
+    };
+
+    it("is brought to a result after eight answers, and again after four more", async () => {
+      const call = await opened({ answer });
+      await call.partner("Guten Tag!");
+      await chat(call, 1, 7);
+      expect(call.told).toEqual([]);
+      await chat(call, 8, 11);
+      expect(call.told).toEqual([TOLD]);
+      await chat(call, 12, 12);
+      expect(call.told).toEqual([TOLD, TOLD]);
+    });
+
+    it("waits until they've understood", async () => {
+      const call = await opened({ answer });
+      await call.partner("Guten Tag!");
+      await chat(call, 1, 7);
+      await call.learner("Wie bitte?");
+      await call.partner("Das haben wir nicht.");
+      expect(call.told).toEqual([]);
+      await chat(call, 9, 9);
+      expect(call.told).toEqual([TOLD]);
+    });
+
+    it("isn't hurried in an exam, or once they say goodbye", async () => {
+      const exam = await opened();
+      await exam.partner("Guten Tag!");
+      await chat(exam, 1, 9);
+      expect(exam.told).toEqual([]);
+
+      const over = await opened({ answer });
+      await over.partner("Guten Tag!");
+      await chat(over, 1, 7);
+      await over.learner("Dann nehme ich das.");
+      await over.partner("Gern. Auf Wiedersehen!");
+      expect(over.told).toEqual([]);
+    });
+  });
+
   describe("before their first sentence is over", () => {
     const roomTalk = (on: (e: LineEvent) => void) => {
       on({ type: "speech", role: "learner", on: true });
