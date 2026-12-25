@@ -6,8 +6,9 @@ export const deployment: {
   PRODUCTION_DOMAINS: string[];
   ACCOUNT_ID: string;
   RATE_LIMIT_NAMESPACE: string;
-  AI_GATEWAY: string;
+  AI_BASE_URL: string;
   AI_MODEL: string;
+  AI_OPTIONS: { quick?: Record<string, unknown>; careful?: Record<string, unknown> };
   VAPI_ORG_ID: string;
   EMAIL_FROM: string;
   POSTHOG_TOKEN: string;

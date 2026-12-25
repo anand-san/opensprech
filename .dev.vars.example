@@ -18,3 +18,8 @@ POLAR_WEBHOOK_SECRET=
 # Optional: live calls (docs/setup.md, "Live calls"). They cost real money,
 # about 7 cents a minute, locally too. Empty: conversations use the device's voice.
 VAPI_PRIVATE_KEY=
+
+# Optional: the key for AI_BASE_URL in deployment.json (docs/setup.md, "AI model").
+# Empty: requests go out without one, which is right for a server on your machine
+# and for a gateway in your own Cloudflare account.
+AI_API_KEY=

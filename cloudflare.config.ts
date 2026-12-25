@@ -1,4 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
+import { aiSettings } from "./scripts/lib/ai-settings.mjs";
 import { deployment } from "./scripts/lib/deployment.mjs";
 import * as entrypoint from "./src/worker/index.ts" with { type: "cf-worker" };
 
@@ -12,7 +13,6 @@ const {
   PRODUCTION_DOMAINS,
   ACCOUNT_ID,
   RATE_LIMIT_NAMESPACE,
-  AI_GATEWAY,
   VAPI_ORG_ID,
   EMAIL_FROM,
   POSTHOG_TOKEN,
@@ -23,7 +23,7 @@ const {
 } = deployment;
 
 /** To compare models: `AI_MODEL=… npm run dev`, then `npm run quality`. */
-const AI_MODEL = process.env.AI_MODEL ?? deployment.AI_MODEL;
+const { AI_BASE_URL, AI_MODEL, AI_OPTIONS } = aiSettings(deployment, process.env);
 
 function previewDatabaseId() {
   if (!PREVIEW_DATABASE_ID) {
@@ -72,8 +72,11 @@ export default defineConfig(({ isPreview, mode }) => {
         /** Hosts Better Auth accepts: production, every Preview, the product's own domains. */
         APP_HOSTS: bindings.json([DOMAIN, `*.${DOMAIN}`, ...PRODUCTION_DOMAINS]),
         APP_NAME: bindings.text(APP_NAME),
-        AI_GATEWAY: bindings.text(AI_GATEWAY),
+        /** Tells the account's own AI Gateway from others (src/worker/lib/ai-endpoint.ts). */
+        ACCOUNT_ID: bindings.text(ACCOUNT_ID),
+        AI_BASE_URL: bindings.text(AI_BASE_URL),
         AI_MODEL: bindings.text(AI_MODEL),
+        AI_OPTIONS: bindings.json(AI_OPTIONS),
         /** "fake" answers model calls from a script (src/worker/lib/ai-fake.ts): only for e2e tests. */
         AI_MODE: bindings.text(scripted ? "fake" : "live"),
         POSTHOG_TOKEN: bindings.text(POSTHOG_TOKEN),
@@ -101,6 +104,11 @@ export default defineConfig(({ isPreview, mode }) => {
         POLAR_ACCESS_TOKEN: bindings.secret(),
         POLAR_WEBHOOK_SECRET: bindings.secret(),
         VAPI_PRIVATE_KEY: bindings.secret(),
+        // Declared, a deploy fails where it was never set, and many endpoints need
+        // none. Production keeps the secret without this; .dev.vars needs the line.
+        ...((environment === "development" || environment === "test") && {
+          AI_API_KEY: bindings.secret(),
+        }),
         // Previews get Worker secrets only from the dashboard's "Previews Base"
         // settings, so they read one JSON secret from the Secrets Store instead.
         ...(isPreview && {

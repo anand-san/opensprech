@@ -1,28 +1,35 @@
 /**
- * Every model call, all through the account's AI Gateway (AI_GATEWAY in
- * deployment.json), with one PostHog `$ai_generation` event per call so
- * tokens and latency show up per user in PostHog AI Observability.
+ * Every model call, with one PostHog `$ai_generation` event per call so
+ * tokens and latency show up in PostHog AI Observability.
  *
- * AI_MODEL does all of it, from talking to reading letters. It belongs to a
- * provider whose key is stored on the gateway. If it's not set or doesn't
- * answer, BACKUP_MODEL on Workers AI does the job, within the free daily
- * allowance (10,000 neurons). Once that's gone calls fail; they never cost money.
+ * AI_MODEL at AI_BASE_URL (deployment.json) does all of it, from talking to
+ * reading letters. If that's not set or doesn't answer, BACKUP_MODEL on
+ * Workers AI does the job, within the free daily allowance (10,000 neurons).
+ * Once that's gone calls fail; they never cost money.
  *
- * Conversations and letters are private, so the gateway keeps no log of them
- * and analytics never gets the text.
+ * Conversations and letters are private, so Cloudflare's gateway keeps no log
+ * of them and analytics never gets the text. Which model answers is the
+ * operator's business: logs, events and errors only say "custom".
  */
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
+import { endpoint } from "./ai-endpoint.ts";
 import { fakeReply, fakeStructured, fakeTranscript } from "./ai-fake.ts";
 import { HttpError } from "./errors.ts";
 import { countSound } from "./plans.ts";
 import { NOBODY, posthog } from "./posthog.ts";
+import { secret } from "./secrets.ts";
 
 /** Finds as many mistakes as AI_MODEL, but gives worse tips (December 2026). With thinking on it takes over a minute. */
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** Keeps learners' mistakes in the transcript instead of tidying them up. */
 const SPEECH_MODEL = "@cf/openai/whisper-large-v3-turbo";
+/** What AI_MODEL is called in logs and events. */
+const CUSTOM = "custom";
+const hasCustom = () => Boolean(env.AI_BASE_URL && env.AI_MODEL);
+/** Workers AI is asked through the gateway every account has, which makes itself on first use. */
+const WORKERS_AI_GATEWAY = "default";
 
 export type Part =
   | { type: "text"; text: string }
@@ -111,7 +118,7 @@ async function run(
   // The model list in the generated types lags behind the models that exist
   return (env.AI.run as unknown as Run).call(env.AI, model, input, {
     gateway: {
-      id: env.AI_GATEWAY,
+      id: WORKERS_AI_GATEWAY,
       collectLog: false,
       metadata: { app: env.APP_NAME, environment: env.APP_ENV, userId },
     },
@@ -123,11 +130,7 @@ const ANSWER_WITHIN = { careful: 50_000, quick: 15_000 };
 /** Thinking counts as output. */
 const ROOM_TO_THINK = 8000;
 
-/**
- * Asks AI_MODEL, such as "some-provider/some-model": the gateway's name for
- * the provider, then the provider's name for the model. Anything that speaks
- * OpenAI's chat completions works.
- */
+/** Asks AI_MODEL. What isn't part of OpenAI's API, such as thinking, comes from AI_OPTIONS. */
 async function ask(
   call: Call,
   options: Record<string, unknown>,
@@ -135,37 +138,51 @@ async function ask(
 ): Promise<Response> {
   await countCall(env.DB, call.userId);
   const timeout = AbortSignal.timeout(call.careful ? ANSWER_WITHIN.careful : ANSWER_WITHIN.quick);
-  // Some models have a slash in their own name
-  const [provider, ...model] = env.AI_MODEL.split("/");
-  const response = await (env.AI as unknown as Fetcher).fetch(
-    `https://workers-binding.ai/ai-gateway/gateways/${env.AI_GATEWAY}/${provider}/chat/completions`,
-    {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "cf-aig-collect-log": "false",
-        // Only ever with our own key, never billed through Cloudflare
-        "cf-aig-no-wholesale": "true",
-        "cf-aig-metadata": JSON.stringify({ app: env.APP_NAME, environment: env.APP_ENV }),
-      },
-      body: JSON.stringify({
-        model: model.join("/"),
-        messages: call.messages,
-        max_completion_tokens: call.maxTokens + (call.careful ? ROOM_TO_THINK : 0),
-        temperature: call.temperature ?? 0.7,
-        thinking: { type: call.careful ? "adaptive" : "disabled" },
-        ...options,
-      }),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    },
-  );
+  const key = secret("AI_API_KEY");
+  const { url, headers, binding } = endpoint(env, key);
+  const request: RequestInit = {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: env.AI_MODEL,
+      messages: call.messages,
+      max_completion_tokens: call.maxTokens + (call.careful ? ROOM_TO_THINK : 0),
+      temperature: call.temperature ?? 0.7,
+      ...options,
+      ...(call.careful ? env.AI_OPTIONS.careful : env.AI_OPTIONS.quick),
+    }),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    // Followed, a redirect could take the key and the conversation to another host
+    redirect: "manual",
+  };
+  let response: Response;
+  try {
+    response = await (binding
+      ? (env.AI as unknown as Fetcher).fetch(url, request)
+      : fetch(url, request));
+  } catch (error) {
+    // Its message may hold the address
+    throw new Error(`The model can't be reached (${error instanceof Error ? error.name : "?"})`);
+  }
   if (!response.ok) {
     // Never the answer itself: some providers repeat what they were sent
+    const code = errorCode(await response.text().catch(() => ""));
     throw new Error(
-      `${provider} answered ${response.status} ${errorCode(await response.text().catch(() => ""))}`.trim(),
+      `The model answered ${response.status} ${key && code.includes(key) ? "" : code}`.trim(),
     );
   }
   return response;
+}
+
+/** The answer as JSON. What the parser says about anything else would quote it. */
+async function answerOf(response: Response): Promise<ChatResult> {
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new Error(
+      `The model's answer can't be read (${error instanceof Error ? error.name : "?"})`,
+    );
+  }
 }
 
 /** A provider's own name for what went wrong, such as "rate_limit_exceeded", and nothing longer. */
@@ -237,7 +254,7 @@ function toHttpError(error: unknown, message: string, model: string): unknown {
   // 4006 is "daily free allocation used up"
   if (/4006|neurons|allocation/i.test(message)) {
     // Replies come from somewhere else, so whoever types can carry on
-    if (model === SPEECH_MODEL && env.AI_MODEL) {
+    if (model === SPEECH_MODEL && hasCustom()) {
       return new HttpError(
         503,
         "speech_exhausted",
@@ -262,9 +279,9 @@ export async function streamReply(call: Call): Promise<ReadableStream<string>> {
     measured({ ...call, model, purpose: `${call.purpose} start` }, async () => ({
       value: await open(),
     }));
-  let model = env.AI_MODEL || BACKUP_MODEL;
+  let model = hasCustom() ? CUSTOM : BACKUP_MODEL;
   let stream: ReadableStream<Uint8Array> | undefined;
-  if (env.AI_MODEL) {
+  if (model === CUSTOM) {
     try {
       stream = await start(model, async () => (await ask(call, options)).body!);
     } catch (error) {
@@ -380,7 +397,7 @@ export async function structured<T extends z.ZodType>(
   const name = call.purpose.replace(/\W+/g, "_");
   const messages = withQuoteRule(call.messages);
   const ways = [
-    ...(env.AI_MODEL ? [env.AI_MODEL, env.AI_MODEL] : []),
+    ...(hasCustom() ? [CUSTOM, CUSTOM] : []),
     BACKUP_MODEL,
     BACKUP_MODEL,
     BACKUP_MODEL,
@@ -404,13 +421,13 @@ export async function structured<T extends z.ZodType>(
                     json_schema: { name, schema, strict: true },
                   },
                 })
-              : await (
+              : await answerOf(
                   await ask(
                     { ...now, messages: withSchema(messages, schema) },
                     { response_format: { type: "json_object" } },
                     signal,
-                  )
-                ).json()
+                  ),
+                )
           ) as ChatResult & { result?: ChatResult };
           const result = raw.result ?? raw;
           return { value: result.choices?.[0]?.message?.content ?? "", usage: result.usage };
@@ -535,9 +552,7 @@ function track(call: {
       purpose: call.purpose,
       neurons: call.usage?.neurons,
       $ai_trace_id: crypto.randomUUID(),
-      $ai_provider: call.model.startsWith("@cf/")
-        ? "cloudflare-workers-ai"
-        : call.model.split("/")[0],
+      $ai_provider: call.model === CUSTOM ? CUSTOM : "cloudflare-workers-ai",
       $ai_model: call.model,
       $ai_input_tokens: call.usage?.prompt_tokens,
       $ai_output_tokens: call.usage?.completion_tokens,

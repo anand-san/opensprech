@@ -20,6 +20,7 @@ export default defineConfig({
           POLAR_ACCESS_TOKEN: "",
           POLAR_WEBHOOK_SECRET: "",
           VAPI_PRIVATE_KEY: "test-key",
+          AI_API_KEY: "",
           POLAR_PRODUCTS: { plus: "prod_test_plus", year: "prod_test_year" },
           // Model calls are answered from a script, offline
           AI_MODE: "fake",

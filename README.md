@@ -42,7 +42,7 @@ PW_TEST=1 npm run dev
 
 ## How it's built
 
-One Cloudflare Worker serves a React app and a Hono API, with D1 as the database. Live calls run on Vapi. For everything else you pick a model on Cloudflare's AI Gateway, or leave it to Workers AI, which is free up to a daily limit. Drills are plain code, not AI, so they're instant and always right.
+One Cloudflare Worker serves a React app and a Hono API, with D1 as the database. Live calls run on Vapi. For everything else you pick any model with an OpenAI-compatible API, or leave it to Workers AI, which is free up to a daily limit. Drills are plain code, not AI, so they're instant and always right.
 
 - [AGENTS.md](AGENTS.md): how the code is organised and how to change it, for people and for coding agents
 - [docs/setup.md](docs/setup.md): how to put your own copy online

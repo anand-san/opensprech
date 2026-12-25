@@ -13,8 +13,9 @@ Copy `deployment.example.json` to `deployment.json` and fill in what you use. Gi
 | `PRODUCTION_DOMAINS`   | More domains for production                                                                            |
 | `ACCOUNT_ID`           | Your Cloudflare account, if your login sees more than one                                              |
 | `RATE_LIMIT_NAMESPACE` | Any number that no other Worker in your account uses                                                   |
-| `AI_GATEWAY`           | Name of the [AI Gateway](#ai-model)                                                                    |
-| `AI_MODEL`             | The [model](#ai-model) for everything but live calls. Empty: Workers AI                                |
+| `AI_BASE_URL`          | Address of an OpenAI-compatible API for the [AI model](#ai-model). Empty: Workers AI                   |
+| `AI_MODEL`             | Name of the model there, for everything but live calls. Empty: Workers AI                              |
+| `AI_OPTIONS`           | Extra fields that [your API](#ai-model) understands. Usually empty                                     |
 | `VAPI_ORG_ID`          | Your Vapi organization for [live calls](#live-calls)                                                   |
 | `EMAIL_FROM`           | Sender of sign-in codes, such as `OpenSprech <hello@example.com>`. See [Email](#email)                 |
 | `POSTHOG_TOKEN`        | Public token of your [PostHog](#posthog) project                                                       |
@@ -31,7 +32,7 @@ Run `npm run provision`. It creates the production Worker with its database, dom
 
 - Fill in `OPERATOR` and `supportEmail` in `src/shared/app.ts`. Until then there is no imprint, and the privacy page doesn't say who is responsible. German law wants both.
 - Read `/privacy` and make it true for your copy. Have someone who knows the law look at it.
-- Sign the data processing agreements of the services you use, above all the one behind `AI_MODEL`: conversations and letters go there.
+- Sign the data processing agreements of the services you use, above all the one behind `AI_BASE_URL`: conversations and letters go there.
 - Publish the Google sign-in screen. While it's in testing, only the test users listed there get in.
 - To take payments, finish Polar's onboarding, then set `POLAR_LIVE`.
 
@@ -40,7 +41,8 @@ Run `npm run provision`. It creates the production Worker with its database, dom
 Declare new secrets in `cloudflare.config.ts` and `NAMES` in `src/worker/lib/secrets.ts`. Update `.dev.vars.example` with empty placeholders, local `.dev.vars`, `vitest.config.ts` and `scripts/provision.mjs`.
 
 - Production uses Worker secrets. Update with `npx cf workers secrets update <NAME> --worker <APP_NAME> --text <value>` using a secure variable for the value.
-- Previews use a single Secrets Store entry. To resync Polar sandbox credentials from `.dev.vars`, run `npm run provision -- --refresh-preview-secrets`. This replaces the whole entry and signs out all preview users.
+- A secret that `cloudflare.config.ts` declares has to exist in production, even if it's empty, or the deploy fails. `AI_API_KEY` is only declared for development, so you can leave it out. Once set, it stays.
+- Previews use a single Secrets Store entry. To resync the Polar sandbox credentials and `AI_API_KEY` from `.dev.vars`, run `npm run provision -- --refresh-preview-secrets`. This replaces the whole entry and signs out all preview users.
 
 ## Optional integrations
 
@@ -63,9 +65,44 @@ Every call is settled when its conversation ends: its real length is counted, an
 
 ### AI model
 
-`AI_MODEL` is `<provider>/<model>`: a provider set up on the AI Gateway named in `AI_GATEWAY`, with its key stored there, and the name that provider gives the model. Anything that speaks OpenAI's chat completions and reads images works. Leave it empty to use Workers AI only.
+Any API that speaks OpenAI's chat completions works, if the model reads images and can answer in JSON. Set `AI_BASE_URL`, the part of the address before `/chat/completions`, and `AI_MODEL`. The key is a [secret](#secrets), `AI_API_KEY`, never part of `deployment.json`. If either setting is empty, or the API doesn't answer, a model on Workers AI does the work. Turning speech into text always runs on Workers AI.
 
-Compare models before you switch: `AI_MODEL=<provider>/<model> npm run dev`, then `npm run quality`, `npm run verdicts` and `npm run beginners`.
+A hosted API, with its key in `AI_API_KEY`:
+
+```json
+"AI_BASE_URL": "https://api.openai.com/v1",
+"AI_MODEL": "<model>"
+```
+
+A server on your machine, for `npm run dev`. Without `AI_API_KEY`, no key is sent. Everywhere else the address needs `https`:
+
+```json
+"AI_BASE_URL": "http://localhost:11434/v1",
+"AI_MODEL": "<model>"
+```
+
+Cloudflare's AI Gateway, with the provider's key stored on the gateway:
+
+```json
+"ACCOUNT_ID": "<account>",
+"AI_BASE_URL": "https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/<provider>",
+"AI_MODEL": "<model>"
+```
+
+If the gateway belongs to your `ACCOUNT_ID`, it needs no `AI_API_KEY`: the Worker is signed in already. For somebody else's, `AI_API_KEY` is the gateway's token, not the provider's key.
+
+Some calls should be quick, and some should be right. How to ask a model to think differs between providers, so nothing is sent by default. `AI_OPTIONS` adds fields to the request, for example:
+
+```json
+"AI_OPTIONS": {
+  "quick": { "reasoning_effort": "low" },
+  "careful": { "reasoning_effort": "high" }
+}
+```
+
+It can also change `temperature` or `max_completion_tokens`, if your model insists.
+
+Compare models before you switch: `AI_MODEL=<model> npm run dev`, then `npm run quality`, `npm run verdicts` and `npm run beginners`. `AI_BASE_URL` and `AI_OPTIONS` (as JSON) work the same way. `npm run dev` prints which calls went to your model ("custom") and which to Workers AI.
 
 ### Email
 
@@ -117,7 +154,7 @@ The browser tests can check a deployed copy too. Signed in, they set the test ac
 )
 ```
 
-- Stream Worker logs with `npm run logs`. Check PostHog for exceptions and AI calls. The AI gateway keeps no log, on purpose.
+- Stream Worker logs with `npm run logs`. Check PostHog for exceptions and AI calls. Cloudflare's AI Gateway keeps no log, on purpose.
 - See how it's going with `npm run numbers` (`-- 7` for a week): first the five numbers to watch (who spoke, what was misheard, who came back, what a person costs, who pays), then the rest, and what people wrote to us.
 - Query D1 with `npm run db -- --local "SELECT 1"` (read-only) or `--preview`. **Omitting the flag targets production.**
 

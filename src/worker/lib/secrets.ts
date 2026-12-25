@@ -19,6 +19,7 @@ const NAMES = [
   "POLAR_ACCESS_TOKEN",
   "POLAR_WEBHOOK_SECRET",
   "VAPI_PRIVATE_KEY",
+  "AI_API_KEY",
 ] as const;
 
 export type SecretName = (typeof NAMES)[number];

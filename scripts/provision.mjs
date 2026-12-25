@@ -6,14 +6,15 @@
 // 1. The Preview database (<name>-preview), with its ID written into
 //    deployment.json.
 // 2. The Previews' secrets: one JSON secret in the account's Secrets Store
-//    (<name>-preview) with a fresh BETTER_AUTH_SECRET and the Polar sandbox
-//    values from .dev.vars, since Previews and local development share the
-//    sandbox. Use --refresh-preview-secrets to sync changes. Rewriting it
+//    (<name>-preview) with a fresh BETTER_AUTH_SECRET, and the Polar sandbox
+//    values and AI_API_KEY from .dev.vars, since Previews and local development
+//    share them. Use --refresh-preview-secrets to sync changes. Rewriting it
 //    signs everyone out of Previews.
 // 3. The first production deploy, when the Worker doesn't exist yet: creates
 //    the database, the custom domain (DNS record and certificate) and the
-//    secrets (a fresh BETTER_AUTH_SECRET, the optional ones empty). Later
-//    versions go out with `npm run deploy`. Change production secrets with
+//    secrets (a fresh BETTER_AUTH_SECRET, the optional ones empty, except
+//    AI_API_KEY, which you add if your endpoint needs it). Later versions go
+//    out with `npm run deploy`. Change production secrets with
 //    `npx cf workers secrets update <NAME> --worker <name> --text <value>`.
 // 4. Waits until https://<DOMAIN>/api/health answers.
 //
@@ -89,6 +90,7 @@ function preparePreviews() {
       BETTER_AUTH_SECRET: randomSecret(),
       POLAR_ACCESS_TOKEN: devVars.POLAR_ACCESS_TOKEN ?? "",
       POLAR_WEBHOOK_SECRET: devVars.POLAR_WEBHOOK_SECRET ?? "",
+      AI_API_KEY: devVars.AI_API_KEY ?? "",
     });
     if (existingSecret) {
       cfOrExit(
