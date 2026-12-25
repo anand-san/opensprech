@@ -53,41 +53,45 @@ test("say on a call that it isn't what you said", async ({ page }) => {
   await expect(page.getByRole("listitem").getByText(/seit drei Tage\./)).toHaveCount(1);
 });
 
-test("what was misheard doesn't count, unless they did say it", async ({ page, baseURL }) => {
-  test.setTimeout(60_000);
-  await page.goto("/");
-  await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
-  await expect(page).toHaveURL(/\/talk\//);
-  const id = new URL(page.url()).pathname.split("/").at(-1)!;
-  const headers = { origin: baseURL! };
-  for (const text of [
-    "Guten Tag, ich rufe an, weil meine Heizung ist kaputt seit drei Tage.",
-    "Das Problem ist in the Shadowland, glaube ich.",
-    "Und dann noch eine Frage. Kann ich mit Barr sein?",
-  ]) {
-    const response = await page.request.post(`/api/talks/${id}/turn`, {
-      headers: { ...headers, "content-type": "audio/wav" },
-      data: await recordingOf(text),
-    });
-    expect(response.ok()).toBe(true);
-  }
-  expect((await page.request.post(`/api/talks/${id}/finish`, { headers })).ok()).toBe(true);
-  await page.goto(`/app/talk/${id}`);
-  const section = page.locator("section", { hasText: "We may have misheard this" });
-  await expect(section.getByText("Kann ich mit Barr sein?")).toBeVisible();
-  await expect(section.getByText("so they don't count as mistakes")).toBeVisible();
-  await expect(page.getByText("Fix 2 things")).toBeVisible();
-  await expect(page.getByText("We heard: weil meine Heizung ist kaputt")).toBeAttached();
-  await screenshot(page, "review-misheard");
+test(
+  "what was misheard doesn't count, unless they did say it",
+  { tag: "@look" },
+  async ({ page, baseURL }) => {
+    test.setTimeout(60_000);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Heizung ist kalt/ }).click();
+    await expect(page).toHaveURL(/\/talk\//);
+    const id = new URL(page.url()).pathname.split("/").at(-1)!;
+    const headers = { origin: baseURL! };
+    for (const text of [
+      "Guten Tag, ich rufe an, weil meine Heizung ist kaputt seit drei Tage.",
+      "Das Problem ist in the Shadowland, glaube ich.",
+      "Und dann noch eine Frage. Kann ich mit Barr sein?",
+    ]) {
+      const response = await page.request.post(`/api/talks/${id}/turn`, {
+        headers: { ...headers, "content-type": "audio/wav" },
+        data: await recordingOf(text),
+      });
+      expect(response.ok()).toBe(true);
+    }
+    expect((await page.request.post(`/api/talks/${id}/finish`, { headers })).ok()).toBe(true);
+    await page.goto(`/app/talk/${id}`);
+    const section = page.locator("section", { hasText: "We may have misheard this" });
+    await expect(section.getByText("Kann ich mit Barr sein?")).toBeVisible();
+    await expect(section.getByText("so they don't count as mistakes")).toBeVisible();
+    await expect(page.getByText("Fix 2 things")).toBeVisible();
+    await expect(page.getByText("We heard: weil meine Heizung ist kaputt")).toBeAttached();
+    await screenshot(page, "review-misheard");
 
-  await page.goto(`/app/talk/${id}/sheet`);
-  await expect(page.getByText("weil meine Heizung seit drei Tagen kaputt ist")).toBeVisible();
-  await expect(page.getByText(/Barr|Shadowland/)).toHaveCount(0);
+    await page.goto(`/app/talk/${id}/sheet`);
+    await expect(page.getByText("weil meine Heizung seit drei Tagen kaputt ist")).toBeVisible();
+    await expect(page.getByText(/Barr|Shadowland/)).toHaveCount(0);
 
-  await page.goto(`/app/talk/${id}`);
-  await section.getByRole("button", { name: "I did say that" }).click();
-  await expect(page.getByText("Fix 3 things")).toBeVisible();
-  await expect(section.getByText("Kann ich mit Barr sein?")).toBeHidden();
-  await expect(section.getByText("Shadowland")).toBeVisible();
-  await screenshot(page, "review-misheard-said");
-});
+    await page.goto(`/app/talk/${id}`);
+    await section.getByRole("button", { name: "I did say that" }).click();
+    await expect(page.getByText("Fix 3 things")).toBeVisible();
+    await expect(section.getByText("Kann ich mit Barr sein?")).toBeHidden();
+    await expect(section.getByText("Shadowland")).toBeVisible();
+    await screenshot(page, "review-misheard-said");
+  },
+);

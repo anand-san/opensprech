@@ -65,7 +65,7 @@ const day = (offset: number) => {
   return new Intl.DateTimeFormat("en-CA").format(date);
 };
 
-test("a rehearsal with a date", async ({ page }) => {
+test("a rehearsal with a date", { tag: "@look" }, async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/check");
   await learner(page);

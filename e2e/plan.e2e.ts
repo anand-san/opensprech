@@ -21,7 +21,7 @@ async function pretend(page: Page, change: (today: Today) => void) {
   await page.reload();
 }
 
-test("a conversation of the plan, and what comes after it", async ({ page }) => {
+test("a conversation of the plan, and what comes after it", { tag: "@look" }, async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page);
   await call(page, "PUT", "/plan", HOME);

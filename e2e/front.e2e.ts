@@ -17,43 +17,47 @@ const whoIsHere = async (page: Page) =>
   ((await (await page.request.get("/api/me")).json()) as { user: { isAnonymous?: boolean } | null })
     .user;
 
-test("the first screen says what it is, what it costs and shows a correction", async ({ page }) => {
-  if (test.info().project.name === "phone") await page.setViewportSize(PHONE);
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Practise speaking German")).toBeInViewport({ ratio: 1 });
-  // It's there again at the end of the page
-  const free = page.getByText("Try one for free, no account. Speak or type.").first();
-  await expect(free).toBeInViewport({ ratio: 1 });
-  const doors = page.getByRole("group", { name: "What do you have to say in German this week?" });
-  await expect(doors.getByRole("button")).toHaveText([
-    "The heating is broken",
-    "I need a doctor",
-    "I have to register",
-    "I have a first date",
-    "I have a speaking exam",
-    "Something else",
-  ]);
-  for (const door of await doors.getByRole("button").all()) {
-    await expect(door).toBeInViewport({ ratio: 1 });
-  }
-  const demo = page.getByRole("figure");
-  // Its sentence is in the upper half. Where the system font is wide, as on
-  // GitHub's machines, the buttons take more rows and its lower edge slides out
-  await expect(demo).toBeInViewport({ ratio: 0.6 });
-  await shot(page, "front");
+test(
+  "the first screen says what it is, what it costs and shows a correction",
+  { tag: "@look" },
+  async ({ page }) => {
+    if (test.info().project.name === "phone") await page.setViewportSize(PHONE);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("Practise speaking German")).toBeInViewport({ ratio: 1 });
+    // It's there again at the end of the page
+    const free = page.getByText("Try one for free, no account. Speak or type.").first();
+    await expect(free).toBeInViewport({ ratio: 1 });
+    const doors = page.getByRole("group", { name: "What do you have to say in German this week?" });
+    await expect(doors.getByRole("button")).toHaveText([
+      "The heating is broken",
+      "I need a doctor",
+      "I have to register",
+      "I have a first date",
+      "I have a speaking exam",
+      "Something else",
+    ]);
+    for (const door of await doors.getByRole("button").all()) {
+      await expect(door).toBeInViewport({ ratio: 1 });
+    }
+    const demo = page.getByRole("figure");
+    // Its sentence is in the upper half. Where the system font is wide, as on
+    // GitHub's machines, the buttons take more rows and its lower edge slides out
+    await expect(demo).toBeInViewport({ ratio: 0.6 });
+    await shot(page, "front");
 
-  // It stops when somebody asks it to
-  await page.getByRole("button", { name: "Pause the example" }).click();
-  await expect(page.getByRole("button", { name: "Play the example" })).toBeVisible();
+    // It stops when somebody asks it to
+    await page.getByRole("button", { name: "Pause the example" }).click();
+    await expect(page.getByRole("button", { name: "Play the example" })).toBeVisible();
 
-  // No recording yet, so no button that leads nowhere
-  await expect(page.getByRole("button", { name: /Hear 20 seconds/ })).toHaveCount(0);
+    // No recording yet, so no button that leads nowhere
+    await expect(page.getByRole("button", { name: /Hear 20 seconds/ })).toHaveCount(0);
 
-  const prices = page.locator("#prices");
-  await expect(prices.getByText("Opens soon")).toBeVisible();
-  await expect(prices.getByText(/80 minutes|€9\.90|Yearly/)).toHaveCount(0);
-});
+    const prices = page.locator("#prices");
+    await expect(prices.getByText("Opens soon")).toBeVisible();
+    await expect(prices.getByText(/80 minutes|€9\.90|Yearly/)).toHaveCount(0);
+  },
+);
 
 test("whoever reads to the end gets back to the start with one tap", async ({ page }) => {
   await page.goto("/");

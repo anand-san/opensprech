@@ -27,7 +27,7 @@ Check Cloudflare login with `npx cf whoami`. Leave `CLOUDFLARE_API_TOKEN` unset.
 
 ## Verification
 
-1. Use `test/helpers.ts` to cover success, signed-out access, invalid input, ownership and applicable plan limits. Extend `e2e/smoke.e2e.ts` for new screens and workflows.
+1. Use `test/helpers.ts` to cover success, signed-out access, invalid input, ownership and applicable plan limits. Extend `e2e/smoke.e2e.ts` for new screens and workflows. Browser tests run at phone width. Tag one `@look` only if it shows a new main screen: it then runs in light and dark on a computer too. `@desktop` adds only light.
 2. Run `npm run check && npm test && npm run build && npm run e2e`. Repeat E2E immediately after auth or test infrastructure changes.
 3. For bindings, secrets, domains, payments or email, [test a deployed preview](docs/setup.md#operations).
 4. Inspect light, dark and phone screenshots in `test-results/e2e/screens/`. Report results, screenshot paths and any gaps.

@@ -52,7 +52,7 @@ test("every article can be found and read", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the pictures are there, one for each theme", async ({ page }) => {
+test("the pictures are there, one for each theme", { tag: "@look" }, async ({ page }) => {
   await page.goto(articlePath("german-phone-call-start-to-finish"));
   const pictures = page.getByRole("img", { name: /call|card/i }).and(page.locator("img"));
   await expect(pictures).toHaveCount(4);

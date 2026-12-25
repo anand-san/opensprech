@@ -31,57 +31,61 @@ async function answer(page: Page, right: boolean) {
   await expect.poll(async () => (await sentence.allInnerTexts()).includes(shown)).toBe(false);
 }
 
-test("a stranger answers six questions and is in the first conversation", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/welcome");
-  await expect(heading(page, "What do you need German for?")).toBeFocused();
-  await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute(
-    "aria-valuenow",
-    "0",
-  );
-  await screenshot(page, "welcome-1-goal", false);
-  await button(page, /Life here/).click();
-  await expect(heading(page, "What's coming up?")).toBeFocused();
-  await screenshot(page, "welcome-2-need", false);
-  await button(page, /Meeting people/).click();
-  await expect(heading(page, "How is your German?")).toBeFocused();
-  await screenshot(page, "welcome-3-level");
-  await button(page, /Holding a conversation/).click();
-  await expect(page.getByText("About six questions.")).toBeVisible();
-  await screenshot(page, "welcome-4-check", false);
-  await answer(page, true);
+test(
+  "a stranger answers six questions and is in the first conversation",
+  { tag: "@look" },
+  async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/welcome");
+    await expect(heading(page, "What do you need German for?")).toBeFocused();
+    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    await screenshot(page, "welcome-1-goal", false);
+    await button(page, /Life here/).click();
+    await expect(heading(page, "What's coming up?")).toBeFocused();
+    await screenshot(page, "welcome-2-need", false);
+    await button(page, /Meeting people/).click();
+    await expect(heading(page, "How is your German?")).toBeFocused();
+    await screenshot(page, "welcome-3-level");
+    await button(page, /Holding a conversation/).click();
+    await expect(page.getByText("About six questions.")).toBeVisible();
+    await screenshot(page, "welcome-4-check", false);
+    await answer(page, true);
 
-  // A reload in the middle loses nothing
-  await page.reload();
-  await expect(page.getByText("What fits?")).toBeVisible();
-  await expect(page.getByText("About six questions.")).toHaveCount(0);
-  for (const right of [true, true, false, false]) await answer(page, right);
+    // A reload in the middle loses nothing
+    await page.reload();
+    await expect(page.getByText("What fits?")).toBeVisible();
+    await expect(page.getByText("About six questions.")).toHaveCount(0);
+    for (const right of [true, true, false, false]) await answer(page, right);
 
-  await expect(heading(page, /Somebody speaks German to you/)).toBeFocused();
-  await screenshot(page, "welcome-5-speaking", false);
-  // Back to the question before, not into the check
-  await page.goBack();
-  await expect(heading(page, "How is your German?")).toBeVisible();
-  await expect(button(page, /Holding a conversation/)).toHaveAttribute("aria-pressed", "true");
-  await button(page, /Holding a conversation/).click();
-  await expect(heading(page, /Somebody speaks German to you/)).toBeVisible();
-  await button(page, /the words don't come/).click();
+    await expect(heading(page, /Somebody speaks German to you/)).toBeFocused();
+    await screenshot(page, "welcome-5-speaking", false);
+    // Back to the question before, not into the check
+    await page.goBack();
+    await expect(heading(page, "How is your German?")).toBeVisible();
+    await expect(button(page, /Holding a conversation/)).toHaveAttribute("aria-pressed", "true");
+    await button(page, /Holding a conversation/).click();
+    await expect(heading(page, /Somebody speaks German to you/)).toBeVisible();
+    await button(page, /the words don't come/).click();
 
-  await expect(heading(page, "Three conversations, picked for you")).toBeFocused();
-  await expect(page.getByText("For getting to know people. We'd start you at B1.")).toBeVisible();
-  await expect(page.getByText(/the first one is a level easier/)).toBeVisible();
-  await expect(steps(page)).toHaveCount(3);
-  await expect(steps(page).nth(0)).toContainText("A2 · Face to face");
-  await expect(steps(page).nth(1)).toContainText("Your own conversation");
-  await expect(button(page, "Start talking")).toBeInViewport();
-  await screenshot(page, "welcome-6-plan");
-  await screenshot(page, "welcome-6-plan-screen", false);
+    await expect(heading(page, "Three conversations, picked for you")).toBeFocused();
+    await expect(page.getByText("For getting to know people. We'd start you at B1.")).toBeVisible();
+    await expect(page.getByText(/the first one is a level easier/)).toBeVisible();
+    await expect(steps(page)).toHaveCount(3);
+    await expect(steps(page).nth(0)).toContainText("A2 · Face to face");
+    await expect(steps(page).nth(1)).toContainText("Your own conversation");
+    await expect(button(page, "Start talking")).toBeInViewport();
+    await screenshot(page, "welcome-6-plan");
+    await screenshot(page, "welcome-6-plan-screen", false);
 
-  await button(page, "Start talking").click();
-  await expect(page).toHaveURL(/\/talk\//);
-  expect(errors).toEqual([]);
-});
+    await button(page, "Start talking").click();
+    await expect(page).toHaveURL(/\/talk\//);
+    expect(errors).toEqual([]);
+  },
+);
 
 test("the plan shows, even when Today was asked for while it was being saved", async ({ page }) => {
   // On a real connection, the page hears of the new guest first, and asks before the plan is there
@@ -227,7 +231,7 @@ test("when there's no room for another guest, signing in makes the plan", async 
   expect(me.user.email).toBe(email);
 });
 
-test("the whole way with the keyboard", async ({ page }) => {
+test("the whole way with the keyboard", { tag: "@desktop" }, async ({ page }) => {
   await page.goto("/welcome");
   /** Tabs from the heading to a button and presses it. */
   const press = async (name: RegExp | string) => {

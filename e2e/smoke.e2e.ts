@@ -88,7 +88,7 @@ async function talkToTheEnd(page: Page) {
   await expect(page.getByText("weil meine Heizung kaputt ist").first()).toBeAttached();
 }
 
-test("public pages", async ({ page }) => {
+test("public pages", { tag: "@look" }, async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Say it wrong here/);
@@ -157,7 +157,7 @@ test("public pages", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a guest talks first and signs up later", async ({ page, request }) => {
+test("a guest talks first and signs up later", { tag: "@look" }, async ({ page, request }) => {
   test.skip(deployed, "Uses the scripted AI, which only the local server has.");
   test.setTimeout(120_000);
   const errors = watchErrors(page);
@@ -366,7 +366,7 @@ test("a guest can start in turns when live minutes run out", async ({ page }) =>
   await expect(page.getByLabel("Your answer in German")).toBeVisible();
 });
 
-test("a live call", async ({ page }) => {
+test("a live call", { tag: "@look" }, async ({ page }) => {
   test.skip(deployed, "Uses the scripted line. A real call costs money.");
   test.setTimeout(120_000);
   const errors = watchErrors(page);
@@ -470,7 +470,7 @@ test("leaving while it connects leaves no microphone open", async ({ page }) => 
   await expect(page.getByText(/device's voice instead/)).toBeHidden();
 });
 
-test("a learner's first day", async ({ page, request }) => {
+test("a learner's first day", { tag: "@look" }, async ({ page, request }) => {
   test.skip(deployed, "Uses the scripted AI and the local sign-in code.");
   test.setTimeout(120_000);
   const errors = watchErrors(page);
@@ -615,7 +615,7 @@ test("a learner's first day", async ({ page, request }) => {
  * Deployed, with a session from `npm run sign-in`: every screen opens. It
  * starts nothing, so it uses up neither the AI allowance nor the plan's limits.
  */
-test("signed-in screens open", async ({ page, baseURL }) => {
+test("signed-in screens open", { tag: "@look" }, async ({ page, baseURL }) => {
   test.skip(!cookie, 'Needs a session: E2E_COOKIE="$(npm run -s sign-in -- <url>)".');
   const errors = watchErrors(page);
   await page.context().addCookies(

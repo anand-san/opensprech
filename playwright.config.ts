@@ -3,8 +3,9 @@
  *
  * Locally it starts the dev server on this folder's port (or reuses this
  * folder's running one), signs in through the dev-only code endpoint, and
- * saves screenshots of every screen in light mode, dark mode and at phone
- * width to test-results/e2e/screens/.
+ * saves screenshots to test-results/e2e/screens/. Every test runs at phone
+ * width. A computer's screen, light and dark, only gets the main ways through
+ * the app, tagged @look, and what only a computer has, tagged @desktop.
  * With E2E_URL set (a Preview or production), it checks the public pages, and
  * the signed-in ones too when E2E_COOKIE holds a session from `npm run sign-in`.
  */
@@ -51,8 +52,16 @@ export default defineConfig({
     userAgent: `${devices["Desktop Chrome"].userAgent} e2e`,
   },
   projects: [
-    { name: "light", use: { ...devices["Desktop Chrome"], colorScheme: "light" } },
-    { name: "dark", use: { ...devices["Desktop Chrome"], colorScheme: "dark" } },
+    {
+      name: "light",
+      grep: /@look|@desktop/,
+      use: { ...devices["Desktop Chrome"], colorScheme: "light" },
+    },
+    {
+      name: "dark",
+      grep: /@look/,
+      use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
+    },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   webServer: url
