@@ -1,5 +1,6 @@
 /** Shared API contracts. Keep runtime validation out of browser bundles. */
 import type { Bands, Criterion, ExamId, SkillReadiness } from "./content/exams.ts";
+import type { Ease, NeedId } from "./content/needs.ts";
 import type { TopicId } from "./content/topics.ts";
 import type { LanguageCode } from "./languages.ts";
 import type { Metered, PlanSlug } from "./plans.ts";
@@ -12,6 +13,8 @@ export type {
   LiveTurnsInput,
   FeedbackInput,
   OutcomeInput,
+  PlanChange,
+  PlanInput,
   WentInput,
   ProfileInput,
   StartTalkInput,
@@ -81,7 +84,8 @@ export interface Today {
   day: string;
   cards: { due: number; total: number; nextDueAt: string | null };
   /** The topic worth drilling next, and why. */
-  drill: { topic: TopicId; reason: "mistakes" | "weak" | "new"; mistakes: number };
+  drill: { topic: TopicId; reason: "mistakes" | "plan" | "weak" | "new"; mistakes: number };
+  learningPlan: LearningPlan | null;
   /** Somebody who'd like to talk to you again. */
   next: Next | null;
   scene: SceneCard;
@@ -108,6 +112,48 @@ export interface Today {
   appointments: ComingUp[];
   /** The last seven days, oldest first. */
   week: ActivityDay[];
+}
+
+/** What's coming up for them, and three conversations for it. Nothing in it has a date. */
+export interface LearningPlan {
+  need: NeedId;
+  ease: Ease;
+  round: number;
+  /** When the real conversation is. */
+  realDay: string | null;
+  /** The one the plan was made for. Its scenes can be easier or harder. */
+  level: Level;
+  /** Nobody has said yet how this round feels. */
+  askHow: boolean;
+  /** All done, or their exam is over. */
+  over: boolean;
+  /** What to drill in between, and how often it went wrong when they were talking. */
+  focus: { topic: TopicId; why: "mistakes" | "check" | "need"; mistakes: number };
+  /** In the order to show them. */
+  steps: PlanStep[];
+  /** Right after they've said how it was: it doesn't get any easier, or harder, than this. */
+  most?: boolean;
+}
+
+export interface PlanStep {
+  slot: "first" | "second" | "third";
+  /** own: a conversation they describe. next: the same person again. words: built around their cards. */
+  kind: "scene" | "own" | "exam" | "next" | "words";
+  done: boolean;
+  /** Done: the one with its review. Their own: a rehearsal nobody has said anything in yet. */
+  talkId: string | null;
+  /** In German. null for their own and for words. */
+  title: string | null;
+  summary: string | null;
+  /** Why this one. */
+  why: string;
+  level: Level | null;
+  mode: SceneMode | null;
+  motif: string;
+  sceneId?: string;
+  examId?: ExamId;
+  partId?: string;
+  next?: Next;
 }
 
 /* ── talking ───────────────────────────────────────────────────────────── */

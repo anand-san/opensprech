@@ -1074,6 +1074,20 @@ describe("practice", () => {
         "2026-12-23",
       ),
     ).toMatchObject({ topic: "plural", reason: "weak" });
+    // Their learning plan comes after mistakes, and before everything else
+    const planned = (...topics: ReturnType<typeof topic>[]) =>
+      chooseDrill(topics, "A2", "2026-12-23", "UTC", "verb-last");
+    expect(planned(topic("dativ", 4, 0.1))).toMatchObject({ topic: "dativ" });
+    expect(planned(topic("plural", 0, 0.4, "2026-12-01T08:00:00Z"))).toMatchObject({
+      topic: "verb-last",
+      reason: "plan",
+    });
+    for (const done of [
+      topic("verb-last", 0, 0.8),
+      topic("verb-last", 0, 0.2, "2026-12-23T08:00:00Z"),
+    ]) {
+      expect(planned(done).reason).not.toBe("plan");
+    }
     expect(
       strengthAfter(
         0,

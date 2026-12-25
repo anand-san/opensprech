@@ -27,9 +27,11 @@ export function TrainPage() {
               <Text as="span" variant="subhead">
                 {today.drill.reason === "mistakes"
                   ? "From your mistakes"
-                  : today.drill.reason === "weak"
-                    ? "Worth another round"
-                    : "Next for you"}
+                  : today.drill.reason === "plan"
+                    ? "From your learning plan"
+                    : today.drill.reason === "weak"
+                      ? "Worth another round"
+                      : "Next for you"}
               </Text>
               <span className={textVariants({ variant: "title-1" })}>{next.title}</span>
               <Text as="span">{next.rule}</Text>

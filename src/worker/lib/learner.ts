@@ -52,15 +52,17 @@ export async function getProfile(db: D1Database, userId: string): Promise<Profil
   };
 }
 
-export async function saveProfile(
-  db: D1Database,
-  userId: string,
-  change: ProfileInput,
-): Promise<Profile> {
+/** The profile with a change in it. */
+export const changed = (before: Profile, change: ProfileInput): Profile =>
+  ({
+    ...before,
+    ...change,
+    levelKnown: before.levelKnown || change.level !== undefined,
+  }) as Profile;
+
+export function saveProfile(db: D1Database, userId: string, next: Profile): D1PreparedStatement {
   const now = new Date().toISOString();
-  const next = { ...(await getProfile(db, userId)), ...change } as Profile;
-  if (change.level) next.levelKnown = true;
-  await db
+  return db
     .prepare(
       `INSERT INTO profile (user_id, level, goal, language, pace, timezone, exam_id, exam_date, onboarded_at, updated_at, level_known)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
@@ -81,9 +83,7 @@ export async function saveProfile(
       next.onboarded ? now : null,
       now,
       Number(next.levelKnown),
-    )
-    .run();
-  return next;
+    );
 }
 
 /* ── days ──────────────────────────────────────────────────────────────── */

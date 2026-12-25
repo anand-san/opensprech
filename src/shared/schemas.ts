@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 import { EXAMS, type ExamId } from "./content/exams.ts";
+import { EASE_IDS, NEED_IDS, needFits } from "./content/needs.ts";
 import { TOPIC_IDS } from "./content/topics.ts";
 import { isIn } from "./german/spot.ts";
 import { LANGUAGE_CODES, type LanguageCode } from "./languages.ts";
@@ -38,6 +39,40 @@ export const profileSchema = z
 export type ProfileInput = z.input<typeof profileSchema>;
 
 export const talkPaceSchema = z.object({ pace: paceSchema });
+
+const realDay = z.iso.date("Use a date like 2027-03-14").nullable();
+
+/** What a learning plan is made from. */
+export const planSchema = z
+  .object({
+    goal: profileSchema.shape.goal.unwrap(),
+    need: z.enum(NEED_IDS),
+    ease: z.enum(EASE_IDS),
+    level: levelSchema,
+    examId: z.enum(EXAM_IDS).optional(),
+    examDate: z.iso.date("Use a date like 2027-03-14").nullable().optional(),
+    /** When the real conversation is. */
+    realDay: realDay.optional(),
+    /** What they missed in the level check. */
+    weak: z.array(z.enum(TOPIC_IDS)).max(12).default([]),
+    language: profileSchema.shape.language,
+    timezone: profileSchema.shape.timezone,
+  })
+  .refine(({ goal, need }) => needFits(goal, need), "Pick one of the answers")
+  .refine(({ goal, examId }) => goal !== "exam" || examId, "Say which exam it is");
+export type PlanInput = z.input<typeof planSchema>;
+
+export const planChangeSchema = z.union(
+  [
+    /** How the last conversation was. */
+    z.strictObject({ felt: z.enum(["easy", "right", "hard"]) }),
+    z.strictObject({ realDay }),
+    /** Something else in the place of this one. */
+    z.strictObject({ swap: z.enum(["first", "second", "third"]) }),
+  ],
+  "Say what to change",
+);
+export type PlanChange = z.input<typeof planChangeSchema>;
 
 /** "I didn't say that", and taking that back. */
 export const dismissSchema = z.object({

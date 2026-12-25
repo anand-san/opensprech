@@ -14,7 +14,15 @@ export async function forgetOldGuests(db: D1Database): Promise<void> {
 /* Everything a guest owns moves along when they sign in. */
 
 /** Tables where the account may already have the same row: its own wins. */
-const KEYED = ["profile", "topic_progress", "exam_outcome", "activity", "usage", "card"];
+const KEYED = [
+  "profile",
+  "learning_plan",
+  "topic_progress",
+  "exam_outcome",
+  "activity",
+  "usage",
+  "card",
+];
 const PLAIN = ["appointment", "talk", "exam_attempt", "letter", "live_call", "feedback"];
 
 export async function moveLearner(db: D1Database, from: string, to: string): Promise<void> {

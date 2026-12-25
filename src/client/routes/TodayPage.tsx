@@ -558,9 +558,11 @@ function DrillStep({ today }: { today: Today }) {
       text={
         reason === "mistakes"
           ? `You made ${mistakes === 1 ? "one mistake" : `${mistakes} mistakes`} here.`
-          : reason === "weak"
-            ? "Time for another round."
-            : `New for you: ${topic.rule}`
+          : reason === "plan"
+            ? "You'll need it for your learning plan."
+            : reason === "weak"
+              ? "Time for another round."
+              : `New for you: ${topic.rule}`
       }
       art={
         <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">

@@ -27,6 +27,7 @@ import { examRoutes } from "./routes/exams.ts";
 import { learnerRoutes } from "./routes/learner.ts";
 import { letterRoutes } from "./routes/letters.ts";
 import { speechRoutes, trainingRoutes, wordRoutes } from "./routes/practice.ts";
+import { planRoutes } from "./routes/plan.ts";
 import { sceneRoutes, talkRoutes } from "./routes/talks.ts";
 import type { AppEnv } from "./types.ts";
 
@@ -78,6 +79,7 @@ const api = new Hono<AppEnv>()
   .route("/training", trainingRoutes)
   .route("/exams", examRoutes)
   .route("/letters", letterRoutes)
+  .route("/plan", planRoutes)
   .route("/", learnerRoutes);
 
 app.route("/api", api);

@@ -22,11 +22,22 @@ import {
   activitySince,
   addDays,
   allowances,
+  changed,
   currentStrength,
   getProfile,
   localDay,
   saveProfile,
 } from "../lib/learner.ts";
+import {
+  currentPlan,
+  lookAt,
+  pickAnew,
+  planRow,
+  readRow,
+  saveRow,
+  showPlan,
+} from "../lib/learning-plan-rows.ts";
+import { firstShift } from "../lib/learning-plan.ts";
 import { capture } from "../lib/posthog.ts";
 import { LOVE, inSeason, SCENE_BY_ID, type Scene, SCENES } from "../lib/scenes.ts";
 import { liveAllowance } from "../lib/live.ts";
@@ -57,15 +68,24 @@ const toTopic = (row: TopicRow): TopicProgress => ({
   practicedAt: row.practiced_at,
 });
 
+export async function topicsOf(userId: string): Promise<TopicProgress[]> {
+  const { results } = await env.DB.prepare("SELECT * FROM topic_progress WHERE user_id = ?")
+    .bind(userId)
+    .all<TopicRow>();
+  return results.map(toTopic);
+}
+
 /**
- * What to drill: first the topic that keeps going wrong in speech or writing, then
- * something shaky, then something new at the learner's level.
+ * What to drill: first the topic that keeps going wrong in speech or writing, then what
+ * their learning plan needs, then something shaky, then something new at the learner's level.
  */
 export function chooseDrill(
   topics: TopicProgress[],
   level: string,
   day: string,
   timezone = "UTC",
+  /** From their learning plan. */
+  focus?: TopicId,
 ): Today["drill"] {
   const known = new Map(topics.filter((t) => isTopicId(t.topic)).map((t) => [t.topic, t]));
   const doneToday = (t: TopicProgress) =>
@@ -75,6 +95,10 @@ export function chooseDrill(
     .sort((a, b) => b.mistakes * (1 - b.strength) - a.mistakes * (1 - a.strength))[0];
   if (needed) {
     return { topic: needed.topic as TopicId, reason: "mistakes", mistakes: needed.mistakes };
+  }
+  const planned = focus && known.get(focus);
+  if (focus && !(planned && (planned.strength >= 0.75 || doneToday(planned)))) {
+    return { topic: focus, reason: "plan", mistakes: 0 };
   }
   const weak = [...known.values()]
     .filter((t) => t.practicedAt && t.strength < 0.75 && !doneToday(t))
@@ -150,6 +174,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       activity,
       mistake,
       coming,
+      planned,
     ] = await env.DB.batch<Record<string, unknown>>([
       env.DB.prepare(
         "SELECT COUNT(*) AS total, COALESCE(SUM(due_at <= ?2), 0) AS due, MIN(due_at) FILTER (WHERE due_at > ?2) AS nextDueAt FROM card WHERE user_id = ?1",
@@ -186,6 +211,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
          AND due_at <= ?2 AND created_at < ?3 ORDER BY created_at DESC LIMIT 1`,
       ).bind(user.id, now.toISOString(), new Date(now.getTime() - 6 * 3600_000).toISOString()),
       comingUp(env.DB, user.id, day),
+      planRow(env.DB, user.id),
     ]);
     const goesOn = sequel!.results[0] as unknown as TalkRow | undefined;
     const parts = profile.examId ? EXAM_BY_ID.get(profile.examId)?.parts : undefined;
@@ -199,6 +225,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       ]),
     );
     const learner = asLearner(user);
+    const current = await currentPlan(env.DB, user.id, profile, day, readRow(planned!.results[0]));
     const today: Today = {
       name: learner.guest ? "" : user.name,
       guest: learner.guest,
@@ -208,7 +235,8 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       live: await liveAllowance(env.DB, learner, profile.timezone),
       day,
       cards: counts,
-      drill: chooseDrill(progress, profile.level, day, profile.timezone),
+      drill: chooseDrill(progress, profile.level, day, profile.timezone, current?.row.focus),
+      learningPlan: current && (await showPlan(current, profile, progress, day)),
       next: goesOn ? await nextOf(goesOn) : null,
       scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`, profile.goal),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
@@ -232,7 +260,32 @@ export const learnerRoutes = new Hono<AuthedEnv>()
   .patch("/profile", requireUser, rateLimit, async (c) => {
     const user = c.get("user");
     const change = await parseJson(c.req.raw, profileSchema);
-    const profile = await saveProfile(env.DB, user.id, change);
+    const before = await getProfile(env.DB, user.id);
+    const profile = changed(before, change);
+    const moved = (["level", "goal", "examId"] as const).some(
+      (key) => before[key] !== profile[key],
+    );
+    const current =
+      moved &&
+      (await currentPlan(
+        env.DB,
+        user.id,
+        profile,
+        localDay(profile.timezone),
+        readRow(await planRow(env.DB, user.id).first()),
+      ));
+    const statements = [saveProfile(env.DB, user.id, profile)];
+    if (current) {
+      const { row } = current;
+      // Another level is a new start: easier than before says nothing about it
+      const shift =
+        before.level === profile.level ? row.shift : firstShift(row.ease, profile.level);
+      const around = await lookAt(env.DB, asLearner(user), profile);
+      statements.push(
+        saveRow(env.DB, user.id, pickAnew(current, around, { shift }), row.updated_at),
+      );
+    }
+    await env.DB.batch(statements);
     if (change.onboarded) {
       capture("onboarded", {
         level: change.level,
@@ -323,6 +376,9 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       profile: await getProfile(env.DB, user.id),
       plan: await own(
         "SELECT plan, status, current_period_end, cancel_at_period_end FROM billing WHERE user_id = ?",
+      ),
+      learningPlan: await own(
+        "SELECT need, ease, real_day, shift, felt, round, focus, focus_why, steps, since, made_at, updated_at FROM learning_plan WHERE user_id = ?",
       ),
       sessions: await own(
         "SELECT createdAt, expiresAt, ipAddress, userAgent FROM session WHERE userId = ?",

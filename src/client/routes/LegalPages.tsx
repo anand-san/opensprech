@@ -74,7 +74,10 @@ export function PrivacyPage() {
         <ul className="flex list-disc flex-col gap-2 pl-5 text-body">
           <li>Your email address, and your name if you sign in with Google.</li>
           <li>We keep your IP address and browser with your sign-in session.</li>
-          <li>What you tell it about your German: level, goal, language, exam and its date.</li>
+          <li>
+            What you tell it about your German: level, goal, language, exam and its date, what's
+            coming up for you, how speaking feels, and the learning plan made from that.
+          </li>
           <li>
             The text of your conversations, their reviews, your cards, exam tasks and drill results.
           </li>
@@ -125,8 +128,9 @@ export function PrivacyPage() {
       </Part>
       <Part title="Guests">
         <Text>
-          If you try OpenSprech without an account, a guest account keeps your conversation. It
-          moves into your account when you create one. If you don't, it's deleted after 30 days.
+          If you try OpenSprech without an account, a guest account keeps your conversation and your
+          learning plan. They move into your account when you create one. If you don't, they're
+          deleted after 30 days.
         </Text>
       </Part>
       <Part title="Your rights">
