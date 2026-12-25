@@ -130,6 +130,7 @@ test("for an exam, the exam says where the questions begin", async ({ page }) =>
 test("a level that isn't theirs can be put right on the plan", async ({ page }) => {
   await page.goto("/welcome");
   await button(page, /My partner/).click();
+  await expect(heading(page, "Who do you want to talk to?")).toBeFocused();
   await button(page, /My partner/).click();
   await button(page, /Holding a conversation/).click();
   for (const right of [false, false, true, true, true]) await answer(page, right);
