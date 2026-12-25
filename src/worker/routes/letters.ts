@@ -104,7 +104,7 @@ async function readPhoto(userId: string, request: Request, type: string): Promis
 
 export const letterRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
-  .get("/", async (c) => {
+  .get("/", rateLimit, async (c) => {
     const { results } = await env.DB.prepare(
       "SELECT * FROM letter WHERE user_id = ? ORDER BY created_at DESC LIMIT 100",
     )
@@ -187,7 +187,7 @@ If something is unclear, say so instead of guessing. In sentences, write dates t
         ),
         recordActivity(env.DB, user.id, day, "letter"),
       ]);
-      capture("letter explained", user.id, { photo: !pasted, urgency: raw.urgency });
+      capture("letter explained", { photo: !pasted, urgency: raw.urgency });
       return c.json(toLetter(row), 201);
     } catch (error) {
       await giveBack();

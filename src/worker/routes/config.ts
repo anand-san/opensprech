@@ -3,7 +3,7 @@ import { Hono } from "hono";
 
 import type { AppConfig } from "@/shared/api.ts";
 
-import { googleEnabled } from "../lib/auth.ts";
+import { emailSignIn, googleEnabled } from "../lib/auth.ts";
 import { paymentsEnabled, polarProducts } from "../lib/billing.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -15,8 +15,8 @@ export const configRoutes = new Hono<AppEnv>().get("/", (c) => {
       // Without EMAIL_FROM, codes only go to the Worker logs. That's how agents
       // sign in locally and on Previews, but a production visitor would wait for
       // an email that never comes, so production hides the form until a sender
-      // is set. The API stays on for `npm run sign-in`.
-      emailOtp: env.APP_ENV !== "production" || Boolean(env.EMAIL_FROM),
+      // is set. `npm run sign-in` still works for example.com addresses.
+      emailOtp: emailSignIn(),
       google: googleEnabled(),
     },
     payments: {

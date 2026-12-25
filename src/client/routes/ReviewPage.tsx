@@ -80,7 +80,53 @@ export function ReviewPage() {
   if (!talk) return <PageSkeleton />;
   if (talk.status === "active") return <Navigate to={`/talk/${talk.id}`} replace />;
   if (!talk.review || !talk.metrics) return <Navigate to="/app/speak" replace />;
+  if (talk.review.care) return <TakeCare talk={talk} />;
   return <Reviewed talk={talk} review={talk.review} metrics={talk.metrics} />;
+}
+
+/** Instead of a review, when it sounded as if somebody might harm themselves. */
+function TakeCare({ talk }: { talk: Talk }) {
+  return (
+    <div className="flex max-w-prose flex-col gap-6">
+      <Text variant="title-1">Take care of yourself</Text>
+      <Text>
+        If that was only part of the scene, all is well. If you meant it, you don't have to be alone
+        with it. Talk to somebody now:
+      </Text>
+      <ul className="flex flex-col gap-4">
+        {[
+          {
+            number: "0800 111 0 111",
+            text: "Telefonseelsorge: free, anonymous, day and night, in German.",
+          },
+          { number: "112", text: "If you or somebody else is in danger right now." },
+        ].map(({ number, text }) => (
+          <Card asChild key={number}>
+            <li>
+              <Button variant="link" className="self-start text-title-3" asChild>
+                <a href={`tel:${number.replaceAll(" ", "")}`}>{number}</a>
+              </Button>
+              <Text>{text}</Text>
+            </li>
+          </Card>
+        ))}
+      </ul>
+      <Text>
+        For other countries and languages, see{" "}
+        <Button variant="link" asChild>
+          <a href="https://findahelpline.com" rel="noreferrer">
+            findahelpline.com
+          </a>
+        </Button>
+        .
+      </Text>
+      <div className="flex flex-col border-y border-separator">
+        <Fold title="The whole conversation" aside={<DeleteTalk id={talk.id} />}>
+          <Transcript talk={talk} corrections={[]} />
+        </Fold>
+      </div>
+    </div>
+  );
 }
 
 const WEIGHTS: Record<Correction["weight"], number> = { blocks: 0, noticeable: 1, small: 2 };

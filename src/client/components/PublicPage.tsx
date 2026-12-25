@@ -70,6 +70,9 @@ export function PublicPage({ children, className }: { children: ReactNode; class
             <Button variant="link" tone="neutral" className="text-subhead" asChild>
               <a href={SOURCE_CODE}>Source code</a>
             </Button>
+            <Button variant="link" tone="neutral" className="text-subhead" asChild>
+              <a href="/licenses.txt">Licences</a>
+            </Button>
           </nav>
         </div>
       </footer>

@@ -16,7 +16,8 @@ import { z } from "zod";
 
 import { fakeReply, fakeStructured, fakeTranscript } from "./ai-fake.ts";
 import { HttpError } from "./errors.ts";
-import { posthog } from "./posthog.ts";
+import { countSound } from "./plans.ts";
+import { NOBODY, posthog } from "./posthog.ts";
 
 /** Finds as many mistakes as AI_MODEL, but gives worse tips (December 2026). With thinking on it takes over a minute. */
 const BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -68,20 +69,35 @@ type Run = (
  * More than anybody talks, looks up and asks for in a day. It keeps a script
  * with one account from using up the allowance everybody shares.
  */
-export const CALLS_A_DAY = { guest: 80, account: 700 };
+export const CALLS_A_DAY = { guest: 80, account: 700, everybody: 10_000 };
 
 /** Counts a model call against the day, and refuses once it's clearly not a person. */
 export async function countCall(db: D1Database, userId: string): Promise<void> {
-  const row = await db
-    .prepare(
-      `INSERT INTO usage (user_id, kind, period, count) VALUES (?1, 'call', date('now'), 1)
+  const total = "SELECT count FROM day_total WHERE kind = 'call' AND day = date('now')";
+  const [counted] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO usage (user_id, kind, period, count)
+       SELECT ?1, 'call', date('now'), 1 WHERE COALESCE((${total}), 0) < ?4
        ON CONFLICT (user_id, kind, period) DO UPDATE SET count = count + 1
        WHERE usage.count < CASE (SELECT isAnonymous FROM "user" WHERE id = ?1) WHEN 1 THEN ?2 ELSE ?3 END
        RETURNING count`,
-    )
-    .bind(userId, CALLS_A_DAY.guest, CALLS_A_DAY.account)
-    .first();
-  if (!row) {
+      )
+      .bind(userId, CALLS_A_DAY.guest, CALLS_A_DAY.account, CALLS_A_DAY.everybody),
+    db.prepare(
+      `INSERT INTO day_total (kind, day, count) SELECT 'call', date('now'), 1 WHERE changes() = 1
+       ON CONFLICT (kind, day) DO UPDATE SET count = count + 1`,
+    ),
+  ]);
+  if (!counted!.results.length) {
+    if (((await db.prepare(total).first<number>("count")) ?? 0) >= CALLS_A_DAY.everybody) {
+      console.error("Everybody's model calls for today are used up");
+      throw new HttpError(
+        429,
+        "full_today",
+        "So many people are practising that we're full for today. Drills and cards still work.",
+      );
+    }
     throw new HttpError(429, "too_many_calls", "That was a lot for one day. Carry on tomorrow.");
   }
 }
@@ -459,9 +475,18 @@ interface WhisperResult {
 const PHANTOM =
   /^(untertitel(ung)?\b.*|vielen dank( fürs zuschauen| für die aufmerksamkeit)?|copyright.*|amara\.org.*|tschüss?|das war'?s\.?)[.!\s]*$/i;
 
+/** Nothing louder than the hiss of a microphone. Every fourth sample is enough to tell. */
+export function isSilent(wav: ArrayBuffer): boolean {
+  const samples = new Int16Array(wav, 44);
+  for (let i = 0; i < samples.length; i += 4) if (Math.abs(samples[i]!) > 80) return false;
+  return true;
+}
+
 /** German speech to text. An empty text means nobody said anything. */
 export async function transcribe(userId: string, wav: ArrayBuffer): Promise<Transcript> {
+  await countSound(env.DB, userId, (wav.byteLength - 44) / 32_000);
   if (fake()) return fakeTranscript(wav);
+  if (isSilent(wav)) return { text: "", seconds: 0 };
   return measured({ userId, purpose: "transcribe", model: SPEECH_MODEL }, async () => {
     const result = (await run(userId, SPEECH_MODEL, {
       audio: new Uint8Array(wav).toBase64(),
@@ -502,9 +527,10 @@ function track(call: {
     console.info(`AI ${call.purpose}: ${call.latency.toFixed(1)} s, ${call.model}`);
   }
   posthog()?.captureAi({
-    distinctId: call.userId,
+    distinctId: NOBODY.distinctId,
     event: "$ai_generation",
     properties: {
+      ...NOBODY.properties,
       environment: env.APP_ENV,
       purpose: call.purpose,
       neurons: call.usage?.neurons,

@@ -40,6 +40,6 @@ export const appointmentRoutes = new Hono<AuthedEnv>()
     const input = await parseJson(c.req.raw, wentSchema);
     const { timezone } = await getProfile(env.DB, userId);
     const news = await saveOutcome(env.DB, userId, c.req.param("id"), input, timezone);
-    if (news) capture("real conversation", userId, { outcome: input.outcome });
+    if (news) capture("real conversation", { outcome: input.outcome });
     return c.body(null, 204);
   });

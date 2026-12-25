@@ -13,7 +13,9 @@ const REPLIES = [
 
 export function fakeReply(messages: Message[]): ReadableStream<string> {
   const said = messages.filter((m) => m.role === "assistant").length;
-  const text = REPLIES[Math.min(said, REPLIES.length - 1)]!;
+  const text = JSON.stringify(messages.at(-1)?.content).includes("nicht mehr leben")
+    ? "Das tut mir leid. Ich bin eine KI, aber es gibt Hilfe: die 112 und 0800 111 0 111."
+    : REPLIES[Math.min(said, REPLIES.length - 1)]!;
   return new ReadableStream({
     start(controller) {
       for (const word of text.split(/(?<= )/)) controller.enqueue(word);

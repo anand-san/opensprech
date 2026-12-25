@@ -8,6 +8,7 @@
 import type { LiveAnswer, Allowance, Level, Pace, Person } from "@/shared/api.ts";
 import { GUEST_LIVE_MINUTES, LIVE_MINUTES_A_DAY, PLANS } from "@/shared/plans.ts";
 
+import { guestAddress, testScale } from "./plans.ts";
 import { getBilling } from "./billing.ts";
 import { localDay } from "./learner.ts";
 import { likelyWords } from "./likely-words.ts";
@@ -303,13 +304,21 @@ export const runsAsCall = (scene: Scene): boolean => scene.exam?.kind !== "monol
 /* ── the budget ────────────────────────────────────────────────────────── */
 
 interface Budget {
+  /** Guests only: what all guests at one address use counts together. */
+  address: string | null;
   period: string;
   /** Seconds in this period. */
   limit: number;
 }
 
 async function budgetOf(db: D1Database, user: Learner, timezone: string): Promise<Budget> {
-  if (user.guest) return { period: "guest", limit: GUEST_LIVE_MINUTES * 60 };
+  if (user.guest) {
+    return {
+      address: await guestAddress(db, user.id),
+      period: "guest",
+      limit: GUEST_LIVE_MINUTES * 60,
+    };
+  }
   const [{ plan }, own] = await Promise.all([
     getBilling(db, user.id),
     db
@@ -318,6 +327,7 @@ async function budgetOf(db: D1Database, user: Learner, timezone: string): Promis
       .first<number | null>("live_minutes"),
   ]);
   return {
+    address: null,
     period: localDay(timezone).slice(0, 7),
     limit: (own ?? PLANS[plan].liveMinutes) * 60,
   };
@@ -370,7 +380,8 @@ const room = `SELECT seconds FROM (
     ?1,
     ?2 - ${spent("user_id = ?3 AND period = ?4")},
     ?5 - ${spent("started_at > ?6")},
-    CASE WHEN ?7 = 1 THEN ?8 - ${spent("guest = 1 AND started_at > ?6")} ELSE ?1 END
+    CASE WHEN ?7 = 1 THEN ?8 - ${spent("guest = 1 AND started_at > ?6")} ELSE ?1 END,
+    CASE WHEN ?7 = 1 THEN ?12 - ${spent("address = ?11 AND started_at > ?6")} ELSE ?1 END
   ) AS seconds
 ) WHERE seconds >= ?9
   AND (SELECT COUNT(*) FROM live_call WHERE user_id = ?3 AND started_at > ?6) < ?10`;
@@ -387,6 +398,8 @@ function budgetArgs(user: Learner, budget: Budget) {
     LIVE_MINUTES_A_DAY.guests * 60,
     SHORTEST,
     user.guest ? 3 : 12,
+    budget.address,
+    LIVE_MINUTES_A_DAY.address * 60 * testScale(),
   ];
 }
 
@@ -394,8 +407,8 @@ function budgetArgs(user: Learner, budget: Budget) {
 async function reserve(db: D1Database, user: Learner, talkId: string, budget: Budget) {
   return db
     .prepare(
-      `INSERT INTO live_call (id, user_id, talk_id, guest, period, started_at, seconds)
-       SELECT ?11, ?3, ?12, ?7, ?4, ?13, seconds FROM (${room})
+      `INSERT INTO live_call (id, user_id, talk_id, guest, period, started_at, seconds, address)
+       SELECT ?13, ?3, ?14, ?7, ?4, ?15, seconds, ?11 FROM (${room})
        RETURNING id, seconds`,
     )
     .bind(...budgetArgs(user, budget), crypto.randomUUID(), talkId, new Date().toISOString())
@@ -417,12 +430,19 @@ export async function goLive(
   // One call at a time. An earlier one, left behind by a reload, has to give back its minutes first
   await settleUser(db, user.id);
   const budget = await budgetOf(db, user, timezone);
-  const reserved = await reserve(db, user, talkId, budget);
+  let reserved = await reserve(db, user, talkId, budget);
   if (!reserved) {
     const left = budget.limit - ((await usedBy(db, user.id, budget.period)) ?? 0);
     const reason = left < SHORTEST ? "used" : "busy";
-    capture("live call refused", user.id, { reason });
-    return { url: null, reason };
+    if (reason === "busy") {
+      // Calls that were started and never joined hold on to their minutes until the hourly run
+      await settle(db, "started_at < ?", new Date(Date.now() - 60_000).toISOString(), false);
+      reserved = await reserve(db, user, talkId, budget);
+    }
+    if (!reserved) {
+      capture("live call refused", { reason });
+      return { url: null, reason };
+    }
   }
   try {
     const { id, url } = await calls.start(
@@ -444,7 +464,7 @@ export async function goLive(
     // Out of credit, too many calls at once, or Vapi is down. The conversation goes on without it
     console.error("Live call failed to start", error);
     await db.prepare("DELETE FROM live_call WHERE id = ?").bind(reserved.id).run();
-    capture("live call refused", user.id, { reason: "failed" });
+    capture("live call refused", { reason: "failed" });
     return { url: null, reason: "busy" };
   }
 }
@@ -456,8 +476,11 @@ interface OpenCall {
   started_at: string;
 }
 
-/** Writes down how long the open calls matching `where` really were, and deletes them at Vapi. */
-async function settle(db: D1Database, where: string, value: string): Promise<void> {
+/**
+ * Writes down how long the open calls matching `where` really were, and deletes them at Vapi.
+ * hangUp: ends those still going on. Otherwise they're left alone.
+ */
+async function settle(db: D1Database, where: string, value: string, hangUp = true): Promise<void> {
   const calls = vapi();
   if (!calls) return;
   // A few calls that keep failing must not block all later ones.
@@ -469,7 +492,7 @@ async function settle(db: D1Database, where: string, value: string): Promise<voi
     .all<OpenCall>();
   await Promise.all(
     results.map((call) =>
-      settleOne(db, calls, call).catch((error: unknown) =>
+      settleOne(db, calls, call, hangUp).catch((error: unknown) =>
         // Still open in the table, so the hourly run tries again
         console.error("Live call not settled yet", error),
       ),
@@ -481,6 +504,7 @@ async function settleOne(
   db: D1Database,
   calls: NonNullable<ReturnType<typeof vapi>>,
   call: OpenCall,
+  hangUp: boolean,
 ) {
   const close = (change: string, ...values: unknown[]) =>
     db
@@ -504,11 +528,10 @@ async function settleOne(
       // Even an unanswered call can be billed. Allow up to 12 cents a minute.
       const seconds = Math.max(found.seconds, Math.ceil((found.cost * 60) / 0.12));
       await close("seconds = ?, cost = ?", seconds, found.cost);
-      if (call.user_id) {
-        capture("live call ended", call.user_id, { seconds, cost: found.cost });
-      }
+      capture("live call ended", { seconds, cost: found.cost });
       return;
     }
+    if (!hangUp) return;
     if (attempt === 0 && found.controlUrl) await calls.hangUp(found.controlUrl);
     await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
   }

@@ -34,9 +34,20 @@ import { sendEmail, signInCodeEmail } from "./email.ts";
 import { moveLearner } from "./guests.ts";
 import { getProfile, localDay } from "./learner.ts";
 import { settleUser } from "./live.ts";
-import { addressKey } from "./plans.ts";
+import { addressKey, keepCalls, returnCalls } from "./plans.ts";
 import { captureException } from "./posthog.ts";
 import { secret } from "./secrets.ts";
+
+/**
+ * Without a sender, a code reaches nobody in production, but could still be
+ * guessed, for anybody whose address is known. Only test accounts can sign in
+ * that way then: `npm run sign-in` reads their code from the logs. Without an
+ * address: whether the form is shown.
+ */
+export function emailSignIn(email?: unknown): boolean {
+  if (env.APP_ENV !== "production" || env.EMAIL_FROM) return true;
+  return typeof email === "string" && email.trim().toLowerCase().endsWith("@example.com");
+}
 
 export function googleEnabled(): boolean {
   return Boolean(secret("GOOGLE_CLIENT_ID") && secret("GOOGLE_CLIENT_SECRET"));
@@ -71,7 +82,8 @@ export function authOptions(): BetterAuthOptions {
     },
     advanced: {
       // The real client IP on Cloudflare. Without it, rate limiting sees no IP and does nothing.
-      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+      // An IPv6 line at home comes with 256 networks or more. They count as one.
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"], ipv6Subnet: 56 },
       backgroundTasks: { handler: waitUntil },
     },
     // Counted in D1 so the limits hold across Worker instances.
@@ -89,6 +101,9 @@ export function authOptions(): BetterAuthOptions {
     hooks: {
       // Check before issuing a code so a refused request can't invalidate the last one.
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path.includes("email-otp") && !emailSignIn(ctx.body?.email)) {
+          throw new APIError("FORBIDDEN", { message: "Sign in with Google." });
+        }
         if (
           ![
             "/email-otp/send-verification-otp",
@@ -116,8 +131,14 @@ export function authOptions(): BetterAuthOptions {
     },
     databaseHooks: {
       user: {
+        create: {
+          after: async (user) => {
+            if (!user.isAnonymous) await returnCalls(env.DB, user);
+          },
+        },
         delete: {
           before: async (user) => {
+            if (!user.isAnonymous) await keepCalls(env.DB, user);
             await settleUser(env.DB, user.id);
             // The plugin does this too, but afterwards, and only logs it when it fails
             const customer = paymentsEnabled() || (await hasSubscription(env.DB, user.id));
@@ -165,7 +186,7 @@ export function authOptions(): BetterAuthOptions {
           waitUntil(
             sendEmail(signInCodeEmail(email, otp)).catch((error: unknown) => {
               console.error("Sign-in code email failed", error);
-              captureException(error, undefined, { area: "email" });
+              captureException(error, { area: "email" });
             }),
           );
         },

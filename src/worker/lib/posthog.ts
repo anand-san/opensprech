@@ -21,28 +21,23 @@ export function posthog(): PostHog | null {
   return client;
 }
 
-/** Events from requests without a signed-in user. */
-const ANONYMOUS = "server";
+/**
+ * The server doesn't know who agreed to the banner, so its events are never
+ * about somebody: they count what happened, without an account's ID.
+ */
+export const NOBODY = { distinctId: "server", properties: { $process_person_profile: false } };
 
-export function capture(
-  event: string,
-  distinctId: string | undefined,
-  properties: Record<string, unknown> = {},
-) {
+export function capture(event: string, properties: Record<string, unknown> = {}) {
   posthog()?.capture({
     event,
-    distinctId: distinctId ?? ANONYMOUS,
-    properties: { environment: env.APP_ENV, ...properties },
+    distinctId: NOBODY.distinctId,
+    properties: { environment: env.APP_ENV, ...properties, ...NOBODY.properties },
   });
 }
 
-export function captureException(
-  error: unknown,
-  distinctId: string | undefined,
-  properties: Record<string, unknown> = {},
-) {
+export function captureException(error: unknown, properties: Record<string, unknown> = {}) {
   posthog()?.captureException(error, {
-    distinctId: distinctId ?? ANONYMOUS,
-    properties: { environment: env.APP_ENV, ...properties },
+    distinctId: NOBODY.distinctId,
+    properties: { environment: env.APP_ENV, ...properties, ...NOBODY.properties },
   });
 }

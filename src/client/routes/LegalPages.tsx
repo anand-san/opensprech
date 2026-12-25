@@ -87,6 +87,11 @@ export function PrivacyPage() {
           It stays until you delete it, one by one or with your account. We need it to provide the
           service (Art. 6 (1) (b) GDPR).
         </Text>
+        <Text>
+          So that nobody can use up what's there for everybody, we count calls and sign-ins for
+          about a day under a scrambled form of your IP or email address, also after you delete your
+          account. Nobody can read the address from it.
+        </Text>
       </Part>
       <Part title="How AI is involved">
         <Text>
@@ -98,6 +103,10 @@ export function PrivacyPage() {
           them outside the EU. We don't give them your email address. Recordings are dropped once
           they've been turned into text, and photos of letters once they've been read.
         </Text>
+        <Text>
+          Live calls run over an outside call service. Your browser connects to it directly, already
+          while you read the task, so the call starts faster. The service sees your IP address.
+        </Text>
       </Part>
       <Part title="Who else is involved">
         <ul className="flex list-disc flex-col gap-2 pl-5 text-body">
@@ -105,10 +114,14 @@ export function PrivacyPage() {
           <li>Polar: payments and invoices, if you buy a plan.</li>
           <li>Google: only if you sign in with Google.</li>
           <li>
-            PostHog, in the EU: counts visits and errors without cookies. Cookies are only set if
-            you agree in the banner. It never gets what you say or write.
+            PostHog, in the EU: counts visits, errors and what is used, such as conversations
+            started, without cookies. Cookies are only set if you agree in the banner; then it also
+            knows your account's ID. It never gets what you say or write.
           </li>
         </ul>
+      </Part>
+      <Part title="Who it's for">
+        <Text>OpenSprech is made for adults.</Text>
       </Part>
       <Part title="Guests">
         <Text>

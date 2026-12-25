@@ -50,7 +50,7 @@ export const onError: ErrorHandler<AppEnv> = (error, c) => {
   console.error(
     error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : error,
   );
-  captureException(error, c.get("user")?.id, {
+  captureException(error, {
     path: new URL(c.req.url).pathname,
     method: c.req.method,
   });

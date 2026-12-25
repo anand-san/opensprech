@@ -315,6 +315,8 @@ export interface Correction {
 }
 
 export interface Review {
+  /** The other person stopped playing, because it sounded as if somebody might harm themselves. Nothing is judged then. */
+  care?: true;
   outcome: "reached" | "partly" | "missed";
   /** What happened, in two sentences, in the learner's language. */
   summary: string;

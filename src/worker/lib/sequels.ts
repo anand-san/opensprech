@@ -22,7 +22,9 @@ function fill(text: string, person: Person, polite: boolean): string {
 function branchOf(row: Finished): { id: string; text: SequelText } | null {
   const sequel = row.scene_id === null ? undefined : SEQUELS[row.scene_id];
   if (!sequel || row.status !== "done" || !row.review) return null;
-  const branch = (JSON.parse(row.review) as Review).outcome === "reached" ? "done" : "open";
+  const review = JSON.parse(row.review) as Review;
+  if (review.care) return null;
+  const branch = review.outcome === "reached" ? "done" : "open";
   return { id: `${row.scene_id}/${branch}`, text: sequel[branch] };
 }
 

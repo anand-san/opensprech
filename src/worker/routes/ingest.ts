@@ -12,11 +12,16 @@ import type { AppEnv } from "../types.ts";
 const API_HOST = "eu.i.posthog.com";
 const ASSET_HOST = "eu-assets.i.posthog.com";
 
+/** Where posthog-js sends events, exceptions and questions about feature flags. */
+const EVENTS = /^\/(e|s|batch|flags|i\/v0\/e)\/?(\?|$)/;
+
 export const ingestRoutes = new Hono<AppEnv>().all("/*", async (c) => {
   if (!c.env.POSTHOG_TOKEN) return c.notFound();
   const url = new URL(c.req.url);
   const path = url.pathname.replace(/^\/ingest/, "") + url.search;
-  const isAsset = path.startsWith("/static/") || path.startsWith("/array/");
+  // Only our own project's files: others could serve their scripts from our address
+  const isAsset = path.startsWith("/static/") || path.startsWith(`/array/${c.env.POSTHOG_TOKEN}/`);
+  if (!isAsset && !EVENTS.test(path)) return c.notFound();
 
   if (c.req.method !== "GET" && (isAsset || c.req.method !== "POST")) {
     throw new HttpError(405, "method_not_allowed", "Unsupported analytics request.");

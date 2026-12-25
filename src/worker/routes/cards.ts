@@ -57,7 +57,7 @@ async function ownCard(userId: string, id: string): Promise<CardRow> {
 
 export const cardRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
-  .get("/", async (c) => {
+  .get("/", rateLimit, async (c) => {
     const { results } = await env.DB.prepare(
       "SELECT * FROM card WHERE user_id = ? ORDER BY created_at DESC, front LIMIT ?",
     )
@@ -65,7 +65,7 @@ export const cardRoutes = new Hono<AuthedEnv>()
       .all<CardRow>();
     return c.json({ cards: results.map(toCard) });
   })
-  .get("/due", async (c) => {
+  .get("/due", rateLimit, async (c) => {
     const userId = c.get("user").id;
     const now = new Date();
     // Mistakes first: they are what the learner actually gets wrong
@@ -135,7 +135,7 @@ export const cardRoutes = new Hono<AuthedEnv>()
       const results = await env.DB.batch(statements.slice(i, i + BATCH));
       added += results.filter((r) => r.meta.changes > 0).length;
     }
-    capture("cards added", userId, { added, source: input.source.split(":")[0] });
+    capture("cards added", { added, source: input.source.split(":")[0] });
     return c.json({ added, skipped: input.cards.length - added }, 201);
   })
   .post("/:id/review", rateLimit, async (c) => {

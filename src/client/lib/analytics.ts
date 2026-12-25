@@ -9,7 +9,7 @@
  * GDPR/ePrivacy: until someone accepts the banner (ConsentBanner), PostHog
  * stores nothing in the browser and counts visits with an anonymous
  * server-side hash. Accepting turns on cookies and `identify`.
- * Server-side events (src/worker/lib/posthog.ts) use the user's ID and need
+ * Server-side events (src/worker/lib/posthog.ts) carry nobody's ID and need
  * no banner.
  */
 import type { PostHog } from "posthog-js";

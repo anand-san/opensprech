@@ -20,8 +20,11 @@ export interface Limit {
  * device's own voice.
  */
 export const GUEST_LIVE_MINUTES = 5;
-/** For everybody together in 24 hours, so a busy day can't empty the prepaid credit: about $16. */
-export const LIVE_MINUTES_A_DAY = { all: 240, guests: 120 };
+/**
+ * For everybody together in 24 hours, so a busy day can't empty the prepaid credit: about $16.
+ * address: for all guests at one internet address, so they leave some for others.
+ */
+export const LIVE_MINUTES_A_DAY = { all: 240, guests: 120, address: 60 };
 
 /** What somebody gets without an account, ever: one of each. Then we ask them to sign up. */
 export const GUEST_LIMITS: Record<Metered, number> = { talk: 1, letter: 1, exam: 1 };

@@ -120,7 +120,7 @@ export const trainingRoutes = new Hono<AuthedEnv>()
       await recordDrill(env.DB, userId, topic, answers),
       recordActivity(env.DB, userId, day, "drill"),
     ]);
-    capture("drill finished", userId, {
+    capture("drill finished", {
       topic,
       right: answers.filter(Boolean).length,
       total: answers.length,

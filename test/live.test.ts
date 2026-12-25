@@ -215,6 +215,52 @@ describe("the budget for live calls", () => {
     expect(await goLive(headers, talk.id)).toMatchObject({ seconds: 600 });
   });
 
+  it("leaves live minutes for guests at other addresses, and frees those nobody used", async () => {
+    const call = async (ip: string) => {
+      const guest = await guestSession(ip);
+      return goLive(guest, (await startTalk(guest)).id);
+    };
+    const each = GUEST_LIVE_MINUTES * 60;
+    for (let n = 0; n < LIVE_MINUTES_A_DAY.address / GUEST_LIVE_MINUTES; n++) {
+      expect(await call("198.51.100.90")).toMatchObject({ seconds: each });
+    }
+    expect(await call("198.51.100.90")).toEqual({ url: null, reason: "busy" });
+    expect(await call("198.51.100.91")).toMatchObject({ seconds: each });
+    // The rest was started long enough ago, and nobody ever joined
+    await env.DB.prepare("UPDATE live_call SET started_at = ?")
+      .bind(new Date(Date.now() - 90_000).toISOString())
+      .run();
+    vi.spyOn(fakeVapi, "find").mockResolvedValue({
+      ended: true,
+      seconds: 0,
+      cost: 0,
+      controlUrl: null,
+      assistantId: null,
+    });
+    expect(await call("198.51.100.90")).toMatchObject({ seconds: each });
+  });
+
+  it("doesn't hang up on others to make room", async () => {
+    const guest = await guestSession("198.51.100.92");
+    const talk = await startTalk(guest);
+    await goLive(guest, talk.id);
+    await env.DB.prepare("UPDATE live_call SET started_at = ?")
+      .bind(new Date(Date.now() - 90_000).toISOString())
+      .run();
+    await spend(null, LIVE_MINUTES_A_DAY.guests, new Date(), 1);
+    vi.spyOn(fakeVapi, "find").mockResolvedValue({
+      ended: false,
+      seconds: 0,
+      cost: 0,
+      controlUrl: "https://example.com",
+      assistantId: null,
+    });
+    const hangUp = vi.spyOn(fakeVapi, "hangUp");
+    const other = await guestSession("198.51.100.93");
+    expect(await goLive(other, (await startTalk(other)).id)).toMatchObject({ reason: "busy" });
+    expect(hangUp).not.toHaveBeenCalled();
+  });
+
   it("charges for an unanswered call and settles before deletion", async () => {
     const { user, headers } = await signedInUser();
     const talk = await startTalk(headers);

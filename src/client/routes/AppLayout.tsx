@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration } from "react-router";
+import { toast } from "sonner";
 
 import {
   Avatar,
@@ -179,8 +180,10 @@ function AccountMenu() {
   const { user } = session;
 
   async function signOut() {
-    await authClient.signOut();
-    leave();
+    const { error } = await authClient.signOut().catch(() => ({ error: true }));
+    // Leaving anyway would look signed out, and the next person at this computer would be in
+    if (error) toast.error("You're still signed in: that didn't work. Try again in a minute.");
+    else leave();
   }
 
   if (isGuest(user)) {

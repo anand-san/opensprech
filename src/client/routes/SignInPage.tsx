@@ -21,6 +21,8 @@ import { LoadError } from "../components/bits.tsx";
 import { Brand } from "../components/Brand.tsx";
 import { track } from "../lib/analytics.ts";
 import { authClient } from "../lib/auth.ts";
+import { messageOf } from "../lib/api.ts";
+import { leaveAsGuest } from "../lib/leave.ts";
 import { configQuery, queryClient } from "../lib/queries.ts";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -257,6 +259,23 @@ export function SignInPage() {
             )}
           </Card>
 
+          {guest && (
+            <Text variant="caption" className="text-center">
+              Was that somebody else on this device?{" "}
+              <Button
+                variant="link"
+                tone="neutral"
+                onClick={() =>
+                  void leaveAsGuest().catch((error: unknown) => setFormError(messageOf(error)))
+                }
+              >
+                Delete it and start fresh
+              </Button>
+            </Text>
+          )}
+          <Text variant="caption" className="text-center">
+            OpenSprech is made for adults.
+          </Text>
           <Text variant="caption" className="text-center">
             <Button variant="link" tone="neutral" className="text-ink-secondary" asChild>
               <Link to="/">Back to the home page</Link>

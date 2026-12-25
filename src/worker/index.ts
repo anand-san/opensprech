@@ -13,6 +13,7 @@ import { HttpError, errorBody, onError } from "./lib/errors.ts";
 import { forgetOldGuests } from "./lib/guests.ts";
 import { settleOld } from "./lib/live.ts";
 import { ensureMigrated } from "./lib/migrations.ts";
+import { forgetDays } from "./lib/plans.ts";
 import { loadSecrets } from "./lib/secrets.ts";
 import { loadSession, migrate, sameOrigin, secrets } from "./middleware.ts";
 import { appointmentRoutes } from "./routes/appointments.ts";
@@ -49,6 +50,11 @@ const api = new Hono<AppEnv>()
       contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
       crossOriginResourcePolicy: "same-origin",
     }),
+    // Answers are somebody's own, or change: no browser or proxy keeps them
+    async (c, next) => {
+      await next();
+      if (!c.res.headers.has("cache-control")) c.header("Cache-Control", "no-store");
+    },
     (c, next) => (MEDIA.test(c.req.path) ? limitMedia : limitBody)(c, next),
     sameOrigin,
     secrets,
@@ -85,6 +91,6 @@ export default {
   async scheduled() {
     await loadSecrets();
     await ensureMigrated(env.DB);
-    await Promise.all([settleOld(env.DB), forgetOldGuests(env.DB)]);
+    await Promise.all([settleOld(env.DB), forgetOldGuests(env.DB), forgetDays(env.DB)]);
   },
 } satisfies ExportedHandler<Env>;

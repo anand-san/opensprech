@@ -1248,6 +1248,61 @@ describe("the learner", () => {
     await expect(countCall(env.DB, user.id)).rejects.toMatchObject({ status: 429 });
   });
 
+  it("stops when everybody's model calls for the day are used up", async () => {
+    const { CALLS_A_DAY, countCall } = await import("@/worker/lib/ai.ts");
+    const { user } = await signedInUser();
+    await countCall(env.DB, user.id);
+    const set = (count: number) =>
+      env.DB.prepare("UPDATE day_total SET count = ? WHERE kind = 'call'").bind(count).run();
+    await set(CALLS_A_DAY.everybody - 1);
+    await countCall(env.DB, user.id);
+    await expect(countCall(env.DB, user.id)).rejects.toMatchObject({ code: "full_today" });
+    await set(0);
+  });
+
+  it("doesn't start the day over for an account that's deleted and made again", async () => {
+    const { keepCalls, returnCalls } = await import("@/worker/lib/plans.ts");
+    const { countCall } = await import("@/worker/lib/ai.ts");
+    const { user } = await signedInUser();
+    await countCall(env.DB, user.id);
+    await countCall(env.DB, user.id);
+    await keepCalls(env.DB, user);
+    const { user: again } = await signedInUser();
+    await returnCalls(env.DB, { id: again.id, email: user.email.toUpperCase() });
+    const count = await env.DB.prepare(
+      "SELECT count FROM usage WHERE user_id = ? AND kind = 'call'",
+    )
+      .bind(again.id)
+      .first("count");
+    expect(count).toBe(2);
+  });
+
+  it("limits minutes of speech, by address for guests and for everybody", async () => {
+    const { SOUND_A_DAY, countSound } = await import("@/worker/lib/plans.ts");
+    const idOf = async (headers: Headers) =>
+      (await json<{ user: { id: string } }>(api("/api/me", { headers }))).user.id;
+    await env.DB.prepare("DELETE FROM day_total").run();
+    const first = await idOf(await guestSession("198.51.100.120"));
+    await countSound(env.DB, first, SOUND_A_DAY.address * 60);
+    const second = await idOf(await guestSession("198.51.100.120"));
+    await expect(countSound(env.DB, second, 10)).rejects.toMatchObject({ code: "sound_limit" });
+    const { user } = await signedInUser();
+    await countSound(env.DB, user.id, 10);
+    await env.DB.prepare("UPDATE day_total SET count = ? WHERE kind = 'sound'")
+      .bind(SOUND_A_DAY.everybody * 60)
+      .run();
+    await expect(countSound(env.DB, user.id, 10)).rejects.toMatchObject({ code: "full_today" });
+    await env.DB.prepare("DELETE FROM day_total").run();
+  });
+
+  it("doesn't send silence to the speech recognition", async () => {
+    const { isSilent } = await import("@/worker/lib/ai.ts");
+    const quiet = toWav(new Float32Array(16_000));
+    const spoken = toWav(Float32Array.from({ length: 16_000 }, (_, i) => Math.sin(i / 20) / 50));
+    expect(isSilent(await quiet.arrayBuffer())).toBe(true);
+    expect(isSilent(await spoken.arrayBuffer())).toBe(false);
+  });
+
   it("keeps an account that still pays when Polar can't be told", async () => {
     // Selling is switched off here, but somebody bought Plus before that
     const { user, headers } = await signedInUser();

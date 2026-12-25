@@ -73,7 +73,7 @@ import { genderFor, makePartner, personFor, sceneWith } from "../lib/people.ts";
 import { goLive, liveMinutesLeft, recentTurns, settleTalk } from "../lib/live.ts";
 import { countGuestExtra } from "../lib/plans.ts";
 import { capture } from "../lib/posthog.ts";
-import { gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
+import { gaveHelpline, gradeSpeaking, measure, reviewTalk } from "../lib/review.ts";
 import { briefingOf, examScene, inSeason, type Scene, SCENE_BY_ID, SCENES } from "../lib/scenes.ts";
 import { saidBefore, sequelScene } from "../lib/sequels.ts";
 import {
@@ -116,7 +116,7 @@ function turnError(error: unknown): never {
   throw error;
 }
 
-export const sceneRoutes = new Hono<AuthedEnv>().use(requireUser).get("/", async (c) => {
+export const sceneRoutes = new Hono<AuthedEnv>().use(requireUser).get("/", rateLimit, async (c) => {
   const { results } = await env.DB.prepare(
     "SELECT scene_id, COUNT(*) AS played FROM talk WHERE user_id = ? AND scene_id IS NOT NULL AND status = 'done' GROUP BY scene_id",
   )
@@ -141,7 +141,7 @@ export function sceneCard(scene: Scene, played: number): SceneCard {
 
 export const talkRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
-  .get("/", async (c) => {
+  .get("/", rateLimit, async (c) => {
     const { results } = await env.DB.prepare(
       `SELECT id, kind, title, status, started_at, json_extract(scene, '$.motif') AS motif,
               json_extract(review, '$.outcome') AS outcome,
@@ -286,7 +286,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
         giveBack.period,
       );
       await env.DB.batch([...(appointment?.writes ?? []), write]);
-      capture("talk started", user.id, {
+      capture("talk started", {
         kind: input.kind,
         scene: row.scene_id,
         pace: row.pace,
@@ -609,7 +609,7 @@ Never suggest what ME has already said or asked, what contradicts it, or what th
     const talk = await changeReview(userId, row, after, [
       countMistake(env.DB, userId, correction.topic, undo ? 1 : -1),
     ]);
-    if (!undo) capture("correction dismissed", userId, { topic: correction.topic });
+    if (!undo) capture("correction dismissed", { topic: correction.topic });
     return c.json(talk);
   })
   // "I did say that": words we took for misheard, and what was wrong with them
@@ -633,7 +633,7 @@ Never suggest what ME has already said or asked, what contradicts it, or what th
       after,
       place.corrections.map(({ topic }) => recordMistake(env.DB, userId, topic)),
     );
-    capture("misheard line confirmed", userId, { corrections: place.corrections.length });
+    capture("misheard line confirmed", { corrections: place.corrections.length });
     return c.json(talk);
   })
   .post("/:id/finish", rateLimit, async (c) => {
@@ -715,7 +715,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
       level: profile.levelKnown ? profile.level : scene.level,
       language: profile.language,
     }),
-    found && prompt
+    found && prompt && !gaveHelpline(turns)
       ? gradeSpeaking({ userId, ...found, prompt, turns, language: profile.language })
       : null,
   ]);
@@ -785,7 +785,7 @@ async function finish(userId: string, row: TalkRow, turns: Awaited<ReturnType<ty
     return;
   }
   Object.assign(row, done);
-  capture("talk finished", userId, {
+  capture("talk finished", {
     kind: row.kind,
     scene: row.scene_id,
     outcome: review.outcome,

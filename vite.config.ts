@@ -7,6 +7,7 @@ import { defineConfig } from "vite-plus";
 
 import { deployment } from "./scripts/lib/deployment.mjs";
 import { devPort, inspectorPort } from "./scripts/lib/dev-port.ts";
+import { licenses } from "./scripts/lib/licenses.ts";
 import { pageFiles, RENDERED } from "./scripts/lib/page-html.ts";
 import { renderPages } from "./scripts/lib/prerender.ts";
 import { robots, sitemap } from "./scripts/lib/search.mjs";
@@ -38,6 +39,14 @@ export default defineConfig({
             ...pages.files,
             { fileName: "robots.txt", source: robots(ORIGIN) },
             { fileName: "sitemap.xml", source: sitemap(ORIGIN) },
+            {
+              fileName: "licenses.txt",
+              source: licenses(
+                Object.values(bundle).flatMap((file) =>
+                  file.type === "chunk" ? file.moduleIds : [],
+                ),
+              ),
+            },
           ]) {
             this.emitFile({ type: "asset", ...file });
           }

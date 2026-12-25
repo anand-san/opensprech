@@ -1,4 +1,5 @@
 import { resetAnalytics } from "./analytics.ts";
+import { authClient } from "./auth.ts";
 import { settings } from "./settings.ts";
 
 const PARTING = "opensprech.parting";
@@ -24,6 +25,23 @@ function forgetDrafts() {
         if (/^(writing|notes):/.test(key)) store.removeItem(key);
     });
   }
+}
+
+/** For guests: they have no other way out, and somebody else may use this device next. */
+export async function leaveAsGuest() {
+  const { error } = await authClient.deleteAnonymousUser().catch(() => ({ error: true }));
+  if (error) throw new Error("That didn't work. Try again in a minute.");
+  leave("What you did as a guest is gone");
+}
+
+/**
+ * The page a browser froze when they left comes back as it was, with what they
+ * saw. It has to ask again who's there.
+ */
+export function reloadWhenThawed() {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
 }
 
 /**

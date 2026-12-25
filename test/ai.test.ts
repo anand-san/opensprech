@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { toWav } from "@/client/voice/wav.ts";
 import { z } from "zod";
 
 import {
@@ -260,7 +261,8 @@ describe("which model answers", () => {
     Object.assign(env.AI, {
       run: () => Promise.reject(new Error("4006: you have used up your daily free allocation")),
     });
-    await expect(transcribe(call.userId, new ArrayBuffer(8))).rejects.toMatchObject({
+    const noise = toWav(new Float32Array(16_000).fill(0.2));
+    await expect(transcribe(call.userId, await noise.arrayBuffer())).rejects.toMatchObject({
       status: 503,
       code: "speech_exhausted",
     });

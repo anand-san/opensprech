@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { Toaster, TooltipProvider, useMediaQuery } from "@/design-system";
 
-import { takeParting } from "./lib/leave.ts";
+import { reloadWhenThawed, takeParting } from "./lib/leave.ts";
 import { queryClient } from "./lib/queries.ts";
 import { router } from "./router.tsx";
 
@@ -22,6 +22,8 @@ function Notifications() {
   }, []);
   return <Toaster position={narrow ? "top-center" : "bottom-right"} />;
 }
+
+reloadWhenThawed();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root");

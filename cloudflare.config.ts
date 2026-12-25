@@ -62,7 +62,9 @@ export default defineConfig(({ isPreview, mode }) => {
         notFoundHandling: "single-page-application",
         runWorkerFirst: ["/api/*", "/ingest/*"],
       },
-      observability: { enabled: true },
+      // Our own messages and errors, but not an entry per request: those hold its
+      // headers, so an IP address next to a sentence somebody practises
+      observability: { enabled: true, logs: { invocationLogs: false } },
       // Closes the books on calls whose browser vanished, and forgets old guests
       triggers: [{ type: "scheduled", schedule: "17 * * * *" }],
       env: {

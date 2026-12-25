@@ -374,8 +374,12 @@ function Data() {
           }
         />
         <ListItem
-          title="Delete your account"
-          description="Everything goes, right away. An active subscription ends with it."
+          title={session?.user.isAnonymous ? "Leave and delete" : "Delete your account"}
+          description={
+            session?.user.isAnonymous
+              ? "Everything you did as a guest goes, right away. Do this if others use this device."
+              : "Everything goes, right away. An active subscription ends with it."
+          }
           trailing={
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -385,7 +389,9 @@ function Data() {
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    {session?.user.isAnonymous ? "Delete everything?" : "Delete your account?"}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
                     Your conversations, cards, letters and results are deleted now and can't be
                     brought back.

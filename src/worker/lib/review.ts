@@ -82,6 +82,24 @@ function transcript(turns: Turn[]): string {
   return turns.map((t) => `${t.role === "learner" ? "LEARNER" : "PARTNER"}: ${t.text}`).join("\n");
 }
 
+/** FOR_REAL in talk-prompt.ts has the character name them, and nothing else does. */
+export const gaveHelpline = (turns: Pick<Turn, "role" | "text">[]) =>
+  turns.some(
+    (t) => t.role === "partner" && /Telefonseelsorge|0800[\s/-]*111[\s-]*0[\s-]*111/i.test(t.text),
+  );
+
+/** After that, nobody wants to read about word order. */
+const CARE: Review = {
+  care: true,
+  outcome: "partly",
+  summary: "",
+  wentWell: [],
+  corrections: [],
+  native: [],
+  words: [],
+  tip: "",
+};
+
 export async function reviewTalk(input: {
   userId: string;
   scene: Scene;
@@ -90,6 +108,7 @@ export async function reviewTalk(input: {
   language: LanguageCode;
 }): Promise<Review> {
   const { userId, scene, turns, level, language } = input;
+  if (gaveHelpline(turns)) return CARE;
   const talk = transcript(turns);
   const lines = turns.filter((t) => t.role === "learner").map((t) => t.text);
   // Nobody mishears what was typed

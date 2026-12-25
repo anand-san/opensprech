@@ -67,6 +67,20 @@ describe("analytics proxy", () => {
     }
   });
 
+  it("only passes on our own project's files and events", async () => {
+    const forward = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+    const bindings = { ...env, POSTHOG_TOKEN: "phc_ours" };
+    try {
+      for (const path of ["array/phc_other/config.js", "site_app/1/x", "api/projects"]) {
+        const response = await worker.fetch(new Request(`${BASE}/ingest/${path}`), bindings);
+        expect(response.status).toBe(404);
+      }
+      expect(forward).not.toHaveBeenCalled();
+    } finally {
+      forward.mockRestore();
+    }
+  });
+
   it("stays closed when analytics is off", async () => {
     expect((await api("/ingest/e/", post({}))).status).toBe(404);
   });
@@ -80,6 +94,30 @@ describe("analytics proxy", () => {
 });
 
 describe("auth", () => {
+  it("takes no email codes in production while none can be sent", async () => {
+    await api("/api/me");
+    const before = env.APP_ENV;
+    try {
+      Object.assign(env, { APP_ENV: "production" });
+      const ask = (path: string, email: string) =>
+        api(
+          `/api/auth/${path}`,
+          post({ email, otp: "123456", type: "sign-in" }, { "cf-connecting-ip": "192.0.2.44" }),
+        );
+      for (const path of ["email-otp/send-verification-otp", "sign-in/email-otp"]) {
+        expect((await ask(path, "somebody@gmail.example")).status).toBe(403);
+      }
+      const { emailSignIn } = await import("@/worker/lib/auth.ts");
+      expect([emailSignIn(), emailSignIn("test@example.com")]).toEqual([false, true]);
+    } finally {
+      Object.assign(env, { APP_ENV: before });
+    }
+  });
+
+  it("tells browsers not to keep private answers", async () => {
+    expect((await api("/api/me")).headers.get("cache-control")).toBe("no-store");
+  });
+
   it("treats requests without a session as signed out", async () => {
     expect(await (await api("/api/me")).json()).toEqual({ user: null });
     const today = await api("/api/today");

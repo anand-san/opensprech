@@ -53,7 +53,7 @@ const toAttempt = (row: AttemptRow): ExamAttempt => ({
 
 export const examRoutes = new Hono<AuthedEnv>()
   .use(requireUser)
-  .get("/", async (c) => {
+  .get("/", rateLimit, async (c) => {
     const userId = c.get("user").id;
     const [attempts, outcomes] = await Promise.all([
       env.DB.prepare(
@@ -159,7 +159,7 @@ export const examRoutes = new Hono<AuthedEnv>()
         ...corrections.map((correction) => recordMistake(env.DB, user.id, correction.topic)),
         recordActivity(env.DB, user.id, day, "exam"),
       ]);
-      capture("exam writing scored", user.id, {
+      capture("exam writing scored", {
         exam: input.examId,
         part: input.partId,
         percent: feedback.percent,
@@ -187,6 +187,6 @@ export const examRoutes = new Hono<AuthedEnv>()
         new Date().toISOString(),
       )
       .run();
-    capture("exam outcome", userId, input);
+    capture("exam outcome", { exam: input.examId });
     return c.body(null, 204);
   });

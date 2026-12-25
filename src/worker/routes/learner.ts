@@ -132,7 +132,7 @@ export function chooseScene(
 }
 
 export const learnerRoutes = new Hono<AuthedEnv>()
-  .get("/today", requireUser, async (c) => {
+  .get("/today", requireUser, rateLimit, async (c) => {
     const user = c.get("user");
     const now = new Date();
     const profile = await getProfile(env.DB, user.id);
@@ -226,13 +226,15 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     };
     return c.json(today);
   })
-  .get("/profile", requireUser, async (c) => c.json(await getProfile(env.DB, c.get("user").id)))
+  .get("/profile", requireUser, rateLimit, async (c) =>
+    c.json(await getProfile(env.DB, c.get("user").id)),
+  )
   .patch("/profile", requireUser, rateLimit, async (c) => {
     const user = c.get("user");
     const change = await parseJson(c.req.raw, profileSchema);
     const profile = await saveProfile(env.DB, user.id, change);
     if (change.onboarded) {
-      capture("onboarded", user.id, {
+      capture("onboarded", {
         level: change.level,
         goal: profile.goal,
         language: profile.language,
@@ -241,7 +243,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     }
     return c.json(profile);
   })
-  .get("/progress", requireUser, async (c) => {
+  .get("/progress", requireUser, rateLimit, async (c) => {
     const userId = c.get("user").id;
     const day = localDay((await getProfile(env.DB, userId)).timezone);
     const [talks, topics, cards, real] = await env.DB.batch<Record<string, never>>([
@@ -309,7 +311,7 @@ export const learnerRoutes = new Hono<AuthedEnv>()
     if (!saved && talkId) throw new HttpError(404, "not_found", "That conversation doesn't exist.");
     if (!saved) throw new HttpError(429, "enough", "That's a lot of messages. We have them all.");
     // Never what they wrote: only that they did
-    capture("feedback", userId, { about: talkId ? "review" : "app", helped, wrote: Boolean(text) });
+    capture("feedback", { about: talkId ? "review" : "app", helped, wrote: Boolean(text) });
     return c.body(null, 204);
   })
   .get("/export", requireUser, rateLimit, async (c) => {
@@ -319,6 +321,13 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       exportedAt: new Date().toISOString(),
       account: { name: user.name, email: user.email, createdAt: user.createdAt },
       profile: await getProfile(env.DB, user.id),
+      plan: await own(
+        "SELECT plan, status, current_period_end, cancel_at_period_end FROM billing WHERE user_id = ?",
+      ),
+      sessions: await own(
+        "SELECT createdAt, expiresAt, ipAddress, userAgent FROM session WHERE userId = ?",
+      ),
+      liveCalls: await own("SELECT talk_id, started_at, seconds FROM live_call WHERE user_id = ?"),
       cards: await own(
         "SELECT kind, front, back, example, wrong, topic, why, source, due_at, reps, lapses, created_at FROM card WHERE user_id = ?",
       ),
