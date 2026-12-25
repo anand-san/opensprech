@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarClock, Check, Shuffle } from "lucide-react";
+import { ArrowRight, CalendarClock, Shuffle } from "lucide-react";
 import { motion } from "motion/react";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -14,7 +14,6 @@ import {
   cn,
   focusRing,
   springs,
-  textVariants,
 } from "@/design-system";
 import type { Goal, SceneCard, Today } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
@@ -33,8 +32,18 @@ import { CardMeaning } from "../components/CardMeaning.tsx";
 import { Return } from "../features/again.tsx";
 import { Later, Soon, soonest } from "../features/appointments.tsx";
 import { Afterwards } from "../features/how-it-went.tsx";
+import { currentStep } from "../features/learning-plan.tsx";
+import {
+  examOver,
+  OfferPlan,
+  PlanLead,
+  PlanSteps,
+  RoundDone,
+  SequelStep,
+} from "../features/plan-today.tsx";
 import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
+import { Lead, StepCard } from "../features/today-cards.tsx";
 import {
   daysBetween,
   germanDay,
@@ -48,7 +57,8 @@ import { practised, scenesQuery, todayQuery } from "../lib/queries.ts";
 
 /**
  * One thing leads, and it's the learner's own: an appointment today or tomorrow, a conversation left open,
- * somebody who's back, the exam part that's next. Only then a new scene.
+ * the next step of their learning plan. Without a plan: somebody who's back, the exam part that's next, and
+ * only then a new scene.
  */
 export function TodayPage() {
   const { data, error, refetch } = useQuery(todayQuery);
@@ -61,6 +71,11 @@ export function TodayPage() {
   const lead = leadOf(today);
   const soon = soonest(today);
   const resume = weeklyReset(today);
+  const plan = today.learningPlan;
+  // What the plan knows already is said once. With "a bit of everything" their own week still helps
+  const { goal } = today.profile;
+  const asksForWeek = !plan || plan.need === "any" || goal === "fun" || goal === "exam";
+  const sequelInPlan = plan?.steps.some((s) => !s.done && s.next?.talkId === today.next?.talkId);
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
@@ -92,16 +107,23 @@ export function TodayPage() {
       {resume && !today.next && (
         <Text tone="secondary">More conversations on {weekday(resume)}.</Text>
       )}
+      {lead === "plan" && <PlanLead today={today} step={currentStep(today)!} />}
+      {lead === "round" && <RoundDone today={today} />}
       {lead === "exam" && <ExamLead today={today} />}
       {lead === "scene" && <Conversation today={today} />}
+      {plan && !examOver(today) && <PlanSteps today={today} plan={plan} leads={lead === "plan"} />}
+      {!plan && <OfferPlan today={today} />}
       <SayItRight today={today} />
-      {!today.appointments.length && !resume && <ComingUpStep today={today} />}
+      {asksForWeek && !today.appointments.length && !resume && <ComingUpStep today={today} />}
       <div className="grid gap-4 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
         {lead === "appointment" && today.openTalk && today.openTalk.id !== soon?.talkId && (
           <OpenStep talk={today.openTalk} />
         )}
-        {lead !== "scene" && !resume && <SceneStep today={today} />}
-        {lead !== "drill" && <DrillStep today={today} />}
+        {plan && !resume && today.next && !sequelInPlan && (
+          <SequelStep next={today.next} guest={today.guest} />
+        )}
+        {!plan && lead !== "scene" && !resume && <SceneStep today={today} />}
+        {!plan && lead !== "drill" && <DrillStep today={today} />}
         {lead !== "cards" && <CardsStep today={today} />}
         {!today.letters.length && <LetterStep />}
       </div>
@@ -120,7 +142,11 @@ function weeklyReset(today: Today) {
 export function leadOf(today: Today) {
   if (soonest(today)) return "appointment";
   if (today.openTalk) return "open";
-  if (weeklyReset(today)) return today.cards.due ? "cards" : "drill";
+  const rest = today.cards.due ? "cards" : "drill";
+  const { talk } = today.allowance;
+  if (currentStep(today)) return "plan";
+  if (today.learningPlan) return today.learningPlan.over && talk.used < talk.limit ? "round" : rest;
+  if (weeklyReset(today)) return rest;
   if (today.next) return "next";
   const { examId, examDate } = today.profile;
   const days = examDate ? daysBetween(today.day, examDate) : 0;
@@ -130,33 +156,6 @@ export function leadOf(today: Today) {
     return "exam";
   }
   return "scene";
-}
-
-/** The big card: a picture, what it is, and the one main button of the page. */
-function Lead({
-  label,
-  name,
-  picture,
-  children,
-}: {
-  label: ReactNode;
-  name: string;
-  picture: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-label={name}>
-      <Card className="gap-0 overflow-hidden p-0 md:grid md:grid-cols-[1.1fr_1fr]">
-        <div className="min-h-52 md:min-h-80">{picture}</div>
-        <div className="flex flex-col gap-4 p-6 md:p-8">
-          <Text as="p" variant="subhead" tone="secondary" className="font-medium">
-            {label}
-          </Text>
-          {children}
-        </div>
-      </Card>
-    </section>
-  );
 }
 
 function OpenTalk({ talk }: { talk: NonNullable<Today["openTalk"]> }) {
@@ -480,70 +479,6 @@ function SayItRight({ today }: { today: Today }) {
   );
 }
 
-function Step({ done, children }: { done: boolean; children: ReactNode }) {
-  return (
-    <Text
-      as="span"
-      variant="subhead"
-      tone="secondary"
-      className="flex items-center gap-1.5 font-medium"
-    >
-      {done && <Check aria-label="Done today" className="size-4 text-success" />}
-      {children}
-    </Text>
-  );
-}
-
-/** A big plain number or shape, a line, and the whole card is the button. */
-function StepCard({
-  to,
-  onClick,
-  busy = false,
-  done,
-  label,
-  title,
-  text,
-  art,
-}: {
-  /** Where it leads, or what it does. */
-  to?: string;
-  onClick?: () => void;
-  busy?: boolean;
-  done: boolean;
-  label: string;
-  title: ReactNode;
-  text: ReactNode;
-  art: ReactNode;
-}) {
-  const inside = (
-    <>
-      {art}
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <Step done={done}>{label}</Step>
-        <span className={textVariants({ variant: "title-3" })}>{title}</span>
-        <Text as="span" variant="subhead" tone="secondary">
-          {text}
-        </Text>
-      </span>
-      <ArrowRight aria-hidden className="size-5 shrink-0 text-ink-secondary" />
-    </>
-  );
-  const look = cn("flex-row items-center gap-5 text-left", busy && "animate-pulse", focusRing);
-  return (
-    <Card interactive asChild className="gap-0">
-      {to ? (
-        <Link to={to} className={look}>
-          {inside}
-        </Link>
-      ) : (
-        <button type="button" disabled={busy} aria-busy={busy} onClick={onClick} className={look}>
-          {inside}
-        </button>
-      )}
-    </Card>
-  );
-}
-
 function DrillStep({ today }: { today: Today }) {
   const topic = TOPIC_BY_ID.get(today.drill.topic);
   if (!topic) return null;
@@ -633,6 +568,8 @@ function ExamStep({ today }: { today: Today }) {
       </Card>
     );
   }
+  // The plan counts the days
+  if (today.learningPlan?.need === "exam") return null;
   return (
     <Card interactive asChild>
       <Link to="/app/exam" className={cn("flex-row items-center gap-5", focusRing)}>

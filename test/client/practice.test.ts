@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { MOTIF_NAMES } from "@/client/art/ScenePoster.tsx";
 import { nextCards, whenText } from "@/client/lib/dates.ts";
@@ -16,6 +16,7 @@ import { ExamPage } from "@/client/routes/ExamPage.tsx";
 import { ExamResult } from "@/client/features/ExamResult.tsx";
 import { saveSprint } from "@/client/routes/SprintPage.tsx";
 import type { Today } from "@/shared/api.ts";
+import { currentStep } from "@/client/features/learning-plan.tsx";
 import { leadOf, TodayPage } from "@/client/routes/TodayPage.tsx";
 import { TrainPage } from "@/client/routes/TrainPage.tsx";
 import type { Card } from "@/shared/api.ts";
@@ -68,6 +69,7 @@ it("leads with what's the learner's own", () => {
     next: null,
     appointments: [],
     examPart: "planen",
+    cards: { due: 0 },
     profile: { examId: null, examDate: null },
     allowance: {
       talk: { limit: 3, used: 1, per: "week" },
@@ -112,6 +114,166 @@ it("leads with what's the learner's own", () => {
   expect(lead(on("2026-12-25"))).toBe("open");
   expect(lead(on("2026-12-23", { time: "09:00", over: true }))).toBe("open");
   expect(lead(on("2026-12-22", { over: true }))).toBe("open");
+});
+
+describe("Today with a learning plan", () => {
+  const step = (slot: string, change: object = {}) => ({
+    slot,
+    kind: "scene",
+    done: false,
+    talkId: null,
+    title: `Titel ${slot}`,
+    summary: `Summary ${slot}`,
+    why: `Why ${slot}`,
+    level: "A2",
+    mode: "in-person",
+    motif: "key",
+    sceneId: slot,
+    ...change,
+  });
+  const own = { kind: "own", title: null, summary: null, level: null, mode: null };
+  const exam = { kind: "exam", examId: "goethe-b1", partId: "planen", summary: "Goethe" };
+  const plan = {
+    need: "home",
+    ease: "fine",
+    round: 1,
+    realDay: null,
+    level: "A2",
+    askHow: true,
+    over: false,
+    focus: { topic: "modal", why: "need", mistakes: 0 },
+    steps: [step("first", { done: true, talkId: "t1" }), step("second", own), step("third")],
+  };
+  const day = "2026-12-23";
+  const today = {
+    day,
+    week: [{ day, counts: { talk: 1 } }],
+    activeDays: 1,
+    letters: [],
+    appointments: [],
+    openTalk: null,
+    next: null,
+    mistake: null,
+    examPart: null,
+    name: "",
+    guest: false,
+    cards: { due: 0, total: 3, nextDueAt: null },
+    drill: { topic: "modal", reason: "plan", mistakes: 0 },
+    profile: { goal: "life", level: "A2", examId: null, examDate: null, pace: "patient" },
+    allowance: {
+      talk: { limit: 7, used: 1, per: "week", nextWeek: "2026-12-28" },
+      exam: { limit: 2, used: 0, per: "month" },
+    },
+    scene: { id: "scene", mode: "in-person", level: "A2", title: "Szene des Tages" },
+    learningPlan: plan,
+  };
+  const talkedOut = { ...today.allowance, talk: { ...today.allowance.talk, used: 7 } };
+  const examsOut = { ...today.allowance, exam: { limit: 2, used: 2, per: "month" } };
+  const withPlan = (change: object, more: object = {}) =>
+    ({ ...today, ...more, learningPlan: { ...plan, ...change } }) as unknown as Today;
+  const page = (data: Today) => {
+    const client = new QueryClient();
+    client.setQueryData(["today"], data);
+    return render(client, TodayPage);
+  };
+
+  it("leads with the plan, after what has a date or is still open", () => {
+    expect(leadOf(withPlan({}))).toBe("plan");
+    expect(leadOf(withPlan({}, { next: {} }))).toBe("plan");
+    expect(leadOf(withPlan({}, { openTalk: {} }))).toBe("open");
+    const appointments = [{ day, time: null, over: false }];
+    expect(leadOf(withPlan({}, { appointments }))).toBe("appointment");
+    const done = plan.steps.map((s) => ({ ...s, done: true }));
+    expect(leadOf(withPlan({ over: true, steps: done }))).toBe("round");
+  });
+
+  it("waits with the plan when no conversation is left", () => {
+    expect(leadOf(withPlan({}, { allowance: talkedOut }))).toBe("drill");
+    const done = plan.steps.map((s) => ({ ...s, done: true }));
+    const cards = { due: 2, total: 3 };
+    const finished = { over: true, steps: done };
+    expect(leadOf(withPlan(finished, { allowance: talkedOut, cards }))).toBe("cards");
+    // A rehearsal that's set up has been counted already
+    const steps = [step("first", { ...own, talkId: "t2" }), step("second"), step("third")];
+    expect(leadOf(withPlan({ steps }, { allowance: talkedOut }))).toBe("plan");
+    // And guests are a tap away from an account
+    expect(leadOf(withPlan({}, { allowance: talkedOut, guest: true }))).toBe("plan");
+  });
+
+  it("goes on with what can start: exam parts and conversations count apart", () => {
+    const steps = [step("first", exam), step("second"), step("third", exam)];
+    expect(currentStep(withPlan({ steps }))?.slot).toBe("first");
+    expect(currentStep(withPlan({ steps }, { allowance: examsOut }))?.slot).toBe("second");
+    expect(currentStep(withPlan({ steps }, { allowance: talkedOut }))?.slot).toBe("first");
+    // Only exam parts are left, and no exam task: a conversation can take its place
+    const parts = [step("first", { done: true }), step("second", exam), step("third", exam)];
+    const stuck = withPlan({ steps: parts }, { allowance: examsOut });
+    expect(currentStep(stuck)?.slot).toBe("second");
+    expect(page(stuck)).toContain("Take a conversation instead");
+  });
+
+  it("says everything once", () => {
+    const html = page(withPlan({}));
+    expect(html).toContain("Next in your learning plan: 2 of 3");
+    expect(html).toContain("Describe it");
+    expect(html).toContain("Nothing coming up");
+    expect(html).toContain('href="/app/talk/t1"');
+    expect(html).toContain("In between:");
+    for (const gone of [
+      "Szene des Tages",
+      "You&#x27;ll need it for your learning plan.",
+      "What do you have to say in German this week?",
+      "picked for you",
+    ]) {
+      expect(html).not.toContain(gone);
+    }
+    // "A bit of everything" doesn't know what their week looks like
+    expect(page(withPlan({ need: "any" }))).toContain(
+      "What do you have to say in German this week?",
+    );
+  });
+
+  it("welcomes people back without counting the days", () => {
+    const week = [{ day, counts: {} }];
+    expect(page(withPlan({}, { week }))).toContain(
+      "Good to see you again. This is where you were.",
+    );
+    expect(page(withPlan({}, { week, activeDays: 0 }))).toContain("2 of 3");
+  });
+
+  it("counts the days to the exam, and stops when it's over", () => {
+    const steps = [step("first", exam), step("second"), step("third", exam)];
+    const at = (examDate: string | null) => ({
+      profile: { ...today.profile, goal: "exam", examId: "goethe-b1", examDate },
+    });
+    const label = (date: string | null) => page(withPlan({ need: "exam", steps }, at(date)));
+    expect(label("2027-02-10")).toContain("Goethe-Zertifikat B1 in 49 days: 1 of 3");
+    expect(label("2026-12-24")).toContain("Goethe-Zertifikat B1 in 1 day: 1 of 3");
+    expect(label(null)).toContain("Goethe-Zertifikat B1: 1 of 3");
+    expect(label("2027-02-10")).not.toContain("until your");
+    const after = page(withPlan({ need: "exam", steps, over: true }, at("2026-12-20")));
+    expect(after).toContain("Your exam is behind you");
+    expect(after).toContain("How did it go?");
+    expect(after).not.toContain("Plan the next three");
+  });
+
+  it("plans the next three from what went wrong", () => {
+    const steps = plan.steps.map((s) => ({ ...s, done: true, talkId: s.slot }));
+    const over = { over: true, steps };
+    expect(page(withPlan(over))).toContain("Shall we pick the next three?");
+    const drill = { topic: "modal", reason: "mistakes", mistakes: 2 };
+    expect(page(withPlan(over, { drill }))).toContain("still goes wrong now and then.");
+  });
+
+  it("offers a plan to everybody without one, and changes nothing else for them", () => {
+    const html = page({ ...today, learningPlan: null } as unknown as Today);
+    expect(html).toContain("Three conversations, picked for you");
+    expect(html).toContain("Go on from your last conversation.");
+    expect(html).toContain("Szene des Tages");
+    expect(html).toContain("What do you have to say in German this week?");
+    const fresh = { ...today, learningPlan: null, week: [{ day, counts: {} }] };
+    expect(page(fresh as unknown as Today)).toContain("Say what&#x27;s coming up.");
+  });
 });
 
 it("says when it is the way people do", () => {

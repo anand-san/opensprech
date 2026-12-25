@@ -2,29 +2,15 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { CHECK_ITEMS } from "../src/shared/content/level-check.ts";
+import { screenshot, signIn } from "./learner.ts";
 
 test.beforeEach(async ({ page }) => {
   // The smallest phone people still have
   if (test.info().project.name === "phone") await page.setViewportSize({ width: 360, height: 740 });
 });
 
-/** As people see it: one screen, or the whole page. */
-async function screenshot(page: Page, name: string, fullPage = true) {
-  const tooWide = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(tooWide, `${name} is wider than the screen`).toBeLessThanOrEqual(0);
-  await page.waitForTimeout(700);
-  await page.screenshot({
-    animations: "disabled",
-    path: `test-results/e2e/screens/${test.info().project.name}/${name}.png`,
-    fullPage,
-  });
-}
-
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
-const originOf = (page: Page) => ({ origin: new URL(page.url()).origin });
 const steps = (page: Page) => page.getByRole("listitem");
 
 /** Answers one question of the level check. */
@@ -43,25 +29,6 @@ async function answer(page: Page, right: boolean) {
   }
   // The old one leaves before the next one comes
   await expect.poll(async () => (await sentence.allInnerTexts()).includes(shown)).toBe(false);
-}
-
-/** Signs in without the form. */
-async function signIn(page: Page, email = `welcome-${crypto.randomUUID()}@example.com`) {
-  if (page.url() === "about:blank") await page.goto("/privacy");
-  const headers = originOf(page);
-  await page.request.post("/api/auth/email-otp/send-verification-otp", {
-    data: { email, type: "sign-in" },
-    headers,
-  });
-  await expect(async () => {
-    const response = await page.request.get(`/api/dev/sign-in-code?email=${email}`);
-    const { code } = (await response.json()) as { code: string };
-    const signedIn = await page.request.post("/api/auth/sign-in/email-otp", {
-      data: { email, otp: code },
-      headers,
-    });
-    expect(signedIn.ok()).toBe(true);
-  }).toPass();
 }
 
 test("a stranger answers six questions and is in the first conversation", async ({ page }) => {

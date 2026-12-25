@@ -132,7 +132,11 @@ export function PaceChoice({ value, onChange }: { value: Pace; onChange: (pace: 
   );
 }
 
-export function SceneFacts({ scene }: { scene: Pick<SceneCard, "level" | "mode" | "place"> }) {
+export function SceneFacts({
+  scene,
+}: {
+  scene: Pick<SceneCard, "level" | "mode"> & { place?: string };
+}) {
   return (
     <Text
       as="div"
@@ -145,7 +149,7 @@ export function SceneFacts({ scene }: { scene: Pick<SceneCard, "level" | "mode" 
         {scene.mode === "in-person" ? <UserRound aria-hidden /> : <Phone aria-hidden />}
         {MODE_NAMES[scene.mode]}
       </span>
-      {scene.mode === "in-person" && (
+      {scene.mode === "in-person" && scene.place && (
         <span lang="de" className="flex items-center gap-1">
           <MapPin aria-hidden />
           {scene.place}
