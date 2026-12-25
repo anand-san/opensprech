@@ -221,6 +221,8 @@ function Flow({ today, last }: { today: Today | undefined; last: string | null }
         });
       }
       forgetAnswers();
+      // The page may have asked for Today as soon as there was an account: that answer knows no plan
+      await queryClient.cancelQueries(todayQuery);
       const now = await queryClient.fetchQuery({ ...todayQuery, staleTime: 0 });
       queryClient.setQueryData(profileQuery.queryKey, now.profile);
       void queryClient.invalidateQueries({ queryKey: ["progress"] });
