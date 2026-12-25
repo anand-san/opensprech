@@ -83,6 +83,28 @@ test("a stranger answers six questions and is in the first conversation", async 
   expect(errors).toEqual([]);
 });
 
+test("the plan shows, even when Today was asked for while it was being saved", async ({ page }) => {
+  // On a real connection, the page hears of the new guest first, and asks before the plan is there
+  let asked = 0;
+  await page.route("**/api/today", async (route) => {
+    const early = asked++ === 0;
+    const response = await route.fetch();
+    if (early) await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.fulfill({ response });
+  });
+  await page.route("**/api/plan", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.goto("/welcome");
+  await button(page, /Life here/).click();
+  await button(page, /My flat/).click();
+  await button(page, /Just starting/).click();
+  for (const right of [false, false]) await answer(page, right);
+  await expect(button(page, "Start talking")).toBeVisible({ timeout: 10_000 });
+  await expect(steps(page)).toHaveCount(3);
+});
+
 test("for an exam, the exam says where the questions begin", async ({ page }) => {
   await page.goto("/welcome");
   await button(page, /An exam/).click();
