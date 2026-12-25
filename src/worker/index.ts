@@ -25,7 +25,6 @@ import { ingestRoutes } from "./routes/ingest.ts";
 import { cardRoutes } from "./routes/cards.ts";
 import { examRoutes } from "./routes/exams.ts";
 import { learnerRoutes } from "./routes/learner.ts";
-import { letterRoutes } from "./routes/letters.ts";
 import { speechRoutes, trainingRoutes, wordRoutes } from "./routes/practice.ts";
 import { planRoutes } from "./routes/plan.ts";
 import { sceneRoutes, talkRoutes } from "./routes/talks.ts";
@@ -37,9 +36,9 @@ const tooLarge = () => {
   throw new HttpError(413, "too_large", "That's too large to send.");
 };
 const limitBody = bodyLimit({ maxSize: 1024 * 1024, onError: tooLarge });
-/** Sound (30 s of speech is about 1 MB) and photos of letters. */
+/** Sound (30 s of speech is about 1 MB). */
 const limitMedia = bodyLimit({ maxSize: 6 * 1024 * 1024, onError: tooLarge });
-const MEDIA = /^\/api\/(talks\/[^/]+\/turn|speech\/check|letters)$/;
+const MEDIA = /^\/api\/(talks\/[^/]+\/turn|speech\/check)$/;
 
 app.use("/ingest/*", sameOrigin, limitBody);
 app.route("/ingest", ingestRoutes);
@@ -78,7 +77,6 @@ const api = new Hono<AppEnv>()
   .route("/speech", speechRoutes)
   .route("/training", trainingRoutes)
   .route("/exams", examRoutes)
-  .route("/letters", letterRoutes)
   .route("/plan", planRoutes)
   .route("/", learnerRoutes);
 

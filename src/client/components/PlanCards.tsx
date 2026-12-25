@@ -4,10 +4,7 @@ import { type ReactNode, useState } from "react";
 import { Badge, Card, Tabs, TabsContent, TabsList, TabsTrigger, Text } from "@/design-system";
 import { type PaidPlanSlug, PLANS, type PlanSlug } from "@/shared/plans.ts";
 
-const SOON = [
-  "More live calls with natural voices",
-  "Far more conversations, exam tasks and letters",
-];
+const SOON = ["More live calls with natural voices", "Far more conversations and exam tasks"];
 
 /**
  * Free and Plus side by side. Plus comes by the month or the year: one plan,

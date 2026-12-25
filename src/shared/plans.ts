@@ -7,7 +7,7 @@
  * Reviews, drills and the level check cost nothing to run, so they're never
  * limited. What's limited is what calls a model.
  */
-export type Metered = "talk" | "letter" | "exam";
+export type Metered = "talk" | "exam";
 export interface Limit {
   count: number;
   per: "week" | "month" | "day";
@@ -27,7 +27,7 @@ export const GUEST_LIVE_MINUTES = 5;
 export const LIVE_MINUTES_A_DAY = { all: 240, guests: 120, address: 60 };
 
 /** What somebody gets without an account, ever: one of each. Then we ask them to sign up. */
-export const GUEST_LIMITS: Record<Metered, number> = { talk: 1, letter: 1, exam: 1 };
+export const GUEST_LIMITS: Record<Metered, number> = { talk: 1, exam: 1 };
 
 export const PLANS = {
   free: {
@@ -40,13 +40,11 @@ export const PLANS = {
       "30 minutes of live calls a month with natural voices",
       "After that, conversations in turns with your device's voice",
       "Every feature, every drill, all your cards",
-      "2 letters explained a month",
       "5 exam tasks a month with a score, enough for one of each",
     ],
     limits: {
       // Two rounds of a learning plan, and one for whatever comes up
       talk: { count: 7, per: "week" },
-      letter: { count: 2, per: "month" },
       exam: { count: 5, per: "month" },
     },
     liveMinutes: 30,
@@ -60,12 +58,10 @@ export const PLANS = {
       "80 minutes of live calls a month with natural voices",
       "Up to 20 conversations a day, in turns once the minutes are used up",
       "Up to 20 exam tasks scored a day",
-      "Up to 15 letters explained a day",
     ],
     // Fair use: far above what a person can do in a day, low enough to stop a script
     limits: {
       talk: { count: 20, per: "day" },
-      letter: { count: 15, per: "day" },
       exam: { count: 20, per: "day" },
     },
     liveMinutes: 80,
@@ -78,7 +74,6 @@ export const PLANS = {
     features: ["Everything in Plus", "€49.80 less than paying monthly"],
     limits: {
       talk: { count: 20, per: "day" },
-      letter: { count: 15, per: "day" },
       exam: { count: 20, per: "day" },
     },
     liveMinutes: 80,

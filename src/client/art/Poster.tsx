@@ -1,7 +1,7 @@
 /**
  * What you did, as a poster. Every day is a tile, and every kind of practice
  * leaves its own shape on it: a conversation the big curve, words the stripes,
- * a drill the triangle, an exam task the ring, a letter the small square.
+ * a drill the triangle, an exam task the ring.
  */
 import type { ReactNode } from "react";
 
@@ -17,7 +17,6 @@ export const KIND_NAMES: Record<ActivityKind, { one: string; many: string }> = {
   cards: { one: "card", many: "cards" },
   drill: { one: "drill", many: "drills" },
   exam: { one: "exam task", many: "exam tasks" },
-  letter: { one: "letter", many: "letters" },
 };
 
 export function describeDay(day: ActivityDay): string {
@@ -59,9 +58,6 @@ export function DayTile({ day, future = false }: { day: ActivityDay; future?: bo
     layers.push(
       <circle key="exam" cx="20" cy="20" r="10" fill="none" stroke={PAPER} strokeWidth="4" />,
     );
-  }
-  if (counts.letter) {
-    layers.push(<rect key="letter" x="26" y="4" width="10" height="10" fill={third} />);
   }
   return (
     <>

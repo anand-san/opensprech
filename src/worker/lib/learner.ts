@@ -144,10 +144,9 @@ const periodKey = (per: Allowance["per"], day: string) =>
     guest: "guest",
   })[per];
 
-const GUEST_TEXT = { talk: "conversation", letter: "letter", exam: "exam task" };
+const GUEST_TEXT = { talk: "conversation", exam: "exam task" };
 const LIMIT_TEXT: Record<Metered, string> = {
   talk: "conversations",
-  letter: "letters",
   exam: "exam tasks",
 };
 
@@ -266,7 +265,7 @@ export async function allowances(
       ...(limit.per === "week" && { nextWeek: addDays(weekOf(day), 7) }),
     };
   };
-  return { talk: read("talk"), letter: read("letter"), exam: read("exam") };
+  return { talk: read("talk"), exam: read("exam") };
 }
 
 /* ── topics ────────────────────────────────────────────────────────────── */

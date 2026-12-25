@@ -50,14 +50,12 @@ type Mode = "in-person" | "outgoing-call";
 export function RehearseDialog({
   open,
   onClose,
-  letterId,
   initial = "",
-  mode = letterId ? "outgoing-call" : "in-person",
+  mode = "in-person",
   day = null,
 }: {
   open: boolean;
   onClose: () => void;
-  letterId?: string;
   initial?: string;
   mode?: Mode;
   /** When it is, if they've said so already. */
@@ -66,23 +64,13 @@ export function RehearseDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
-        <Rehearse letterId={letterId} initial={initial} by={mode} day={day} />
+        <Rehearse initial={initial} by={mode} day={day} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function Rehearse({
-  letterId,
-  initial,
-  by,
-  day,
-}: {
-  letterId: string | undefined;
-  initial: string;
-  by: Mode;
-  day: string | null;
-}) {
+function Rehearse({ initial, by, day }: { initial: string; by: Mode; day: string | null }) {
   // On the front page, nobody may be signed in
   const { data: session, isPending } = authClient.useSession();
   const { data: today } = useQuery({ ...todayQuery, enabled: Boolean(session) });
@@ -106,7 +94,6 @@ function Rehearse({
           situation: situation.trim(),
           mode,
           pace,
-          ...(letterId && { letterId }),
           ...when,
         });
       }}

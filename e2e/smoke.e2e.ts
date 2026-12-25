@@ -276,17 +276,6 @@ test("a guest can train straight from the level check", async ({ page }) => {
   });
 });
 
-test("a guest brings a letter", async ({ page }) => {
-  test.skip(deployed, "Makes a guest account.");
-  const errors = watchErrors(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Try it with your letter" }).click();
-  await expect(page).toHaveURL(/\/app\/letters$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await screenshot(page, "letters-guest");
-  expect(errors).toEqual([]);
-});
-
 test("a guest can type without a microphone and delete their data", async ({ page }) => {
   test.skip(deployed, "Uses the local scripted call.");
   if (test.info().project.name === "phone") await page.setViewportSize({ width: 360, height: 800 });
@@ -577,17 +566,9 @@ test("a learner's first day", async ({ page, request }) => {
   await expect(page.getByText(/would pass|wouldn't pass/)).toHaveCount(0);
   await screenshot(page, "dtz-result");
 
+  // Where letters used to be explained
   await page.goto("/app/letters");
-  await page.getByRole("button", { name: "Paste the text" }).click();
-  await page
-    .getByLabel("The letter, as text")
-    .fill(
-      "Sehr geehrte Damen und Herren, bitte überweisen Sie den offenen Betrag bis zum 15.01.2027.",
-    );
-  await page.getByRole("button", { name: "Explain it" }).click();
-  await expect(page.getByRole("button", { name: "Mark as done" })).toBeVisible();
-  await expect(page.getByText("By 8 January 2027", { exact: true })).toBeVisible();
-  await screenshot(page, "letter");
+  await expect(page).toHaveURL(/\/app$/);
 
   await page.goto("/app/progress");
   await expect(page.getByRole("heading", { level: 1, name: "Progress" })).toBeVisible();
@@ -648,16 +629,7 @@ test("signed-in screens open", async ({ page, baseURL }) => {
     headers: { origin: new URL(baseURL!).origin },
   });
   expect(saved.ok(), "E2E_COOKIE is not a valid session; run npm run sign-in again").toBe(true);
-  for (const path of [
-    "",
-    "/speak",
-    "/train",
-    "/words",
-    "/exam",
-    "/letters",
-    "/progress",
-    "/settings",
-  ]) {
+  for (const path of ["", "/speak", "/train", "/words", "/exam", "/progress", "/settings"]) {
     await page.goto(`/app${path}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await screenshot(page, `app${path.replace("/", "-")}`);

@@ -9,7 +9,6 @@ import { nextCards, whenText } from "@/client/lib/dates.ts";
 import { ReviewPage } from "@/client/routes/ReviewPage.tsx";
 import { SpeakPage } from "@/client/routes/SpeakPage.tsx";
 import { DOORSTEP } from "@/shared/content/doorstep.ts";
-import { LetterPage } from "@/client/routes/LetterPage.tsx";
 import { api } from "@/client/lib/api.ts";
 import { nextReview } from "@/client/routes/CardsPage.tsx";
 import { ExamPage } from "@/client/routes/ExamPage.tsx";
@@ -44,7 +43,6 @@ it("doesn't call a writing mistake a speaking mistake or ask for a saved result"
   const today = {
     day: "2026-12-23",
     week: [],
-    letters: [],
     appointments: [],
     name: "",
     cards: { due: 0, total: 0 },
@@ -150,7 +148,6 @@ describe("Today with a learning plan", () => {
     day,
     week: [{ day, counts: { talk: 1 } }],
     activeDays: 1,
-    letters: [],
     appointments: [],
     openTalk: null,
     next: null,
@@ -439,38 +436,6 @@ it("uses the browser's calendar across midnight and year end", () => {
   expect(nextCards(local(32, 9), now)).toBe("Next ones tomorrow");
   expect(nextCards(local(33, 12), now)).toBe("Next ones on Saturday");
   expect(nextCards(local(39, 12), now)).toBe("Next ones on 8 Jan");
-});
-
-it("shows each action date and distinguishes counted dates from older printed ones", () => {
-  const client = new QueryClient();
-  const letter = (deadline: string, deadlineSource?: string) => {
-    client.setQueryData(["letters", ""], {
-      deadline,
-      text: "Guten Tag",
-      analysis: {
-        deadlineSource,
-        facts: [],
-        passages: [],
-        words: [],
-        actions: [
-          { what: "Reply", by: "2020-01-02" },
-          { what: "Pay", by: "2020-01-12" },
-          { what: "Call", by: null },
-        ],
-      },
-    });
-    return render(client, LetterPage);
-  };
-  const old = letter("2020-01-01");
-  expect(old).toContain("By 2 January 2020");
-  expect(old).toContain("By 12 January 2020");
-  expect(old).toContain("This date has passed. Contact them today and ask what you can still do.");
-  const past = letter("2020-01-01", "counted");
-  expect(past).toContain("If it reached you later, you may still have time. Contact them today.");
-  expect(past).not.toContain("This date has passed.");
-  expect(letter("2099-01-01", "counted")).toContain(
-    "If it reached you later, you may have a few days more.",
-  );
 });
 
 const card = { id: "1", kind: "word", front: "der Termin" } as Card;

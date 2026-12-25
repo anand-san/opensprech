@@ -119,16 +119,7 @@ export function SpeakPage() {
         <CalendarHeart aria-hidden className="size-10 shrink-0 max-md:hidden" />
         <div className="flex flex-1 flex-col gap-1">
           <Text variant="title-2">Something real coming up?</Text>
-          <Text>
-            Describe the appointment or the call, and have it here first. Is it about a letter?{" "}
-            <Link
-              to="/app/letters"
-              className={cn("rounded-xs underline underline-offset-4", focusRing)}
-            >
-              Start with a photo of it
-            </Link>
-            .
-          </Text>
+          <Text>Describe the appointment or the call, and have it here first.</Text>
         </div>
         <Button onClick={() => setParams({ rehearse: "1" })}>Rehearse it</Button>
       </Card>

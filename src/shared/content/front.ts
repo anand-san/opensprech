@@ -55,7 +55,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens to my voice?",
-    a: "It's turned into text while you talk. We don't keep any recordings, and no photos of your letters either. The text of your conversations stays in your account until you delete it.",
+    a: "It's turned into text while you talk. We don't keep any recordings. The text of your conversations stays in your account until you delete it.",
   },
   {
     q: "I freeze when I have to speak. Is this for me?",
@@ -79,7 +79,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What's free?",
-    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get seven conversations every week, 30 minutes a month as live calls (after that you take turns with your device's voice), two letters and five exam tasks a month, and every drill and card without a limit.",
+    a: "Without an account you can try one conversation, one exam task and all the drills. With a free account you get seven conversations every week, 30 minutes a month as live calls (after that you take turns with your device's voice), five exam tasks a month, and every drill and card without a limit.",
   },
 ];
 

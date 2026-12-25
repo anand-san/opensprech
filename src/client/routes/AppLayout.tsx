@@ -7,7 +7,6 @@ import {
   House,
   LogOut,
   type LucideIcon,
-  MailOpen,
   MessageCircle,
   Settings,
   UserPlus,
@@ -46,7 +45,6 @@ const NAV: { to: string; label: string; icon: LucideIcon; phone: boolean }[] = [
   { to: "/app/train", label: "Train", icon: Dumbbell, phone: true },
   { to: "/app/words", label: "Words", icon: WalletCards, phone: true },
   { to: "/app/exam", label: "Exam", icon: GraduationCap, phone: true },
-  { to: "/app/letters", label: "Letters", icon: MailOpen, phone: true },
 ];
 
 /** Everyone under /app is signed in and has said who they are. */
@@ -222,12 +220,6 @@ function AccountMenu() {
           </Text>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="md:hidden">
-          <Link to="/app/letters">
-            <MailOpen />
-            Letters
-          </Link>
-        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/app/progress">
             <ChartNoAxesColumn />

@@ -14,7 +14,6 @@ OpenSprech is for people who live in Germany, or are about to, and know more Ger
 - **Better than last time.** When you get something right that you got wrong in an earlier conversation, the review shows both. A plain rule decides that, not a model, and in doubt it says nothing.
 - **Exam tasks** in the format of Goethe A1 to B2, telc B1 and the DTZ, answered with an honest range instead of a flattering score.
 - **A sheet for the real thing:** your own sentences, put right, and what to say when it gets difficult.
-- **Letters from the authorities:** take a photo and get what they want, by when, and how to answer. Then rehearse the call.
 
 | Your review                                                 | Words that come back                                  | On a phone                                  |
 | ----------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------- |
@@ -32,7 +31,7 @@ npx cf login
 npm run dev
 ```
 
-Sign in with any email address and read the code at `/api/dev/sign-in-code?email=…`. That's enough for conversations in turns with your device's voice, reviews, cards, drills, exams and letters. Live calls need a [Vapi](https://vapi.ai) account and cost about 7 US cents a minute: see [Live calls](docs/setup.md#live-calls).
+Sign in with any email address and read the code at `/api/dev/sign-in-code?email=…`. That's enough for conversations in turns with your device's voice, reviews, cards, drills and exams. Live calls need a [Vapi](https://vapi.ai) account and cost about 7 US cents a minute: see [Live calls](docs/setup.md#live-calls).
 
 To see it without any account, with scripted answers instead of AI:
 

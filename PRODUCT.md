@@ -15,7 +15,6 @@ OpenSprech does. You talk to somebody, out loud, in a situation that doesn't go 
 - **Learning plan:** say what's coming up, answer a few questions, and there are three conversations picked for you, with one thing to drill in between. No account, no dates, nothing that can be late. When the three are done, the next three come from what went wrong.
 - **At home:** scenes with a partner, on a date, in a restaurant and on holiday, tender and never sexual. It's the same person every time. Whether that's a woman or a man stays on the device.
 - **Exam:** speaking and writing parts in the format of Goethe A1 to B2, telc B1 and the DTZ. It answers "am I ready?" with a range, the reasons, and the one change worth most.
-- **Letters:** a photo of an official letter becomes what they want, by when, and a reply. Then rehearse the call with somebody who has read it.
 - **Drills:** 31 topics, ten sentences at a time, and a one-minute der, die, das sprint.
 - **Level check:** twelve questions at most, without an account.
 - **What to say:** pages for the calls and appointments nearly everybody has (doctor, landlord, Bürgeramt, people who answer in English), with the sentences to say and the questions to expect. Open to anybody, and each one leads into its scene.
@@ -33,7 +32,7 @@ OpenSprech does. You talk to somebody, out loud, in a situation that doesn't go 
 
 ## Plans
 
-Without an account: 1 conversation, 5 minutes of it as a live call. Looking is free: a conversation counts once you've said something. Free: 7 conversations a week, 30 minutes of live calls, 2 letters and 5 exam tasks a month (every part once), all drills and cards. Plus: €9.90 a month or €69 a year, with 80 minutes of live calls a month, for the months before the exam, the move or the new job. When the minutes run out, conversations go on in turns with the device's voice.
+Without an account: 1 conversation, 5 minutes of it as a live call. Looking is free: a conversation counts once you've said something. Free: 7 conversations a week, 30 minutes of live calls, 5 exam tasks a month (every part once), all drills and cards. Plus: €9.90 a month or €69 a year, with 80 minutes of live calls a month, for the months before the exam, the move or the new job. When the minutes run out, conversations go on in turns with the device's voice.
 
 ## Not yet
 

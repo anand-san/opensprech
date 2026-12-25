@@ -24,7 +24,6 @@ import { billingQuery, configQuery, todayQuery } from "../lib/queries.ts";
 const USAGE: { key: Metered; name: string }[] = [
   { key: "talk", name: "Conversations" },
   { key: "exam", name: "Exam tasks" },
-  { key: "letter", name: "Letters" },
 ];
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });

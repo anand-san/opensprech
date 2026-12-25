@@ -173,46 +173,6 @@ const ANSWERS: Record<string, unknown> = {
     recap:
       "Du: Die Selbstbeteiligung beträgt 300 Euro, die ziehen wir ab.\nDein Gegenüber: Ja, okay.",
   },
-  letter: {
-    isLetter: true,
-    title: "Reminder about your electricity bill",
-    sender: "Stadtwerke Musterstadt",
-    gist: "You haven't paid the electricity bill from November. They want 84.20 euros, including a 5 euro fee.",
-    urgency: "soon",
-    deadline: "2027-01-15",
-    deadlineSource: "printed",
-    actions: [
-      { what: "Tell them if you already paid", by: "2027-01-08" },
-      { what: "Transfer 84.20 euros", by: "2027-01-15" },
-    ],
-    passages: [
-      {
-        german: "Bitte überweisen Sie den offenen Betrag bis zum 15.01.2027.",
-        meaning: "Please transfer the outstanding amount by 15 January 2027.",
-      },
-    ],
-    words: [
-      {
-        de: "die Mahnung",
-        meaning: "payment reminder",
-        example: "Ich habe eine Mahnung bekommen.",
-      },
-      { de: "überweisen", meaning: "to transfer", example: "Ich überweise das Geld heute." },
-    ],
-    facts: [
-      { label: "Amount", value: "84,20 €" },
-      { label: "Customer number", value: "4711-0815" },
-    ],
-  },
-  "read letter": {
-    text: "Sehr geehrte Damen und Herren,\nbitte überweisen Sie den offenen Betrag bis zum 15.01.2027.\nMit freundlichen Grüßen\nStadtwerke Musterstadt",
-  },
-  reply: {
-    subject: "Ihre Mahnung, Kundennummer 4711-0815",
-    body: "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihr Schreiben. Ich habe den Betrag heute überwiesen.\n\nMit freundlichen Grüßen",
-    meaning: "You thank them and say that you transferred the money today.",
-    note: "Attach the receipt for your transfer.",
-  },
 };
 
 /** Right one by one, but not together: nothing follows the verb after weil. */

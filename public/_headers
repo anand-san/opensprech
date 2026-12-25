@@ -4,7 +4,7 @@
 # The CSP only allows this origin: PostHog goes through /ingest, Polar checkout
 # and Google sign-in are full-page redirects. Images may come from https:
 # (Google profile pictures). Inline styles are allowed for Motion's animations.
-# The microphone is for speaking practice, the camera for photos of letters.
+# The microphone is for speaking practice.
 # Live calls run over Daily, which Vapi uses: its call engine is a script from
 # c.daily.co, and the sound goes to servers whose names it hands out per call.
 /*
@@ -13,7 +13,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
 
 # Built files have a hash in their name: a new version is a new file. Without
 # this the browser asks about every one of them again on every visit.

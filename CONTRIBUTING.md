@@ -13,6 +13,6 @@
 
 What doesn't fit: streaks, points, ads, and scores that sound more certain than they are.
 
-Leave out personal data when you report something, above all real letters and other people's names. Be kind. People here are learning a language in public.
+Leave out personal data when you report something, above all other people's names. Be kind. People here are learning a language in public.
 
 Contributions are under the project's licence, AGPL-3.0.

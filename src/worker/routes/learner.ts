@@ -167,7 +167,6 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       topics,
       played,
       open,
-      letters,
       outcome,
       sequel,
       attempts,
@@ -189,9 +188,6 @@ export const learnerRoutes = new Hono<AuthedEnv>()
          AND EXISTS (SELECT 1 FROM turn WHERE talk_id = talk.id AND role = 'learner' AND trim(text) != '')
          AND started_at > ? ORDER BY started_at DESC LIMIT 1`,
       ).bind(user.id, new Date(now.getTime() - 48 * 3600_000).toISOString()),
-      env.DB.prepare(
-        "SELECT id, title, deadline, COALESCE(json_extract(analysis, '$.deadlineSource'), 'printed') AS deadlineSource FROM letter WHERE user_id = ? AND done_at IS NULL AND deadline >= ? ORDER BY deadline LIMIT 3",
-      ).bind(user.id, addDays(day, -7)),
       env.DB.prepare("SELECT 1 FROM exam_outcome WHERE user_id = ? AND exam_id = ?").bind(
         user.id,
         profile.examId,
@@ -240,7 +236,6 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       next: goesOn ? await nextOf(goesOn) : null,
       scene: chooseScene(seen, profile.level, day, `${user.id}:${day}`, profile.goal),
       openTalk: (open!.results[0] as unknown as Today["openTalk"]) ?? null,
-      letters: letters!.results as unknown as Today["letters"],
       mistake: (mistake!.results[0] as Today["mistake"] | undefined) ?? null,
       activeDays: activity!.results[0]!.days as number,
       examPart: parts?.find((part) => !tried.includes(part.id))?.id ?? tried[0] ?? null,
@@ -252,7 +247,8 @@ export const learnerRoutes = new Hono<AuthedEnv>()
       ),
       week: await activitySince(env.DB, user.id, addDays(day, -6), day),
     };
-    return c.json(today);
+    // Tabs from before December 26, 2026 still look for letters. Goes with the table
+    return c.json({ ...today, letters: [] });
   })
   .get("/profile", requireUser, rateLimit, async (c) =>
     c.json(await getProfile(env.DB, c.get("user").id)),
@@ -400,9 +396,6 @@ export const learnerRoutes = new Hono<AuthedEnv>()
         "SELECT exam_id, part_id, prompt_id, text, percent, feedback, created_at FROM exam_attempt WHERE user_id = ?",
       ),
       examResults: await own("SELECT * FROM exam_outcome WHERE user_id = ?"),
-      letters: await own(
-        "SELECT title, sender, text, analysis, deadline, done_at, created_at FROM letter WHERE user_id = ?",
-      ),
       topics: await own("SELECT * FROM topic_progress WHERE user_id = ?"),
       activity: await own("SELECT day, kind, count FROM activity WHERE user_id = ?"),
       feedback: await own(

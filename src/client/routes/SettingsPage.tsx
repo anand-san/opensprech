@@ -434,7 +434,7 @@ function Data() {
       <List>
         <ListItem
           title="Take it with you"
-          description="Conversations, cards, letters and results, as one file."
+          description="Conversations, cards and results, as one file."
           trailing={
             <Button
               size="sm"
@@ -468,8 +468,7 @@ function Data() {
                     {session?.user.isAnonymous ? "Delete everything?" : "Delete your account?"}
                   </AlertDialogTitle>
                   <AlertDialogDescription>
-                    Your conversations, cards, letters and results are deleted now and can't be
-                    brought back.
+                    Your conversations, cards and results are deleted now and can't be brought back.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

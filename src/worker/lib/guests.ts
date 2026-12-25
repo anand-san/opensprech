@@ -23,7 +23,7 @@ const KEYED = [
   "usage",
   "card",
 ];
-const PLAIN = ["appointment", "talk", "exam_attempt", "letter", "live_call", "feedback"];
+const PLAIN = ["appointment", "talk", "exam_attempt", "live_call", "feedback"];
 
 export async function moveLearner(db: D1Database, from: string, to: string): Promise<void> {
   await db.batch([

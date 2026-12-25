@@ -18,8 +18,6 @@ import type {
   Help,
   GoLiveInput,
   LearningPlan,
-  Letter,
-  LetterReply,
   LiveAnswer,
   LiveTurnsInput,
   FeedbackInput,
@@ -245,15 +243,6 @@ export const api = {
   submitWriting: (input: { examId: string; partId: string; promptId: string; text: string }) =>
     request<ExamAttempt>("/exams/writing", post(input)),
   saveOutcome: (input: OutcomeInput) => request<void>("/exams/outcome", post(input)),
-
-  letters: () => request<{ letters: Letter[] }>("/letters"),
-  letter: (id: string) => request<Letter>(`/letters/${id}`),
-  explainLetter: (input: string | Blob) =>
-    request<Letter>("/letters", typeof input === "string" ? post({ text: input }) : blob(input)),
-  setLetterDone: (id: string, done: boolean) => request<Letter>(`/letters/${id}`, patch({ done })),
-  draftReply: (id: string, intent: string) =>
-    request<LetterReply>(`/letters/${id}/reply`, post({ intent })),
-  deleteLetter: (id: string) => request<void>(`/letters/${id}`, remove),
 
   sendFeedback: (input: FeedbackInput) => request<void>("/feedback", post(input)),
 };

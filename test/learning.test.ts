@@ -8,7 +8,6 @@ import type {
   DueCards,
   ExamAttempt,
   ExamsResponse,
-  Letter,
   Profile,
   Progress,
   SpeechCheck,
@@ -67,7 +66,6 @@ describe("signed out", () => {
     "/api/cards",
     "/api/cards/due",
     "/api/exams",
-    "/api/letters",
   ])("%s asks for a sign-in", async (path) => {
     expect((await api(path)).status).toBe(401);
   });
@@ -78,7 +76,6 @@ describe("signed out", () => {
     "/api/speech/check",
     "/api/training",
     "/api/exams/writing",
-    "/api/letters",
     "/api/feedback",
   ])("POST %s asks for a sign-in", async (path) => {
     expect((await api(path, post({}))).status).toBe(401);
@@ -972,53 +969,6 @@ describe("exams", () => {
     expect((await json<ExamsResponse>(api("/api/exams", { headers }))).outcomes).toEqual({
       "goethe-b1": { passed: true },
     });
-  });
-});
-
-describe("letters", () => {
-  const TEXT =
-    "Sehr geehrte Damen und Herren, bitte überweisen Sie den offenen Betrag bis zum 15.01.2027. Kundennummer 4711-0815.";
-
-  it("explains, and drops numbers that aren't in the letter", async () => {
-    const { headers } = await signedInUser();
-    const letter = await json<Letter>(api("/api/letters", post({ text: TEXT }, headers)));
-    expect(letter).toMatchObject({ deadline: "2027-01-15", done: false });
-    expect(letter.analysis.deadlineSource).toBe("printed");
-    expect(letter.analysis.actions.map((a) => a.by)).toEqual(["2027-01-08", "2027-01-15"]);
-    expect(letter.analysis.passages).toHaveLength(1);
-    // The script also claims "84,20 €", which this letter doesn't say
-    expect(letter.analysis.facts).toEqual([{ label: "Customer number", value: "4711-0815" }]);
-
-    const reply = await json<{ body: string }>(
-      api(`/api/letters/${letter.id}/reply`, post({ intent: "I paid today" }, headers)),
-    );
-    expect(reply.body).toContain("Mit freundlichen Grüßen");
-    const done = { ...post({ done: true }, headers), method: "PATCH" };
-    expect((await json<Letter>(api(`/api/letters/${letter.id}`, done))).done).toBe(true);
-
-    const bob = await signedInUser();
-    expect((await api(`/api/letters/${letter.id}`, { headers: bob.headers })).status).toBe(404);
-    expect(
-      (await api(`/api/letters/${letter.id}/reply`, post({ intent: "Read it to me" }, bob.headers)))
-        .status,
-    ).toBe(404);
-    expect((await api(`/api/letters/${letter.id}`, { method: "DELETE", headers })).status).toBe(
-      204,
-    );
-  });
-
-  it("reads photos, refuses other files, and limits free accounts", async () => {
-    const { headers } = await signedInUser();
-    const photo = (type: string) => {
-      const merged = new Headers(headers);
-      merged.set("content-type", type);
-      return { method: "POST", headers: merged, body: new Uint8Array(500) };
-    };
-    expect((await api("/api/letters", photo("image/heic"))).status).toBe(415);
-    expect((await api("/api/letters", photo("image/jpeg"))).status).toBe(201);
-    expect((await api("/api/letters", post({ text: TEXT }, headers))).status).toBe(201);
-    // The refused file didn't count
-    expect((await api("/api/letters", post({ text: TEXT }, headers))).status).toBe(403);
   });
 });
 

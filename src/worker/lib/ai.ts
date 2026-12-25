@@ -3,11 +3,11 @@
  * tokens and latency show up in PostHog AI Observability.
  *
  * AI_MODEL at AI_BASE_URL (deployment.json) does all of it, from talking to
- * reading letters. If that's not set or doesn't answer, BACKUP_MODEL on
+ * reviewing. If that's not set or doesn't answer, BACKUP_MODEL on
  * Workers AI does the job, within the free daily allowance (10,000 neurons).
  * Once that's gone calls fail; they never cost money.
  *
- * Conversations and letters are private, so Cloudflare's gateway keeps no log
+ * Conversations are private, so Cloudflare's gateway keeps no log
  * of them and analytics never gets the text. Which model answers is the
  * operator's business: logs, events and errors only say "custom".
  */
@@ -31,13 +31,9 @@ const hasCustom = () => Boolean(env.AI_BASE_URL && env.AI_MODEL);
 /** Workers AI is asked through the gateway every account has, which makes itself on first use. */
 const WORKERS_AI_GATEWAY = "default";
 
-export type Part =
-  | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string } };
-
 export interface Message {
   role: "system" | "user" | "assistant";
-  content: string | Part[];
+  content: string;
 }
 
 interface Call {
@@ -200,12 +196,7 @@ export function errorCode(body: string): string {
 function withSchema(messages: Message[], schema: object): Message[] {
   const rule = `\n\nAnswer with JSON only, matching this schema:\n${JSON.stringify(schema)}`;
   const [first, ...rest] = messages;
-  // With a photo, the instructions are one part of several
-  const content =
-    typeof first!.content === "string"
-      ? first!.content + rule
-      : [...first!.content, { type: "text" as const, text: rule.trim() }];
-  return [{ ...first!, content }, ...rest];
+  return [{ ...first!, content: first!.content + rule }, ...rest];
 }
 
 /** What was asked too often stays refused. Everything else that goes wrong, the backup can do. */
@@ -452,7 +443,7 @@ export async function structured<T extends z.ZodType>(
  */
 export function withQuoteRule(messages: Message[]): Message[] {
   return messages.map((message, i) =>
-    i === 0 && message.role === "system" && typeof message.content === "string"
+    i === 0 && message.role === "system"
       ? {
           ...message,
           content: `${message.content}\n\nWhen you quote a word inside a text, in any language, write it in single quotes: 'mit'. Never use double quotes inside a text.`,
@@ -462,7 +453,7 @@ export function withQuoteRule(messages: Message[]): Message[] {
 }
 
 /**
- * The model sometimes slips an extra "n" in after a line break, so a letter
+ * The model sometimes slips an extra "n" in after a line break, so a text
  * reads "Liebe Anna,\n\nn wie geht's". No line in any language starts that way.
  */
 export function repaired(json: string): string {

@@ -29,9 +29,14 @@ describe("guest starts", () => {
       expect((await api("/api/auth/delete-anonymous-user", post({}, guest))).status).toBe(200);
     }
     const blocked = await guestSession(ip);
-    const letter = { text: "x".repeat(80) };
+    const email = {
+      examId: "dtz",
+      partId: "brief",
+      promptId: "kurswechsel",
+      text: "Ich möchte ab Montag einen Kurs am Abend besuchen. ".repeat(9),
+    };
     // Nobody hears that they used something up when it was others
-    expect(await (await api("/api/letters", post(letter, blocked))).json()).toMatchObject({
+    expect(await (await api("/api/exams/writing", post(email, blocked))).json()).toMatchObject({
       error: { code: "guest_limit", message: expect.stringContaining("Many people") },
     });
     expect((await start(await guestSession("198.51.100.16"))).status).toBe(201);

@@ -28,13 +28,7 @@ import { ScenePoster } from "../art/ScenePoster.tsx";
 import { PlanCards } from "../components/PlanCards.tsx";
 import { PublicPage } from "../components/PublicPage.tsx";
 import { useGuestTalk, useGuestVisit } from "../features/guest.ts";
-import {
-  GenderGame,
-  LanguageWheel,
-  LetterDemo,
-  LiveDemo,
-  OneMistake,
-} from "../features/landing-demo.tsx";
+import { GenderGame, LanguageWheel, LiveDemo, OneMistake } from "../features/landing-demo.tsx";
 import { isLimit, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
 import { configQuery } from "../lib/queries.ts";
@@ -69,7 +63,6 @@ export function LandingPage() {
       <People start={start} tapped={tapped} onTap={setTapped} />
       <Rehearse limited={start.limit !== null} rehearse={rehearse} />
       <Mistake />
-      <Letters />
       <Scenes />
       <Exam />
       <Genders />
@@ -366,37 +359,6 @@ function Mistake() {
         </Text>
       </div>
       <OneMistake />
-    </Section>
-  );
-}
-
-function Letters() {
-  const visit = useGuestVisit();
-  return (
-    <Section className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
-      <div className="flex flex-col items-start gap-4">
-        <Text variant="title-1" as="h2">
-          A letter nobody understands? Take a photo.
-        </Text>
-        <Text tone="secondary">
-          You'll know what it wants, by when, and how to answer. Then practise the phone call about
-          it, before you make the real one.
-        </Text>
-        <Button
-          size="lg"
-          variant="tinted"
-          loading={visit.isPending}
-          onClick={() => visit.mutate("/app/letters")}
-        >
-          Try it with your letter
-        </Button>
-        {visit.error && (
-          <Text variant="subhead" role="status">
-            {messageOf(visit.error)}
-          </Text>
-        )}
-      </div>
-      <LetterDemo />
     </Section>
   );
 }

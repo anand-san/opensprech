@@ -8,7 +8,6 @@ import { type FetchQueryOptions } from "@tanstack/react-query";
 import {
   cardsQuery,
   examsQuery,
-  lettersQuery,
   progressQuery,
   queryClient,
   scenesQuery,
@@ -31,8 +30,6 @@ export const PAGES = {
   exam: async () => (await import("./routes/ExamPage.tsx")).ExamPage,
   attempt: async () => (await import("./routes/ExamPartPage.tsx")).AttemptPage,
   examPart: async () => (await import("./routes/ExamPartPage.tsx")).ExamPartPage,
-  letters: async () => (await import("./routes/LettersPage.tsx")).LettersPage,
-  letter: async () => (await import("./routes/LetterPage.tsx")).LetterPage,
   progress: async () => (await import("./routes/ProgressPage.tsx")).ProgressPage,
   settings: async () => (await import("./routes/SettingsPage.tsx")).SettingsPage,
   review: async () => (await import("./routes/ReviewPage.tsx")).ReviewPage,
@@ -75,12 +72,11 @@ const DATA = [
   progressQuery,
   cardsQuery,
   examsQuery,
-  lettersQuery,
 ] as FetchQueryOptions[];
 
 /** Gets the menu's pages, their data and what they lead to, one after the other. */
 async function warmUp(stopped: () => boolean) {
-  const menu = [PAGES.speak, PAGES.train, PAGES.words, PAGES.exam, PAGES.letters, PAGES.today];
+  const menu = [PAGES.speak, PAGES.train, PAGES.words, PAGES.exam, PAGES.today];
   // If something fails here, it's loaded again when it's needed
   await Promise.allSettled([
     ...menu.map((page) => page()),

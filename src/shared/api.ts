@@ -64,7 +64,7 @@ export interface Profile {
   onboarded: boolean;
 }
 
-export type ActivityKind = "talk" | "cards" | "drill" | "exam" | "letter";
+export type ActivityKind = "talk" | "cards" | "drill" | "exam";
 export interface ActivityDay {
   /** YYYY-MM-DD in the learner's time zone. */
   day: string;
@@ -97,12 +97,6 @@ export interface Today {
   mistake: { id: string; wrong: string; front: string; back: string } | null;
   /** Days with something practised, ever. */
   activeDays: number;
-  letters: {
-    id: string;
-    title: string;
-    deadline: string;
-    deadlineSource?: LetterAnalysis["deadlineSource"];
-  }[];
   /** How their exam went is written down. */
   examRecorded: boolean;
   /**
@@ -492,42 +486,6 @@ export interface ExamsResponse {
   readiness: Partial<Record<ExamId, SkillReadiness[]>>;
   attempts: Omit<ExamAttempt, "text">[];
   outcomes: Partial<Record<ExamId, { passed: boolean }>>;
-}
-
-/* ── letters ───────────────────────────────────────────────────────────── */
-
-export interface LetterAnalysis {
-  title: string;
-  sender: string;
-  /** In the learner's language. */
-  gist: string;
-  urgency: "none" | "soon" | "now";
-  deadlineSource?: "printed" | "counted";
-  actions: { what: string; by: string | null }[];
-  /** Sentences that matter, in plain words. */
-  passages: { german: string; meaning: string }[];
-  words: { de: string; meaning: string; example: string }[];
-  /** Amounts, reference numbers and such, as printed. */
-  facts: { label: string; value: string }[];
-}
-
-export interface Letter {
-  id: string;
-  title: string;
-  sender: string;
-  text: string;
-  analysis: LetterAnalysis;
-  deadline: string | null;
-  done: boolean;
-  createdAt: string;
-}
-
-export interface LetterReply {
-  subject: string;
-  body: string;
-  meaning: string;
-  /** What the letter wants besides an answer, such as a form or a signature. "" if nothing. */
-  note: string;
 }
 
 /* ── progress ──────────────────────────────────────────────────────────── */

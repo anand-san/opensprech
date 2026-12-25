@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 
 import { load, PAGES } from "./pages.ts";
 import { LandingPage } from "./routes/LandingPage.tsx";
@@ -68,14 +68,8 @@ export const router = createBrowserRouter([
             path: "exam/:examId/:partId",
             ...lazy(PAGES.examPart),
           },
-          {
-            path: "letters",
-            ...lazy(PAGES.letters),
-          },
-          {
-            path: "letters/:id",
-            ...lazy(PAGES.letter),
-          },
+          // There was a page for letters until December 2026
+          { path: "letters/*", element: <Navigate to="/app" replace /> },
           {
             path: "progress",
             ...lazy(PAGES.progress),

@@ -45,9 +45,6 @@ export const dueQuery = queryOptions({
 export const examsQuery = queryOptions({ queryKey: ["exams"], queryFn: api.exams });
 export const attemptQuery = (id: string) =>
   queryOptions({ queryKey: ["exams", "attempt", id], queryFn: () => api.attempt(id) });
-export const lettersQuery = queryOptions({ queryKey: ["letters"], queryFn: api.letters });
-export const letterQuery = (id: string) =>
-  queryOptions({ queryKey: ["letters", id], queryFn: () => api.letter(id) });
 
 /** After something was practised: whatever shows counts is out of date. */
 export function practised(...also: string[]) {

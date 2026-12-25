@@ -42,7 +42,6 @@ const NUMBERS = {
   "  cost in $": `(SELECT ROUND(COALESCE(SUM(cost), 0), 2) FROM live_call WHERE started_at > '${since}')`,
   "  calls still running": count("live_call WHERE settled_at IS NULL"),
   "Exam tasks": count(`exam_attempt WHERE created_at > '${since}'`),
-  Letters: count(`letter WHERE created_at > '${since}'`),
   "Reviews that helped": count(`feedback WHERE helped = 1 AND created_at > '${since}'`),
   "Reviews that didn't": count(`feedback WHERE helped = 0 AND created_at > '${since}'`),
 };

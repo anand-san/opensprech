@@ -217,18 +217,13 @@ export const talkRoutes = new Hono<AuthedEnv>()
     );
     try {
       if (input.kind === "rehearsal") {
-        const letter = input.letterId
-          ? await env.DB.prepare("SELECT text FROM letter WHERE id = ? AND user_id = ?")
-              .bind(input.letterId, user.id)
-              .first<{ text: string }>()
-          : null;
-        scene = await writeScene(user.id, input.situation, input.mode, profile.level, letter?.text);
+        scene = await writeScene(user.id, input.situation, input.mode, profile.level);
       }
       if (missed) scene = await writeFollowUp(user.id, scene!, missed, profile.level);
       const words = input.kind === "words" ? await pickWords(user.id, input.cardIds) : [];
       if (input.kind === "words") {
         const mode = Math.random() < 0.7 ? "in-person" : "outgoing-call";
-        scene = await writeScene(user.id, wordsSituation(words), mode, profile.level, undefined);
+        scene = await writeScene(user.id, wordsSituation(words), mode, profile.level);
         // Their own words stand apart from the ones the scene suggests
         const own = words.map((w) => w.de);
         scene.keyVocab = scene.keyVocab.filter((v) => !own.some((word) => usesEntry(word, v)));
@@ -877,7 +872,7 @@ const WORDS_AT_ONCE = 4;
 
 /**
  * Words to build a conversation around: what's due comes first, and words that
- * were kept together (one deck, one letter) stay together, because they fit
+ * were kept together (one deck) stay together, because they fit
  * into one situation.
  */
 async function pickWords(userId: string, cardIds?: string[]): Promise<TalkWord[]> {
@@ -911,7 +906,6 @@ async function writeScene(
   situation: string,
   mode: "in-person" | "outgoing-call",
   level: Scene["level"],
-  letter: string | undefined,
 ): Promise<Scene> {
   const raw = await structured({
     userId,
@@ -939,9 +933,7 @@ Keep every fact they gave. Invent small plausible details where needed, but no r
       },
       {
         role: "user",
-        content: letter
-          ? `${situation}\n\nThe letter it's about:\n${letter.slice(0, 5000)}`
-          : situation,
+        content: situation,
       },
     ],
   });

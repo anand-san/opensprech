@@ -28,7 +28,6 @@ const TITLES: [path: string, title: string][] = [
   ["/app/train", "Train"],
   ["/app/words", "Words"],
   ["/app/exam", "Exam"],
-  ["/app/letters", "Letters"],
   ["/app/progress", "Progress"],
   ["/app/settings", "Settings"],
   ["/app/billing", "Free or Plus"],

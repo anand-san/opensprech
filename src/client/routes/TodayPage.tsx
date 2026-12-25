@@ -4,17 +4,7 @@ import { motion } from "motion/react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 
-import {
-  Button,
-  Card,
-  List,
-  ListItem,
-  ListSection,
-  Text,
-  cn,
-  focusRing,
-  springs,
-} from "@/design-system";
+import { Button, Card, Text, cn, focusRing, springs } from "@/design-system";
 import type { Goal, SceneCard, Today } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { TOPIC_BY_ID } from "@/shared/content/topics.ts";
@@ -45,15 +35,7 @@ import {
 import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
 import { Lead, StepCard } from "../features/today-cards.tsx";
-import {
-  daysBetween,
-  germanDay,
-  germanWeekday,
-  inDays,
-  shortDay,
-  nextCards,
-  weekday,
-} from "../lib/dates.ts";
+import { daysBetween, germanDay, germanWeekday, inDays, nextCards, weekday } from "../lib/dates.ts";
 import { practised, scenesQuery, todayQuery } from "../lib/queries.ts";
 
 /**
@@ -126,11 +108,9 @@ export function TodayPage() {
         {!plan && lead !== "scene" && !resume && <SceneStep today={today} />}
         {!plan && lead !== "drill" && <DrillStep today={today} />}
         {lead !== "cards" && <CardsStep today={today} />}
-        {!today.letters.length && <LetterStep />}
       </div>
       {lead !== "exam" && <ExamStep today={today} />}
       <Later today={today} />
-      <Deadlines today={today} />
     </>
   );
 }
@@ -392,25 +372,6 @@ function ComingUpStep({ today }: { today: Today }) {
   );
 }
 
-function LetterStep() {
-  return (
-    <StepCard
-      to="/app/letters"
-      done={false}
-      label="Understand"
-      title="Got a letter?"
-      text="Take a photo. You'll know what it wants, and by when."
-      art={
-        <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">
-          <rect width="64" height="64" className="fill-die-soft" />
-          <rect x="10" y="17" width="44" height="30" className="fill-die" />
-          <path d="M10 17 32 36 54 17" fill="none" strokeWidth="3" className="stroke-die-soft" />
-        </svg>
-      }
-    />
-  );
-}
-
 /** Yesterday's sentence, out loud. From memory it counts as a review. */
 function SayItRight({ today }: { today: Today }) {
   const [said, setSaid] = useState<Today["mistake"]>(null);
@@ -597,26 +558,5 @@ function ExamStep({ today }: { today: Today }) {
         <ArrowRight aria-hidden className="size-5 text-ink-secondary" />
       </Link>
     </Card>
-  );
-}
-
-function Deadlines({ today }: { today: Today }) {
-  if (!today.letters.length) return null;
-  return (
-    <ListSection title="From your letters">
-      <List>
-        {today.letters.map((letter) => (
-          <ListItem
-            key={letter.id}
-            asChild
-            title={<span dir="auto">{letter.title}</span>}
-            description={`${letter.deadlineSource === "counted" ? "Estimated · " : ""}${shortDay(letter.deadline)}, ${inDays(today.day, letter.deadline)}`}
-            chevron
-          >
-            <Link to={`/app/letters/${letter.id}`} />
-          </ListItem>
-        ))}
-      </List>
-    </ListSection>
   );
 }

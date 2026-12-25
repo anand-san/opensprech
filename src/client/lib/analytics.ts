@@ -2,7 +2,7 @@
  * PostHog in the browser: pageviews, clicks and exceptions. posthog-js loads
  * only when the deployment has a PostHog token, so it costs nothing until then.
  *
- * People tell OpenSprech private things and bring official letters. So the screen is
+ * People tell OpenSprech private things. So the screen is
  * never recorded, clicks don't carry the text that was clicked, and PostHog
  * knows a learner by their ID only.
  *

@@ -120,7 +120,6 @@ export const startTalkSchema = z.discriminatedUnion("kind", [
     /** What's coming up, in the learner's own words, in any language. */
     situation: text(1200).min(15, "Describe the conversation in a sentence or two"),
     mode: z.enum(["in-person", "outgoing-call"]),
-    letterId: z.string().max(60).optional(),
     pace: paceSchema,
     ...when,
   }),
@@ -248,14 +247,6 @@ export const feedbackSchema = z
   })
   .refine((f) => f.text || (f.talkId && f.helped !== undefined), "Write something first");
 export type FeedbackInput = z.input<typeof feedbackSchema>;
-
-export const letterTextSchema = z.object({
-  text: text(12_000).min(40, "Paste the whole letter"),
-});
-export const letterPatchSchema = z.object({ done: z.boolean() });
-export const replySchema = z.object({
-  intent: text(600).min(5, "Say what you want to answer"),
-});
 
 /* ── What models must answer with ──────────────────────────────────────── */
 
@@ -390,25 +381,4 @@ export const sceneModelSchema = z.object({
   situation: z.string(),
   mission: z.string(),
   keyVocab: z.array(z.string()),
-});
-
-export const letterModelSchema = z.object({
-  isLetter: z.boolean(),
-  title: z.string(),
-  sender: z.string(),
-  gist: z.string(),
-  urgency: z.enum(["none", "soon", "now"]),
-  deadline: z.string().nullable(),
-  deadlineSource: z.enum(["printed", "counted"]),
-  actions: z.array(z.object({ what: z.string(), by: z.string().nullable() })),
-  passages: z.array(z.object({ german: z.string(), meaning: z.string() })),
-  words: z.array(z.object({ de: z.string(), meaning: z.string(), example: z.string() })),
-  facts: z.array(z.object({ label: z.string(), value: z.string() })),
-});
-
-export const replyModelSchema = z.object({
-  subject: z.string(),
-  body: z.string(),
-  meaning: z.string(),
-  note: z.string(),
 });

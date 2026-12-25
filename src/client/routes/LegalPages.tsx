@@ -62,8 +62,8 @@ export function PrivacyPage() {
     <Page title="Privacy">
       <Text>
         The short version: we don't sell your data, advertise with it or train AI with it. We don't
-        keep recordings of your voice or photos of letters. You can take everything with you or
-        delete it, any time, in the settings.
+        keep recordings of your voice. You can take everything with you or delete it, any time, in
+        the settings.
       </Text>
       {HAS_OPERATOR && (
         <Part title="Who is responsible">
@@ -82,7 +82,6 @@ export function PrivacyPage() {
             The text of your conversations, their reviews, your cards, exam tasks and drill results.
           </li>
           <li>When the real conversations you rehearse for are, and how they went.</li>
-          <li>The text of letters you have explained, and the explanation.</li>
           <li>What you write to us, and whether a review helped you.</li>
           <li>Which plan you have. Card details stay with the payment provider.</li>
         </ul>
@@ -102,9 +101,9 @@ export function PrivacyPage() {
           can be wrong, and it doesn't decide anything about you.
         </Text>
         <Text>
-          For that, what you say, write and photograph is processed by our AI providers, some of
-          them outside the EU. We don't give them your email address. Recordings are dropped once
-          they've been turned into text, and photos of letters once they've been read.
+          For that, what you say and write is processed by our AI providers, some of them outside
+          the EU. We don't give them your email address. Recordings are dropped once they've been
+          turned into text.
         </Text>
         <Text>
           Live calls run over an outside call service. Your browser connects to it directly, already
