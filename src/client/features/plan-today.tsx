@@ -41,6 +41,7 @@ import {
   useChangePlan,
   waitsForExams,
 } from "./learning-plan.tsx";
+import { PutInCalendar } from "./plan-calendar.tsx";
 import { SceneFacts, useStartTalk } from "./scenes.tsx";
 import { Lead, StepCard } from "./today-cards.tsx";
 
@@ -236,6 +237,7 @@ export function PlanSteps({
   leads: boolean;
 }) {
   const current = leads ? undefined : currentStep(today);
+  const next = plan.steps.find((step) => !step.done);
   return (
     <ListSection
       title={
@@ -253,7 +255,12 @@ export function PlanSteps({
     >
       <List>
         {plan.steps.map((step, i) => (
-          <PlanRow key={step.slot} step={step} number={i + 1}>
+          <PlanRow
+            key={step.slot}
+            step={step}
+            number={i + 1}
+            below={step === next && <PutInCalendar today={today} step={step} />}
+          >
             {step === current && <StartStep today={today} step={step} size="sm" variant="tinted" />}
           </PlanRow>
         ))}
@@ -268,10 +275,12 @@ export function PlanSteps({
 function PlanRow({
   step,
   number,
+  below,
   children,
 }: {
   step: PlanStep;
   number: number;
+  below: ReactNode;
   children: ReactNode;
 }) {
   const mark = <StepMark number={number} done={step.done} />;
@@ -288,7 +297,9 @@ function PlanRow({
       title={stepTitle(step)}
       description={step.done ? "Done" : (StepFacts({ step }) ?? step.why)}
       trailing={children}
-    />
+    >
+      {below}
+    </ListItem>
   );
 }
 

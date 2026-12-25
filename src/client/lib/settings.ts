@@ -16,6 +16,8 @@ export interface Settings {
    * so it's kept here and not in their account.
    */
   partner?: "male" | "female";
+  /** The time of day they last put a conversation into their calendar for. */
+  talkAt?: string;
 }
 
 const DEFAULTS: Settings = { captions: "on", turns: "auto", patience: 1.6, rate: 1, sounds: true };

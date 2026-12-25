@@ -7,6 +7,7 @@ import type { LearningPlan, PlanChange, Talk } from "@/shared/api.ts";
 
 import { messageOf } from "../lib/api.ts";
 import { todayQuery } from "../lib/queries.ts";
+import { PutInCalendar } from "./plan-calendar.tsx";
 import { stepTitle, useChangePlan } from "./learning-plan.tsx";
 
 type Felt = Extract<PlanChange, { felt: unknown }>["felt"];
@@ -83,19 +84,22 @@ export function PlanProgress({ talk }: { talk: Talk }) {
           </Alert>
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-separator pt-4">
-          <Text variant="subhead">
-            {!next ? (
-              "The next three start from what went wrong here."
-            ) : next.kind === "own" ? (
-              "Next: your own conversation, any day you like."
-            ) : next.title === null ? (
-              <>Next: a conversation around your words, any day you like.</>
-            ) : (
-              <>
-                Next: <span lang="de">„{stepTitle(next)}“</span>, any day you like.
-              </>
-            )}
-          </Text>
+          <div className="flex flex-col gap-1">
+            <Text variant="subhead">
+              {!next ? (
+                "The next three start from what went wrong here."
+              ) : next.kind === "own" ? (
+                "Next: your own conversation, any day you like."
+              ) : next.title === null ? (
+                <>Next: a conversation around your words, any day you like.</>
+              ) : (
+                <>
+                  Next: <span lang="de">„{stepTitle(next)}“</span>, any day you like.
+                </>
+              )}
+            </Text>
+            {next && <PutInCalendar today={today} step={next} />}
+          </div>
           <Button variant="link" asChild>
             <Link to="/app">See your learning plan</Link>
           </Button>

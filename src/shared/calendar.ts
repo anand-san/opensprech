@@ -6,6 +6,8 @@ export interface CalendarEvent {
   day: string;
   time: string | null;
   timezone: string;
+  /** Half an hour, if nothing else is known. */
+  minutes?: number;
   /** What the event says, and where it leads. */
   note: string;
   link: string;
@@ -46,7 +48,7 @@ export function momentOf(day: string, time: string, timezone: string): Date {
   return new Date(clock(again, timezone) === shown ? again : Math.max(guess, again));
 }
 
-function times({ day, time, timezone }: CalendarEvent): {
+function times({ day, time, timezone, minutes = MINUTES }: CalendarEvent): {
   allDay: boolean;
   from: string;
   to: string;
@@ -58,7 +60,7 @@ function times({ day, time, timezone }: CalendarEvent): {
   return {
     allDay: false,
     from: stamp(start),
-    to: stamp(new Date(start.getTime() + MINUTES * 60_000)),
+    to: stamp(new Date(start.getTime() + minutes * 60_000)),
   };
 }
 
@@ -95,6 +97,45 @@ export const nextEvent = (
   note: teaser,
   link: `${origin}/app/talk/${talkId}`,
 });
+
+/**
+ * The next conversation of a learning plan, when they've picked a time for it. Other people may see that
+ * calendar, so the title says no more than the scene's own.
+ */
+export const planEvent = (
+  {
+    kind,
+    title,
+    why,
+    day,
+    time,
+  }: { kind: string; title: string | null; why: string; day: string; time: string },
+  timezone: string,
+  origin: string,
+): CalendarEvent => ({
+  title: `OpenSprech: ${title ?? (kind === "own" ? "my own conversation" : "a conversation around my words")}`,
+  day,
+  time,
+  timezone,
+  minutes: 15,
+  // "Before the real one tomorrow" would be wrong by the time they read it
+  note: kind === "own" ? "Have it here first, before the real one." : why,
+  link: `${origin}/app`,
+});
+
+/** The same clock time, or if that's over today, the next full hour. After eleven at night it's tomorrow. */
+export function stillAhead(
+  day: string,
+  time: string,
+  timezone: string,
+  now = new Date(),
+): { day: string; time: string } {
+  const isAhead = (at: string) => momentOf(day, at, timezone) > now;
+  if (isAhead(time)) return { day, time };
+  const hours = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+  const next = hours.find(isAhead);
+  return next ? { day, time: next } : { day: dayAfter(day), time };
+}
 
 export function googleLink(event: CalendarEvent): string {
   const { from, to } = times(event);

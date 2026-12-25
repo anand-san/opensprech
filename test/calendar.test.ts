@@ -2,7 +2,14 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Appointment, ComingUp, Talk } from "@/shared/api.ts";
-import { type CalendarEvent, calendarFile, googleLink, momentOf } from "@/shared/calendar.ts";
+import {
+  type CalendarEvent,
+  calendarFile,
+  googleLink,
+  momentOf,
+  planEvent,
+  stillAhead,
+} from "@/shared/calendar.ts";
 import { calendarPath, mayOpen } from "@/worker/lib/calendar.ts";
 import { addDays, localDay } from "@/worker/lib/learner.ts";
 
@@ -260,5 +267,55 @@ describe("GET /api/calendar/next", () => {
     expect((await api(await calendarPath("next", crypto.randomUUID()))).status).toBe(400);
     await api(`/api/talks/${id}`, { ...post({}, headers), method: "DELETE" });
     expect((await api(`${path}&day=2027-01-08`)).status).toBe(404);
+  });
+});
+
+describe("the next conversation of a learning plan", () => {
+  const step = { kind: "scene", title: "Paket beim Nachbarn abholen", why: "To get going." };
+  const link = (change: object, day: string, time: string, zone = "Europe/Berlin") =>
+    new URL(
+      googleLink(planEvent({ ...step, ...change, day, time }, zone, "https://opensprech.example")),
+    );
+
+  it("is a quarter of an hour, with the reason and the way back", () => {
+    const url = link({}, "2026-12-26", "19:00");
+    expect(url.origin + url.pathname).toBe("https://calendar.google.com/calendar/render");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      action: "TEMPLATE",
+      text: "OpenSprech: Paket beim Nachbarn abholen",
+      dates: "20261226T180000Z/20261226T181500Z",
+      details: "To get going.\nhttps://opensprech.example/app",
+    });
+  });
+
+  it("knows the clock: summer, other places, and the end of the day", () => {
+    const dates = (...at: [string, string, string?]) => link({}, ...at).searchParams.get("dates");
+    expect(dates("2027-07-01", "19:00")).toBe("20270701T170000Z/20270701T171500Z");
+    expect(dates("2027-07-01", "19:00", "Asia/Kolkata")).toBe("20270701T133000Z/20270701T134500Z");
+    expect(dates("2026-12-31", "23:50")).toBe("20261231T225000Z/20261231T230500Z");
+    expect(dates("2026-12-31", "23:50", "America/New_York")).toBe(
+      "20270101T045000Z/20270101T050500Z",
+    );
+    // The night the clocks go forward: 2:30 doesn't exist
+    expect(dates("2027-03-28", "02:30")).toBe("20270328T013000Z/20270328T014500Z");
+  });
+
+  it("says nothing about their own conversation", () => {
+    const own = { kind: "own", title: null, why: "Before the real one tomorrow." };
+    const { searchParams } = link(own, "2026-12-26", "19:00");
+    expect(searchParams.get("text")).toBe("OpenSprech: my own conversation");
+    expect(searchParams.get("details")).not.toContain("tomorrow");
+    const words = link({ kind: "words", title: null }, "2026-12-26", "19:00");
+    expect(words.searchParams.get("text")).toBe("OpenSprech: a conversation around my words");
+  });
+
+  it("never starts in the past", () => {
+    const at = (now: string, time: string) =>
+      stillAhead("2026-12-25", time, "Europe/Berlin", new Date(now));
+    expect(at("2026-12-25T10:00:00Z", "19:00")).toEqual({ day: "2026-12-25", time: "19:00" });
+    expect(at("2026-12-25T18:20:00Z", "19:00")).toEqual({ day: "2026-12-25", time: "20:00" });
+    expect(at("2026-12-25T18:00:00Z", "19:00")).toEqual({ day: "2026-12-25", time: "20:00" });
+    // 23:10 in Berlin
+    expect(at("2026-12-25T22:10:00Z", "19:00")).toEqual({ day: "2026-12-26", time: "19:00" });
   });
 });

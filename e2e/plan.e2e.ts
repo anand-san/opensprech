@@ -68,6 +68,7 @@ test("a conversation of the plan, and what comes after it", async ({ page }) => 
   await lead(page).getByRole("button", { name: "Describe it" }).click();
   await expect(page.getByLabel("What's coming up?")).toHaveValue(/I have to call my landlord/);
   await page.keyboard.press("Escape");
+  await expect(lead(page).getByRole("button", { name: "Describe it" })).toBeFocused();
   await lead(page).getByRole("button", { name: "Nothing coming up" }).click();
   await expect(lead(page).getByRole("button", { name: "Another scene" })).toBeVisible();
 });
@@ -249,4 +250,55 @@ test("words for what's coming up, with one tap", async ({ page }) => {
   await card.click();
   await expect(page.getByRole("link", { name: /\d+ cards due/ })).toBeVisible();
   await expect(card).toHaveCount(0);
+});
+
+test("the next conversation goes into Google Calendar, by hand", async ({ page, context }) => {
+  // Nobody has to reach Google for this
+  await context.route("https://calendar.google.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Google's form" }),
+  );
+  await page.clock.setFixedTime(new Date("2026-12-25T18:30:00+01:00"));
+  await signIn(page);
+  await call(page, "PUT", "/plan", { ...HOME, timezone: "Europe/Berlin" });
+  await page.goto("/app");
+  await pretend(page, (today) => {
+    today.day = "2026-12-25";
+  });
+  await expect(page.getByRole("button", { name: "Put it in Google Calendar" })).toHaveCount(1);
+  // Only the keyboard
+  await page.getByRole("button", { name: "Put it in Google Calendar" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "When will you talk?" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Time")).toHaveValue("19:00");
+  await screenshot(page, "plan-calendar", false);
+  const link = dialog.getByRole("link", { name: "Open Google Calendar" });
+  const dates = async () => new URL((await link.getAttribute("href"))!).searchParams.get("dates");
+  expect(await dates()).toBe("20261226T180000Z/20261226T181500Z");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Put it in Google Calendar" })).toBeFocused();
+
+  // Today, and too late for that
+  await page.keyboard.press("Enter");
+  await dialog.getByLabel("Day").click();
+  await page.getByRole("button", { name: /December 25th/ }).click();
+  expect(await dates()).toBe("20261225T180000Z/20261225T181500Z");
+  await dialog.getByLabel("Time").fill("18:00");
+  await expect(dialog.getByText("That time is over. Pick a later one.")).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Open Google Calendar" })).toBeDisabled();
+  await screenshot(page, "plan-calendar-over", false);
+  await dialog.getByLabel("Time").fill("20:15");
+  const tab = context.waitForEvent("page");
+  await link.click();
+  expect((await tab).url()).toContain("calendar.google.com/calendar/render");
+  await expect(dialog).toHaveCount(0);
+
+  // The time is remembered, and Cancel changes nothing
+  await page.getByRole("button", { name: "Put it in Google Calendar" }).click();
+  await expect(dialog.getByLabel("Time")).toHaveValue("20:15");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
 });

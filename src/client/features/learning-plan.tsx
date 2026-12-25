@@ -1,7 +1,7 @@
 /** The learning plan, wherever it shows: at the end of /welcome, on Today and in the review. */
 import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { Button, Text, cn, focusRing } from "@/design-system";
@@ -71,6 +71,7 @@ export function StartStep({
 >) {
   const start = useStartTalk();
   const [describing, setDescribing] = useState(false);
+  const describe = useRef<HTMLButtonElement>(null);
   const { pace } = today.profile;
   if (today.guest && !isLeft(today, step)) {
     return (
@@ -98,12 +99,16 @@ export function StartStep({
     const own = NEEDS[need].own;
     return (
       <>
-        <Button {...button} onClick={() => setDescribing(true)}>
+        <Button {...button} ref={describe} onClick={() => setDescribing(true)}>
           Describe it
         </Button>
         <RehearseDialog
           open={describing}
-          onClose={() => setDescribing(false)}
+          onClose={() => {
+            setDescribing(false);
+            // Back to where they were, once the dialog has let go of the focus
+            setTimeout(() => describe.current?.focus(), 0);
+          }}
           initial={own?.text}
           mode={own?.mode}
           day={realDay && realDay >= today.day ? realDay : null}
