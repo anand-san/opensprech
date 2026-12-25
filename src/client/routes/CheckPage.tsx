@@ -166,7 +166,7 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           </Button>
         ) : session && !guest.isGuest ? (
           <Button size="lg" asChild>
-            <Link to="/welcome">
+            <Link to="/welcome" state={{ level: result.level }}>
               Carry on
               <ArrowRight />
             </Link>
@@ -180,6 +180,13 @@ function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void 
           >
             Now say something
             <ArrowRight />
+          </Button>
+        )}
+        {(!session || guest.isGuest || profile?.onboarded) && (
+          <Button size="lg" variant="tinted" asChild>
+            <Link to="/welcome" state={{ level: result.level }}>
+              Make a learning plan
+            </Link>
           </Button>
         )}
         <Button size="lg" variant="plain" tone="neutral" onClick={again}>

@@ -97,7 +97,7 @@ export function BillingPage() {
   return (
     <>
       <PageHeader
-        title="Your plan"
+        title="Free or Plus"
         description="Free for as long as you like. Plus for the months when it matters."
         actions={
           current && current !== "free" ? (

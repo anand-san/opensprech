@@ -188,3 +188,53 @@ test("a page with help is no place for a plan", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Take care of yourself" })).toBeVisible();
   await expect(page.getByText(/learning plan|How was it for you|Next:/)).toHaveCount(0);
 });
+
+test("Settings: changing the plan, and going without one", async ({ page }) => {
+  await signIn(page);
+  await call(page, "PUT", "/plan", HOME);
+  await page.goto("/app/settings");
+  const section = page.getByRole("region", { name: "Your learning plan" });
+  await expect(section.getByText("Life here: My flat")).toBeVisible();
+  await expect(section.getByText("0 of 3 done")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "German for" })).toHaveCount(0);
+  await screenshot(page, "settings-plan", false);
+  // Another level, another plan
+  await page.getByRole("combobox", { name: "Level" }).click();
+  await page.getByRole("option", { name: /^B1/ }).click();
+  await expect
+    .poll(async () => (await call<Today>(page, "GET", "/today")).learningPlan!.steps[0]!.level)
+    .toBe("B1");
+  await section.getByRole("button", { name: "Remove" }).click();
+  await expect(
+    section.getByText("No plan any more. You can make one here any time."),
+  ).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "German for" })).toBeVisible();
+  await screenshot(page, "settings-no-plan", false);
+  await section.getByRole("link", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: "What do you need German for?" })).toBeVisible();
+});
+
+test("the front page and the level check lead to a plan", async ({ page }) => {
+  await page.goto("/");
+  const line = page.getByRole("link", { name: "Make a learning plan" });
+  // Everything there is to tap, on one screen of a small phone
+  for (const door of ["The heating is broken", "I have a speaking exam", "Something else"]) {
+    await expect(page.getByRole("button", { name: door })).toBeInViewport({ ratio: 1 });
+  }
+  await expect(line).toBeInViewport({ ratio: 1 });
+  await screenshot(page, "front-plan", false);
+  await line.click();
+  await expect(page.getByRole("heading", { name: "What do you need German for?" })).toBeFocused();
+
+  await page.goto("/check");
+  for (let question = 0; question < 4; question++) {
+    await page.getByRole("button", { name: "I don't know" }).click();
+    await page.waitForTimeout(350);
+  }
+  await screenshot(page, "check-plan");
+  await page.getByRole("link", { name: "Make a learning plan" }).click();
+  await page.getByRole("button", { name: /Life here/ }).click();
+  await page.getByRole("button", { name: /My flat/ }).click();
+  // The level is known, and beginners aren't asked how speaking feels
+  await expect(page.getByText("We'd start you at A1.")).toBeVisible();
+});

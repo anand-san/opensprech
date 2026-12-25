@@ -12,6 +12,7 @@ OpenSprech does. You talk to somebody, out loud, in a situation that doesn't go 
 
 ## Around it
 
+- **Learning plan:** say what's coming up, answer a few questions, and there are three conversations picked for you, with one thing to drill in between. No account, no dates, nothing that can be late. When the three are done, the next three come from what went wrong.
 - **At home:** scenes with a partner, on a date, in a restaurant and on holiday, tender and never sexual. It's the same person every time. Whether that's a woman or a man stays on the device.
 - **Exam:** speaking and writing parts in the format of Goethe A1 to B2, telc B1 and the DTZ. It answers "am I ready?" with a range, the reasons, and the one change worth most.
 - **Letters:** a photo of an official letter becomes what they want, by when, and a reply. Then rehearse the call with somebody who has read it.

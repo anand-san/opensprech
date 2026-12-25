@@ -241,6 +241,14 @@ function Doors({ start, tapped, onTap, rehearse }: Ways & { rehearse: () => void
           </Text>
         )}
       </div>
+      {!account && (
+        <Text variant="subhead">
+          Not sure where to start?{" "}
+          <Button variant="link" className="text-subhead" asChild>
+            <Link to="/welcome">Make a learning plan</Link>
+          </Button>
+        </Text>
+      )}
       {start.error && DOORS.some((each) => each.label === tapped) && (
         <Trouble error={start.error} />
       )}

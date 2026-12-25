@@ -243,7 +243,7 @@ function AccountMenu() {
         <DropdownMenuItem asChild>
           <Link to="/app/billing">
             <CreditCard />
-            Plan
+            Free or Plus
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

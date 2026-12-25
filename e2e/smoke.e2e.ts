@@ -592,7 +592,7 @@ test("a learner's first day", async ({ page, request }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Progress" })).toBeVisible();
   await screenshot(page, "progress");
   await page.goto("/app/billing");
-  await expect(page.getByText("Your plan", { exact: true }).last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free or Plus" })).toBeVisible();
   await screenshot(page, "billing");
   if (!deployed) {
     // Back from paying, a moment before the subscription is there

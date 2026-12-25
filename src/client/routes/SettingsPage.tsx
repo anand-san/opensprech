@@ -31,6 +31,8 @@ import {
 } from "@/design-system";
 import { HAS_OPERATOR } from "@/shared/app.ts";
 import type { Profile, ProfileInput } from "@/shared/api.ts";
+import { EXAM_BY_ID } from "@/shared/content/exams.ts";
+import { needTitle } from "@/shared/content/needs.ts";
 import { LANGUAGES, type LanguageCode } from "@/shared/languages.ts";
 
 import { save as saveFile } from "../art/Poster.tsx";
@@ -40,7 +42,7 @@ import { api, messageOf } from "../lib/api.ts";
 import { leave } from "../lib/leave.ts";
 import { authClient } from "../lib/auth.ts";
 import { today } from "../lib/dates.ts";
-import { practised, profileQuery, queryClient } from "../lib/queries.ts";
+import { practised, profileQuery, queryClient, todayQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
 import { loadVoices, quality } from "../voice/voices.ts";
 import { sayGerman } from "../voice/speaker.ts";
@@ -52,6 +54,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
       <PageHeader title="Settings" />
+      <Plan />
       <Learning profile={profile} />
       <Talking />
       <Voices />
@@ -92,7 +95,7 @@ function Choice<T extends string>({
 }) {
   return (
     <Select value={value} onValueChange={(next) => onChange(next as T)}>
-      <SelectTrigger aria-label={label} size="sm" className="w-52">
+      <SelectTrigger aria-label={label} size="sm" className="w-40 sm:w-52">
         <SelectValue placeholder="Choose a level" />
       </SelectTrigger>
       <SelectContent>
@@ -106,7 +109,76 @@ function Choice<T extends string>({
   );
 }
 
+function Plan() {
+  const { data: today } = useQuery(todayQuery);
+  const remove = useMutation({
+    mutationFn: api.removePlan,
+    onSuccess: () => {
+      queryClient.setQueryData(todayQuery.queryKey, (t) => t && { ...t, learningPlan: null });
+      practised();
+    },
+    onError: (error) => toast.error(messageOf(error)),
+  });
+  if (!today) return null;
+  const plan = today.learningPlan;
+  const { goal, examId } = today.profile;
+  const need =
+    plan && (plan.need === "exam" ? EXAM_BY_ID.get(examId!)?.name : needTitle(goal, plan.need));
+  return (
+    <ListSection
+      title="Your learning plan"
+      footer={
+        remove.isSuccess && !plan ? (
+          <span role="status">No plan any more. You can make one here any time.</span>
+        ) : undefined
+      }
+    >
+      <List>
+        {plan ? (
+          <>
+            <ListItem
+              title={`${GOALS.find((g) => g.id === goal)!.title}: ${need}`}
+              description={`${plan.steps.filter((s) => s.done).length} of ${plan.steps.length} done`}
+              trailing={
+                <Button size="sm" variant="tinted" tone="neutral" asChild>
+                  <Link to="/welcome">Change</Link>
+                </Button>
+              }
+            />
+            <ListItem
+              title="Go without a plan"
+              description="Today shows a new scene every day instead."
+              trailing={
+                <Button
+                  size="sm"
+                  variant="tinted"
+                  tone="neutral"
+                  loading={remove.isPending}
+                  onClick={() => remove.mutate()}
+                >
+                  Remove
+                </Button>
+              }
+            />
+          </>
+        ) : (
+          <ListItem
+            title="Make a learning plan"
+            description="Three conversations, picked for you."
+            trailing={
+              <Button size="sm" variant="tinted" asChild>
+                <Link to="/welcome">Start</Link>
+              </Button>
+            }
+          />
+        )}
+      </List>
+    </ListSection>
+  );
+}
+
 function Learning({ profile }: { profile: Profile }) {
+  const { data: today } = useQuery(todayQuery);
   const save = useMutation({
     mutationFn: (input: ProfileInput) => api.saveProfile(input),
     onSuccess: (saved) => {
@@ -136,17 +208,20 @@ function Learning({ profile }: { profile: Profile }) {
             />
           }
         />
-        <ListItem
-          title="German for"
-          trailing={
-            <Choice
-              label="German for"
-              value={shown.goal}
-              options={GOALS.map(({ id, title }) => ({ value: id, label: title }))}
-              onChange={(goal) => save.mutate({ goal })}
-            />
-          }
-        />
+        {/* The plan says it */}
+        {today && !today.learningPlan && (
+          <ListItem
+            title="German for"
+            trailing={
+              <Choice
+                label="German for"
+                value={shown.goal}
+                options={GOALS.map(({ id, title }) => ({ value: id, label: title }))}
+                onChange={(goal) => save.mutate({ goal })}
+              />
+            }
+          />
+        )}
         <ListItem
           title="Explanations in"
           trailing={

@@ -31,7 +31,7 @@ const TITLES: [path: string, title: string][] = [
   ["/app/letters", "Letters"],
   ["/app/progress", "Progress"],
   ["/app/settings", "Settings"],
-  ["/app/billing", "Your plan"],
+  ["/app/billing", "Free or Plus"],
   ["/app/talk", "Review"],
   ["/app", "Today"],
 ];
