@@ -1,5 +1,5 @@
 /** The learning plan, wherever it shows: at the end of /welcome, on Today and in the review. */
-import { useMutation } from "@tanstack/react-query";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -24,8 +24,12 @@ export function showPlan(learningPlan: LearningPlan) {
   void queryClient.invalidateQueries(todayQuery);
 }
 
+/** On every change to the plan. What's on the screen is about to go, so nothing may start from it. */
+export const CHANGE_PLAN = ["change-plan"];
+
 export const useChangePlan = () =>
   useMutation({
+    mutationKey: CHANGE_PLAN,
     mutationFn: (change: PlanChange) => api.changePlan(change),
     onSuccess: showPlan,
     // Another tab was quicker: show what it made
@@ -70,6 +74,7 @@ export function StartStep({
   "size" | "variant" | "className"
 >) {
   const start = useStartTalk();
+  const changing = useIsMutating({ mutationKey: CHANGE_PLAN }) > 0;
   const [describing, setDescribing] = useState(false);
   const describe = useRef<HTMLButtonElement>(null);
   const { pace } = today.profile;
@@ -82,8 +87,12 @@ export function StartStep({
   }
   if (step.kind === "exam") {
     return (
-      <Button {...button} asChild>
-        <Link to={`/app/exam/${step.examId}/${step.partId}`}>Practise this part</Link>
+      <Button {...button} disabled={changing} asChild={!changing}>
+        {changing ? (
+          "Practise this part"
+        ) : (
+          <Link to={`/app/exam/${step.examId}/${step.partId}`}>Practise this part</Link>
+        )}
       </Button>
     );
   }
@@ -99,7 +108,7 @@ export function StartStep({
     const own = NEEDS[need].own;
     return (
       <>
-        <Button {...button} ref={describe} onClick={() => setDescribing(true)}>
+        <Button {...button} ref={describe} disabled={changing} onClick={() => setDescribing(true)}>
           Describe it
         </Button>
         <RehearseDialog
@@ -121,6 +130,7 @@ export function StartStep({
     <>
       <Button
         {...button}
+        disabled={changing}
         loading={start.isPending}
         onClick={() =>
           start.mutate(

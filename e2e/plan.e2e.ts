@@ -37,8 +37,15 @@ test("a conversation of the plan, and what comes after it", async ({ page }) => 
   const menu = page.viewportSize()!.width < 768 ? 60 : 0;
   expect(start!.y + start!.height).toBeLessThanOrEqual(page.viewportSize()!.height - menu);
 
+  // Until the other scene is there, nothing starts: it would be the old one, and wouldn't count
+  await page.route("**/api/plan", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
   await lead(page).getByRole("button", { name: "Another scene" }).click();
-  await expect(lead(page).getByRole("heading", { level: 2 })).not.toHaveText("Paket beim Nachbarn");
+  await expect(lead(page).getByRole("button", { name: "Start talking" })).toBeDisabled();
+  await expect(lead(page).getByRole("heading", { level: 2 })).not.toHaveText(/Paket beim Nachbarn/);
+  await page.unroute("**/api/plan");
   await lead(page).getByRole("button", { name: "Start talking" }).click();
   await expect(page).toHaveURL(/\/talk\//);
   await talkToTheEnd(page);

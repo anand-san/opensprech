@@ -1,5 +1,5 @@
 /** The learning plan on Today: its next step leads, and the three stand below. */
-import { useMutation } from "@tanstack/react-query";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { Shuffle } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -42,7 +42,7 @@ import {
   waitsForExams,
 } from "./learning-plan.tsx";
 import { PutInCalendar } from "./plan-calendar.tsx";
-import { SceneFacts, useStartTalk } from "./scenes.tsx";
+import { SceneFacts, START_TALK, useStartTalk } from "./scenes.tsx";
 import { Lead, StepCard } from "./today-cards.tsx";
 
 function Failed({ error }: { error: Error | null }) {
@@ -83,6 +83,7 @@ let planned = false;
 
 export function PlanLead({ today, step }: { today: Today; step: PlanStep }) {
   const change = useChangePlan();
+  const starting = useIsMutating({ mutationKey: START_TALK }) > 0;
   const drilled = (today.week.at(-1)?.counts.drill ?? 0) > 0;
   const { level, mode, summary, kind } = step;
   const swap = () => change.mutate({ swap: step.slot });
@@ -130,6 +131,7 @@ export function PlanLead({ today, step }: { today: Today; step: PlanStep }) {
               size="lg"
               variant="plain"
               tone="neutral"
+              disabled={starting}
               loading={change.isPending}
               onClick={swap}
             >

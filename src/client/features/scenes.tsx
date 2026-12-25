@@ -30,10 +30,14 @@ import { settings } from "../lib/settings.ts";
 import { enter, sessionNow } from "./guest.ts";
 
 /** Starts a conversation and goes there. `blind`: without saying who or what about. */
+/** While a conversation is starting. */
+export const START_TALK = ["start-talk"];
+
 export function useStartTalk({ blind = false }: { blind?: boolean } = {}) {
   const navigate = useNavigate();
   const known = authClient.useSession();
   return useMutation({
+    mutationKey: START_TALK,
     mutationFn: async (input: StartTalkInput) => {
       // From the front page, before anybody has signed in
       if (!(await sessionNow(known))) await enter();

@@ -32,6 +32,7 @@ import { profileQuery, queryClient, todayQuery } from "../lib/queries.ts";
 import {
   currentStep,
   InBetween,
+  CHANGE_PLAN,
   showPlan,
   StartStep,
   StepFacts,
@@ -74,6 +75,7 @@ export function PlanReady({
   const step = currentStep(today);
 
   const level = useMutation({
+    mutationKey: CHANGE_PLAN,
     mutationFn: (to: Level) =>
       api.makePlan({
         goal: profile.goal,
