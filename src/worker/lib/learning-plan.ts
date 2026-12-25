@@ -91,9 +91,14 @@ export const shiftForNext = (shift: number, felt: Felt | null) =>
 
 /* ── picking ───────────────────────────────────────────────────────────── */
 
+const WORK = "Arbeit";
+
 /** Scenes that can stand in when a list has nothing left. */
 const standsIn = (scene: Scene, goal: Goal) =>
-  !scene.season && !scene.english && (goal === "love" || scene.category !== LOVE);
+  !scene.season &&
+  !scene.english &&
+  (goal === "love" || scene.category !== LOVE) &&
+  (goal === "work" || scene.category !== WORK);
 
 const taken = (steps: readonly Step[]) =>
   new Set(steps.filter((step) => step.kind === "scene").map((step) => step.id!));
