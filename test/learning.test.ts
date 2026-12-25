@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { PLANS } from "@/shared/plans.ts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { toWav } from "@/client/voice/wav.ts";
@@ -657,11 +658,13 @@ describe("a conversation", () => {
     const { user, headers } = await signedInUser();
     const day = new Date().toISOString().slice(0, 10);
     const claims = await Promise.allSettled(
-      Array.from({ length: 5 }, () =>
+      Array.from({ length: PLANS.free.limits.talk.count + 2 }, () =>
         useAllowance(env.DB, { id: user.id, guest: false }, "talk", day),
       ),
     );
-    expect(claims.filter((claim) => claim.status === "fulfilled")).toHaveLength(3);
+    expect(claims.filter((claim) => claim.status === "fulfilled")).toHaveLength(
+      PLANS.free.limits.talk.count,
+    );
     const statuses = await Promise.all(
       Array.from({ length: 2 }, async () => (await api("/api/talks", post(SCENE, headers))).status),
     );

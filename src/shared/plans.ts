@@ -36,7 +36,7 @@ export const PLANS = {
     period: "no card needed",
     description: "Enough to find out whether it works for you.",
     features: [
-      "3 conversations a week, fully reviewed",
+      "7 conversations a week, fully reviewed",
       "30 minutes of live calls a month with natural voices",
       "After that, conversations in turns with your device's voice",
       "Every feature, every drill, all your cards",
@@ -44,7 +44,8 @@ export const PLANS = {
       "5 exam tasks a month with a score, enough for one of each",
     ],
     limits: {
-      talk: { count: 3, per: "week" },
+      // Two rounds of a learning plan, and one for whatever comes up
+      talk: { count: 7, per: "week" },
       letter: { count: 2, per: "month" },
       exam: { count: 5, per: "month" },
     },

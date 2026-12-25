@@ -154,13 +154,13 @@ test("the doors know who's signed in", async ({ page }) => {
     route.fulfill({
       status: 403,
       json: {
-        error: { code: "plan_limit", message: "You've used your 3 conversations for this week." },
+        error: { code: "plan_limit", message: "You've used your 7 conversations for this week." },
       },
     }),
   );
   await page.goto("/");
   await page.getByRole("button", { name: "I need a doctor" }).click();
-  await expect(page.getByText("You've used your 3 conversations for this week.")).toBeVisible();
+  await expect(page.getByText("You've used your 7 conversations for this week.")).toBeVisible();
   await expect(page.getByRole("link", { name: "See what else you can do" })).toHaveAttribute(
     "href",
     "/app",

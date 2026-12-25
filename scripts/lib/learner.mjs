@@ -3,7 +3,7 @@ import { devPort } from "./dev-port.ts";
 
 const BASE = process.env.BASE_URL ?? `http://localhost:${devPort()}`;
 
-/** Somebody new, with their own cookies: Free allows three conversations a week. */
+/** Somebody new, with their own cookies: Free only allows a few conversations a week. */
 export async function newLearner(level, language, index) {
   let cookie = "";
   async function call(path, init = {}) {
