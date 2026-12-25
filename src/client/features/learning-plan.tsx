@@ -162,7 +162,14 @@ export function StepMark({ number, done }: { number: number; done: boolean }) {
     );
   }
   return (
-    <svg viewBox="0 0 28 28" aria-hidden className="size-7 shrink-0">
+    // Lined with the card's color: on a picture, yellow on yellow would get lost
+    <svg
+      viewBox="0 0 28 28"
+      aria-hidden
+      strokeWidth="4"
+      strokeLinejoin="round"
+      className="size-7 shrink-0 overflow-visible stroke-surface [paint-order:stroke]"
+    >
       {number === 1 && <circle cx="14" cy="14" r="14" className="fill-der" />}
       {number === 2 && <rect x="1" y="1" width="26" height="26" className="fill-die" />}
       {number === 3 && <path d="M14 0 28 27H0Z" className="fill-das" />}
@@ -173,6 +180,7 @@ export function StepMark({ number, done }: { number: number; done: boolean }) {
         dominantBaseline="central"
         fontSize="15"
         fontWeight="600"
+        stroke="none"
         className={cn("font-display", number === 3 ? "fill-art-coal" : "fill-accent-foreground")}
       >
         {number}
