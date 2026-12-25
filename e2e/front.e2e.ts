@@ -199,3 +199,21 @@ test("prices are there once Plus can be bought", async ({ page }) => {
   await expect(prices.getByRole("link", { name: "Get Plus" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Can I cancel?" })).toBeVisible();
 });
+
+test("a guest gets into the app, however late the page hears of their account", async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.E2E_URL), "Makes a guest account.");
+  // The sign-in library tells the page after 10 ms. On a busy phone that's later than everything else
+  await page.addInitScript(() => {
+    const wait = window.setTimeout.bind(window);
+    window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) =>
+      wait(run, ms === 10 ? 1500 : ms, ...rest)) as typeof window.setTimeout;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try an exam task" }).last().click();
+  await expect(page).toHaveURL(/\/app\/exam$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForTimeout(2000);
+  await expect(page).toHaveURL(/\/app\/exam$/);
+});

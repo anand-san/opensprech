@@ -72,8 +72,11 @@ export function useGuestVisit(level?: Level) {
   return useMutation({
     mutationFn: async (to: string) => {
       const session = await sessionNow(known);
-      if (!session) await enter(level);
-      else if (session.user.isAnonymous && level) await saveLevel(level);
+      if (!session) {
+        await enter(level);
+        // The page hears of the account a moment later. Until then, /app would send them to sign in
+        await known.refetch();
+      } else if (session.user.isAnonymous && level) await saveLevel(level);
       return to;
     },
     onSuccess: (to) => navigate(to),
