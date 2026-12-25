@@ -64,6 +64,7 @@ import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
 import { GotRight } from "../features/got-right.tsx";
 import { Misheard } from "../features/Misheard.tsx";
+import { PlanProgress } from "../features/plan-review.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { cardsQuery, practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
@@ -168,6 +169,7 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
         <Fixes talk={talk} corrections={review.corrections} />
       )}
       <Misheard talk={talk} />
+      <PlanProgress talk={talk} />
       <Onward talk={talk} guest={guest} />
       <NextStep talk={talk} review={review} guest={guest} />
       <TheRealOne talk={talk} />
@@ -468,6 +470,9 @@ function Measured({ metrics }: { metrics: Metrics }) {
 
 function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: boolean }) {
   const start = useStartTalk();
+  const { data: today } = useQuery(todayQuery);
+  const planned = Boolean(today?.learningPlan);
+  const { count } = PLANS.free.limits.talk;
   const topic = review.corrections.map((c) => c.topic).find(isTopicId);
   const again: StartTalkInput | null =
     talk.kind === "rehearsal"
@@ -490,11 +495,16 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
     return (
       <Card variant="accent" className="gap-4">
         <Text variant="title-2">
-          {review.corrections.length ? "Keep these corrections" : "Keep this conversation"}
+          {planned
+            ? `Keep your plan and ${review.corrections.length ? "these corrections" : "this conversation"}`
+            : review.corrections.length
+              ? "Keep these corrections"
+              : "Keep this conversation"}
         </Text>
         <Text>
-          Create a free account and everything here moves with you: your cards, your drill plan and
-          {PLANS.free.limits.talk.count} conversations a week.
+          {planned
+            ? `With a free account, everything here moves along: your learning plan, your cards, and ${count} conversations a week.`
+            : `Create a free account and everything here moves with you: your cards, your drill plan and ${count} conversations a week.`}
         </Text>
         <Button asChild className="self-start">
           <Link to="/sign-in">Create a free account</Link>

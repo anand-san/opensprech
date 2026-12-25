@@ -36,6 +36,8 @@ export interface Situation {
   level: Level;
   ease: Ease;
   shift: number;
+  /** They've just said that this round is too hard. */
+  hard?: boolean;
   round: number;
   examId: ExamId | null;
   /** Until their exam. Negative once it's over, null without a date. */
@@ -63,10 +65,13 @@ const levelAt = (i: number) => LEVELS[Math.min(Math.max(i, 0), LEVELS.length - 1
 export const firstShift = (ease: Ease, level: Level) =>
   ease === "fine" || level === "A1" ? 0 : -1;
 
-/** The scenes' level, and the one the third conversation goes back up to. */
-export function levelsOf({ level, shift }: Pick<Situation, "level" | "shift">) {
+/**
+ * The scenes' level, and the one the third conversation goes back up to. After "too hard" that has to be
+ * lower than it was, too: they've been told that the next ones are easier.
+ */
+export function levelsOf({ level, shift, hard }: Pick<Situation, "level" | "shift" | "hard">) {
   const start = levelAt(rank(level) + shift);
-  const back = shift < 0 ? levelAt(Math.min(rank(start) + 1, rank(level))) : start;
+  const back = shift < (hard ? -1 : 0) ? levelAt(Math.min(rank(start) + 1, rank(level))) : start;
   return { start, back };
 }
 

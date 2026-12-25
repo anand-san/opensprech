@@ -26,12 +26,14 @@ import {
   planRow,
   type PlanRow,
   readRow,
+  saidHard,
   saveRow,
   showPlan,
 } from "../lib/learning-plan-rows.ts";
 import {
   chooseFocus,
   firstShift,
+  levelsOf,
   planSteps,
   shiftAfter,
   shiftForNext,
@@ -134,7 +136,8 @@ export const planRoutes = new Hono<AuthedEnv>()
           ? row.shift
           : shiftForNext(row.shift, felt);
     const done: Step[] = running ? doneOf(current.settled) : begun ? [begun.step] : [];
-    const facts = { ...situation, need, ease, shift, round };
+    const hard = Boolean(running && same && saidHard(row!));
+    const facts = { ...situation, need, ease, shift, round, hard };
     // Another level or topic doesn't change what they missed
     const missed = weak.length || row?.focus_why !== "check" ? weak : [row.focus];
     const focus = chooseFocus(facts, mistakesFirst(topics, profile, day), missed);
@@ -198,7 +201,7 @@ export const planRoutes = new Hono<AuthedEnv>()
         throw new HttpError(409, "step_done", "That one is done. Pick one that's still open.");
       }
       const { situation } = await lookAt(env.DB, learner, profile);
-      const steps = swapStep({ ...row, ...situation }, row.steps, change.swap);
+      const steps = swapStep({ ...row, ...situation, hard: saidHard(row) }, row.steps, change.swap);
       const plan = await update({
         ...row,
         steps: row.steps.map((s) => (s.slot === change.swap ? steps : s)),
@@ -213,14 +216,15 @@ export const planRoutes = new Hono<AuthedEnv>()
     const { felt } = change;
     const { shift, most } = shiftAfter(felt, { level: profile.level, shift: row.shift });
     const pace = felt === "hard" ? "patient" : felt === "easy" && most ? "real" : profile.pace;
+    const { level } = profile;
+    const now = levelsOf({ level, shift: row.shift });
+    const then = levelsOf({ level, shift, hard: felt === "hard" });
+    const said = { shift, felt, felt_round: row.round };
     const next =
-      shift === row.shift
-        ? row
-        : pickAnew(current, await lookAt(env.DB, learner, profile), { shift });
-    const plan = await update(
-      { ...next, felt, felt_round: row.round },
-      pace === profile.pace ? profile : changed(profile, { pace }),
-    );
+      now.start === then.start && now.back === then.back
+        ? { ...row, ...said }
+        : pickAnew(current, await lookAt(env.DB, learner, profile), said);
+    const plan = await update(next, pace === profile.pace ? profile : changed(profile, { pace }));
     capture("plan felt", { felt, round: row.round, level: profile.level });
     return c.json<LearningPlan>(most ? { ...plan, most } : plan);
   })

@@ -1,7 +1,7 @@
 /** Life with a learning plan: Today, the review, Settings. */
 import { expect, type Page, test } from "@playwright/test";
 
-import type { Today } from "../src/shared/api.ts";
+import type { Talk, Today } from "../src/shared/api.ts";
 import { call, screenshot, signIn, talkToTheEnd } from "./learner.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -39,7 +39,25 @@ test("a conversation of the plan, and what comes after it", async ({ page }) => 
   await expect(page).toHaveURL(/\/talk\//);
   await talkToTheEnd(page);
 
-  await page.goto("/app");
+  const card = page.getByRole("region", { name: "Your learning plan" });
+  await expect(card.getByText("1 of 3 in your learning plan done")).toBeVisible();
+  await expect(card.getByText("Next: your own conversation, any day you like.")).toBeVisible();
+  await screenshot(page, "review-plan");
+  await card.getByRole("button", { name: "Too hard" }).click();
+  const reply = card.getByText(
+    "Good to know. The next ones are easier, and people will be patient.",
+  );
+  await expect(reply).toBeFocused();
+  await expect(card.getByText("How was it for you?")).toHaveCount(0);
+  await card.scrollIntoViewIfNeeded();
+  await screenshot(page, "review-plan-hard", false);
+  // Asked once in a round
+  await page.reload();
+  await expect(card.getByText("1 of 3 in your learning plan done")).toBeVisible();
+  await expect(card.getByText("How was it for you?")).toHaveCount(0);
+  await card.getByRole("link", { name: "See your learning plan" }).click();
+  await expect(plan(page).getByRole("listitem").nth(2)).toContainText("A1 ·");
+
   await expect(page.getByText("Next in your learning plan: 2 of 3")).toBeVisible();
   await expect(lead(page).getByRole("heading", { name: "Your own conversation" })).toBeVisible();
   await expect(plan(page).getByRole("link", { name: /Done/ })).toHaveAttribute(
@@ -130,4 +148,43 @@ test("people from before see one new card, and nobody sends them away", async ({
   await expect(page.getByRole("heading", { name: "What do you need German for?" })).toBeVisible();
   await page.goBack();
   await expect(card).toBeVisible();
+});
+
+test("a guest's plan moves into the account", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/welcome");
+  for (const name of [/Life here/, /Shops and getting around/, /Just starting/]) {
+    await page.getByRole("button", { name }).click();
+    await page.waitForTimeout(300);
+  }
+  await page.getByRole("button", { name: "Skip the questions" }).click();
+  await page.getByRole("button", { name: "Start talking" }).click();
+  await talkToTheEnd(page);
+  await expect(page.getByText("1 of 3 in your learning plan done")).toBeVisible();
+  await expect(page.getByText(/7 conversations a week/)).toBeVisible();
+  await screenshot(page, "review-plan-guest");
+  // On Today an account is what's missing
+  await page.goto("/app");
+  await expect(lead(page).getByRole("link", { name: "Go on with a free account" })).toBeVisible();
+  await lead(page).getByRole("link", { name: "Go on with a free account" }).click();
+  await expect(page.getByText(/^Your learning plan, your conversation/)).toBeVisible();
+  await screenshot(page, "sign-in-plan", false);
+  await signIn(page);
+  await page.goto("/app");
+  await expect(page.getByText("Next in your learning plan: 2 of 3")).toBeVisible();
+});
+
+test("a page with help is no place for a plan", async ({ page }) => {
+  await signIn(page);
+  await call(page, "PUT", "/plan", HOME);
+  await page.goto("/app");
+  await lead(page).getByRole("button", { name: "Start talking" }).click();
+  await talkToTheEnd(page);
+  const id = page.url().split("/").pop()!;
+  const talk = await call<Talk>(page, "GET", `/talks/${id}`);
+  talk.review!.care = true;
+  await page.route(`**/api/talks/${id}`, (route) => route.fulfill({ json: talk }));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Take care of yourself" })).toBeVisible();
+  await expect(page.getByText(/learning plan|How was it for you|Next:/)).toHaveCount(0);
 });

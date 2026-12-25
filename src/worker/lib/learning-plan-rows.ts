@@ -325,16 +325,19 @@ export function begunWith({ latest, situation }: Around): { step: Step; since: s
     : null;
 }
 
+export const saidHard = ({ felt, felt_round, round }: PlanRow) =>
+  felt === "hard" && felt_round === round;
+
 /** The open steps picked anew, because something about the learner has changed. What's done stays. */
 export function pickAnew(
   { row, settled }: Current,
   { situation }: Around,
-  change: Partial<Pick<PlanRow, "shift">> = {},
+  change: Partial<Pick<PlanRow, "shift" | "felt" | "felt_round">> = {},
 ): PlanRow {
   const next = { ...row, ...change, need: needFor(situation.goal, row.need) };
   // "Nothing coming up" was an answer
   const wanted = row.need !== next.need || row.steps.some((s) => s.kind === "own");
-  const all = { ...next, ...situation, own: situation.own && wanted };
+  const all = { ...next, ...situation, hard: saidHard(next), own: situation.own && wanted };
   const focus: Focus =
     row.focus_why === "need" ? chooseFocus(all, null) : { topic: row.focus, why: row.focus_why };
   return {

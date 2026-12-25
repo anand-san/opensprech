@@ -17,6 +17,7 @@ import { ExamResult } from "@/client/features/ExamResult.tsx";
 import { saveSprint } from "@/client/routes/SprintPage.tsx";
 import type { Today } from "@/shared/api.ts";
 import { currentStep } from "@/client/features/learning-plan.tsx";
+import { replyTo } from "@/client/features/plan-review.tsx";
 import { leadOf, TodayPage } from "@/client/routes/TodayPage.tsx";
 import { TrainPage } from "@/client/routes/TrainPage.tsx";
 import type { Card } from "@/shared/api.ts";
@@ -506,4 +507,12 @@ it("sends every sprint answer in order", async () => {
   await saveSprint(answers.map((ok) => ({ noun, given: ok ? "m" : "f" })));
   expect(save).toHaveBeenCalledExactlyOnceWith({ topic: "gender", answers });
   save.mockRestore();
+});
+
+it("answers how it felt with what changes now", () => {
+  expect(replyTo("hard", {})).toMatch(/^Good to know\. The next ones are easier/);
+  expect(replyTo("hard", { most: true })).toMatch(/^It doesn't get easier than this/);
+  expect(replyTo("easy", {})).toBe("Good. The next ones are a level harder.");
+  expect(replyTo("easy", { most: true })).toMatch(/real life\.$/);
+  expect(replyTo("right", { most: true })).toBe("Good. Then it goes on like this.");
 });

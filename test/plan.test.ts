@@ -277,6 +277,25 @@ describe("changing it", () => {
     expect(ids((await today(headers)).learningPlan!)).toEqual(ids(easier));
   });
 
+  it("makes every open scene easier, whatever they started with", async () => {
+    // They'd just been told that the next ones are easier
+    for (const [ease, before] of [
+      ["fine", ["A2", null, "A2"]],
+      ["freeze", ["A1", null, "A2"]],
+    ] as const) {
+      const { headers } = await plus();
+      const first = await plan(put(headers, { ...HOME, need: "people", level: "A2", ease }));
+      const levels = (p: LearningPlan) => p.steps.map((s) => s.level);
+      expect(levels(first)).toEqual(before);
+      await talked(headers, scene(first.steps[0]!.sceneId!));
+      const easier = await plan(patch(headers, { felt: "hard" }));
+      expect(levels(easier)).toEqual([before[0], null, "A1"]);
+      // Another scene is as easy
+      const other = await plan(patch(headers, { swap: "third" }));
+      expect(levels(other)[2]).toBe("A1");
+    }
+  });
+
   it("says when it doesn't get any easier or harder", async () => {
     const low = await signedInUser();
     await plan(put(low.headers, { ...HOME, level: "A1" }));

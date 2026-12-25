@@ -24,7 +24,7 @@ import { afterSignIn } from "../lib/answers.ts";
 import { authClient } from "../lib/auth.ts";
 import { messageOf } from "../lib/api.ts";
 import { leaveAsGuest } from "../lib/leave.ts";
-import { configQuery, queryClient } from "../lib/queries.ts";
+import { configQuery, queryClient, todayQuery } from "../lib/queries.ts";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -49,6 +49,8 @@ export function SignInPage() {
   // A guest is signed in too, but came here to get an account of their own
   const guest =
     (session?.user as { isAnonymous?: boolean | null } | undefined)?.isAnonymous === true;
+
+  const { data: today } = useQuery({ ...todayQuery, enabled: guest });
 
   useEffect(() => {
     if (session && !guest) void navigate(afterSignIn(), { replace: true });
@@ -144,7 +146,9 @@ export function SignInPage() {
               <Text tone="secondary">
                 {step === "email"
                   ? guest
-                    ? "Your conversation, its corrections and your cards move into your account."
+                    ? today?.learningPlan
+                      ? "Your learning plan, your conversation, its corrections and your cards move into your account."
+                      : "Your conversation, its corrections and your cards move into your account."
                     : "New here? The same steps create your account."
                   : `We sent a 6-digit code to ${email}.`}
               </Text>

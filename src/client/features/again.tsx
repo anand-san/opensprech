@@ -33,6 +33,7 @@ export const ACTION = {
 
 function Again({ next, guest, resume }: { next: Next; guest: boolean; resume?: string }) {
   const start = useStartTalk();
+  const { data: today } = useQuery(todayQuery);
   const { text, icon } = ACTION[next.mode];
   return (
     <section aria-label="What happened next">
@@ -48,7 +49,10 @@ function Again({ next, guest, resume }: { next: Next; guest: boolean; resume?: s
             </Text>
             <Text tone="secondary">
               {next.teaser}
-              {guest && " Your corrections and cards come with you."}
+              {guest &&
+                (today?.learningPlan
+                  ? " Your learning plan, corrections and cards come with you."
+                  : " Your corrections and cards come with you.")}
             </Text>
           </div>
           {resume ? (
