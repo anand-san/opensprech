@@ -133,7 +133,11 @@ test("the week's conversations are used up, and the plan waits", async ({ page }
     today.allowance.talk.used = today.allowance.talk.limit;
   });
   await expect(page.getByText("More conversations on Monday.")).toBeVisible();
-  await expect(plan(page).getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start talking" })).toHaveCount(0);
+  // It can go into the calendar, for the day there's a conversation again
+  await plan(page).getByRole("button", { name: "Put it in Google Calendar" }).click();
+  await expect(page.getByLabel("Day")).toContainText(/\w/);
+  await page.getByRole("button", { name: "Cancel" }).click();
   await screenshot(page, "today-plan-limit");
 });
 
@@ -301,4 +305,62 @@ test("the next conversation goes into Google Calendar, by hand", async ({ page, 
   await expect(dialog.getByLabel("Time")).toHaveValue("20:15");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test("whoever talked first is asked only what we don't know", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "The heating is broken" }).click();
+  await expect(page).toHaveURL(/\/talk\//);
+  // As they can in the briefing
+  await call(page, "PATCH", "/profile", { level: "B1" });
+  await talkToTheEnd(page);
+  await signIn(page);
+  await page.goto("/app");
+  // Not sent to /welcome: the plan is offered here
+  const card = page.getByRole("link", { name: /Three conversations, picked for you/ });
+  await expect(card).toContainText("Go on from your last conversation.");
+  await expect(page).toHaveURL(/\/app$/);
+  await screenshot(page, "today-offer-talked");
+  await card.click();
+  // What they played says what it's about
+  await expect(page.getByRole("button", { name: /Life here/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: /Life here/ }).click();
+  await expect(page.getByRole("button", { name: /My flat/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: /My flat/ }).click();
+  await page.getByRole("button", { name: /I answer in German/ }).click();
+  const first = page.getByRole("listitem").first();
+  await expect(first).toContainText("Die Heizung ist kalt");
+  await expect(first).toContainText("Done");
+  await expect(page.getByRole("button", { name: "Describe it" })).toBeVisible();
+  await screenshot(page, "welcome-6-done");
+});
+
+test("their own conversation, with its date", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  const { day } = await call<Today>(page, "GET", "/today");
+  const tomorrow = new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+  await call(page, "PUT", "/plan", { ...HOME, realDay: tomorrow });
+  await page.goto("/app");
+  await expect(lead(page).getByText("Before the real one tomorrow.")).toBeVisible();
+  await lead(page).getByRole("button", { name: "Describe it" }).click();
+  await page.getByRole("button", { name: "Set the scene" }).click();
+  await expect(page).toHaveURL(/\/talk\//, { timeout: 20_000 });
+  await talkToTheEnd(page);
+  await expect(page.getByText("1 of 3 in your learning plan done")).toBeVisible();
+  await page.goto("/app");
+  // The date is an appointment like any other, and the plan goes on below it
+  await expect(page.getByRole("region", { name: "Your appointment" })).toBeVisible();
+  await expect(plan(page).getByRole("link", { name: /Your own conversation/ })).toContainText(
+    "Done",
+  );
+  await expect(plan(page).getByRole("button", { name: "Start talking" })).toBeVisible();
+  await screenshot(page, "today-appointment");
 });

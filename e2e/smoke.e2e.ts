@@ -498,8 +498,9 @@ test("a learner's first day", async ({ page, request }) => {
   await expect(page.getByRole("link", { name: "Practise this part" })).toBeVisible();
   await screenshot(page, "today");
 
+  // Whoever skips the questions gets the level of their exam
   await page.goto("/app/speak");
-  await expect(page.getByText("Der Pfandautomat ist voll")).toBeVisible();
+  await expect(page.getByText("Die Heizung ist kalt")).toBeVisible();
   await screenshot(page, "speak");
 
   await page.goto("/app/train");

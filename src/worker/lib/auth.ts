@@ -175,7 +175,8 @@ export function authOptions(): BetterAuthOptions {
       }),
       emailOTP({
         // Local browsers and all Playwright projects share a single IP.
-        rateLimit: env.APP_ENV === "development" ? { window: 60, max: 30 } : undefined,
+        // The browser tests sign in dozens of people from one address
+        rateLimit: env.APP_ENV === "development" ? { window: 60, max: 1000 } : undefined,
         otpLength: 6,
         expiresIn: 5 * 60,
         allowedAttempts: 3,
