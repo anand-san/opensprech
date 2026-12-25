@@ -4,6 +4,7 @@ import { Shuffle } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
+import { toast } from "sonner";
 
 import {
   Alert,
@@ -19,12 +20,15 @@ import {
 } from "@/design-system";
 import type { LearningPlan, Next, PlanStep, Today } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
+import { DECK_TITLES, deckFor } from "@/shared/content/needs.ts";
 import { topicTitle } from "@/shared/content/topics.ts";
 
 import { Portrait } from "../art/Portrait.tsx";
 import { AllowanceNote } from "../components/bits.tsx";
 import { api, messageOf } from "../lib/api.ts";
 import { daysBetween } from "../lib/dates.ts";
+import { addDeck } from "../lib/decks.ts";
+import { practised } from "../lib/queries.ts";
 import {
   currentStep,
   InBetween,
@@ -326,6 +330,40 @@ export function OfferPlan({ today }: { today: Today }) {
           <circle cx="21" cy="21" r="10" className="fill-der" />
           <rect x="35" y="11" width="19" height="19" className="fill-die" />
           <path d="M32 35 44 55H20Z" className="fill-das" />
+        </svg>
+      }
+    />
+  );
+}
+
+/** Before they have any cards: a dozen words for what's coming up. */
+export function WordsStep({ today }: { today: Today }) {
+  const { goal, level } = today.profile;
+  const deck = deckFor(goal, today.learningPlan!.need, level);
+  const add = useMutation({
+    mutationFn: () => addDeck(deck),
+    onSuccess: ({ added }) => {
+      toast.success(`${added} cards added`);
+      practised("cards");
+    },
+  });
+  return (
+    <StepCard
+      onClick={() => add.mutate()}
+      busy={add.isPending}
+      done={false}
+      label="Remember"
+      title="Words you'll need"
+      text={
+        add.error
+          ? messageOf(add.error)
+          : `${DECK_TITLES[deck]}: a dozen or so to begin with. Tap to add them.`
+      }
+      art={
+        <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">
+          <rect width="64" height="64" className="fill-der-soft" />
+          <circle cx="32" cy="32" r="24" className="fill-der" />
+          <path d="M32 21V43M21 32H43" strokeWidth="5" className="stroke-accent-foreground" />
         </svg>
       }
     />

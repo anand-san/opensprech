@@ -238,3 +238,15 @@ test("the front page and the level check lead to a plan", async ({ page }) => {
   // The level is known, and beginners aren't asked how speaking feels
   await expect(page.getByText("We'd start you at A1.")).toBeVisible();
 });
+
+test("words for what's coming up, with one tap", async ({ page }) => {
+  await signIn(page);
+  await call(page, "PUT", "/plan", HOME);
+  await page.goto("/app");
+  const card = page.getByRole("button", { name: /Words you'll need/ });
+  await expect(card).toContainText("Finding and keeping a flat: a dozen or so to begin with.");
+  await screenshot(page, "today-words");
+  await card.click();
+  await expect(page.getByRole("link", { name: /\d+ cards due/ })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});

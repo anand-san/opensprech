@@ -40,6 +40,7 @@ import {
   PlanSteps,
   RoundDone,
   SequelStep,
+  WordsStep,
 } from "../features/plan-today.tsx";
 import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneFacts, StartError, useStartTalk, WaysOn } from "../features/scenes.tsx";
@@ -511,6 +512,7 @@ function DrillStep({ today }: { today: Today }) {
 
 function CardsStep({ today }: { today: Today }) {
   const { due, total, nextDueAt } = today.cards;
+  if (!total && today.learningPlan) return <WordsStep today={today} />;
   const done = (today.week.at(-1)?.counts.cards ?? 0) > 0;
   return (
     <StepCard

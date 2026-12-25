@@ -52,6 +52,7 @@ import { SayButton } from "../components/SayButton.tsx";
 import { KeepButton } from "../components/Words.tsx";
 import { UseWords } from "../features/scenes.tsx";
 import { api, messageOf } from "../lib/api.ts";
+import { addEntries } from "../lib/decks.ts";
 import { readCards } from "../lib/importCards.ts";
 import { nextCards } from "../lib/dates.ts";
 import { cardsQuery, dueQuery, practised, queryClient } from "../lib/queries.ts";
@@ -448,16 +449,7 @@ function Decks({ have }: { have: Set<string> }) {
 function DeckCard({ deck, have }: { deck: Deck; have: Set<string> }) {
   const missing = deck.entries.filter((e) => !have.has(wordKey(e.de)));
   const add = useMutation({
-    mutationFn: () =>
-      api.addCards({
-        source: `deck:${deck.id}`,
-        cards: missing.map((e) => ({
-          front: e.de,
-          back: e.en,
-          example: e.example,
-          kind: /^(der|die|das) \S+$|^\S+$/.test(e.de) ? "word" : "phrase",
-        })),
-      }),
+    mutationFn: () => addEntries(deck, missing),
     onSuccess: ({ added }) => {
       toast.success(`${added} cards added`);
       practised("cards");
