@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { type Five, fiveLines, fiveSql } from "../scripts/lib/five.mjs";
+import { type Plans, plansLines, plansSql } from "../scripts/lib/plans.mjs";
 import { guestSession, setPlan, signedInUser } from "./helpers.ts";
 
 const NOW = new Date("2026-12-20T12:00:00.000Z");
@@ -74,4 +75,59 @@ it("says it in people, also when nobody was here", () => {
   const text = fiveLines({ ...none, cost: 0, active: 0, paying: 0, emptied: 0 }).join("\n");
   expect(text).toContain("nobody was here");
   expect(text).not.toMatch(/NaN|%/);
+});
+
+describe("learning plans", () => {
+  const plan = (userId: string, madeAt: string, round: number, felt: string | null) =>
+    env.DB.prepare(
+      `INSERT INTO learning_plan (user_id, need, ease, round, felt, focus, focus_why, steps, since, made_at, updated_at)
+       VALUES (?, 'health', 'freeze', ?, ?, 'modal', 'need', '[]', ?, ?, ?)`,
+    )
+      .bind(userId, round, felt, madeAt, madeAt, madeAt)
+      .run();
+
+  it("counts who made one, who talked and who came back, next to people without", async () => {
+    const people = await Promise.all(Array.from({ length: 5 }, () => signedInUser()));
+    const [back, once, never, old, late] = people.map(({ user }) => user.id) as [
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    await plan(back, on("11"), 2, "right");
+    await talk(back, on("12"));
+    await talk(back, on("17"));
+    await plan(once, on("11"), 1, "hard");
+    // Before the plan: that's not what it led to
+    await talk(once, on("10"));
+    await talk(once, on("13"));
+    await plan(never, on("12"), 1, null);
+    // Made before the time we look at
+    await plan(old, on("03"), 3, "easy");
+    await talk(old, on("12"));
+    await talk(late, on("11"));
+    await talk(late, on("19"));
+
+    const row = await env.DB.prepare(plansSql(on("10"))).first<Plans>();
+    expect(row).toEqual({
+      made: 3,
+      talked: 2,
+      again: 1,
+      further: 1,
+      easy: 0,
+      fits: 1,
+      hard: 1,
+      // "late" was too late. The other one is "keen" from above
+      others: 2,
+      othersAgain: 1,
+    });
+    const lines = plansLines(row!)
+      .map((line) => line.join(": "))
+      .join("\n");
+    expect(lines).toContain("a second one within 7 days: 1 of 2");
+    expect(lines).toContain("too easy, about right, too hard: 0, 1, 1");
+    // What it's for is nobody's business
+    expect(plansSql(on("10"))).not.toMatch(/need|ease/);
+  });
 });

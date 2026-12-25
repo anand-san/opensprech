@@ -12,6 +12,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { fiveLines, fiveSql } from "./lib/five.mjs";
+import { plansLines, plansSql } from "./lib/plans.mjs";
 import { root } from "./lib/project.mjs";
 
 const args = process.argv.slice(2);
@@ -59,6 +60,9 @@ const print = (name, value) => console.log(`${name.padEnd(46)}${value}`);
 
 console.log(`${days === 1 ? "The last 24 hours" : `The last ${days} days`}\n`);
 for (const [name, value] of fiveLines(query(fiveSql(since))[0])) print(name, value);
+
+console.log("\nLearning plans");
+for (const [name, value] of plansLines(query(plansSql(since))[0])) print(name, value);
 
 const [row] = query(
   `SELECT ${Object.entries(NUMBERS)

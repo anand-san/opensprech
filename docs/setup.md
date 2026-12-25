@@ -155,7 +155,7 @@ The browser tests can check a deployed copy too. Signed in, they set the test ac
 ```
 
 - Stream Worker logs with `npm run logs`. Check PostHog for exceptions and AI calls. Cloudflare's AI Gateway keeps no log, on purpose.
-- See how it's going with `npm run numbers` (`-- 7` for a week): first the five numbers to watch (who spoke, what was misheard, who came back, what a person costs, who pays), then the rest, and what people wrote to us.
+- See how it's going with `npm run numbers` (`-- 7` for a week): first the five numbers to watch (who spoke, what was misheard, who came back, what a person costs, who pays), then whether learning plans help, the rest, and what people wrote to us.
 - Query D1 with `npm run db -- --local "SELECT 1"` (read-only) or `--preview`. **Omitting the flag targets production.**
 
 ### Rollback
