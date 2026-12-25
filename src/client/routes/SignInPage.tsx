@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, LockKeyhole, Mail } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import {
@@ -52,9 +52,17 @@ export function SignInPage() {
 
   const { data: today } = useQuery({ ...todayQuery, enabled: guest });
 
+  // Whichever hears of it first. Clearing again would take the data from under the next page
+  const arrived = useRef(false);
+  const arrive = useCallback(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    queryClient.clear();
+    void navigate(afterSignIn(), { replace: true });
+  }, [navigate]);
   useEffect(() => {
-    if (session && !guest) void navigate(afterSignIn(), { replace: true });
-  }, [session, guest, navigate]);
+    if (session && !guest) arrive();
+  }, [session, guest, arrive]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -114,8 +122,7 @@ export function SignInPage() {
       return;
     }
     track("signed in", { method: "email", guest });
-    queryClient.clear();
-    void navigate(afterSignIn(), { replace: true });
+    arrive();
   }
 
   async function signInWithGoogle() {

@@ -105,7 +105,7 @@ function Section({
 function Hero(props: Ways & { rehearse: () => void }) {
   return (
     <Section className="grid gap-x-16 gap-y-8 pt-3 pb-14 md:grid-cols-[1.05fr_1fr] md:pt-10">
-      <div className="@container flex flex-col justify-center gap-5 md:gap-9">
+      <div className="@container flex flex-col justify-center gap-4 md:gap-9">
         <div className="flex flex-col gap-3 md:gap-6">
           <Headline />
           <Text className="max-w-lg text-pretty text-ink-secondary md:text-title-3 md:font-normal">
@@ -200,7 +200,7 @@ function Doors({ start, tapped, onTap, rehearse }: Ways & { rehearse: () => void
   const door =
     "h-control-md px-3.5 text-subhead font-semibold md:h-control-lg md:px-5 md:text-body";
   return (
-    <div id="talk" className="flex scroll-mt-8 flex-col gap-3 md:gap-4">
+    <div id="talk" className="flex scroll-mt-8 flex-col gap-2 md:gap-4">
       <Text variant="title-2" id="door-question">
         {FRONT_PAGE.question}
       </Text>

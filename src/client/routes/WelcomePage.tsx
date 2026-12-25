@@ -228,7 +228,7 @@ function Flow({ today, last }: { today: Today | undefined; last: string | null }
       void queryClient.invalidateQueries({ queryKey: ["progress"] });
     },
     onSuccess: () => {
-      if (step !== "plan") go("plan");
+      if (asked !== "plan") go("plan", step === "plan");
     },
     onError: (error, given) => {
       // Signing in leads back here, and then it's made from these
@@ -237,8 +237,10 @@ function Flow({ today, last }: { today: Today | undefined; last: string | null }
   });
 
   const open = openStep(answers, known);
+  // As it was when they came: once the plan is made, the answers are gone
+  const [waited] = useState(answersWait);
   const asked = params.get("step");
-  const wanted = isStep(asked) ? asked : answersWait() ? "plan" : "goal";
+  const wanted = isStep(asked) ? asked : waited ? "plan" : "goal";
   const step =
     wanted === "plan" && plan
       ? "plan"

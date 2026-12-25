@@ -193,6 +193,11 @@ test("when there's no room for another guest, signing in makes the plan", async 
   await page.route("**/api/auth/sign-in/anonymous", (route) =>
     route.fulfill({ status: 429, json: { message: "Too many" } }),
   );
+  // Nothing else on the page is still moving when the plan arrives
+  await page.route("**/api/plan", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
   await page.goto("/welcome");
   await button(page, /Because I like it/).click();
   await button(page, /Shops and getting around/).click();
@@ -215,6 +220,8 @@ test("when there's no room for another guest, signing in makes the plan", async 
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(heading(page, "Three conversations, picked for you")).toBeVisible();
   await expect(steps(page)).toHaveCount(3);
+  // And it stays, also after a reload
+  await expect(page).toHaveURL(/step=plan$/);
   // In their account, not as a guest
   const me = (await (await page.request.get("/api/me")).json()) as { user: { email: string } };
   expect(me.user.email).toBe(email);
