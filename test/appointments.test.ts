@@ -2,12 +2,15 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Appointment, Progress, Talk, Today } from "@/shared/api.ts";
+import { PLANS } from "@/shared/plans.ts";
 import { isOver, setWhen } from "@/worker/lib/appointments.ts";
 import { moveLearner } from "@/worker/lib/guests.ts";
 import { addDays, localDay } from "@/worker/lib/learner.ts";
 import { loadTalk } from "@/worker/lib/talks.ts";
 
 import { api, guestSession, post, setPlan, signedInUser } from "./helpers.ts";
+
+const A_WEEK = PLANS.free.limits.talk.count;
 
 const REHEARSAL = {
   kind: "rehearsal",
@@ -77,7 +80,7 @@ describe("rehearsing it again", () => {
     await start(headers, once);
     await rehearsed(headers, once);
     expect((await today(headers)).allowance.talk.used).toBe(2);
-    await rehearsed(headers, once);
+    for (let used = 2; used < A_WEEK; used++) await rehearsed(headers, once);
     const refused = await start(headers, once);
     expect(refused.status).toBe(403);
     expect(await refused.json()).toMatchObject({ error: { code: "plan_limit" } });
@@ -379,8 +382,9 @@ describe("how it went", () => {
 
   it("keeps what they wrote when the week's conversations are used up", async () => {
     const { headers, id, talk } = await over();
-    await rehearsed(headers, { kind: "again", talkId: talk.id });
-    await rehearsed(headers, { kind: "again", talkId: talk.id });
+    for (let used = 1; used < A_WEEK; used++) {
+      await rehearsed(headers, { kind: "again", talkId: talk.id });
+    }
     await answer(headers, id, { outcome: "german", missed });
     const refused = await start(headers, { kind: "missed", appointmentId: id });
     expect(refused.status).toBe(403);

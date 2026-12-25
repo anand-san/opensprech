@@ -43,6 +43,7 @@ import type {
 import { isTopicId, topicTitle } from "@/shared/content/topics.ts";
 import { inSentences } from "@/shared/german/corrected.ts";
 import { plain } from "@/shared/german/text.ts";
+import { PLANS } from "@/shared/plans.ts";
 import { usesEntry } from "@/shared/german/used.ts";
 
 import { Portrait } from "../art/Portrait.tsx";
@@ -493,7 +494,7 @@ function NextStep({ talk, review, guest }: { talk: Talk; review: Review; guest: 
         </Text>
         <Text>
           Create a free account and everything here moves with you: your cards, your drill plan and
-          three conversations a week.
+          {PLANS.free.limits.talk.count} conversations a week.
         </Text>
         <Button asChild className="self-start">
           <Link to="/sign-in">Create a free account</Link>

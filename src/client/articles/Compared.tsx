@@ -211,7 +211,7 @@ export function Compared() {
           </Point>
         </Points>
         <Text>
-          The first conversation is free and needs no account. With a free account you get three
+          The first conversation is free and needs no account. With a free account you get seven
           conversations a week and 30 minutes of live calls a month. A paid plan, Plus, opens soon.
         </Text>
       </Section>

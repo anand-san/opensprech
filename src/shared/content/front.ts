@@ -79,7 +79,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What's free?",
-    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get three conversations every week, 30 minutes a month as live calls (after that you take turns with your device's voice), two letters and five exam tasks a month, and every drill and card without a limit.",
+    a: "Without an account you can try one conversation, one letter, one exam task and all the drills. With a free account you get seven conversations every week, 30 minutes a month as live calls (after that you take turns with your device's voice), two letters and five exam tasks a month, and every drill and card without a limit.",
   },
 ];
 
