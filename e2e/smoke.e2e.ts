@@ -489,11 +489,11 @@ test("a learner's first day", async ({ page, request }) => {
   await signIn(page, request, newEmail());
 
   await expect(page).toHaveURL(/\/welcome$/);
-  await page.getByRole("button", { name: /Getting by/ }).click();
   await page.getByRole("button", { name: /An exam/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await screenshot(page, "welcome");
-  await page.getByRole("button", { name: "Let's talk" }).click();
+  await page.getByRole("button", { name: "Skip the questions" }).click();
+  await page.getByRole("button", { name: /I answer in German/ }).click();
+  await page.getByRole("link", { name: "Look around first" }).click();
   // They're here for an exam, so its next part leads
   await expect(page.getByRole("link", { name: "Practise this part" })).toBeVisible();
   await screenshot(page, "today");

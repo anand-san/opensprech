@@ -25,7 +25,7 @@ import { hasDay, type When, WhenFields } from "./appointments.tsx";
 import { AddToCalendar } from "./calendar.tsx";
 import { StartError, useStartTalk } from "./scenes.tsx";
 
-const ACTION = {
+export const ACTION = {
   "incoming-call": { text: "Take the call", icon: <PhoneIncoming /> },
   "outgoing-call": { text: "Make the call", icon: <Phone /> },
   "in-person": { text: "Go and talk", icon: <DoorOpen /> },

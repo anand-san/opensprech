@@ -144,6 +144,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
   .get("/", rateLimit, async (c) => {
     const { results } = await env.DB.prepare(
       `SELECT id, kind, title, status, started_at, json_extract(scene, '$.motif') AS motif,
+              json_extract(scene, '$.id') AS sceneId,
               json_extract(review, '$.outcome') AS outcome,
               json_extract(review, '$.checkFailed') AS checkFailed,
               COALESCE(json_array_length(review, '$.corrections'), 0) AS corrections
@@ -154,6 +155,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
       .all<
         TalkRow & {
           motif: string;
+          sceneId: string | null;
           outcome: TalkSummary["outcome"];
           checkFailed: number | null;
           corrections: number;
@@ -162,6 +164,7 @@ export const talkRoutes = new Hono<AuthedEnv>()
     const talks: TalkSummary[] = results.map((r) => ({
       id: r.id,
       kind: r.kind,
+      sceneId: r.kind === "scene" || r.kind === "exam" ? r.sceneId : null,
       title: r.title,
       motif: r.motif,
       status: r.status,

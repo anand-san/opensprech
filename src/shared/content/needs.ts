@@ -452,3 +452,18 @@ export const ENGLISH: Partial<Record<Goal, Partial<Record<Level, string>>>> & {
 };
 export const englishScene = (goal: Goal, level: Level) =>
   ENGLISH[goal]?.[level] ?? ENGLISH.life[level];
+
+/** What a conversation they've had was about, so nobody asks again. `goal` first, if they've named one. */
+export function playedFor(sceneId: string, goal?: Goal): { goal: Goal; need: NeedId } | null {
+  const [id = ""] = sceneId.split("/");
+  const goals: Goal[] = [...(goal ? [goal] : []), "life", "work", "love"];
+  for (const g of goals) {
+    for (const { id: need } of COMING_UP[g].options) {
+      if (need === "any" || need === "exam") continue;
+      if (Object.values(NEEDS[need].scenes).some((scenes) => scenes.includes(id))) {
+        return { goal: g, need };
+      }
+    }
+  }
+  return null;
+}

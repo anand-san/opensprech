@@ -12,7 +12,6 @@ import { env } from "cloudflare:workers";
 import { type Context, Hono } from "hono";
 
 import type { LearningPlan, Profile } from "@/shared/api.ts";
-import type { TopicId } from "@/shared/content/topics.ts";
 import { planChangeSchema, planSchema, type ProfileInput } from "@/shared/schemas.ts";
 
 import { whenOf } from "../lib/appointments.ts";
@@ -136,7 +135,9 @@ export const planRoutes = new Hono<AuthedEnv>()
           : shiftForNext(row.shift, felt);
     const done: Step[] = running ? doneOf(current.settled) : begun ? [begun.step] : [];
     const facts = { ...situation, need, ease, shift, round };
-    const focus = chooseFocus(facts, mistakesFirst(topics, profile, day), weak as TopicId[]);
+    // Another level or topic doesn't change what they missed
+    const missed = weak.length || row?.focus_why !== "check" ? weak : [row.focus];
+    const focus = chooseFocus(facts, mistakesFirst(topics, profile, day), missed);
     const plan = await save(
       learner.id,
       {

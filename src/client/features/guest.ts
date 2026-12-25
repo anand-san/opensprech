@@ -39,8 +39,8 @@ export async function sessionNow({
   return now.data;
 }
 
-/** Signs somebody in as a guest, without asking them anything. */
-export async function enter(level = checkedLevel()) {
+/** A guest account, without asking them anything. */
+export async function becomeGuest() {
   const { error } = await authClient.signIn.anonymous();
   if (error) {
     throw new ApiRequestError(
@@ -51,6 +51,11 @@ export async function enter(level = checkedLevel()) {
         : "That didn't start. Try again.",
     );
   }
+}
+
+/** Into the app as a guest. */
+export async function enter(level = checkedLevel()) {
+  await becomeGuest();
   const profile = await api.saveProfile({
     ...(level && { level }),
     language: guessLanguage(),

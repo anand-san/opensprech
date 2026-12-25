@@ -45,35 +45,50 @@ const LOVE_IDEAS = [
   "We're planning our holiday. I want two weeks at the sea, my partner wants to visit family.",
 ];
 
+type Mode = "in-person" | "outgoing-call";
+
 export function RehearseDialog({
   open,
   onClose,
   letterId,
   initial = "",
+  mode = letterId ? "outgoing-call" : "in-person",
+  day = null,
 }: {
   open: boolean;
   onClose: () => void;
   letterId?: string;
   initial?: string;
+  mode?: Mode;
+  /** When it is, if they've said so already. */
+  day?: string | null;
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
-        <Rehearse letterId={letterId} initial={initial} />
+        <Rehearse letterId={letterId} initial={initial} by={mode} day={day} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function Rehearse({ letterId, initial }: { letterId: string | undefined; initial: string }) {
+function Rehearse({
+  letterId,
+  initial,
+  by,
+  day,
+}: {
+  letterId: string | undefined;
+  initial: string;
+  by: Mode;
+  day: string | null;
+}) {
   // On the front page, nobody may be signed in
   const { data: session, isPending } = authClient.useSession();
   const { data: today } = useQuery({ ...todayQuery, enabled: Boolean(session) });
   const [situation, setSituation] = useState(initial);
-  const [mode, setMode] = useState<"in-person" | "outgoing-call">(
-    letterId ? "outgoing-call" : "in-person",
-  );
-  const [when, setWhen] = useState<When>({ day: null, time: null });
+  const [mode, setMode] = useState(by);
+  const [when, setWhen] = useState<When>({ day, time: null });
   const [chosen, setChosen] = useState<Pace>();
   const pace = chosen ?? today?.profile.pace ?? "patient";
   const start = useStartTalk();

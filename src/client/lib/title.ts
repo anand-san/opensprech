@@ -13,7 +13,7 @@ export const FRONT = "German speaking practice with AI, free to start · OpenSpr
 /** The most specific path first. */
 const TITLES: [path: string, title: string][] = [
   ["/sign-in", "Sign in"],
-  ["/welcome", "Welcome"],
+  ["/welcome", "Your learning plan"],
   ["/check", "German level check, A1 to B2, in two minutes"],
   ["/privacy", "Privacy"],
   ["/imprint", "Imprint"],

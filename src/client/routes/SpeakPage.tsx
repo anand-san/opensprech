@@ -17,9 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   Text,
   cn,
   focusRing,
@@ -29,11 +26,11 @@ import type { Level, TalkSummary } from "@/shared/api.ts";
 
 import { ScenePoster } from "../art/ScenePoster.tsx";
 import { CHECK_FAILED, LoadError } from "../components/bits.tsx";
+import { PartnerChoice } from "../features/partner.tsx";
 import { RehearseDialog } from "../features/rehearse.tsx";
 import { SceneTile, StartProblem, useStartTalk } from "../features/scenes.tsx";
 import { shortDay } from "../lib/dates.ts";
 import { scenesQuery, talksQuery, todayQuery } from "../lib/queries.ts";
-import { settings, useSettings } from "../lib/settings.ts";
 
 const LEVELS: Level[] = ["A1", "A2", "B1", "B2"];
 /** Filters that go across the themes. The themes have German names. */
@@ -45,9 +42,7 @@ const ACROSS: Record<string, string> = {
 
 const LOVE = "Liebe & Beziehung";
 
-/** Your partner is the same person every time, so it should be the right one. */
 function WhoIsIt() {
-  const { partner } = useSettings();
   return (
     <div className="flex flex-col gap-4 rounded-card bg-surface p-5 md:flex-row md:items-center md:justify-between md:p-6">
       <div className="flex flex-col gap-1">
@@ -57,15 +52,7 @@ function WhoIsIt() {
           device, not in your account.
         </Text>
       </div>
-      <Tabs
-        value={partner ?? ""}
-        onValueChange={(chosen) => settings.set({ partner: chosen as "female" | "male" })}
-      >
-        <TabsList aria-label="Your partner" className="w-full md:w-60">
-          <TabsTrigger value="female">A woman</TabsTrigger>
-          <TabsTrigger value="male">A man</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <PartnerChoice className="w-full md:w-60" />
     </div>
   );
 }

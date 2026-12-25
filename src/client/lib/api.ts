@@ -17,6 +17,7 @@ import type {
   ExamsResponse,
   Help,
   GoLiveInput,
+  LearningPlan,
   Letter,
   LetterReply,
   LiveAnswer,
@@ -24,6 +25,8 @@ import type {
   FeedbackInput,
   OutcomeInput,
   Pace,
+  PlanChange,
+  PlanInput,
   Profile,
   ProfileInput,
   Progress,
@@ -180,6 +183,11 @@ export const api = {
   today: () => request<Today>("/today"),
   profile: () => request<Profile>("/profile"),
   saveProfile: (input: ProfileInput) => request<Profile>("/profile", patch(input)),
+  /** Three conversations for what's coming up. Made again, what's done stays done. */
+  makePlan: (input: PlanInput) => request<LearningPlan>("/plan", json("PUT", input)),
+  changePlan: (input: PlanChange) => request<LearningPlan>("/plan", patch(input)),
+  nextPlan: () => request<LearningPlan>("/plan/next", post()),
+  removePlan: () => request<void>("/plan", remove),
   progress: () => request<Progress>("/progress"),
   exportAll: () => request<unknown>("/export"),
 

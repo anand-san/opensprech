@@ -20,6 +20,7 @@ import { APP } from "@/shared/app.ts";
 import { LoadError } from "../components/bits.tsx";
 import { Brand } from "../components/Brand.tsx";
 import { track } from "../lib/analytics.ts";
+import { afterSignIn } from "../lib/answers.ts";
 import { authClient } from "../lib/auth.ts";
 import { messageOf } from "../lib/api.ts";
 import { leaveAsGuest } from "../lib/leave.ts";
@@ -50,7 +51,7 @@ export function SignInPage() {
     (session?.user as { isAnonymous?: boolean | null } | undefined)?.isAnonymous === true;
 
   useEffect(() => {
-    if (session && !guest) void navigate("/app", { replace: true });
+    if (session && !guest) void navigate(afterSignIn(), { replace: true });
   }, [session, guest, navigate]);
 
   useEffect(() => {
@@ -112,12 +113,15 @@ export function SignInPage() {
     }
     track("signed in", { method: "email", guest });
     queryClient.clear();
-    void navigate("/app", { replace: true });
+    void navigate(afterSignIn(), { replace: true });
   }
 
   async function signInWithGoogle() {
     setFormError(undefined);
-    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/app" });
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: afterSignIn(),
+    });
     if (error) setFormError(error.message ?? "Google sign-in didn't start. Try again.");
   }
 

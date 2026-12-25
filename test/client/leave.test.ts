@@ -9,7 +9,13 @@ it("leaves and clears local drafts even when the session storage getter throws",
   const removeItem = vi.fn();
   const replace = vi.fn();
   vi.stubGlobal("window", {
-    localStorage: { "writing:1": "text", "opensprech.settings": "settings", removeItem },
+    localStorage: {
+      "writing:1": "text",
+      "opensprech.settings": "settings",
+      "opensprech.answers": "{}",
+      "opensprech.check": "{}",
+      removeItem,
+    },
     get sessionStorage() {
       throw new DOMException("Blocked", "SecurityError");
     },
@@ -18,7 +24,12 @@ it("leaves and clears local drafts even when the session storage getter throws",
   expect(takeParting()).toBeNull();
   settings.set({ partner: "male", rate: 1.1 });
   leave("Gone");
-  expect(removeItem.mock.calls).toEqual([["writing:1"]]);
+  expect(removeItem.mock.calls).toEqual([
+    ["writing:1"],
+    // What they said about themselves, and their level
+    ["opensprech.answers"],
+    ["opensprech.check"],
+  ]);
   // Nobody else's business. How fast voices speak may stay
   expect(settings.get()).toMatchObject({ partner: undefined, rate: 1.1 });
   expect(replace).toHaveBeenCalledWith("/");

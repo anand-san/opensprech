@@ -335,6 +335,8 @@ export type LiveAnswer =
 export interface TalkSummary {
   id: string;
   kind: TalkKind;
+  /** "neu-im-haus", with "/done" or "/open" when they met again, or "goethe-b1:planen:…" for an exam task. */
+  sceneId: string | null;
   title: string;
   motif: string;
   status: TalkStatus;

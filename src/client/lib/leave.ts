@@ -16,13 +16,16 @@ export function withStorage<T>(
   }
 }
 
-/** What was written on this device and not handed in, and who their partner is. It goes when they go. */
+/**
+ * What was written on this device and not handed in, what they've said about themselves on the
+ * way to a learning plan, their level, and who their partner is. It goes when they go.
+ */
 function forgetDrafts() {
   settings.set({ partner: undefined });
   for (const name of ["localStorage", "sessionStorage"] as const) {
     withStorage(name, (store) => {
       for (const key of Object.keys(store))
-        if (/^(writing|notes):/.test(key)) store.removeItem(key);
+        if (/^(writing:|notes:|opensprech\.(answers|check)$)/.test(key)) store.removeItem(key);
     });
   }
 }

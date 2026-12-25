@@ -45,6 +45,15 @@ export function weekday(day: string): string {
   return at(day).toLocaleDateString("en-GB", { weekday: "long" });
 }
 
+/** "Tomorrow", "Thursday" or "12 January". */
+export function dayName(from: string, day: string): string {
+  const days = daysBetween(from, day);
+  if (days === 0 || days === 1) return days ? "Tomorrow" : "Today";
+  return days > 1 && days < 7
+    ? weekday(day)
+    : at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+}
+
 /** "Tomorrow, 10:30", "Friday, 9:15" or "Tuesday 12 January". */
 export function whenText(
   from: string,
