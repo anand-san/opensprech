@@ -3387,8 +3387,8 @@
       "ageRange": [35, 75],
       "moods": ["neugierig", "freundlich"]
     },
-    "goal": "Hat gestern gesehen, dass du nebenan eingezogen bist. Will dich kennenlernen und dir die wichtigsten Regeln im Haus sagen.",
-    "complication": "{Er|Sie} fragt, wie du heißt, woher du kommst, ob du allein wohnst und was du arbeitest. Dann kommen zwei Regeln: Die Haustür soll nachts zu sein, und nach 22 Uhr ist Ruhe. Zum Schluss gibt es noch eine Einladung zum Kaffee, am Sonntag um drei.",
+    "goal": "Hat gestern gesehen, dass du nebenan eingezogen bist. Will dich kennenlernen und dich zum Kaffee einladen.",
+    "complication": "{Er|Sie} fragt, wie du heißt und woher du kommst. Dann kommt die Einladung: zum Kaffee, am Sonntag um drei. Erst danach, wenn noch Zeit ist, eine Regel im Haus: Nach 22 Uhr ist Ruhe.",
     "learnerSituation": "Du bist gestern eingezogen. Im Flur stehen noch deine Kartons. Da geht die Tür nebenan auf.",
     "mission": "Introduce yourself, ask something back, and say yes or no to the invitation.",
     "keyVocab": ["einziehen", "nebenan", "die Haustür", "Freut mich!", "die Einladung"],

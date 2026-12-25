@@ -105,7 +105,7 @@ export function PlanLead({ today, step }: { today: Today; step: PlanStep }) {
           transition={springs.default}
           className="size-full"
         >
-          <StepPicture step={step} className="size-full max-h-64 md:max-h-none" />
+          <StepPicture step={step} className="size-full max-h-40 md:max-h-none" />
         </motion.div>
       }
     >
@@ -166,7 +166,7 @@ function Three() {
       viewBox="0 0 320 240"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
-      className="size-full max-h-64 md:max-h-none"
+      className="size-full max-h-40 md:max-h-none"
     >
       <rect x="-400" y="-400" width="1120" height="1040" className="fill-art-coal" />
       <circle cx="112" cy="88" r="46" className="fill-der" />
@@ -238,6 +238,9 @@ export function PlanSteps({
 }) {
   const current = leads ? undefined : currentStep(today);
   const next = plan.steps.find((step) => !step.done);
+  // What went wrong while they were talking comes before what the plan started with
+  const { topic, reason, mistakes } = today.drill;
+  const focus = reason === "mistakes" ? { topic, why: reason, mistakes } : plan.focus;
   return (
     <ListSection
       title={
@@ -265,7 +268,7 @@ export function PlanSteps({
           </PlanRow>
         ))}
         <ListItem className="py-1">
-          <InBetween focus={plan.focus} link />
+          <InBetween focus={focus} link />
         </ListItem>
       </List>
     </ListSection>

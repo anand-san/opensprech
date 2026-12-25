@@ -221,7 +221,8 @@ export const planRoutes = new Hono<AuthedEnv>()
     const then = levelsOf({ level, shift, hard: felt === "hard" });
     const said = { shift, felt, felt_round: row.round };
     const next =
-      now.start === then.start && now.back === then.back
+      // At the lowest level there may still be something harder in the plan
+      felt !== "hard" && now.start === then.start && now.back === then.back
         ? { ...row, ...said }
         : pickAnew(current, await lookAt(env.DB, learner, profile), said);
     const plan = await update(next, pace === profile.pace ? profile : changed(profile, { pace }));

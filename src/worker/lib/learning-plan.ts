@@ -163,6 +163,8 @@ export function planSteps(s: Situation, done: readonly Step[] = []): Step[] {
   const has = (kind: Step["kind"]) => steps.some((step) => step.kind === kind);
   const list = listFor(s.goal, s.need);
   const { start, back } = levelsOf(s);
+  // After "too hard", rather something else at the same level than something harder
+  const around = s.hard ? [0, -1] : [0, 1, -1];
   const scene = (slot: Slot, levels: (Level | undefined)[]) =>
     steps.push({ slot, kind: "scene", id: pick(list, levels, s, steps) });
 
@@ -174,7 +176,7 @@ export function planSteps(s: Situation, done: readonly Step[] = []): Step[] {
   if (free("second")) {
     if (s.own && s.need !== "any" && s.goal !== "fun" && !has("own")) {
       steps.push({ slot: "second", kind: "own" });
-    } else scene("second", near(start, 0, 1, -1));
+    } else scene("second", near(start, ...around));
   }
   if (free("third")) {
     const english =
@@ -184,7 +186,7 @@ export function planSteps(s: Situation, done: readonly Step[] = []): Step[] {
         .find((id) => id && SCENE_BY_ID.has(id) && !s.played.get(id) && !taken(steps).has(id));
     if (s.round > 1 && s.words >= 3 && !has("words")) steps.push({ slot: "third", kind: "words" });
     else if (english) steps.push({ slot: "third", kind: "scene", id: english });
-    else scene("third", near(back, 0, 1, -1));
+    else scene("third", near(back, ...around));
   }
   return inOrder(steps);
 }
@@ -209,7 +211,7 @@ export function swapStep(s: Situation, steps: readonly Step[], slot: Slot): Step
   const now = step.kind === "scene" && SCENE_BY_ID.get(step.id!);
   if (!now) {
     const { start, back } = levelsOf(s);
-    const levels = near(slot === "third" ? back : start, 0, 1, -1);
+    const levels = near(slot === "third" ? back : start, ...(s.hard ? [0, -1] : [0, 1, -1]));
     return { slot, kind: "scene", id: pick(list, levels, s, others) };
   }
 
@@ -304,7 +306,7 @@ export function whyOf(
   const before = first?.kind === "scene" ? SCENE_BY_ID.get(first.id!)?.level : undefined;
   return rank(scene.level) > rank(before ?? level)
     ? "A little harder than the first one."
-    : "The same kind of thing, with somebody else.";
+    : "About as hard, with somebody else.";
 }
 
 /** What a scene or an exam part says about itself. null: it isn't there any more. */

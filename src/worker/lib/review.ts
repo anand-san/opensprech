@@ -129,7 +129,7 @@ export async function reviewTalk(input: {
           content: `${teacher}
 
 Everything you write has to be true of this conversation, so "facts" comes first, at most 10:
-- "point": in a few words, one result, not an action: what somebody knows, has or agreed to in the end, no matter who brought it up. First every result the situation and the mission want. Then the answers the other person wanted.
+- "point": in a few words, one result, not an action: what somebody knows, has or agreed to in the end, no matter who brought it up. First every result the situation and the mission want. If one of them depends on something the other person had to say first, such as an invitation or an offer, and they never said it, leave it out: the learner had no chance. Then the answers the other person wanted.
 - "from": "task" for what the situation or the mission asks for, "partner" for what only the other person wanted to know.
 - "line": the first words of the line that brought it about, or "" if there's none.
 - "settled": true only if that line really did it. If the other person offered it without being asked, it's settled too. A line that doesn't fit the question isn't an answer, and a "yes" to a question with "or", "which", "when" or "how" isn't one either.

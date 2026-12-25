@@ -299,7 +299,9 @@ describe("changing it", () => {
   it("says when it doesn't get any easier or harder", async () => {
     const low = await signedInUser();
     await plan(put(low.headers, { ...HOME, level: "A1" }));
-    expect(await plan(patch(low.headers, { felt: "hard" }))).toMatchObject({ most: true });
+    const lowest = await plan(patch(low.headers, { felt: "hard" }));
+    expect(lowest).toMatchObject({ most: true });
+    expect(lowest.steps.map((step) => step.level)).toEqual(["A1", null, "A1"]);
     const top = await signedInUser();
     await plan(put(top.headers, { ...HOME, level: "B2", ease: "english" }));
     await api("/api/profile", { ...post({ pace: "patient" }, top.headers), method: "PATCH" });

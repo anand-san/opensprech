@@ -182,6 +182,27 @@ describe("a learning plan", () => {
     ).toEqual(["sportverein-probetraining", "own", "kneipe-fussball"]);
   });
 
+  it("never gets harder after too hard, not even where a list has only one easy scene", () => {
+    for (const goal of GOALS.filter((g) => g !== "exam")) {
+      for (const need of NEED_IDS.filter((id) => needFits(goal, id))) {
+        for (const level of LEVELS) {
+          const s = at(goal, need, level);
+          const first = planSteps(s)[0]!;
+          const { shift } = shiftAfter("hard", s);
+          const steps = planSteps({ ...s, shift, hard: true, played: played(first.id!) }, [first]);
+          const top = LEVELS.indexOf(SCENE_BY_ID.get(first.id!)!.level);
+          for (const { kind, id } of steps.slice(1)) {
+            if (kind !== "scene") continue;
+            expect(
+              LEVELS.indexOf(SCENE_BY_ID.get(id!)!.level),
+              `${need} ${level} ${id}`,
+            ).toBeLessThanOrEqual(top);
+          }
+        }
+      }
+    }
+  });
+
   it("goes on with the same person, then with the words", () => {
     const s = at("life", "home", "B1", "fine", {
       round: 2,
@@ -235,7 +256,7 @@ describe("a learning plan", () => {
     expect(why(at("work", "colleagues", "B1", "english"), "third")).toMatch(
       /^They'll answer in English/,
     );
-    expect(why(at("fun", "everyday", "A2"), "third")).toMatch(/^The same kind of thing/);
+    expect(why(at("fun", "everyday", "A2"), "third")).toMatch(/^About as hard/);
   });
 
   it("always has three different steps, whoever it's for", () => {
