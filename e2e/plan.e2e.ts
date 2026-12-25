@@ -32,6 +32,10 @@ test("a conversation of the plan, and what comes after it", async ({ page }) => 
   await expect(page.getByText("What do you have to say in German this week?")).toHaveCount(0);
   await screenshot(page, "today-plan");
   await screenshot(page, "today-plan-screen", false);
+  // The main button is on the first screen, above the menu at the bottom
+  const start = await lead(page).getByRole("button", { name: "Start talking" }).boundingBox();
+  const menu = page.viewportSize()!.width < 768 ? 60 : 0;
+  expect(start!.y + start!.height).toBeLessThanOrEqual(page.viewportSize()!.height - menu);
 
   await lead(page).getByRole("button", { name: "Another scene" }).click();
   await expect(lead(page).getByRole("heading", { level: 2 })).not.toHaveText("Paket beim Nachbarn");

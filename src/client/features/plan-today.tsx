@@ -105,7 +105,7 @@ export function PlanLead({ today, step }: { today: Today; step: PlanStep }) {
           transition={springs.default}
           className="size-full"
         >
-          <StepPicture step={step} className="size-full max-h-40 md:max-h-none" />
+          <StepPicture step={step} className="size-full max-h-36 md:max-h-none" />
         </motion.div>
       }
     >
@@ -113,7 +113,8 @@ export function PlanLead({ today, step }: { today: Today; step: PlanStep }) {
         <Text ref={title} tabIndex={-1} variant="title-1" as="h2" className="outline-none">
           {stepTitle(step)}
         </Text>
-        <Text>{step.why}</Text>
+        {/* On a phone, the button has to be on the first screen */}
+        <Text className={cn(kind === "scene" && "hidden md:block")}>{step.why}</Text>
         {kind === "scene" && <Text tone="secondary">{summary}</Text>}
       </div>
       {level && mode && kind !== "exam" && <SceneFacts scene={{ level, mode }} />}
@@ -166,7 +167,7 @@ function Three() {
       viewBox="0 0 320 240"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
-      className="size-full max-h-40 md:max-h-none"
+      className="size-full max-h-36 md:max-h-none"
     >
       <rect x="-400" y="-400" width="1120" height="1040" className="fill-art-coal" />
       <circle cx="112" cy="88" r="46" className="fill-der" />

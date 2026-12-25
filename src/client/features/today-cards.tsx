@@ -20,7 +20,7 @@ export function Lead({
   return (
     <section aria-label={name}>
       <Card className="gap-0 overflow-hidden p-0 md:grid md:grid-cols-[1.1fr_1fr]">
-        <div className="min-h-40 md:min-h-80">{picture}</div>
+        <div className="min-h-36 md:min-h-80">{picture}</div>
         <div className="flex flex-col gap-4 p-6 md:p-8">
           <Text as="p" variant="subhead" tone="secondary" className="font-medium">
             {label}
