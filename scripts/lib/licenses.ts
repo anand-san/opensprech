@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Styles and fonts don't show up among a build's modules. */
-const STYLES = ["tailwindcss", "@fontsource-variable/jost"];
+const STYLES = ["@sandilya/ui", "tailwindcss", "@fontsource-variable/jost"];
 
 interface Package {
   name: string;
