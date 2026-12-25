@@ -19,6 +19,12 @@ Check Cloudflare login with `npx cf whoami`. Leave `CLOUDFLARE_API_TOKEN` unset.
 - Use `capture` on the server and `track` in the browser. Exclude email and user content from event properties. Identify a browser only with consent and only by user ID. Never record the screen: people tell OpenSprech private things.
 - Read the [san-ui rules](https://ui.sandilya.dev/llms.txt) before UI work. Import from `@/design-system`, use semantic colors, `Text` and labeled `Field` controls. Keep vendored components unchanged. Signed-in pages go in `PAGES` (`src/client/pages.ts`), which loads them separately and ahead of the first click.
 
+## Spending
+
+- Never raise, bypass or reset a spending or usage limit (`LIVE_MINUTES_A_DAY`, `CALLS_A_DAY` and the like) to keep testing, not even in a test copy or for a moment. Ask first. "Don't worry about credits" doesn't change this.
+- `npm run quality`, `verdicts` and `beginners` and real calls cost money. Run only the cases a change affects, and ask before a full run or a series of calls. Limits count per local database, so each worktree starts at zero: they don't protect you here.
+- In an autonomous run, agree on a budget first. When it's used up, stop and report what was spent.
+
 ## Verification
 
 1. Use `test/helpers.ts` to cover success, signed-out access, invalid input, ownership and applicable plan limits. Extend `e2e/smoke.e2e.ts` for new screens and workflows.
