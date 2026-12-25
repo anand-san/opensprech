@@ -8,11 +8,15 @@ import { GUIDES } from "@/shared/content/guides.ts";
 import { EXAMS, type ExamId, readiness, scoreBands } from "@/shared/content/exams.ts";
 import {
   CHECK_ITEMS,
-  CHECK_LENGTH,
   type CheckAnswer,
   checkResult,
+  type CheckStart,
+  checkState,
+  type Level,
+  LEVELS,
   nextItem,
-  nextLevel,
+  NOT_SURE,
+  startAt,
 } from "@/shared/content/level-check.ts";
 import { TOPIC_IDS } from "@/shared/content/topics.ts";
 import { genderOf, wordKey } from "@/shared/german/text.ts";
@@ -22,13 +26,17 @@ import { likelyWords } from "@/worker/lib/likely-words.ts";
 import { briefingOf, inSeason, SCENES } from "@/worker/lib/scenes.ts";
 import { chooseScene } from "@/worker/routes/learner.ts";
 
-/** Someone who gets everything up to and including `level` right. */
-function sit(level: number, random = seeded(level + 1)): CheckAnswer[] {
+/** Goes through the check, answering each question as `knows` says. */
+function sit(
+  start: CheckStart,
+  knows: (level: Level, asked: number) => boolean,
+  random = seeded(1),
+): CheckAnswer[] {
   const answers: CheckAnswer[] = [];
   for (;;) {
-    const item = nextItem(answers, random);
+    const item = nextItem(answers, start, random);
     if (!item) return answers;
-    answers.push({ id: item.id, right: ["A1", "A2", "B1", "B2"].indexOf(item.level) <= level });
+    answers.push({ id: item.id, right: knows(item.level, answers.length) });
   }
 }
 
@@ -41,41 +49,67 @@ describe("level check", () => {
     }
   });
 
+  // R right, W wrong; the spaces are where a round ends
   it.each([
-    [0, "A1"],
-    [1, "A2"],
-    [2, "B1"],
-    [3, "B2"],
-  ] as const)("places level %i as %s", (level, name) => {
-    for (let seed = 0; seed < 30; seed++) {
-      const answers = sit(level, seeded(seed));
-      expect(answers).toHaveLength(CHECK_LENGTH);
-      expect(new Set(answers.map((a) => a.id)).size).toBe(CHECK_LENGTH);
-      expect(checkResult(answers).level).toBe(name);
+    [startAt("A1"), "WW", "A1"],
+    [startAt("A1"), "RRR RRR", "A2"],
+    [startAt("A1"), "RRR WW", "A1"],
+    [startAt("B1"), "RRR WW", "B1"],
+    [startAt("B1"), "RWRR WRW", "B1"],
+    [startAt("B1"), "WW RRR", "A2"],
+    [startAt("B1"), "WW WW", "A1"],
+    [startAt("B2"), "RRR", "B2"],
+    [startAt("B2"), "WW WW", "A2"],
+    [startAt("B2"), "WRW RWRR", "B1"],
+    [NOT_SURE, "RRR RRR RRR", "B2"],
+    [NOT_SURE, "RRR RRR WW", "B1"],
+    [NOT_SURE, "WW RRR", "A1"],
+    [NOT_SURE, "WW WW", "A1"],
+  ] as const)("from %o, %s is %s", (start, given, level) => {
+    const rights = given
+      .replaceAll(" ", "")
+      .split("")
+      .map((x) => x === "R");
+    const answers = sit(start, (_, i) => rights[i]!);
+    // It asks exactly this much, no more
+    expect(answers).toHaveLength(rights.length);
+    expect(checkResult(answers, start)).toMatchObject({
+      level,
+      total: rights.length,
+      right: rights.filter(Boolean).length,
+    });
+  });
+
+  it("asks at most 8 questions after a claim and 12 without, none twice, and moves forward", () => {
+    for (const start of [...LEVELS.map(startAt), NOT_SURE]) {
+      for (let seed = 0; seed < 200; seed++) {
+        const luck = seeded(seed);
+        const answers = sit(start, () => luck() < 0.6, seeded(seed + 1));
+        expect(answers.length).toBeLessThanOrEqual(start.rounds === 2 ? 8 : 12);
+        expect(new Set(answers.map((a) => a.id)).size).toBe(answers.length);
+        let before = -1;
+        for (let i = 0; i < answers.length; i++) {
+          const state = checkState(answers.slice(0, i), start);
+          if (state.done) throw new Error("It went on after the end");
+          expect(state.asked).toBeGreaterThan(before);
+          before = state.asked;
+        }
+      }
     }
   });
 
-  it("waits for a full round and allows one slip", () => {
-    const answers = sit(1).slice(0, 4);
-    answers[0]!.right = false;
-    expect(nextLevel(answers.slice(0, 1))).toBe(1);
-    expect(nextLevel(answers.slice(0, 3))).toBe(1);
-    expect(nextLevel(answers)).toBe(2);
-    answers[1]!.right = false;
-    expect(nextLevel(answers)).toBe(0);
-    expect(checkResult(sit(-1)).level).toBe("A1");
+  it("finds the level of somebody who knows everything up to it", () => {
+    for (const [i, level] of LEVELS.entries()) {
+      const knows = (asked: Level) => LEVELS.indexOf(asked) <= i;
+      expect(checkResult(sit(NOT_SURE, knows), NOT_SURE).level).toBe(level);
+      expect(checkResult(sit(startAt(level), knows), startAt(level)).level).toBe(level);
+    }
   });
 
-  it.each([
-    [2, 2, "A1"],
-    [2, 3, "A1"],
-    [3, 3, "A2"],
-    [3, 4, "A2"],
-    [5, 8, "A1"],
-    [6, 8, "A2"],
-  ])("places %i right out of %i at A2 as %s", (right, total, level) => {
-    const answers = Array.from({ length: total }, (_, i) => ({ id: `A2-${i}`, right: i < right }));
-    expect(checkResult(answers).level).toBe(level);
+  it("names what went wrong once, easiest first, and no words", () => {
+    const wrong = ["B2-0", "B2-4", "B2-5", "A2-2", "B1-0"].map((id) => ({ id, right: false }));
+    const answers = [...wrong, { id: "A1-0", right: true }];
+    expect(checkResult(answers, NOT_SURE).weak).toEqual(["verb-last", "relative", "connectors"]);
   });
 });
 

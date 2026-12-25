@@ -104,7 +104,8 @@ test("public pages", async ({ page }) => {
   await screenshot(page, "guide");
 
   await page.goto("/check");
-  for (let question = 0; question < 12; question++) {
+  // Two wrong at A2 and two at A1: that's the answer
+  for (let question = 0; question < 4; question++) {
     await page.getByRole("button", { name: "I don't know" }).click();
     // The next question slides in; the last answer opens the result
     await page.waitForTimeout(350);
@@ -259,7 +260,7 @@ test("a guest starts an exam task without signing in", async ({ page }) => {
 test("a guest can train straight from the level check", async ({ page }) => {
   test.skip(deployed, "Makes a guest account.");
   await page.goto("/check");
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "I don't know" }).click();
     await page.waitForTimeout(350);
   }

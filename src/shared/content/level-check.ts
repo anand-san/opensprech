@@ -1,4 +1,8 @@
-/** Four questions per round leave room for one slip before moving up. */
+/**
+ * One round per level: three right pass it, two wrong don't. The check is over when
+ * a level is passed and the one above it isn't, because more questions wouldn't
+ * change the answer.
+ */
 import type { TopicId } from "./topics.ts";
 
 export const LEVELS = ["A1", "A2", "B1", "B2"] as const;
@@ -82,40 +86,68 @@ word-choice | Das kommt für mich nicht in ___. | Frage | Kauf | Sicht`,
   ),
 ];
 
-export const CHECK_LENGTH = 12;
-
 export interface CheckAnswer {
   id: string;
   right: boolean;
 }
 
-const levelOf = (id: string) => LEVELS.indexOf(id.split("-")[0] as Level);
+export interface CheckStart {
+  level: Level;
+  /** Levels it may try. */
+  rounds: number;
+}
+/** For whoever doesn't know their level: the middle is the shortest way to all four. */
+export const NOT_SURE: CheckStart = { level: "A2", rounds: 3 };
+/** For whoever has an idea: only whether it's right. */
+export const startAt = (level: Level): CheckStart => ({ level, rounds: 2 });
 
-const ROUND = 4;
-const reached = (answers: readonly CheckAnswer[]) =>
-  answers.length >= 3 && answers.filter((a) => a.right).length / answers.length >= 0.7;
+const PASS = 3;
+const FAIL = 2;
+/** A round is over after four questions at most. */
+const ROUND = PASS + FAIL - 1;
+export const checkLength = ({ rounds }: CheckStart) => rounds * ROUND;
 
-export function nextLevel(answers: readonly CheckAnswer[]): number {
-  let level = 1; // Start at A2 so even B2 fits in twelve questions.
-  for (let end = ROUND; end <= answers.length; end += ROUND) {
-    const up = reached(answers.slice(end - ROUND, end));
-    level = Math.max(0, Math.min(LEVELS.length - 1, level + (up ? 1 : -1)));
+export type CheckState =
+  /** `asked` only ever grows, for the progress bar. */
+  { done: false; level: Level; asked: number } | { done: true; level: Level };
+
+/** Where somebody is, from what they've answered so far. */
+export function checkState(answers: readonly { right: boolean }[], start: CheckStart): CheckState {
+  let level = LEVELS.indexOf(start.level);
+  let passed = -1;
+  let failed: number = LEVELS.length;
+  let i = 0;
+  for (let round = 0; round < start.rounds; round++) {
+    let right = 0;
+    let wrong = 0;
+    while (right < PASS && wrong < FAIL) {
+      const answer = answers[i++];
+      if (!answer) {
+        return { done: false, level: LEVELS[level]!, asked: round * ROUND + right + wrong };
+      }
+      if (answer.right) right++;
+      else wrong++;
+    }
+    if (right === PASS) passed = level;
+    else failed = level;
+    const next = right === PASS ? level + 1 : level - 1;
+    if (!LEVELS[next] || next === passed || next === failed) break;
+    level = next;
   }
-  return level;
+  return { done: true, level: LEVELS[passed >= 0 ? passed : Math.max(0, failed - 1)]! };
 }
 
 /** The next question, or null when the check is over. */
-export function nextItem(answers: readonly CheckAnswer[], random: () => number): CheckItem | null {
-  if (answers.length >= CHECK_LENGTH) return null;
+export function nextItem(
+  answers: readonly CheckAnswer[],
+  start: CheckStart,
+  random: () => number,
+): CheckItem | null {
+  const state = checkState(answers, start);
+  if (state.done) return null;
   const used = new Set(answers.map((a) => a.id));
-  const wanted = nextLevel(answers);
-  // The wanted level first, then its neighbours
-  const order = [...LEVELS.keys()].sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
-  for (const level of order) {
-    const open = CHECK_ITEMS.filter((item) => levelOf(item.id) === level && !used.has(item.id));
-    if (open.length) return open[Math.floor(random() * open.length)] ?? null;
-  }
-  return null;
+  const open = CHECK_ITEMS.filter((item) => item.level === state.level && !used.has(item.id));
+  return open[Math.floor(random() * open.length)] ?? null;
 }
 
 export interface CheckResult {
@@ -126,19 +158,22 @@ export interface CheckResult {
   total: number;
 }
 
-/** Start at A1 unless there is enough evidence for a higher level. */
-export function checkResult(answers: readonly CheckAnswer[]): CheckResult {
-  let level = 0;
-  for (const i of LEVELS.keys()) {
-    if (reached(answers.filter((a) => levelOf(a.id) === i))) level = i;
-  }
-  const wrong = answers.filter((a) => !a.right).sort((a, b) => levelOf(a.id) - levelOf(b.id));
-  const topics = wrong
-    .map((a) => CHECK_ITEMS.find((item) => item.id === a.id)?.topic)
-    .filter((t): t is TopicId => t !== undefined && t !== "word-choice");
+const ITEM_BY_ID = new Map(CHECK_ITEMS.map((item) => [item.id, item]));
+
+/** What went wrong, easiest level first. Words have no topic to drill. */
+export function weakTopics(answers: readonly CheckAnswer[]): TopicId[] {
+  const topics = answers
+    .flatMap(({ id, right }) => (right ? [] : (ITEM_BY_ID.get(id) ?? [])))
+    .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
+    .map((item) => item.topic)
+    .filter((topic) => topic !== "word-choice");
+  return [...new Set(topics)];
+}
+
+export function checkResult(answers: readonly CheckAnswer[], start: CheckStart): CheckResult {
   return {
-    level: LEVELS[level]!,
-    weak: [...new Set(topics)],
+    level: checkState(answers, start).level,
+    weak: weakTopics(answers),
     right: answers.filter((a) => a.right).length,
     total: answers.length,
   };

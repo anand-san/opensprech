@@ -1,7 +1,7 @@
 /** Twelve questions at most, no account, and an answer you can use. */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -9,20 +9,18 @@ import { toast } from "sonner";
 import { Button, Text, cn, springs } from "@/design-system";
 import type { Level } from "@/shared/api.ts";
 import {
-  CHECK_LENGTH,
   type CheckAnswer,
-  type CheckItem,
+  checkLength,
   checkResult,
+  checkState,
   LEVELS,
-  nextItem,
+  NOT_SURE,
 } from "@/shared/content/level-check.ts";
 import { topicTitle } from "@/shared/content/topics.ts";
-import { GAP } from "@/shared/exercise.ts";
-import { shuffle } from "@/shared/random.ts";
 
-import { Key, Session, useKeys } from "../components/Session.tsx";
-import { Option } from "../features/exercise.tsx";
+import { Session } from "../components/Session.tsx";
 import { useGuestTalk, useGuestVisit } from "../features/guest.ts";
+import { CheckQuestion } from "../features/level-check.tsx";
 import { track } from "../lib/analytics.ts";
 import { api, messageOf } from "../lib/api.ts";
 import { authClient } from "../lib/auth.ts";
@@ -30,89 +28,32 @@ import { saveCheck } from "../lib/check.ts";
 import { practised, profileQuery, queryClient } from "../lib/queries.ts";
 import { LEVEL_TEXT } from "./WelcomePage.tsx";
 
-const mixed = (item: CheckItem | null) =>
-  item && { ...item, options: shuffle(item.options, Math.random) };
-
 export function CheckPage() {
   const [answers, setAnswers] = useState<CheckAnswer[]>([]);
-  const [item, setItem] = useState(() => mixed(nextItem([], Math.random)));
+  const state = checkState(answers, NOT_SURE);
 
-  function answer(right: boolean) {
-    if (!item) return;
-    const list = [...answers, { id: item.id, right }];
+  function answer(given: CheckAnswer) {
+    const list = [...answers, given];
     setAnswers(list);
-    const next = nextItem(list, Math.random);
-    if (!next) {
-      const result = checkResult(list);
-      saveCheck(result);
-      track("level checked", { level: result.level });
-    }
-    setItem(mixed(next));
+    if (!checkState(list, NOT_SURE).done) return;
+    const result = checkResult(list, NOT_SURE);
+    saveCheck(result);
+    track("level checked", { level: result.level, questions: result.total, from: "check" });
   }
 
+  const length = checkLength(NOT_SURE);
   return (
-    <Session value={answers.length} total={CHECK_LENGTH} exit="/">
-      {item ? (
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -30, transition: { duration: 0.1 } }}
-            transition={springs.default}
-          >
-            <Question item={item} onAnswer={answer} />
-          </motion.div>
-        </AnimatePresence>
+    <Session value={state.done ? length : state.asked} total={length} exit="/">
+      {state.done ? (
+        <Result answers={answers} again={() => setAnswers([])} />
       ) : (
-        <Result
-          answers={answers}
-          again={() => {
-            setAnswers([]);
-            setItem(mixed(nextItem([], Math.random)));
-          }}
-        />
+        <CheckQuestion answers={answers} start={NOT_SURE} onAnswer={answer}>
+          <Text variant="headline" tone="secondary" as="h1">
+            What fits?
+          </Text>
+        </CheckQuestion>
       )}
     </Session>
-  );
-}
-
-function Question({ item, onAnswer }: { item: CheckItem; onAnswer: (right: boolean) => void }) {
-  const choose = (option: string) => onAnswer(option === item.answer);
-  useKeys({
-    ...Object.fromEntries(item.options.map((o, i) => [String(i + 1), () => choose(o)])),
-    "0": () => onAnswer(false),
-  });
-  const parts = item.sentence.split(GAP);
-  return (
-    <div className="flex flex-col gap-8">
-      <Text variant="headline" tone="secondary" as="h1">
-        What fits?
-      </Text>
-      <Text variant="title-1" as="p" lang="de" className="font-medium leading-relaxed">
-        {parts.map((part, i) => (
-          <span key={i}>
-            {part}
-            {i < parts.length - 1 && (
-              <span className="mx-0.5 inline-block w-20 border-b-3 border-ink">
-                <span className="sr-only">gap</span>&nbsp;
-              </span>
-            )}
-          </span>
-        ))}
-      </Text>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {item.options.map((option, i) => (
-          <Option key={option} state="open" onClick={() => choose(option)}>
-            <Key>{i + 1}</Key>
-            <span lang="de">{option}</span>
-          </Option>
-        ))}
-      </div>
-      <Button variant="plain" tone="neutral" className="self-start" onClick={() => onAnswer(false)}>
-        I don't know
-      </Button>
-    </div>
   );
 }
 
@@ -124,7 +65,7 @@ const SCENE_FOR: Record<Level, string> = {
 };
 
 function Result({ answers, again }: { answers: CheckAnswer[]; again: () => void }) {
-  const result = checkResult(answers);
+  const result = checkResult(answers, NOT_SURE);
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
   const { data: profile } = useQuery({ ...profileQuery, enabled: Boolean(session) });
