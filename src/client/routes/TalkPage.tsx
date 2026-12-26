@@ -113,6 +113,7 @@ import {
 import { withStorage } from "../lib/leave.ts";
 import { practised, queryClient, talkQuery, todayQuery } from "../lib/queries.ts";
 import { settings, useSettings } from "../lib/settings.ts";
+import { useAwake } from "../voice/awake.ts";
 import { Conversation, type ConversationState, type Talking } from "../voice/conversation.ts";
 import { LOUDEST } from "../voice/ears.ts";
 import { latestOnly } from "../voice/latest-only.ts";
@@ -462,8 +463,17 @@ function Live({
     conversation.end();
   }, [call, state.sound, conversation]);
 
+  // From the tap on: it can take longer to connect than Safari remembers that tap
+  const [starting, setStarting] = useState(false);
+  const begin = async (input: "voice" | "text") => {
+    setStarting(input === "voice");
+    await start(input);
+    setStarting(false);
+  };
   // However it ended, the review comes next
   const over = state.phase === "over";
+  const running = starting || state.phase !== "ready";
+  useAwake(running && !over && state.input === "voice", state.turns);
   useEffect(() => {
     if (over) finishNow(false);
   }, [over, finishNow]);
@@ -519,7 +529,7 @@ function Live({
             anyway={() => finishNow(true)}
           />
         ) : state.phase === "ready" ? (
-          <Briefing talk={talk} begin={start} blind={blind} notes={notes} onNotes={setNotes} />
+          <Briefing talk={talk} begin={begin} blind={blind} notes={notes} onNotes={setNotes} />
         ) : (
           <Panel
             talk={talk}

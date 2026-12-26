@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { Toaster, TooltipProvider, useMediaQuery } from "@/design-system";
 
+import { awaitOffer } from "./lib/home-screen.ts";
 import { reloadWhenThawed, takeParting } from "./lib/leave.ts";
 import { queryClient } from "./lib/queries.ts";
 import { router } from "./router.tsx";
@@ -24,6 +25,7 @@ function Notifications() {
 }
 
 reloadWhenThawed();
+awaitOffer();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root");

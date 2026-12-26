@@ -63,6 +63,7 @@ import { TheRealOne } from "../features/the-real-one.tsx";
 import { ExamResult } from "../features/ExamResult.tsx";
 import { DidItHelp } from "../features/Feedback.tsx";
 import { GotRight } from "../features/got-right.tsx";
+import { OnHomeScreen } from "../features/home-screen.tsx";
 import { Misheard } from "../features/Misheard.tsx";
 import { PlanProgress } from "../features/plan-review.tsx";
 import { StartError, useStartTalk } from "../features/scenes.tsx";
@@ -173,6 +174,7 @@ function Reviewed({ talk, review, metrics }: { talk: Talk; review: Review; metri
       <Onward talk={talk} guest={guest} />
       <NextStep talk={talk} review={review} guest={guest} />
       <TheRealOne talk={talk} />
+      <OnHomeScreen />
       {talk.words.length > 0 && <YourWords words={talk.words} turns={talk.turns} />}
 
       {review.native.length > 0 && (

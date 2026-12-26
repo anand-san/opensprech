@@ -18,6 +18,8 @@ export interface Settings {
   partner?: "male" | "female";
   /** The time of day they last put a conversation into their calendar for. */
   talkAt?: string;
+  /** We suggested putting OpenSprech on the home screen, and they've answered. */
+  homeScreen?: "asked";
 }
 
 const DEFAULTS: Settings = { captions: "on", turns: "auto", patience: 1.6, rate: 1, sounds: true };
