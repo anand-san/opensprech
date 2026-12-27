@@ -4,7 +4,7 @@
 
 OpenSprech is for people who live in Germany, or are about to, and know more German than they dare to speak. You call the landlord, the doctor or the Bürgeramt, out loud, and something goes wrong, as it does. Afterwards you see what to fix, and you keep practising it until it's fixed.
 
-**[Try it](https://opensprech.sandilya.dev)**: the first conversation is free and needs no account.
+**[Try it](https://opensprech.de)**: the first conversation is free and needs no account.
 
 ![A live call about a cold heating: what the property manager says is on the screen, and what you said above it](docs/images/call.png)
 
