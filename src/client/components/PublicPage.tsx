@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { Button, Text, cn } from "@/design-system";
-import { HAS_OPERATOR, SOURCE_CODE } from "@/shared/app.ts";
+import { APP, HAS_OPERATOR, SOURCE_CODE } from "@/shared/app.ts";
 import { ARTICLES_PATH } from "@/shared/content/article-links.ts";
 import { GUIDE_LINKS, guidePath } from "@/shared/content/guide-links.ts";
 
@@ -73,6 +73,11 @@ export function PublicPage({ children, className }: { children: ReactNode; class
             <Button variant="link" tone="neutral" className="text-subhead" asChild>
               <a href="/licenses.txt">Licences</a>
             </Button>
+            {APP.supportEmail && (
+              <Button variant="link" tone="neutral" className="text-subhead" asChild>
+                <a href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a>
+              </Button>
+            )}
           </nav>
         </div>
       </footer>

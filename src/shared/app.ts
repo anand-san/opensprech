@@ -2,7 +2,8 @@
 export const APP = {
   name: "OpenSprech",
   tagline: "Practise the German conversations you'll really have, and fix what goes wrong.",
-  supportEmail: "",
+  /** Shown in the footer, the settings and the privacy page. Put your own in your copy, or leave it empty. */
+  supportEmail: "support@opensprech.de" as string,
 } as const;
 
 /** A page's title with the app's name after it, as long as search results show all of it. */

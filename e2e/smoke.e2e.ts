@@ -4,7 +4,7 @@
  */
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 
-import { HAS_OPERATOR } from "../src/shared/app.ts";
+import { APP, HAS_OPERATOR } from "../src/shared/app.ts";
 
 const deployed = Boolean(process.env.E2E_URL);
 /** A session for a deployed environment: E2E_COOKIE="$(npm run -s sign-in -- <url>)". */
@@ -152,6 +152,11 @@ test("public pages", { tag: "@look" }, async ({ page }) => {
   await expect(page.getByText(/IP address and browser/)).toBeVisible();
   // No imprint before there is something to put in it (src/shared/app.ts)
   await expect(page.getByRole("link", { name: "Imprint" })).toHaveCount(HAS_OPERATOR ? 1 : 0);
+  // How to reach us: at the end of every public page, and with one's rights
+  await expect(
+    page.getByRole("contentinfo").getByRole("link", { name: APP.supportEmail }),
+  ).toHaveAttribute("href", `mailto:${APP.supportEmail}`);
+  await expect(page.getByRole("main").getByRole("link", { name: APP.supportEmail })).toBeVisible();
   await page.goto("/nowhere");
   await expect(page.getByRole("link", { name: "Go home" })).toBeVisible();
   expect(errors).toEqual([]);

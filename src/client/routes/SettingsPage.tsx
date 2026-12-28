@@ -29,7 +29,7 @@ import {
   Switch,
   Text,
 } from "@/design-system";
-import { HAS_OPERATOR } from "@/shared/app.ts";
+import { APP, HAS_OPERATOR } from "@/shared/app.ts";
 import type { Profile, ProfileInput } from "@/shared/api.ts";
 import { EXAM_BY_ID } from "@/shared/content/exams.ts";
 import { needTitle } from "@/shared/content/needs.ts";
@@ -58,7 +58,20 @@ export function SettingsPage() {
       <Learning profile={profile} />
       <Talking />
       <Voices />
-      <ListSection title="Help make it better">
+      <ListSection
+        title="Help make it better"
+        footer={
+          APP.supportEmail && (
+            <>
+              If you'd like an answer, write to{" "}
+              <Button variant="link" className="text-caption" asChild>
+                <a href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a>
+              </Button>
+              .
+            </>
+          )
+        }
+      >
         <List>
           <ListItem
             title="Write to us"

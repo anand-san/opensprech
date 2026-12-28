@@ -114,7 +114,11 @@ export function PrivacyPage() {
         <ul className="flex list-disc flex-col gap-2 pl-5 text-body">
           <li>Cloudflare: hosting, database and email.</li>
           <li>Polar: payments and invoices, if you buy a plan.</li>
-          <li>Google: only if you sign in with Google.</li>
+          <li>
+            Google: if you sign in with Google.
+            {APP.supportEmail &&
+              " Emails to our support address also arrive in a mailbox there. Tell us if we should delete yours."}
+          </li>
           <li>
             PostHog, in the EU: counts visits, errors and what is used, such as conversations
             started, without cookies. Cookies are only set if you agree in the banner; then it also
@@ -137,6 +141,16 @@ export function PrivacyPage() {
           You can see, correct, export and delete your data, object to its use, and complain to a
           data protection authority. Export and deletion are in the settings, and so is a way to
           write to us.
+          {APP.supportEmail && (
+            <>
+              {" "}
+              You can also send an email to{" "}
+              <Button variant="link" asChild>
+                <a href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a>
+              </Button>
+              .
+            </>
+          )}
         </Text>
       </Part>
     </Page>

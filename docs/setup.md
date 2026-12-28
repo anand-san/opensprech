@@ -30,7 +30,7 @@ Run `npm run provision`. It creates the production Worker with its database, dom
 
 ## Before you open it to people
 
-- Fill in `OPERATOR` and `supportEmail` in `src/shared/app.ts`. Until then there is no imprint, and the privacy page doesn't say who is responsible. German law wants both.
+- In `src/shared/app.ts`, fill in `OPERATOR` and replace our `supportEmail` with your own. Until `OPERATOR` is complete there is no imprint, and the privacy page doesn't say who is responsible. German law wants both.
 - Read `/privacy` and make it true for your copy. Have someone who knows the law look at it.
 - Sign the data processing agreements of the services you use, above all the one behind `AI_BASE_URL`: conversations go there.
 - Publish the Google sign-in screen. While it's in testing, only the test users listed there get in.
